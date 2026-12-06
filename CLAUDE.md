@@ -25,11 +25,21 @@ TypeScript partout. Monorepo npm (workspaces) :
 | --- | --- |
 | `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. |
 | `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS, Vue 3 quand les écrans se multiplient. |
-| `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids**. PostgreSQL à partir de l'étape 3 (comptes, châteaux, replays). |
+| `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids**. Base **SQLite** (`node:sqlite`) à partir de l'étape 3 : comptes, châteaux, replays. |
 | `tests/` | Tous les tests : `tests/sim/`, `tests/server/`, `tests/client/` (voir plus bas). |
 | `docs/` | GDD, suivi d'avancement (`docs/avancement/`). |
 
 Outils retenus (à confirmer dans le plan de l'étape 1) : Vitest pour tous les tests, jsdom pour le client, Playwright seulement si un test de bout en bout devient utile.
+
+## Langue du code
+
+- **Identifiants en anglais** (`hero`, `trap`, `tick`, fichiers, API, noms de tests).
+- **Commentaires en français, au strict minimum** : seulement quand le *pourquoi* n'est pas évident. Pas de commentaire qui répète le code.
+- Textes d'interface, docs et commits en français.
+
+## Base de données
+
+Comme Flashback (`/Users/stevencopinadm/Flashback`, voir son `DEPLOY.md`) : **SQLite** via `node:sqlite` intégré à Node, un fichier de base créé au premier démarrage avec ses tables par migrations ; en production, fichier sur un volume persistant (PVC K3s). Ça remplace PostgreSQL prévu dans le GDD : même besoin, moins d'infrastructure. Pas de base avant l'étape 3.
 
 ## Règles techniques non négociables
 
@@ -49,7 +59,20 @@ Outils retenus (à confirmer dans le plan de l'étape 1) : Vitest pour tous les 
 
 ## Commandes
 
-À remplir à l'étape 1 (installation, `dev`, `build`, `test`, `typecheck`). Environnement : Node 24, npm 11 ; PostgreSQL n'est pas installé en local (nécessaire seulement à partir de l'étape 3).
+Environnement : Node 24, npm 11. Tout se lance depuis la racine :
+
+```bash
+npm install            # une seule fois, installe les 3 paquets (workspaces)
+npm run dev            # serveur (http://localhost:3100) + client Vite (http://localhost:5173, ouvert au réseau local)
+npm test               # Vitest, tous les tests de /tests (sim, server, client)
+npm run test:watch     # idem en continu
+npm run typecheck      # tsc sur chaque paquet et sur /tests
+npm run build          # build du client (dist/)
+```
+
+- Le client appelle l'API en `/api/...` ; Vite la redirige vers le serveur (port 3100, pour ne pas entrer en conflit avec Flashback sur 3000).
+- Un paquet seul : `npm run dev -w server`, `npm run dev -w client`. Un seul test : `npx vitest run tests/sim/rng.test.ts`.
+- `packages/sim` est consommé en TypeScript source (pas de build) par le client (Vite), le serveur (`tsx`) et les tests (Vitest). Imports relatifs avec l'extension `.ts`.
 
 ## Conventions de commit
 
