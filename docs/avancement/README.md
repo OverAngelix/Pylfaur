@@ -6,8 +6,8 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 
 | # | Étape | Critère de passage (GDD) | Statut | Fichier |
 |---|-------|--------------------------|--------|---------|
-| 0 | Socle du dépôt (git, CLAUDE.md, suivi, commandes) | Dépôt prêt, conventions écrites | À valider | (ce fichier) |
-| 1 | Prototype du raid | Résultat identique des deux côtés (client / serveur) et fluidité acceptable sur mobile | Plan à valider | — |
+| 0 | Socle du dépôt (git, CLAUDE.md, suivi, commandes) | Dépôt prêt, conventions écrites | Terminé | (ce fichier) |
+| 1 | Prototype du raid | Résultat identique des deux côtés (client / serveur) et fluidité acceptable sur mobile | En cours (1a à valider) | [01-prototype-raid.md](01-prototype-raid.md) |
 | 2 | Éditeur de château | Un château publié est jouable par un autre compte | À faire | — |
 | 3 | Comptes et boucle asynchrone | Deux testeurs s'attaquent mutuellement sans intervention manuelle | À faire | — |
 | 4 | Contenu du MVP | Aucune classe ne domine dans les tests | À faire | — |
@@ -21,10 +21,14 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 - [x] `CLAUDE.md` (façon de travailler, architecture cible, règles techniques, tests, commits)
 - [x] Commande `/commit` (gitmoji, scopes `sim` / `server` / `client` / `conf`)
 - [x] Suivi d'avancement (cette page)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 ## Décisions actées
 
+- Identité git du dépôt : OverAngelix. Pas de remote ni de push tant que l'utilisateur ne le demande pas.
+- Code : identifiants en anglais, commentaires en français et rares, UI / docs / commits en français.
+- Base de données : SQLite (`node:sqlite`) comme Flashback, volume persistant en production (remplace PostgreSQL du GDD). Pas de base avant l'étape 3.
+- Pas de commande `/etape` pour l'instant.
 - Design brut (formes primitives) jusqu'à nouvel ordre ; les assets Synty viennent plus tard.
 - Travail par étapes : plan validé avant chaque étape, compte rendu et mode d'emploi du test à la fin.
 - Tests dans `/tests` (`sim`, `server`, `client`).
