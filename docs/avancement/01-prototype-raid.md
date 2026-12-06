@@ -1,6 +1,6 @@
 # 01 · Prototype du raid
 
-Statut : En cours (plan validé ; 1a faite, à valider)
+Statut : En cours (1a terminée ; plan de 1b à valider)
 
 Critère de passage (GDD) : résultat identique des deux côtés (client et serveur) et fluidité acceptable sur mobile.
 
@@ -16,7 +16,8 @@ Une salle en formes brutes, un héros, un piège, un chrono ; le client joue un 
 - [x] Scripts racine : `dev`, `build`, `test`, `typecheck`
 - [x] Un test de fumée par paquet
 - [x] Commandes documentées dans `CLAUDE.md`
-- [ ] Validation de l'utilisateur
+- [x] Ports 3100 (serveur) et 5190 (client)
+- [x] Validation de l'utilisateur
 
 ### 1b · Simulation (`packages/sim`)
 

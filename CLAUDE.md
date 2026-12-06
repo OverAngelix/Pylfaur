@@ -39,7 +39,7 @@ Outils retenus (à confirmer dans le plan de l'étape 1) : Vitest pour tous les 
 
 ## Base de données
 
-Comme Flashback (`/Users/stevencopinadm/Flashback`, voir son `DEPLOY.md`) : **SQLite** via `node:sqlite` intégré à Node, un fichier de base créé au premier démarrage avec ses tables par migrations ; en production, fichier sur un volume persistant (PVC K3s). Ça remplace PostgreSQL prévu dans le GDD : même besoin, moins d'infrastructure. Pas de base avant l'étape 3.
+**SQLite** via `node:sqlite` intégré à Node, un fichier de base créé au premier démarrage avec ses tables par migrations ; en production, fichier sur un volume persistant (PVC K3s). Ça remplace PostgreSQL prévu dans le GDD : même besoin, moins d'infrastructure. Pas de base avant l'étape 3.
 
 ## Règles techniques non négociables
 
@@ -63,14 +63,14 @@ Environnement : Node 24, npm 11. Tout se lance depuis la racine :
 
 ```bash
 npm install            # une seule fois, installe les 3 paquets (workspaces)
-npm run dev            # serveur (http://localhost:3100) + client Vite (http://localhost:5173, ouvert au réseau local)
+npm run dev            # serveur (http://localhost:3100) + client Vite (http://localhost:5190, ouvert au réseau local)
 npm test               # Vitest, tous les tests de /tests (sim, server, client)
 npm run test:watch     # idem en continu
 npm run typecheck      # tsc sur chaque paquet et sur /tests
 npm run build          # build du client (dist/)
 ```
 
-- Le client appelle l'API en `/api/...` ; Vite la redirige vers le serveur (port 3100, pour ne pas entrer en conflit avec Flashback sur 3000).
+- Le client appelle l'API en `/api/...` ; Vite la redirige vers le serveur (port 3100). Ports du projet : 3100 (serveur) et 5190 (client, `strictPort`).
 - Un paquet seul : `npm run dev -w server`, `npm run dev -w client`. Un seul test : `npx vitest run tests/sim/rng.test.ts`.
 - `packages/sim` est consommé en TypeScript source (pas de build) par le client (Vite), le serveur (`tsx`) et les tests (Vitest). Imports relatifs avec l'extension `.ts`.
 
