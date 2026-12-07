@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify'
-import { InvalidReplayError, assertValidReplay, demoRoom, runRaid } from '@castle-raid/sim'
-import type { RaidResult } from '@castle-raid/sim'
+import { InvalidReplayError, assertValidReplay, demoRoom, runRaid, validateCastle } from '@castle-raid/sim'
+import type { RaidResult, Room } from '@castle-raid/sim'
+import type { CastleStore } from './castle-store.ts'
+import { BODY_LIMIT } from './limits.ts'
 
-// Un replay maximal (une entrée par tick pendant tout le raid) pèse environ 94 Ko.
-const BODY_LIMIT = 128 * 1024
 const STATUSES = ['won', 'dead', 'timeout']
 
 function isInt(value: unknown): value is number {
@@ -24,16 +24,26 @@ function sameResult(a: RaidResult, b: RaidResult): boolean {
   return a.status === b.status && a.ticks === b.ticks && a.hp === b.hp && a.hash === b.hash
 }
 
-export function registerRaidRoutes(app: FastifyInstance): void {
-  // Étape 1 : une seule salle. L'éditeur de château la remplacera par un plan enregistré.
-  const room = demoRoom()
+// Le raid se joue sur la salle de démonstration, ou sur un château publié si `castleId` est donné.
+function roomOfCastle(store: CastleStore, castleId: unknown): Room | null {
+  if (typeof castleId !== 'string') throw new InvalidReplayError('castleId invalide')
+  const castle = store.get(castleId)
+  if (!castle) return null
+  const validation = validateCastle(castle.plan)
+  return validation.ok ? validation.room : null
+}
+
+export function registerRaidRoutes(app: FastifyInstance, store: CastleStore): void {
+  const demo = demoRoom()
 
   app.post('/api/raids/verify', { bodyLimit: BODY_LIMIT }, async (request, reply) => {
     try {
       const body = request.body
       if (typeof body !== 'object' || body === null) throw new InvalidReplayError('corps invalide')
-      const { replay, claimed: rawClaimed } = body as Record<string, unknown>
+      const { replay, claimed: rawClaimed, castleId } = body as Record<string, unknown>
       const claimed = parseClaimed(rawClaimed)
+      const room = castleId === undefined ? demo : roomOfCastle(store, castleId)
+      if (!room) return reply.code(404).send({ error: 'Château introuvable.' })
       assertValidReplay(replay)
       const result = runRaid(room, replay)
       return { result, match: claimed ? sameResult(result, claimed) : null }

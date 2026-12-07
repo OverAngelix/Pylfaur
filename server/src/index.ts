@@ -1,6 +1,14 @@
+import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { buildApp } from './app.ts'
+import { openDatabase } from './db.ts'
 
 const port = Number(process.env.PORT ?? 3100)
-const app = buildApp()
+// En production, DB_PATH pointe vers un volume persistant.
+const dbPath = process.env.DB_PATH ?? fileURLToPath(new URL('../data/castle-raid.db', import.meta.url))
+mkdirSync(dirname(dbPath), { recursive: true })
+
+const app = buildApp({ db: openDatabase(dbPath) })
 
 await app.listen({ port, host: '0.0.0.0' })
