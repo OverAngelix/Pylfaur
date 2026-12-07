@@ -1,0 +1,88 @@
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { HERO_MAX_HP, RAID_MAX_TICKS, createRaid, demoRoom } from '@castle-raid/sim'
+import { Hud, formatTime, verificationText } from '../../client/src/ui/hud.ts'
+
+describe('formatTime', () => {
+  test('affiche le temps restant en m:ss', () => {
+    expect(formatTime(0)).toBe('1:00')
+    expect(formatTime(30)).toBe('0:59')
+    expect(formatTime(RAID_MAX_TICKS - 1)).toBe('0:01')
+    expect(formatTime(RAID_MAX_TICKS)).toBe('0:00')
+    expect(formatTime(RAID_MAX_TICKS + 500)).toBe('0:00')
+  })
+})
+
+describe('verificationText', () => {
+  test('un message par cas', () => {
+    expect(verificationText({ kind: 'pending' })).toContain('Vérification')
+    expect(verificationText({ kind: 'match' })).toContain('identique')
+    expect(verificationText({ kind: 'mismatch' })).toContain('différent')
+    expect(verificationText({ kind: 'error', message: 'Serveur injoignable' })).toContain('Serveur injoignable')
+  })
+})
+
+describe('Hud (jsdom)', () => {
+  let root: HTMLElement
+  let hud: Hud
+  const q = (selector: string) => root.querySelector(selector) as HTMLElement
+
+  beforeEach(() => {
+    root = document.createElement('div')
+    document.body.append(root)
+    hud = new Hud(root)
+  })
+  afterEach(() => root.remove())
+
+  test('la barre de vie et le temps suivent l’état', () => {
+    const state = createRaid(demoRoom(), 1)
+    hud.update(state)
+    expect(q('.hp-text').textContent).toBe(`${HERO_MAX_HP} / ${HERO_MAX_HP}`)
+    expect(q('.hp-fill').style.width).toBe('100%')
+    state.hero.hp = 40
+    state.tick = 300
+    hud.update(state)
+    expect(q('.hp-fill').style.width).toBe('40%')
+    expect(q('.time').textContent).toBe('0:50')
+  })
+
+  test('le verdict est caché au départ, puis affiché avec le résultat', () => {
+    expect(q('.verdict').hidden).toBe(true)
+    const state = createRaid(demoRoom(), 1)
+    state.tick = 114
+    hud.showVerdict('won', state)
+    expect(q('.verdict').hidden).toBe(false)
+    expect(q('.verdict-title').textContent).toBe('Victoire !')
+    expect(q('.verdict-stats').textContent).toContain('3,8 s')
+    hud.hideVerdict()
+    expect(q('.verdict').hidden).toBe(true)
+  })
+
+  test('chaque issue a son titre', () => {
+    const state = createRaid(demoRoom(), 1)
+    hud.showVerdict('dead', state)
+    expect(q('.verdict-title').textContent).toBe('Défaite')
+    hud.showVerdict('timeout', state)
+    expect(q('.verdict-title').textContent).toBe('Temps écoulé')
+  })
+
+  test('la vérification du serveur s’affiche avec son état', () => {
+    hud.setVerification({ kind: 'match' })
+    expect(q('.verdict-verification').dataset.kind).toBe('match')
+    expect(q('.verdict-verification').textContent).toContain('identique')
+  })
+
+  test('le bouton Rejouer appelle le rappel', () => {
+    let clicks = 0
+    hud.onReplay(() => clicks++)
+    q('.replay-button').click()
+    expect(clicks).toBe(1)
+  })
+
+  test('l’indice se montre et se cache', () => {
+    hud.setHint('Déplace-toi')
+    expect(q('.hint').hidden).toBe(false)
+    expect(q('.hint').textContent).toBe('Déplace-toi')
+    hud.setHint(null)
+    expect(q('.hint').hidden).toBe(true)
+  })
+})
