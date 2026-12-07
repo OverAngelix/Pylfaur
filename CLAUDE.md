@@ -70,6 +70,7 @@ npm run typecheck      # tsc sur chaque paquet et sur /tests
 npm run build          # build du client (dist/)
 ```
 
+- Dans le navigateur : `?seed=123` rejoue toujours la même graine, `?touch=1` affiche les contrôles tactiles sur ordinateur. Le raid démarre au premier geste (déplacement ou attaque).
 - Le client appelle l'API en `/api/...` ; Vite la redirige vers le serveur (port 3100). Ports du projet : 3100 (serveur) et 5190 (client, `strictPort`).
 - Un paquet seul : `npm run dev -w server`, `npm run dev -w client`. Un seul test : `npx vitest run tests/sim/rng.test.ts`.
 - `packages/sim` est consommé en TypeScript source (pas de build) par le client (Vite), le serveur (`tsx`) et les tests (Vitest). Imports relatifs avec l'extension `.ts`.

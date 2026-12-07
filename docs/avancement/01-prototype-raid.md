@@ -1,6 +1,6 @@
 # 01 · Prototype du raid
 
-Statut : En cours (1a et 1b terminées ; 1c faite, à valider)
+Statut : En cours (1a à 1c terminées ; 1d faite, à valider)
 
 Critère de passage (GDD) : résultat identique des deux côtés (client et serveur) et fluidité acceptable sur mobile.
 
@@ -35,15 +35,18 @@ Une salle en formes brutes, un héros, un piège, un chrono ; le client joue un 
 - [x] 400 sur tout replay ou corps invalide, 413 au-delà de 128 Ko
 - [x] Validation de replay durcie dans `sim` (entrées nulles, textes, trop d'entrées)
 - [x] Tests de replays croisés : 2 raids scriptés, 200 raids aléatoires, tentatives de triche, cas invalides
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 ### 1d · Client
 
-- [ ] Scène Three.js en formes primitives, caméra fixe
-- [ ] Entrées clavier et joystick tactile
-- [ ] Boucle à pas fixe avec interpolation du rendu
-- [ ] Enregistrement des entrées, envoi au serveur, affichage du verdict
-- [ ] Tests de la logique d'entrées et de la construction de scène
+- [x] Scène Three.js en formes primitives (murs et sol instanciés), caméra fixe qui cadre la salle en paysage comme en portrait
+- [x] Entrées clavier (WASD / ZQSD, flèches, espace) et joystick virtuel plus bouton d'attaque tactiles
+- [x] Boucle à pas fixe (30 ticks/s) avec interpolation du rendu ; le raid démarre au premier geste
+- [x] Enregistrement des entrées (`RaidSession`), envoi au serveur, verdict avec confirmation « identique des deux côtés »
+- [x] Tests : entrées, boucle, session, API, scène, HUD ; 100 raids du vrai code client confirmés par la vraie route serveur
+- [x] Vérifié dans Chrome : un raid au clavier, victoire en 3,8 s, serveur « résultat identique », bouton Rejouer
+- [ ] Vérifié sur un vrai téléphone (relève de 1e)
+- [ ] Validation de l'utilisateur
 
 ### 1e · Test sur téléphone
 
