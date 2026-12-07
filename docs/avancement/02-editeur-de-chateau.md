@@ -42,6 +42,7 @@ Gardiens, 8 modèles de salle, niveaux de château, comptes, boucliers et butin 
 - [x] `POST /api/raids/verify` accepte un `castleId`
 - [x] Tests (base en mémoire et base fichier) : publication, preuve fausse ou d'un autre plan refusée, plan invalide, propriétaire exclu de sa liste, persistance après redémarrage
 - [x] Vérifié sur un vrai serveur avec curl (deux identités)
+- [x] Au démarrage, le serveur affiche la base utilisée et l'état des migrations (`Base … : schéma à jour (v1, dernière migration « create-castles »)`, ou la liste des migrations qu'il vient d'appliquer)
 - [ ] Validation de l'utilisateur
 
 #### API des châteaux
