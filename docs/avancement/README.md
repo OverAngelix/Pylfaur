@@ -8,7 +8,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 |---|-------|--------------------------|--------|---------|
 | 0 | Socle du dépôt (git, CLAUDE.md, suivi, commandes) | Dépôt prêt, conventions écrites | Terminé | (ce fichier) |
 | 1 | Prototype du raid | Résultat identique des deux côtés (client / serveur) et fluidité acceptable sur mobile | Terminé | [01-prototype-raid.md](01-prototype-raid.md) |
-| 2 | Éditeur de château | Un château publié est jouable par un autre compte | En cours (plan validé, 2a en cours) | [02-editeur-de-chateau.md](02-editeur-de-chateau.md) |
+| 2 | Éditeur de château | Un château publié est jouable par un autre compte | En cours (2a à valider) | [02-editeur-de-chateau.md](02-editeur-de-chateau.md) |
 | 3 | Comptes et boucle asynchrone | Deux testeurs s'attaquent mutuellement sans intervention manuelle | À faire | — |
 | 4 | Contenu du MVP | Aucune classe ne domine dans les tests | À faire | — |
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | À faire | — |

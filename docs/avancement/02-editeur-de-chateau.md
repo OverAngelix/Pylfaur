@@ -1,6 +1,6 @@
 # 02 · Éditeur de château
 
-Statut : En cours (plan validé, 2a en cours)
+Statut : En cours (2a faite, à valider)
 
 Critère de passage (GDD) : un château publié est jouable par un autre compte. L'éditeur doit se manier au doigt (glisser-déposer, zoom par pincement), avec un budget de défense et une validation par le propriétaire.
 
@@ -27,11 +27,11 @@ Gardiens, 8 modèles de salle, niveaux de château, comptes, boucliers et butin 
 
 ### 2a · Format de château et validation (`packages/sim`)
 
-- [ ] Format versionné (`CastlePlan`), coûts, budget, dimensions
-- [ ] Validation qui remonte toutes les erreurs à la fois (pour l'éditeur) : format, version, taille, contour, cases inconnues, départ, trésor, budget, chemin
-- [ ] Recherche de chemin départ → trésor
-- [ ] Conversion d'un château valide en salle jouable ; château vide valide pour démarrer l'édition
-- [ ] Tests : cas valides et invalides, données quelconques sans plantage, château vide jouable jusqu'à la victoire
+- [x] Format versionné (`CastlePlan` : version + lignes ASCII, même légende que la salle), coûts, budget, dimensions (`config.ts`)
+- [x] Validation qui remonte toutes les erreurs à la fois (pour l'éditeur) : format, version, taille, contour, cases inconnues, départ, trésor, budget, chemin
+- [x] Recherche de chemin départ → trésor (4 voisins : seuls les murs bloquent, une jonction en diagonale ne compte pas)
+- [x] Conversion d'un château valide en salle jouable ; `emptyCastle()` valide pour démarrer l'édition
+- [x] Tests : cas valides et invalides, données quelconques sans plantage, château vide jouable jusqu'à la victoire
 - [ ] Validation de l'utilisateur
 
 ### 2b · Stockage et API des châteaux (`server`)
