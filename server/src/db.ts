@@ -2,8 +2,10 @@ import { DatabaseSync } from 'node:sqlite'
 
 // Une entrée par évolution du schéma, jamais modifiée une fois publiée : la version du schéma
 // est le nombre de migrations déjà appliquées (PRAGMA user_version).
-const MIGRATIONS: string[] = [
-  `CREATE TABLE castles (
+const MIGRATIONS: { name: string; sql: string }[] = [
+  {
+    name: 'create-castles',
+    sql: `CREATE TABLE castles (
      id         TEXT PRIMARY KEY,
      owner_id   TEXT NOT NULL UNIQUE,
      plan       TEXT NOT NULL,
@@ -13,29 +15,52 @@ const MIGRATIONS: string[] = [
      updated_at TEXT NOT NULL
    );
    CREATE INDEX castles_updated_at ON castles (updated_at DESC);`,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length
+export const MIGRATION_NAMES: readonly string[] = MIGRATIONS.map((m) => m.name)
 
-export function migrate(db: DatabaseSync): void {
+export interface MigrationReport {
+  from: number
+  to: number
+  // Noms des migrations appliquées pendant cet appel (vide si la base était déjà à jour).
+  applied: string[]
+}
+
+export function migrate(db: DatabaseSync): MigrationReport {
   const row = db.prepare('PRAGMA user_version').get() as { user_version: number }
+  const applied: string[] = []
   for (let version = row.user_version; version < MIGRATIONS.length; version++) {
+    const migration = MIGRATIONS[version] as (typeof MIGRATIONS)[number]
     db.exec('BEGIN')
     try {
-      db.exec(MIGRATIONS[version] as string)
+      db.exec(migration.sql)
       db.exec(`PRAGMA user_version = ${version + 1}`)
       db.exec('COMMIT')
+      applied.push(migration.name)
     } catch (error) {
       db.exec('ROLLBACK')
       throw error
     }
   }
+  return { from: row.user_version, to: row.user_version + applied.length, applied }
+}
+
+export function describeMigration(path: string, report: MigrationReport): string {
+  const latest = MIGRATION_NAMES[report.to - 1]
+  if (report.applied.length === 0) return `Base ${path} : schéma à jour (v${report.to}, dernière migration « ${latest} »)`
+  const plural = report.applied.length > 1 ? 's' : ''
+  return `Base ${path} : migration${plural} appliquée${plural} (v${report.from} → v${report.to}) : ${report.applied.join(', ')}`
 }
 
 // ':memory:' pour les tests, un chemin de fichier sinon (créé au premier démarrage).
-export function openDatabase(path = ':memory:'): DatabaseSync {
+// `onMigrate` reçoit le bilan des migrations (le serveur l'affiche au démarrage).
+export function openDatabase(path = ':memory:', onMigrate?: (report: MigrationReport) => void): DatabaseSync {
   const db = new DatabaseSync(path)
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL')
-  migrate(db)
+  // `migrate` doit s'exécuter même sans rappel : ne pas l'écrire en argument d'un appel optionnel.
+  const report = migrate(db)
+  onMigrate?.(report)
   return db
 }

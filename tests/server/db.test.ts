@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, test } from 'vitest'
-import { SCHEMA_VERSION, migrate, openDatabase } from '../../server/src/db.ts'
+import { MIGRATION_NAMES, SCHEMA_VERSION, describeMigration, migrate, openDatabase } from '../../server/src/db.ts'
+import { DatabaseSync } from 'node:sqlite'
 
 const dir = mkdtempSync(join(tmpdir(), 'castle-raid-db-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -44,5 +45,29 @@ describe('base de données', () => {
     db.prepare("INSERT INTO castles VALUES ('a', 'o', '{}', 0, '{}', 't', 't')").run()
     expect(() => db.prepare("INSERT INTO castles VALUES ('b', 'o', '{}', 0, '{}', 't', 't')").run()).toThrow(/UNIQUE/)
     db.close()
+  })
+
+  test('un bilan indique les migrations appliquées, puis rien quand la base est à jour', () => {
+    const raw = new DatabaseSync(':memory:')
+    expect(migrate(raw)).toEqual({ from: 0, to: SCHEMA_VERSION, applied: [...MIGRATION_NAMES] })
+    expect(migrate(raw)).toEqual({ from: SCHEMA_VERSION, to: SCHEMA_VERSION, applied: [] })
+    raw.close()
+  })
+
+  test('openDatabase transmet le bilan à l’appelant', () => {
+    const reports: unknown[] = []
+    openDatabase(':memory:', (r) => reports.push(r)).close()
+    expect(reports).toEqual([{ from: 0, to: SCHEMA_VERSION, applied: [...MIGRATION_NAMES] }])
+  })
+
+  test('les migrations ont des noms uniques', () => {
+    expect(new Set(MIGRATION_NAMES).size).toBe(MIGRATION_NAMES.length)
+  })
+
+  test('le message de démarrage dit ce qui s’est passé', () => {
+    const fresh = { from: 0, to: 1, applied: ['create-castles'] }
+    expect(describeMigration('x.db', fresh)).toBe('Base x.db : migration appliquée (v0 → v1) : create-castles')
+    expect(describeMigration('x.db', { from: 1, to: 1, applied: [] })).toBe('Base x.db : schéma à jour (v1, dernière migration « create-castles »)')
+    expect(describeMigration('x.db', { from: 0, to: 2, applied: ['a', 'b'] })).toContain('migrations appliquées (v0 → v2) : a, b')
   })
 })
