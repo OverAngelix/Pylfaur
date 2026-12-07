@@ -26,25 +26,38 @@ export interface RaidResult {
 
 export class InvalidReplayError extends Error {}
 
-// Le serveur reçoit des replays venus d'un client : on ne suppose rien.
-export function assertValidReplay(replay: Replay): void {
-  const fail = (message: string): never => {
-    throw new InvalidReplayError(message)
-  }
-  if (replay.version !== REPLAY_VERSION) fail(`version ${replay.version} non gérée`)
-  if (!Number.isInteger(replay.seed) || replay.seed < 0 || replay.seed >= 2 ** 32) fail('graine invalide')
-  if (!Array.isArray(replay.inputs)) fail('entrées absentes')
+function fail(message: string): never {
+  throw new InvalidReplayError(message)
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+// Le serveur reçoit des replays venus d'un client : on ne suppose rien, pas même la forme.
+export function assertValidReplay(value: unknown): asserts value is Replay {
+  if (!isRecord(value)) return fail('replay absent ou invalide')
+  if (value.version !== REPLAY_VERSION) fail(`version ${String(value.version)} non gérée`)
+  const seed = value.seed
+  if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed >= 2 ** 32) fail('graine invalide')
+  const inputs = value.inputs
+  if (!Array.isArray(inputs)) return fail('entrées absentes')
+  if (inputs.length > RAID_MAX_TICKS) fail('trop d’entrées')
 
   let previous = -1
-  for (const change of replay.inputs) {
-    if (!Number.isInteger(change.tick) || change.tick <= previous || change.tick >= RAID_MAX_TICKS) {
-      fail(`tick ${change.tick} invalide ou non croissant`)
+  for (const change of inputs as unknown[]) {
+    if (!isRecord(change)) return fail('entrée invalide')
+    const { tick, mx, my, attack } = change
+    if (typeof tick !== 'number' || !Number.isInteger(tick) || tick <= previous || tick >= RAID_MAX_TICKS) {
+      fail(`tick ${String(tick)} invalide ou non croissant`)
     }
-    previous = change.tick
-    for (const axis of [change.mx, change.my]) {
-      if (!Number.isInteger(axis) || Math.abs(axis) > INPUT_AXIS_MAX) fail(`axe ${axis} hors bornes`)
+    previous = tick as number
+    for (const axis of [mx, my]) {
+      if (typeof axis !== 'number' || !Number.isInteger(axis) || Math.abs(axis) > INPUT_AXIS_MAX) {
+        fail(`axe ${String(axis)} invalide ou hors bornes`)
+      }
     }
-    if (typeof change.attack !== 'boolean') fail('attaque invalide')
+    if (typeof attack !== 'boolean') fail('attaque invalide')
   }
 }
 

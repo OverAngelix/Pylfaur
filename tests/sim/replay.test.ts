@@ -95,6 +95,17 @@ describe('validation du replay (le serveur ne fait pas confiance au client)', ()
     ['axe hors bornes', { version: 1, seed: 1, inputs: [{ ...ok, mx: 128 }] }],
     ['axe non entier', { version: 1, seed: 1, inputs: [{ ...ok, my: 0.5 }] }],
     ['attaque non booléenne', { version: 1, seed: 1, inputs: [{ ...ok, attack: 1 }] }],
+    ['replay nul', null],
+    ['replay texte', 'raid'],
+    ['replay tableau', []],
+    ['graine texte', { version: 1, seed: '1', inputs: [] }],
+    ['entrées en objet', { version: 1, seed: 1, inputs: {} }],
+    ['entrée nulle', { version: 1, seed: 1, inputs: [null] }],
+    ['entrée numérique', { version: 1, seed: 1, inputs: [3] }],
+    ['tick texte', { version: 1, seed: 1, inputs: [{ ...ok, tick: '1' }] }],
+    ['axe texte', { version: 1, seed: 1, inputs: [{ ...ok, mx: '5' }] }],
+    ['axe absent', { version: 1, seed: 1, inputs: [{ tick: 1, my: 0, attack: false }] }],
+    ['trop d’entrées', { version: 1, seed: 1, inputs: Array.from({ length: RAID_MAX_TICKS + 1 }, () => ok) }],
   ])('refuse : %s', (_name, bad) => {
     expect(() => runRaid(room, bad as unknown as Replay)).toThrow(InvalidReplayError)
   })
