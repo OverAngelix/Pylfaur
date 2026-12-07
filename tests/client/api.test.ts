@@ -1,0 +1,45 @@
+import { describe, expect, test } from 'vitest'
+import type { RaidResult, Replay } from '@castle-raid/sim'
+import { ApiError, verifyRaid } from '../../client/src/api.ts'
+
+const replay: Replay = { version: 1, seed: 1, inputs: [] }
+const claimed: RaidResult = { status: 'timeout', ticks: 1800, hp: 100, hash: 1 }
+
+function fakeFetch(status: number, body: unknown, capture?: { url?: string; init?: RequestInit }): typeof fetch {
+  return (async (url: string, init?: RequestInit) => {
+    if (capture) Object.assign(capture, { url, init })
+    return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
+  }) as typeof fetch
+}
+
+describe('verifyRaid', () => {
+  test('envoie le replay et le résultat annoncé en POST JSON', async () => {
+    const capture: { url?: string; init?: RequestInit } = {}
+    const answer = { result: claimed, match: true }
+    const out = await verifyRaid(replay, claimed, fakeFetch(200, answer, capture))
+    expect(out).toEqual(answer)
+    expect(capture.url).toBe('/api/raids/verify')
+    expect(capture.init?.method).toBe('POST')
+    expect(JSON.parse(String(capture.init?.body))).toEqual({ replay, claimed })
+  })
+
+  test('une erreur 400 devient une ApiError avec le motif du serveur', async () => {
+    const error = await verifyRaid(replay, claimed, fakeFetch(400, { error: 'graine invalide' })).catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.message).toBe('graine invalide')
+    expect(error.status).toBe(400)
+  })
+
+  test('une réponse qui n’est pas du JSON est signalée', async () => {
+    const error = await verifyRaid(replay, claimed, fakeFetch(502, '<html>')).catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(502)
+  })
+
+  test('un serveur injoignable donne un message clair', async () => {
+    const failing = (async () => {
+      throw new TypeError('Failed to fetch')
+    }) as typeof fetch
+    await expect(verifyRaid(replay, claimed, failing)).rejects.toThrow('Serveur injoignable')
+  })
+})
