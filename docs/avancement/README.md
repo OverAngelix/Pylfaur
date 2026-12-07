@@ -7,7 +7,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | # | Étape | Critère de passage (GDD) | Statut | Fichier |
 |---|-------|--------------------------|--------|---------|
 | 0 | Socle du dépôt (git, CLAUDE.md, suivi, commandes) | Dépôt prêt, conventions écrites | Terminé | (ce fichier) |
-| 1 | Prototype du raid | Résultat identique des deux côtés (client / serveur) et fluidité acceptable sur mobile | En cours (1a terminée, plan de 1b à valider) | [01-prototype-raid.md](01-prototype-raid.md) |
+| 1 | Prototype du raid | Résultat identique des deux côtés (client / serveur) et fluidité acceptable sur mobile | En cours (1a terminée, 1b à valider) | [01-prototype-raid.md](01-prototype-raid.md) |
 | 2 | Éditeur de château | Un château publié est jouable par un autre compte | À faire | — |
 | 3 | Comptes et boucle asynchrone | Deux testeurs s'attaquent mutuellement sans intervention manuelle | À faire | — |
 | 4 | Contenu du MVP | Aucune classe ne domine dans les tests | À faire | — |

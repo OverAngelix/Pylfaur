@@ -1,6 +1,6 @@
 # 01 · Prototype du raid
 
-Statut : En cours (1a terminée ; plan de 1b à valider)
+Statut : En cours (1a terminée ; 1b faite, à valider)
 
 Critère de passage (GDD) : résultat identique des deux côtés (client et serveur) et fluidité acceptable sur mobile.
 
@@ -21,11 +21,13 @@ Une salle en formes brutes, un héros, un piège, un chrono ; le client joue un 
 
 ### 1b · Simulation (`packages/sim`)
 
-- [ ] Générateur aléatoire à graine
-- [ ] Pas de temps fixe, calculs en entiers (virgule fixe)
-- [ ] Salle en grille, héros (déplacement, attaque), piège (zone de dégâts), chrono
-- [ ] Victoire / défaite, rejeu à partir de la graine et des entrées, empreinte d'état
-- [ ] Tests de déterminisme
+- [x] Générateur aléatoire à graine (mulberry32)
+- [x] Pas de temps fixe (30 ticks/s), calculs en entiers (1 case = 1000 unités)
+- [x] Salle décrite en ASCII, héros (déplacement avec collisions, attaque), piège cyclique, barricade, chrono de 60 s
+- [x] Victoire / mort / temps écoulé, rejeu à partir de la graine et des entrées, empreinte d'état
+- [x] Validation d'un replay venu d'un client (`InvalidReplayError`)
+- [x] Tests : déterminisme, raids figés (valeurs d'or), absence d'API non déterministes dans les sources
+- [ ] Validation de l'utilisateur
 
 ### 1c · Vérification serveur
 

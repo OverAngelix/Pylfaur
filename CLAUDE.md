@@ -23,7 +23,7 @@ TypeScript partout. Monorepo npm (workspaces) :
 
 | Dossier | Rôle |
 | --- | --- |
-| `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. |
+| `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. Point d'entrée : `createRaid` / `step` (en direct), `runRaid` (rejeu complet, côté serveur), `createInputRecorder` (client). |
 | `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS, Vue 3 quand les écrans se multiplient. |
 | `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids**. Base **SQLite** (`node:sqlite`) à partir de l'étape 3 : comptes, châteaux, replays. |
 | `tests/` | Tous les tests : `tests/sim/`, `tests/server/`, `tests/client/` (voir plus bas). |
