@@ -1,6 +1,6 @@
 # 01 · Prototype du raid
 
-Statut : En cours (1a terminée ; 1b faite, à valider)
+Statut : En cours (1a et 1b terminées ; 1c faite, à valider)
 
 Critère de passage (GDD) : résultat identique des deux côtés (client et serveur) et fluidité acceptable sur mobile.
 
@@ -27,12 +27,15 @@ Une salle en formes brutes, un héros, un piège, un chrono ; le client joue un 
 - [x] Victoire / mort / temps écoulé, rejeu à partir de la graine et des entrées, empreinte d'état
 - [x] Validation d'un replay venu d'un client (`InvalidReplayError`)
 - [x] Tests : déterminisme, raids figés (valeurs d'or), absence d'API non déterministes dans les sources
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 ### 1c · Vérification serveur
 
-- [ ] `POST /api/raids/verify` : rejoue le raid avec `packages/sim`, renvoie le verdict
-- [ ] Tests de replays croisés (client = serveur)
+- [x] `POST /api/raids/verify` : rejoue le raid avec `packages/sim`, renvoie `{ result, match }` (`match` compare au résultat annoncé par le client, `null` s'il n'y en a pas)
+- [x] 400 sur tout replay ou corps invalide, 413 au-delà de 128 Ko
+- [x] Validation de replay durcie dans `sim` (entrées nulles, textes, trop d'entrées)
+- [x] Tests de replays croisés : 2 raids scriptés, 200 raids aléatoires, tentatives de triche, cas invalides
+- [ ] Validation de l'utilisateur
 
 ### 1d · Client
 
