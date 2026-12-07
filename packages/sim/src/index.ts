@@ -1,3 +1,5 @@
+export { CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, TILE_COSTS, castleCost, emptyCastle, validateCastle } from './castle.ts'
+export type { CastleError, CastleErrorCode, CastleLimits, CastlePlan, CastleValidation } from './castle.ts'
 export * from './config.ts'
 export { UNIT, isqrt } from './fixed.ts'
 export { hashState } from './hash.ts'

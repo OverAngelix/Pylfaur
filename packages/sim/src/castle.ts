@@ -1,0 +1,140 @@
+import { BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, CASTLE_WIDTH, TRAP_COST } from './config.ts'
+import { parseRoom } from './room.ts'
+import type { Room } from './types.ts'
+
+export const CASTLE_VERSION = 1
+
+// Plan d'un château : les lignes utilisent la légende de la salle (# mur, . sol, S départ, T trésor, B barricade, ^ piège).
+// Le format est donc lisible, compact et directement jouable.
+export interface CastlePlan {
+  version: number
+  rows: string[]
+}
+
+export type CastleErrorCode =
+  | 'invalid-format' | 'version' | 'size' | 'border' | 'unknown-tile'
+  | 'start' | 'treasure' | 'budget' | 'no-path'
+
+export interface CastleError {
+  code: CastleErrorCode
+  message: string
+}
+
+export interface CastleLimits {
+  width: number
+  height: number
+  budget: number
+}
+
+export const DEFAULT_CASTLE_LIMITS: Readonly<CastleLimits> = { width: CASTLE_WIDTH, height: CASTLE_HEIGHT, budget: CASTLE_BUDGET }
+
+// `cost` est toujours renseigné (0 si le format est illisible) : l'éditeur l'affiche même pour un plan incomplet.
+export type CastleValidation =
+  | { ok: true; errors: []; cost: number; room: Room }
+  | { ok: false; errors: CastleError[]; cost: number; room: null }
+
+export const TILE_COSTS: Readonly<Record<string, number>> = { '^': TRAP_COST, B: BARRICADE_COST }
+
+const KNOWN_TILES = new Set(['#', '.', 'S', 'T', 'B', '^'])
+
+export function castleCost(rows: readonly string[]): number {
+  let cost = 0
+  for (const row of rows) for (const tile of row) cost += TILE_COSTS[tile] ?? 0
+  return cost
+}
+
+// Château de départ : contour en murs, départ et trésor aux deux coins opposés, aucun coût.
+export function emptyCastle(limits: CastleLimits = DEFAULT_CASTLE_LIMITS): CastlePlan {
+  const { width, height } = limits
+  const rows = Array.from({ length: height }, (_, y) =>
+    Array.from({ length: width }, (_, x) => {
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) return '#'
+      if (x === 1 && y === 1) return 'S'
+      if (x === width - 2 && y === height - 2) return 'T'
+      return '.'
+    }).join(''),
+  )
+  return { version: CASTLE_VERSION, rows }
+}
+
+// Un chemin existe-t-il du départ au trésor ? Seuls les murs bloquent : barricades et pièges se franchissent.
+function hasPath(rows: readonly string[], width: number, height: number): boolean {
+  const find = (tile: string): [number, number] | null => {
+    for (let y = 0; y < height; y++) {
+      const x = rows[y]?.indexOf(tile) ?? -1
+      if (x >= 0) return [x, y]
+    }
+    return null
+  }
+  const start = find('S')
+  const treasure = find('T')
+  if (!start || !treasure) return false
+
+  const seen = new Set<number>([start[1] * width + start[0]])
+  const queue: [number, number][] = [start]
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i] as [number, number]
+    if (x === treasure[0] && y === treasure[1]) return true
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx
+      const ny = y + dy
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
+      const key = ny * width + nx
+      if (seen.has(key) || rows[ny]?.[nx] === '#') continue
+      seen.add(key)
+      queue.push([nx, ny])
+    }
+  }
+  return false
+}
+
+function countTile(rows: readonly string[], tile: string): number {
+  let n = 0
+  for (const row of rows) for (const t of row) if (t === tile) n++
+  return n
+}
+
+// Valide un plan reçu de n'importe où (éditeur, serveur) et remonte toutes les erreurs d'un coup.
+export function validateCastle(plan: unknown, limits: CastleLimits = DEFAULT_CASTLE_LIMITS): CastleValidation {
+  const fail = (errors: CastleError[], cost = 0): CastleValidation => ({ ok: false, errors, cost, room: null })
+  const { width, height, budget } = limits
+
+  if (typeof plan !== 'object' || plan === null || Array.isArray(plan)) {
+    return fail([{ code: 'invalid-format', message: 'Le château est illisible.' }])
+  }
+  const { version, rows } = plan as Record<string, unknown>
+  if (!Array.isArray(rows) || rows.some((r) => typeof r !== 'string')) {
+    return fail([{ code: 'invalid-format', message: 'Les lignes du château sont illisibles.' }])
+  }
+  if (version !== CASTLE_VERSION) {
+    return fail([{ code: 'version', message: `Version ${String(version)} non gérée.` }])
+  }
+
+  const lines = rows as string[]
+  const cost = castleCost(lines)
+  if (lines.length !== height || lines.some((r) => r.length !== width)) {
+    return fail([{ code: 'size', message: `Le château doit faire ${width} × ${height} cases.` }], cost)
+  }
+
+  const errors: CastleError[] = []
+  const unknown = lines.flatMap((row) => [...row]).find((t) => !KNOWN_TILES.has(t))
+  if (unknown !== undefined) errors.push({ code: 'unknown-tile', message: `Case inconnue « ${unknown} ».` })
+
+  const borderOpen = lines.some((row, y) =>
+    [...row].some((t, x) => (x === 0 || y === 0 || x === width - 1 || y === height - 1) && t !== '#'),
+  )
+  if (borderOpen) errors.push({ code: 'border', message: 'Le contour du château doit rester en murs.' })
+
+  const starts = countTile(lines, 'S')
+  if (starts !== 1) errors.push({ code: 'start', message: starts === 0 ? 'Il manque le départ.' : 'Un seul départ est permis.' })
+  const treasures = countTile(lines, 'T')
+  if (treasures !== 1) errors.push({ code: 'treasure', message: treasures === 0 ? 'Il manque le trésor.' : 'Un seul trésor est permis.' })
+
+  if (cost > budget) errors.push({ code: 'budget', message: `Budget dépassé : ${cost} points sur ${budget}.` })
+  if (starts === 1 && treasures === 1 && !errors.some((e) => e.code === 'unknown-tile') && !hasPath(lines, width, height)) {
+    errors.push({ code: 'no-path', message: 'Aucun chemin ne mène du départ au trésor.' })
+  }
+
+  if (errors.length > 0) return fail(errors, cost)
+  return { ok: true, errors: [], cost, room: parseRoom(lines) }
+}

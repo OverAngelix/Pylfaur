@@ -19,3 +19,10 @@ export const TRAP_PERIOD = 60
 export const TRAP_ACTIVE_TICKS = 30
 export const TRAP_DAMAGE = 10
 export const TRAP_INVULN_TICKS = 15
+
+// Châteaux (niveau 1 du prototype) : grille fixe, budget de défense en points.
+export const CASTLE_WIDTH = 15
+export const CASTLE_HEIGHT = 9
+export const CASTLE_BUDGET = 60
+export const TRAP_COST = 10
+export const BARRICADE_COST = 5
