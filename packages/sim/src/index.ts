@@ -1,6 +1,7 @@
-// Cadence fixe de la simulation, identique côté client et serveur.
-export const TICK_RATE = 30
-
+export * from './config.ts'
 export { UNIT, isqrt } from './fixed.ts'
 export { createRng, nextU32, nextInt } from './rng.ts'
 export type { Rng } from './rng.ts'
+export { DEMO_ROOM_ROWS, demoRoom, parseRoom } from './room.ts'
+export { IDLE_INPUT, createRaid, isTrapActive, normalizeInput, step } from './step.ts'
+export type { Barricade, Cell, Hero, RaidInput, RaidState, RaidStatus, Room, Trap } from './types.ts'
