@@ -25,7 +25,7 @@ TypeScript partout. Monorepo npm (workspaces) :
 | --- | --- |
 | `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. Point d'entrée : `createRaid` / `step` (en direct), `runRaid` (rejeu complet, côté serveur), `createInputRecorder` (client), `validateCastle` (plan d'un château, éditeur et serveur). |
 | `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS ; **Vue 3 à partir de l'étape 2d** pour le menu et les panneaux de l'éditeur (le HUD du raid reste en DOM natif). |
-| `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids** (`POST /api/raids/verify`). Base **SQLite** (`node:sqlite`) à partir de l'étape 2b : châteaux, puis comptes et replays. |
+| `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids** (`POST /api/raids/verify`), châteaux publiés (`/api/castles`, détail dans [docs/avancement/02-editeur-de-chateau.md](docs/avancement/02-editeur-de-chateau.md)). Base **SQLite** (`node:sqlite`) à partir de l'étape 2b : châteaux, puis comptes et replays. |
 | `tests/` | Tous les tests : `tests/sim/`, `tests/server/`, `tests/client/` (voir plus bas). |
 | `docs/` | GDD, suivi d'avancement (`docs/avancement/`). |
 
@@ -39,7 +39,7 @@ Outils retenus (à confirmer dans le plan de l'étape 1) : Vitest pour tous les 
 
 ## Base de données
 
-**SQLite** via `node:sqlite` intégré à Node, un fichier de base créé au premier démarrage avec ses tables par migrations ; en production, fichier sur un volume persistant (PVC K3s). Ça remplace PostgreSQL prévu dans le GDD : même besoin, moins d'infrastructure. La base arrive à l'étape 2b (châteaux publiés) ; le propriétaire d'un château est un identifiant anonyme du navigateur jusqu'aux comptes de l'étape 3. Fichier ignoré par git, base en mémoire dans les tests.
+**SQLite** via `node:sqlite` intégré à Node, un fichier de base créé au premier démarrage avec ses tables par migrations ; en production, fichier sur un volume persistant (PVC K3s). Ça remplace PostgreSQL prévu dans le GDD : même besoin, moins d'infrastructure. La base arrive à l'étape 2b (châteaux publiés) ; le propriétaire d'un château est un identifiant anonyme du navigateur jusqu'aux comptes de l'étape 3. Fichier `server/data/castle-raid.db` (variable `DB_PATH` pour le changer) ignoré par git, base en mémoire dans les tests. Évolutions du schéma : ajouter une migration à la fin de `server/src/db.ts`, jamais modifier une migration existante.
 
 ## Règles techniques non négociables
 

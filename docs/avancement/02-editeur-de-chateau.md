@@ -1,6 +1,6 @@
 # 02 · Éditeur de château
 
-Statut : En cours (2a faite, à valider)
+Statut : En cours (2a validée, 2b faite, à valider)
 
 Critère de passage (GDD) : un château publié est jouable par un autre compte. L'éditeur doit se manier au doigt (glisser-déposer, zoom par pincement), avec un budget de défense et une validation par le propriétaire.
 
@@ -32,16 +32,31 @@ Gardiens, 8 modèles de salle, niveaux de château, comptes, boucliers et butin 
 - [x] Recherche de chemin départ → trésor (4 voisins : seuls les murs bloquent, une jonction en diagonale ne compte pas)
 - [x] Conversion d'un château valide en salle jouable ; `emptyCastle()` valide pour démarrer l'édition
 - [x] Tests : cas valides et invalides, données quelconques sans plantage, château vide jouable jusqu'à la victoire
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 ### 2b · Stockage et API des châteaux (`server`)
 
-- [ ] SQLite (`node:sqlite`) avec migrations, table des châteaux
-- [ ] `POST /api/castles` : valide le plan, rejoue la preuve de victoire, refuse sinon
-- [ ] `GET /api/castles/:id` et liste des châteaux d'autres propriétaires
-- [ ] `POST /api/raids/verify` accepte un `castleId`
-- [ ] Tests (base en mémoire) : publication valide, preuve fausse refusée, plan invalide refusé, propriétaire exclu de sa propre liste
+- [x] SQLite (`node:sqlite`) avec migrations versionnées (`PRAGMA user_version`), table `castles`, fichier créé au premier démarrage (`DB_PATH`, par défaut `server/data/castle-raid.db`, ignoré par git)
+- [x] `POST /api/castles` : valide le plan, rejoue la preuve de victoire sur le plan reçu, refuse sinon
+- [x] `GET /api/castles/:id`, `GET /api/castles/mine`, `GET /api/castles` (châteaux des autres propriétaires)
+- [x] `POST /api/raids/verify` accepte un `castleId`
+- [x] Tests (base en mémoire et base fichier) : publication, preuve fausse ou d'un autre plan refusée, plan invalide, propriétaire exclu de sa liste, persistance après redémarrage
+- [x] Vérifié sur un vrai serveur avec curl (deux identités)
 - [ ] Validation de l'utilisateur
+
+#### API des châteaux
+
+Identité : en-tête `x-player-id` (16 à 64 caractères `A-Za-z0-9_-`), tiré au hasard par le navigateur. Ce n'est pas une authentification (les comptes viennent à l'étape 3) : il sert à reconnaître le propriétaire.
+
+| Route | Rôle |
+|-------|------|
+| `POST /api/castles` | Corps `{ plan, proof }`. 201 (créé) ou 200 (remplacé), `{ id, cost, result }` ; 400 si plan invalide (liste d'erreurs), preuve invalide ou qui ne gagne pas ; 413 au-delà de 128 Ko |
+| `GET /api/castles/mine` | Mon château (404 si aucun) |
+| `GET /api/castles/:id` | Un château : plan, coût, `mine` ; jamais l'identifiant du propriétaire |
+| `GET /api/castles` | Les 20 derniers châteaux publiés par d'autres (id, coût, date) |
+| `POST /api/raids/verify` | Comme avant, avec `castleId` facultatif pour rejouer sur un château publié |
+
+Règles : un seul château par propriétaire (publier à nouveau le remplace et garde l'identifiant, donc le lien de partage reste valable) ; la preuve est rejouée sur le plan envoyé, une victoire obtenue sur un autre plan ne vaut rien.
 
 ### 2c · Éditeur, logique pure (`client`)
 
