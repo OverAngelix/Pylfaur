@@ -52,7 +52,7 @@ Outils retenus (à confirmer dans le plan de l'étape 1) : Vitest pour tous les 
 
 ## Tests
 
-- Tous dans `/tests`, un sous-dossier par paquet : `tests/sim/`, `tests/server/`, `tests/client/`, plus `tests/tools/` pour les scripts de `scripts/`. Nommage `*.test.ts`.
+- Tous dans `/tests`, un sous-dossier par paquet : `tests/sim/`, `tests/server/`, `tests/client/`. Nommage `*.test.ts`.
 - Le code livré doit avoir ses tests, **backend comme frontend** : logique du client (entrées, caméra, conversion état → scène, éditeur) testée sans navigateur autant que possible ; rendu Three.js vérifié par des tests sur la scène construite, pas sur des pixels.
 - Tests clés à toujours garder verts : **replays croisés** (même graine + mêmes entrées → même résultat côté client et côté serveur) et déterminisme de la simulation.
 - Avant de dire qu'une étape est terminée : lancer toute la suite et le type-check, et le dire honnêtement s'il reste un échec.
@@ -70,7 +70,7 @@ npm run typecheck      # tsc sur chaque paquet et sur /tests
 npm run build          # build du client (dist/)
 ```
 
-- Test sur téléphone : `npm run dev` affiche l'adresse réseau (`http://<IP>:5190`), le téléphone doit être sur le même Wi-Fi. Le serveur n'a pas besoin d'être joignable directement : Vite relaie `/api`.
+- Test sur téléphone : `npm run dev`, puis ouvrir l'adresse « Network » affichée par Vite (`http://<IP>:5190`), le téléphone sur le même Wi-Fi. Le serveur n'a pas besoin d'être joignable directement : Vite relaie `/api`.
 - Réglages du joueur (`client/src/settings.ts`) : `showFps` (vrai par défaut) ; le futur menu appellera `SettingsStore.set`. Pas de réglage par l'URL.
 - Dans le navigateur : `?seed=123` rejoue toujours la même graine, `?touch=1` affiche les contrôles tactiles sur ordinateur. Le raid démarre au premier geste (déplacement ou attaque).
 - Le client appelle l'API en `/api/...` ; Vite la redirige vers le serveur (port 3100). Ports du projet : 3100 (serveur) et 5190 (client, `strictPort`).

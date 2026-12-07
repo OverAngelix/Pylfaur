@@ -1,6 +1,6 @@
 # 01 · Prototype du raid
 
-Statut : En cours (1a à 1d terminées ; 1e faite côté technique, test sur téléphone à faire par l'utilisateur)
+Statut : Terminé (validé sur Mac, Windows, simulateur mobile et téléphone, en portrait et en paysage)
 
 Critère de passage (GDD) : résultat identique des deux côtés (client et serveur) et fluidité acceptable sur mobile.
 
@@ -53,30 +53,32 @@ Une salle en formes brutes, un héros, un piège, un chrono ; le client joue un 
 Côté technique (fait) :
 
 - [x] Compteur de FPS : réglage `showFps` (vrai par défaut, enregistré dans le navigateur, un futur menu le basculera), avec FPS moyens, pire image de la dernière seconde et nombre de retards de la simulation
-- [x] `npm run dev` affiche l'adresse à ouvrir sur le téléphone (`scripts/lan-url.ts`)
+- [x] Accès par l'adresse « Network » affichée par Vite (le client ouvre `/api` par son proxy, le serveur n'a pas à être joignable directement)
 - [x] Accès par l'IP du Mac vérifié : page, proxy `/api`, vérification d'un raid
 - [x] Contrôles tactiles essayés en émulation de téléphone portrait : joystick et attaque tenus ensemble, victoire, serveur « identique »
 - [x] Gestes du navigateur bloqués (menu contextuel, zoom par pincement), viewport sans zoom, zones sûres
-- [ ] Test sur le vrai téléphone (à faire par l'utilisateur, checklist ci-dessous)
-- [ ] Verdict de l'utilisateur : fluidité acceptable ?
+- [x] Test sur le vrai téléphone
+- [x] Verdict de l'utilisateur : fluide
 
 #### Checklist du test sur téléphone
 
-Mac et téléphone sur le même Wi-Fi. `npm run dev`, puis ouvrir sur le téléphone l'adresse affichée (`http://<IP>:5190`). Si rien ne s'ouvre : autoriser Node dans le pare-feu du Mac (Réglages Système, Réseau, Pare-feu).
+Mac et téléphone sur le même Wi-Fi. `npm run dev`, puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite (`http://<IP>:5190`). Si rien ne s'ouvre : autoriser Node dans le pare-feu du Mac (Réglages Système, Réseau, Pare-feu).
 
-- [ ] La page s'affiche, la salle est entièrement visible, le compteur de FPS est en haut à gauche
-- [ ] Le joystick déplace le héros dans toutes les directions, sans dérive au repos
-- [ ] Le bouton d'attaque fonctionne en même temps que le joystick (barricade détruite en deux coups)
-- [ ] Le piège orange puis rouge est lisible ; passer dessus enlève 10 points de vie
-- [ ] Un raid va jusqu'au trésor, le verdict affiche « résultat identique » du serveur
-- [ ] Rejouer relance un raid ; la rotation de l'écran garde la salle entière
-- [ ] Pas de zoom ni de défilement involontaire, pas de menu au toucher long
-- [ ] Fluidité : noter les FPS typiques et le minimum pendant un raid (et si « retard » apparaît)
+- [x] La page s'affiche, la salle est entièrement visible, le compteur de FPS est en haut à gauche
+- [x] Le joystick déplace le héros dans toutes les directions, sans dérive au repos
+- [x] Le bouton d'attaque fonctionne en même temps que le joystick (barricade détruite en deux coups)
+- [x] Le piège orange puis rouge est lisible ; passer dessus enlève 10 points de vie
+- [x] Un raid va jusqu'au trésor, le verdict affiche « résultat identique » du serveur
+- [x] Rejouer relance un raid ; la rotation de l'écran garde la salle entière
+- [x] Pas de zoom ni de défilement involontaire, pas de menu au toucher long
+- [x] Fluidité : noter les FPS typiques et le minimum pendant un raid (et si « retard » apparaît)
 
-#### Résultats (à remplir)
+#### Résultats
 
 | Téléphone / navigateur | FPS typiques | FPS minimum | Retard de simulation | Ressenti |
 |------------------------|--------------|-------------|----------------------|----------|
-|                        |              |             |                      |          |
+| Mac (navigateur) | 57 à 59 | 57 | non précisé | fluide |
+| Téléphone (portrait et paysage) | 59 | 59 | non précisé | fluide |
+| Windows, simulateur mobile du navigateur | non mesurés | non mesurés | non précisé | OK |
 
 Critère de passage de l'étape 1 : résultat identique des deux côtés (acquis, voir 1c et 1d) et fluidité acceptable sur mobile (verdict ci-dessus).
