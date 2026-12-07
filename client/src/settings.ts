@@ -1,0 +1,66 @@
+// Réglages du joueur, conservés dans le navigateur. Un futur menu les modifiera avec `set`.
+export interface Settings {
+  showFps: boolean
+}
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true }
+
+const STORAGE_KEY = 'castle-raid:settings'
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>
+
+// Lit les réglages d'une donnée quelconque : champs inconnus ignorés, valeurs invalides remplacées par le défaut.
+export function parseSettings(raw: unknown): Settings {
+  const settings = { ...DEFAULT_SETTINGS }
+  if (typeof raw === 'object' && raw !== null) {
+    const value = (raw as Record<string, unknown>).showFps
+    if (typeof value === 'boolean') settings.showFps = value
+  }
+  return settings
+}
+
+// L'accès au stockage peut échouer (navigation privée, stockage plein) : on joue alors avec les réglages en mémoire.
+function browserStorage(): Store | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+export class SettingsStore {
+  private current: Settings
+  private readonly listeners = new Set<(settings: Readonly<Settings>) => void>()
+
+  constructor(private readonly storage: Store | null = browserStorage()) {
+    this.current = parseSettings(this.read())
+  }
+
+  get(): Readonly<Settings> {
+    return this.current
+  }
+
+  set(patch: Partial<Settings>): void {
+    this.current = parseSettings({ ...this.current, ...patch })
+    try {
+      this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.current))
+    } catch {
+      // pas grave : le réglage reste valable jusqu'au rechargement
+    }
+    for (const listener of this.listeners) listener(this.current)
+  }
+
+  subscribe(listener: (settings: Readonly<Settings>) => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  private read(): unknown {
+    try {
+      const text = this.storage?.getItem(STORAGE_KEY)
+      return text ? JSON.parse(text) : null
+    } catch {
+      return null
+    }
+  }
+}

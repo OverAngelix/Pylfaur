@@ -3,6 +3,8 @@
 // (la simulation compte en ticks, jamais en temps réel : le replay n'en souffre pas).
 export class FixedStepClock {
   private accumulator = 0
+  // Nombre de fois où le retard a été abandonné depuis le dernier reset : signe d'un appareil trop lent.
+  slowFrames = 0
 
   constructor(
     readonly stepMs: number,
@@ -15,6 +17,7 @@ export class FixedStepClock {
     if (steps > this.maxStepsPerFrame) {
       steps = this.maxStepsPerFrame
       this.accumulator = 0
+      this.slowFrames++
     } else {
       this.accumulator -= steps * this.stepMs
     }
@@ -23,5 +26,6 @@ export class FixedStepClock {
 
   reset(): void {
     this.accumulator = 0
+    this.slowFrames = 0
   }
 }

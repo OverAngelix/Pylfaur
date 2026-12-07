@@ -49,4 +49,16 @@ describe('FixedStepClock', () => {
     clock.reset()
     expect(clock.advance(STEP * 0.2).steps).toBe(0)
   })
+
+  test('compte les fois où le retard est abandonné, et reset remet le compte à zéro', () => {
+    const clock = new FixedStepClock(STEP, 5)
+    expect(clock.slowFrames).toBe(0)
+    clock.advance(STEP)
+    expect(clock.slowFrames).toBe(0)
+    clock.advance(10_000)
+    clock.advance(10_000)
+    expect(clock.slowFrames).toBe(2)
+    clock.reset()
+    expect(clock.slowFrames).toBe(0)
+  })
 })

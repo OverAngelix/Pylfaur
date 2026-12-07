@@ -6,8 +6,11 @@ import { FixedStepClock } from './game/loop.ts'
 import { RaidSession } from './game/session.ts'
 import { combineInputs, TouchControls } from './input/joystick.ts'
 import { KeyboardInput } from './input/keyboard.ts'
+import { lockMobileGestures } from './input/mobile.ts'
 import { createCamera, fitCamera } from './scene/camera.ts'
 import { buildRoomScene, updateRoomScene } from './scene/room-scene.ts'
+import { SettingsStore } from './settings.ts'
+import { FpsCounter } from './ui/fps.ts'
 import { Hud } from './ui/hud.ts'
 
 const app = document.getElementById('app')
@@ -37,6 +40,11 @@ const room = demoRoom()
 const refs = buildRoomScene(room)
 const camera = createCamera(room, window.innerWidth / window.innerHeight)
 const hud = new Hud(app)
+const settings = new SettingsStore()
+const fps = new FpsCounter(app)
+fps.setVisible(settings.get().showFps)
+settings.subscribe((s) => fps.setVisible(s.showFps))
+lockMobileGestures()
 const keyboard = new KeyboardInput()
 const touch = new TouchControls(app)
 const clock = new FixedStepClock(1000 / TICK_RATE)
@@ -99,6 +107,7 @@ function frame(now: number): void {
 
   updateRoomScene(refs, session.state, session.prevHero, alpha)
   hud.update(session.state)
+  fps.frame(now, clock.slowFrames)
   renderer.render(refs.scene, camera)
 
   if (session.finished && !verdictShown) {
