@@ -1,6 +1,6 @@
 <script setup lang="ts">
-defineEmits<{ playDemo: []; edit: []; raidOthers: [] }>()
-defineProps<{ canEdit: boolean; canRaidOthers: boolean }>()
+defineEmits<{ playDemo: []; edit: []; raidOthers: []; logout: [] }>()
+defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string }>()
 </script>
 
 <template>
@@ -12,5 +12,9 @@ defineProps<{ canEdit: boolean; canRaidOthers: boolean }>()
       <button type="button" class="menu-button" :disabled="!canEdit" @click="$emit('edit')">Éditer mon château</button>
       <button type="button" class="menu-button" :disabled="!canRaidOthers" @click="$emit('raidOthers')">Piller un château</button>
     </div>
+    <p v-if="username" class="menu-account">
+      Connecté : <strong class="menu-username">{{ username }}</strong>
+      <button type="button" class="menu-logout" @click="$emit('logout')">Se déconnecter</button>
+    </p>
   </main>
 </template>

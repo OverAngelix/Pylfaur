@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import MenuScreen from '../../client/src/screens/MenuScreen.vue'
 
-const buttons = (props: { canEdit: boolean; canRaidOthers: boolean }) => mount(MenuScreen, { props })
+const buttons = (props: { canEdit: boolean; canRaidOthers: boolean; username?: string }) => mount(MenuScreen, { props })
 
 describe('MenuScreen', () => {
   test('propose les trois entrées', () => {
@@ -31,5 +31,16 @@ describe('MenuScreen', () => {
     expect(wrapper.emitted('edit')).toBeUndefined()
     await raid?.trigger('click')
     expect(wrapper.emitted('raidOthers')).toBeUndefined()
+  })
+
+  test('affiche le compte connecté et envoie la déconnexion', async () => {
+    const wrapper = buttons({ canEdit: true, canRaidOthers: true, username: 'Alice' })
+    expect(wrapper.find('.menu-username').text()).toBe('Alice')
+    await wrapper.find('.menu-logout').trigger('click')
+    expect(wrapper.emitted('logout')).toHaveLength(1)
+  })
+
+  test('sans compte connecté, pas de ligne de compte', () => {
+    expect(buttons({ canEdit: true, canRaidOthers: true }).find('.menu-account').exists()).toBe(false)
   })
 })

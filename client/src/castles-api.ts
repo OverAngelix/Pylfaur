@@ -1,10 +1,9 @@
 import type { CastlePlan, Replay } from '@castle-raid/sim'
 import { ApiError, callApi } from './api.ts'
+import { bearer } from './auth-api.ts'
 
 type FetchFn = typeof fetch
 const defaultFetch: FetchFn = (...args) => fetch(...args)
-
-const asId = (playerId: string) => ({ 'x-player-id': playerId })
 
 export interface MyCastle {
   id: string
@@ -35,8 +34,8 @@ export interface PublishResult {
 const unexpected = (status?: number) => new ApiError('Réponse inattendue du serveur', status)
 
 // Mon château publié, ou null si je n'en ai pas encore.
-export async function fetchMyCastle(playerId: string, fetchImpl: FetchFn = defaultFetch): Promise<MyCastle | null> {
-  const { status, body } = await callApi(fetchImpl, '/api/castles/mine', { headers: asId(playerId) }, [404])
+export async function fetchMyCastle(token: string, fetchImpl: FetchFn = defaultFetch): Promise<MyCastle | null> {
+  const { status, body } = await callApi(fetchImpl, '/api/castles/mine', { headers: bearer(token) }, [404])
   if (status === 404) return null
   const { id, plan } = (body ?? {}) as Partial<MyCastle>
   if (typeof id !== 'string' || typeof plan !== 'object' || plan === null) throw unexpected(status)
@@ -44,10 +43,10 @@ export async function fetchMyCastle(playerId: string, fetchImpl: FetchFn = defau
 }
 
 // Publie (ou remplace) mon château. Le serveur rejoue la preuve de victoire sur ce plan avant de l'accepter.
-export async function publishCastle(playerId: string, plan: CastlePlan, proof: Replay, fetchImpl: FetchFn = defaultFetch): Promise<PublishResult> {
+export async function publishCastle(token: string, plan: CastlePlan, proof: Replay, fetchImpl: FetchFn = defaultFetch): Promise<PublishResult> {
   const { status, body } = await callApi(fetchImpl, '/api/castles', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...asId(playerId) },
+    headers: { 'content-type': 'application/json', ...bearer(token) },
     body: JSON.stringify({ plan, proof }),
   })
   const { id, cost } = (body ?? {}) as { id?: unknown; cost?: unknown }
@@ -56,8 +55,8 @@ export async function publishCastle(playerId: string, plan: CastlePlan, proof: R
 }
 
 // Châteaux publiés par les autres joueurs, les plus récents d'abord.
-export async function listOtherCastles(playerId: string, fetchImpl: FetchFn = defaultFetch): Promise<CastleSummary[]> {
-  const { status, body } = await callApi(fetchImpl, '/api/castles', { headers: asId(playerId) })
+export async function listOtherCastles(token: string, fetchImpl: FetchFn = defaultFetch): Promise<CastleSummary[]> {
+  const { status, body } = await callApi(fetchImpl, '/api/castles', { headers: bearer(token) })
   const castles = (body as { castles?: unknown } | null)?.castles
   if (!Array.isArray(castles)) throw unexpected(status)
   return castles.map((c: unknown) => {
@@ -68,8 +67,8 @@ export async function listOtherCastles(playerId: string, fetchImpl: FetchFn = de
 }
 
 // Un château par son identifiant, ou null s'il n'existe plus.
-export async function fetchCastle(id: string, playerId: string, fetchImpl: FetchFn = defaultFetch): Promise<PublicCastle | null> {
-  const { status, body } = await callApi(fetchImpl, `/api/castles/${encodeURIComponent(id)}`, { headers: asId(playerId) }, [404])
+export async function fetchCastle(id: string, token: string, fetchImpl: FetchFn = defaultFetch): Promise<PublicCastle | null> {
+  const { status, body } = await callApi(fetchImpl, `/api/castles/${encodeURIComponent(id)}`, { headers: bearer(token) }, [404])
   if (status === 404) return null
   const castle = (body ?? {}) as Partial<PublicCastle>
   if (typeof castle.id !== 'string' || typeof castle.plan !== 'object' || castle.plan === null || typeof castle.cost !== 'number') {

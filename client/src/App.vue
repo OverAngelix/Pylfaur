@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { demoRoom, validateCastle } from '@castle-raid/sim'
+import { onMounted, ref } from 'vue'
+import { demoRoom, emptyCastle, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, Room } from '@castle-raid/sim'
-import { verifyCastleRaid, verifyRaid } from './api.ts'
+import { ApiError, verifyCastleRaid, verifyRaid } from './api.ts'
+import { checkSession, logout } from './auth-api.ts'
 import { fetchCastle, fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
 import type { CastleSummary } from './castles-api.ts'
 import { CastleEditor } from './editor/castle-editor.ts'
-import { getPlayerId } from './identity.ts'
+import { clearSession, loadSession, saveSession } from './session.ts'
+import type { Session } from './session.ts'
 import type { RaidAction } from './game/raid-game.ts'
+import AuthScreen from './screens/AuthScreen.vue'
 import EditorScreen from './screens/EditorScreen.vue'
 import MenuScreen from './screens/MenuScreen.vue'
 import RaidListScreen from './screens/RaidListScreen.vue'
@@ -15,6 +18,9 @@ import RaidScreen from './screens/RaidScreen.vue'
 
 type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other'
 const screen = ref<Screen>('menu')
+// Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
+const session = ref<Session | null>(loadSession())
+const authNotice = ref<string | undefined>(undefined)
 const demo = demoRoom()
 const testRoom = ref<Room | null>(null)
 // Plan testé : c'est lui, et non l'état de l'éditeur à la fin du test, que la publication enverra avec sa preuve.
@@ -37,12 +43,68 @@ function pickSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] ?? 1
 }
 
+// Au démarrage, on vérifie que le jeton est encore accepté. Serveur injoignable : on garde la session, les appels diront l'erreur.
+onMounted(async () => {
+  const current = session.value
+  if (!current) return
+  try {
+    if (!(await checkSession(current.token))) expireSession('Ta session a expiré, reconnecte-toi.')
+  } catch {
+    // hors ligne : on n'efface pas une session peut-être valable
+  }
+})
+
+function startSession(next: Session): void {
+  saveSession(next)
+  session.value = next
+  authNotice.value = undefined
+  screen.value = 'menu'
+}
+
+// Remet l'état du joueur à zéro : un autre compte ne doit pas retrouver le château de l'éditeur du précédent.
+function resetPlayerState(): void {
+  clearSession()
+  session.value = null
+  editor.load(emptyCastle())
+  editorLoaded = false
+  notice.value = undefined
+  list.value = null
+  target.value = null
+  testRoom.value = null
+  testPlan = null
+  screen.value = 'menu'
+}
+
+function expireSession(message: string): void {
+  resetPlayerState()
+  authNotice.value = message
+}
+
+async function signOut(): Promise<void> {
+  const current = session.value
+  resetPlayerState()
+  authNotice.value = undefined
+  if (current) await logout(current.token)
+}
+
+// Appel authentifié : un jeton refusé par le serveur ramène à l'écran de connexion.
+async function withToken<T>(call: (token: string) => Promise<T>): Promise<T> {
+  const current = session.value
+  if (!current) throw new ApiError('Connexion requise.', 401)
+  try {
+    return await call(current.token)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) expireSession('Ta session a expiré, reconnecte-toi.')
+    throw error
+  }
+}
+
 // Première ouverture de l'éditeur : on reprend mon château publié s'il existe, sinon on part d'un château vide.
 async function openEditor(): Promise<void> {
   if (!editorLoaded) {
     loading.value = true
     try {
-      const mine = await fetchMyCastle(getPlayerId())
+      const mine = await withToken((token) => fetchMyCastle(token))
       if (mine) editor.load(mine.plan)
       notice.value = mine ? 'Ton château publié est chargé.' : undefined
     } catch (error) {
@@ -65,9 +127,10 @@ function startTest(): void {
 // Après une victoire en test : le serveur rejoue la preuve sur ce plan avant d'accepter la publication.
 const publishAction: RaidAction = {
   label: 'Publier mon château',
-  run: async (session) => {
-    if (!testPlan) return { ok: false, message: 'Aucun château à publier.' }
-    const published = await publishCastle(getPlayerId(), testPlan, session.replay())
+  run: async (raid) => {
+    const plan = testPlan
+    if (!plan) return { ok: false, message: 'Aucun château à publier.' }
+    const published = await withToken((token) => publishCastle(token, plan, raid.replay()))
     return {
       ok: true,
       message: published.created
@@ -84,7 +147,7 @@ async function openList(): Promise<void> {
   list.value = null
   listError.value = undefined
   try {
-    list.value = await listOtherCastles(getPlayerId())
+    list.value = await withToken((token) => listOtherCastles(token))
   } catch (error) {
     listError.value = errorText(error)
     list.value = []
@@ -95,11 +158,11 @@ async function raidCastle(id: string): Promise<void> {
   listBusy.value = true
   listError.value = undefined
   try {
-    const castle = await fetchCastle(id, getPlayerId())
+    const castle = await withToken((token) => fetchCastle(id, token))
     const validation = castle ? validateCastle(castle.plan) : null
     if (!castle || !validation?.ok) {
       listError.value = castle ? 'Ce château est illisible.' : 'Ce château n’existe plus.'
-      list.value = await listOtherCastles(getPlayerId())
+      list.value = await withToken((token) => listOtherCastles(token))
       return
     }
     target.value = { id: castle.id, room: validation.room }
@@ -113,13 +176,16 @@ async function raidCastle(id: string): Promise<void> {
 </script>
 
 <template>
+  <AuthScreen v-if="!session" :notice="authNotice" @authenticated="startSession" />
   <MenuScreen
-    v-if="screen === 'menu'"
+    v-else-if="screen === 'menu'"
     :can-edit="!loading"
     :can-raid-others="true"
+    :username="session.username"
     @play-demo="screen = 'demo'"
     @edit="openEditor"
     @raid-others="openList"
+    @logout="signOut"
   />
   <RaidScreen
     v-else-if="screen === 'demo'"
