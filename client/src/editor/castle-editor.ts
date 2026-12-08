@@ -103,12 +103,14 @@ export class CastleEditor {
     return this.limits.height
   }
 
+  // Indépendants du geste en cours : l'interface relit ces valeurs à chaque notification, y compris en plein glissement.
+  // (undo et redo restent sans effet tant qu'un geste est en cours.)
   get canUndo(): boolean {
-    return this.stroke === null && this.past.length > 0
+    return this.past.length > 0
   }
 
   get canRedo(): boolean {
-    return this.stroke === null && this.future.length > 0
+    return this.future.length > 0
   }
 
   get painting(): boolean {
@@ -120,7 +122,9 @@ export class CastleEditor {
   }
 
   setTool(tool: Tool): void {
+    if (this.tool === tool) return
     this.tool = tool
+    this.notify()
   }
 
   subscribe(listener: () => void): () => void {
@@ -160,6 +164,8 @@ export class CastleEditor {
     this.past.push(stroke.startRows)
     if (this.past.length > HISTORY_LIMIT) this.past.shift()
     this.future = []
+    // Le pas d'annulation vient d'apparaître : l'interface doit le savoir sans attendre la prochaine modification.
+    this.notify()
   }
 
   // Abandonne le geste en cours : tout ce qu'il avait peint est défait, sans trace dans l'historique.
@@ -199,6 +205,19 @@ export class CastleEditor {
     if (!next) return false
     this.past.push(this.rows)
     this.rows = next
+    this.changed()
+    return true
+  }
+
+  // Efface tout le château (retour au château vide) en un pas d'annulation : une erreur de bouton se rattrape.
+  clear(): boolean {
+    if (this.stroke) return false
+    const empty = emptyCastle(this.limits).rows
+    if (empty.every((row, i) => row === this.rows[i])) return false
+    this.past.push(this.rows)
+    if (this.past.length > HISTORY_LIMIT) this.past.shift()
+    this.future = []
+    this.rows = empty
     this.changed()
     return true
   }

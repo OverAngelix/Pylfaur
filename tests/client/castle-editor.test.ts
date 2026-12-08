@@ -216,16 +216,48 @@ describe('gestes et historique', () => {
     expect(tile(5, 5)).toBe('.')
   })
 
-  test('pendant un geste, annuler et refaire sont suspendus', () => {
+  test('pendant un geste, annuler et refaire sont sans effet', () => {
     paint('wall', 3, 3)
+    editor.undo()
     editor.setTool('wall')
     editor.beginStroke()
     editor.paintTo(4, 4)
-    expect(editor.canUndo).toBe(false)
     expect(editor.undo()).toBe(false)
     expect(editor.redo()).toBe(false)
+    expect(editor.plan.rows[4]?.[4]).toBe('#')
+    expect(editor.tileAt(3, 3)).toBe('.')
     editor.endStroke()
     expect(editor.canUndo).toBe(true)
+    expect(editor.canRedo).toBe(false)
+  })
+
+  test('canUndo et canRedo restent lisibles pendant un geste, sans mentir', () => {
+    paint('wall', 3, 3)
+    editor.setTool('wall')
+    editor.beginStroke()
+    editor.paintTo(9, 9)
+    expect(editor.canUndo).toBe(true)
+    editor.endStroke()
+  })
+
+  test('terminer un geste qui a modifié le château prévient (le bouton Annuler doit s’activer)', () => {
+    editor.setTool('wall')
+    editor.beginStroke()
+    editor.paintTo(4, 4)
+    const seen: boolean[] = []
+    editor.subscribe(() => seen.push(editor.canUndo))
+    editor.endStroke()
+    expect(seen).toEqual([true])
+  })
+
+  test('un geste sans effet ne prévient pas à sa fin', () => {
+    editor.setTool('erase')
+    editor.beginStroke()
+    editor.paintTo(4, 4)
+    let calls = 0
+    editor.subscribe(() => calls++)
+    editor.endStroke()
+    expect(calls).toBe(0)
   })
 
   test('abandonner un geste défait ce qu’il a peint, sans pas d’annulation', () => {
@@ -319,21 +351,22 @@ describe('abonnements, chargement', () => {
     let calls = 0
     const unsubscribe = editor.subscribe(() => calls++)
     paint('wall', 5, 5)
-    expect(calls).toBe(1)
+    const afterPaint = calls
+    expect(afterPaint).toBeGreaterThan(0)
     paint('wall', 5, 5)
-    expect(calls).toBe(1)
+    expect(calls).toBe(afterPaint)
     editor.undo()
     editor.redo()
-    expect(calls).toBe(3)
+    expect(calls).toBe(afterPaint + 2)
     unsubscribe()
     paint('wall', 6, 5)
-    expect(calls).toBe(3)
+    expect(calls).toBe(afterPaint + 2)
   })
 
   test('prévient aussi quand une pose est refusée (une seule fois par motif), et quand le refus s’efface', () => {
+    editor.setTool('erase')
     let calls = 0
     editor.subscribe(() => calls++)
-    editor.setTool('erase')
     editor.beginStroke()
     editor.paintTo(0, 4)
     expect(calls).toBe(1)
@@ -344,6 +377,41 @@ describe('abonnements, chargement', () => {
     editor.beginStroke()
     expect(editor.lastRefusal).toBeNull()
     expect(calls).toBe(2)
+    editor.endStroke()
+  })
+
+  test('changer d’outil prévient, garder le même non', () => {
+    let calls = 0
+    editor.subscribe(() => calls++)
+    editor.setTool('trap')
+    editor.setTool('trap')
+    expect(calls).toBe(1)
+    expect(editor.tool).toBe('trap')
+  })
+
+  test('clear efface tout en un seul pas d’annulation', () => {
+    paint('wall', 5, 5)
+    paint('trap', 6, 6)
+    paint('start', 3, 3)
+    expect(editor.clear()).toBe(true)
+    expect(editor.plan).toEqual(emptyCastle())
+    expect(editor.cost).toBe(0)
+    expect(editor.undo()).toBe(true)
+    expect(tile(5, 5)).toBe('#')
+    expect(tile(6, 6)).toBe('^')
+    expect(tile(3, 3)).toBe('S')
+    expect(editor.redo()).toBe(true)
+    expect(editor.plan).toEqual(emptyCastle())
+  })
+
+  test('clear sur un château déjà vide ne fait rien, ni pas d’annulation', () => {
+    expect(editor.clear()).toBe(false)
+    expect(editor.canUndo).toBe(false)
+  })
+
+  test('clear est refusé pendant un geste', () => {
+    editor.beginStroke()
+    expect(editor.clear()).toBe(false)
     editor.endStroke()
   })
 
