@@ -14,31 +14,56 @@ export class ApiError extends Error {
   }
 }
 
-export async function verifyRaid(
-  replay: Replay,
-  claimed: RaidResult,
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): Promise<VerifyResponse> {
+type FetchFn = typeof fetch
+const defaultFetch: FetchFn = (...args) => fetch(...args)
+
+// Appel JSON commun : transforme réseau coupé, réponse illisible et erreurs HTTP en ApiError au message lisible.
+// Les statuts listés dans `allow` ne sont pas des erreurs (ex. 404 = « pas de château » pour certains appels).
+export async function callApi(
+  fetchImpl: FetchFn,
+  url: string,
+  init: RequestInit,
+  allow: number[] = [],
+): Promise<{ status: number; body: unknown }> {
   let response: Response
   try {
-    response = await fetchImpl('/api/raids/verify', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ replay, claimed }),
-    })
+    response = await fetchImpl(url, init)
   } catch {
     throw new ApiError('Serveur injoignable')
   }
 
-  let body: unknown
+  let body: unknown = null
   try {
     body = await response.json()
   } catch {
-    throw new ApiError(`Réponse illisible (HTTP ${response.status})`, response.status)
+    if (!allow.includes(response.status)) throw new ApiError(`Réponse illisible (HTTP ${response.status})`, response.status)
   }
-  if (!response.ok) {
+  if (!response.ok && !allow.includes(response.status)) {
     const reason = (body as { error?: unknown } | null)?.error
     throw new ApiError(typeof reason === 'string' ? reason : `HTTP ${response.status}`, response.status)
   }
-  return body as VerifyResponse
+  return { status: response.status, body }
+}
+
+function postVerify(payload: object, fetchImpl: FetchFn): Promise<VerifyResponse> {
+  return callApi(fetchImpl, '/api/raids/verify', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  }).then(({ body }) => body as VerifyResponse)
+}
+
+// Raid sur la salle de démonstration.
+export function verifyRaid(replay: Replay, claimed: RaidResult, fetchImpl: FetchFn = defaultFetch): Promise<VerifyResponse> {
+  return postVerify({ replay, claimed }, fetchImpl)
+}
+
+// Raid sur un château publié : le serveur rejoue sur le plan de ce château.
+export function verifyCastleRaid(
+  castleId: string,
+  replay: Replay,
+  claimed: RaidResult,
+  fetchImpl: FetchFn = defaultFetch,
+): Promise<VerifyResponse> {
+  return postVerify({ replay, claimed, castleId }, fetchImpl)
 }
