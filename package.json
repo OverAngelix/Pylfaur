@@ -16,13 +16,16 @@
     "build": "npm run build -w client",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tests/tsconfig.json"
+    "typecheck": "npm run typecheck --workspaces --if-present && vue-tsc --noEmit -p tests/tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
     "concurrently": "^9.2.1",
     "jsdom": "^31.0.1",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
   }
 }

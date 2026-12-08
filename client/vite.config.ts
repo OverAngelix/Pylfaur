@@ -1,6 +1,8 @@
+import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  plugins: [vue()],
   server: {
     // Ouvert au réseau local pour tester sur téléphone ; l'API passe par le proxy.
     host: true,
