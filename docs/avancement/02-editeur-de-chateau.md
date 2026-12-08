@@ -1,6 +1,6 @@
 # 02 · Éditeur de château
 
-Statut : En cours (2a validée, 2b faite, à valider)
+Statut : En cours (2a et 2b validées, 2c faite, à valider)
 
 Critère de passage (GDD) : un château publié est jouable par un autre compte. L'éditeur doit se manier au doigt (glisser-déposer, zoom par pincement), avec un budget de défense et une validation par le propriétaire.
 
@@ -61,11 +61,19 @@ Règles : un seul château par propriétaire (publier à nouveau le remplace et 
 
 ### 2c · Éditeur, logique pure (`client`)
 
-- [ ] État d'édition, outils (mur, sol, départ, trésor, piège, barricade, gomme), budget en direct
-- [ ] Annuler / refaire
-- [ ] Conversion pointeur → case (caméra de dessus), glisser pour peindre, pincement pour zoomer, déplacement de la vue
-- [ ] Tests sans navigateur
+- [x] État d'édition (`client/src/editor/castle-editor.ts`) : outils mur, piège, barricade, départ, trésor et gomme (le sol sert de gomme), budget jamais dépassé, validité en direct
+- [x] Contour intouchable ; départ et trésor protégés des autres outils, déplacés par leur propre outil
+- [x] Annuler / refaire : un geste entier = un pas d'annulation, 100 pas au plus, geste abandonnable sans trace
+- [x] Glisser rapide : les cases sautées sont interpolées (Bresenham)
+- [x] Vue de dessus (`view.ts`) : zoom borné, déplacement borné, conversion pointeur → case, rotation d'écran ; caméra orthographique alignée dessus (`camera.ts`)
+- [x] Gestes (`gestures.ts`) : un doigt peint, deux doigts pincent et déplacent (le second doigt défait ce que le premier avait peint), molette, mode déplacement pour la souris, geste annulé par le système
+- [x] Pincement calculé depuis son début (indépendant de l'ordre des événements, sans dérive aux limites de zoom)
+- [x] Tests sans navigateur (client : modèle, vue et caméra, gestes)
 - [ ] Validation de l'utilisateur
+
+#### Comment l'écran de 2d s'y branchera
+
+Le panneau et le canvas ne feront que relayer : événements pointeur → `EditorGestures.pointerDown/Move/Up/Cancel` (et `wheel`), palette → `editor.setTool`, boutons → `undo` / `redo` / `reset`, `editor.subscribe` et `view.subscribe` pour redessiner, `editor.validation` pour les messages. Les refus (`editor.lastRefusal` : budget, contour, case protégée) servent à prévenir le joueur.
 
 ### 2d · Écrans : menu et éditeur tactile (`client`, Vue 3)
 
