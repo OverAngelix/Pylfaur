@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import type { RaidResult, Replay, Room } from '@castle-raid/sim'
+import type { VerifyResponse } from '../api.ts'
+import { RaidGame } from '../game/raid-game.ts'
+import type { RaidSession } from '../game/session.ts'
+import { getSettings } from '../settings.ts'
+
+const props = defineProps<{
+  room: Room
+  seed: () => number
+  exitLabel: string
+  verify?: (replay: Replay, claimed: RaidResult) => Promise<VerifyResponse>
+  onFinished?: (session: RaidSession) => void
+}>()
+const emit = defineEmits<{ exit: [] }>()
+
+const container = ref<HTMLElement | null>(null)
+const error = ref<string | null>(null)
+let game: RaidGame | null = null
+
+onMounted(() => {
+  if (!container.value) return
+  try {
+    game = new RaidGame(container.value, {
+      room: props.room,
+      settings: getSettings(),
+      seed: props.seed,
+      verify: props.verify,
+      exitLabel: props.exitLabel,
+      onExit: () => emit('exit'),
+      onFinished: props.onFinished,
+    })
+  } catch {
+    error.value = 'WebGL est indisponible sur cet appareil.'
+  }
+})
+
+onBeforeUnmount(() => game?.dispose())
+</script>
+
+<template>
+  <div class="screen">
+    <div ref="container" class="screen-canvas"></div>
+    <p v-if="error" class="screen-error">{{ error }}</p>
+    <button type="button" class="quit-button" @click="emit('exit')">{{ exitLabel }}</button>
+  </div>
+</template>

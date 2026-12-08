@@ -78,6 +78,33 @@ describe('Hud (jsdom)', () => {
     expect(clicks).toBe(1)
   })
 
+  test('le bouton de sortie porte le texte demandé et appelle son rappel', () => {
+    expect(q('.exit-button').textContent).toBe('Retour au menu')
+    root.remove()
+    root = document.createElement('div')
+    document.body.append(root)
+    const custom = new Hud(root, 'Retour à l’éditeur')
+    let exits = 0
+    custom.onExit(() => exits++)
+    expect(q('.exit-button').textContent).toBe('Retour à l’éditeur')
+    q('.exit-button').click()
+    expect(exits).toBe(1)
+  })
+
+  test('afficher un verdict efface la vérification du raid précédent', () => {
+    const state = createRaid(demoRoom(), 1)
+    hud.setVerification({ kind: 'match' })
+    hud.showVerdict('won', state)
+    expect(q('.verdict-verification').textContent).toBe('')
+    expect(q('.verdict-verification').dataset.kind).toBeUndefined()
+  })
+
+  test('dispose retire tous les éléments ajoutés à la page', () => {
+    expect(root.children.length).toBeGreaterThan(0)
+    hud.dispose()
+    expect(root.children.length).toBe(0)
+  })
+
   test('l’indice se montre et se cache', () => {
     hud.setHint('Déplace-toi')
     expect(q('.hint').hidden).toBe(false)

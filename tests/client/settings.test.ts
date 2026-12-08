@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { DEFAULT_SETTINGS, parseSettings, SettingsStore } from '../../client/src/settings.ts'
+import { DEFAULT_SETTINGS, getSettings, parseSettings, SettingsStore } from '../../client/src/settings.ts'
 
 function memoryStorage(initial?: string) {
   const data = new Map<string, string>()
@@ -71,5 +71,11 @@ describe('SettingsStore', () => {
       store.set({ showFps: false })
       expect(store.get().showFps).toBe(false)
     }
+  })
+})
+
+describe('getSettings', () => {
+  test('renvoie toujours la même instance, partagée par tous les écrans', () => {
+    expect(getSettings()).toBe(getSettings())
   })
 })

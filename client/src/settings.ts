@@ -64,3 +64,11 @@ export class SettingsStore {
     }
   }
 }
+
+let shared: SettingsStore | null = null
+
+// Réglages communs à tous les écrans : une seule instance, créée au premier besoin.
+export function getSettings(): SettingsStore {
+  shared ??= new SettingsStore()
+  return shared
+}

@@ -63,6 +63,12 @@ describe('FpsCounter (jsdom)', () => {
     expect(node.hidden).toBe(true)
   })
 
+  test('dispose retire le compteur de la page', () => {
+    const counter = new FpsCounter(root)
+    counter.dispose()
+    expect(root.querySelector('.fps')).toBeNull()
+  })
+
   test('affiche les FPS et le minimum', () => {
     const counter = new FpsCounter(root)
     for (let t = 0; t <= 1000; t += 1000 / 60) counter.frame(t)

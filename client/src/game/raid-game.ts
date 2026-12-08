@@ -1,0 +1,156 @@
+import { WebGLRenderer } from 'three'
+import { TICK_RATE } from '@castle-raid/sim'
+import type { RaidResult, Replay, Room } from '@castle-raid/sim'
+import { ApiError } from '../api.ts'
+import type { VerifyResponse } from '../api.ts'
+import { combineInputs, TouchControls } from '../input/joystick.ts'
+import { KeyboardInput } from '../input/keyboard.ts'
+import { createCamera, fitCamera } from '../scene/camera.ts'
+import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import type { SettingsStore } from '../settings.ts'
+import { FpsCounter } from '../ui/fps.ts'
+import { Hud } from '../ui/hud.ts'
+import { FixedStepClock } from './loop.ts'
+import { RaidSession } from './session.ts'
+
+export interface RaidGameOptions {
+  room: Room
+  settings: SettingsStore
+  // Graine de chaque raid (le client la tire au hasard ; ?seed=… la fixe pour déboguer).
+  seed: () => number
+  // Vérification par le serveur à la fin du raid. Sans elle, le verdict ne mentionne pas de vérification
+  // (test d'un château non publié : il sera vérifié à la publication).
+  verify?: (replay: Replay, claimed: RaidResult) => Promise<VerifyResponse>
+  exitLabel: string
+  onExit: () => void
+  onFinished?: (session: RaidSession) => void
+}
+
+// Un raid jouable : rendu, entrées, boucle à pas fixe, interface. Tout ce qu'il crée est retiré par dispose().
+export class RaidGame {
+  private readonly renderer: WebGLRenderer
+  private readonly refs
+  private readonly camera
+  private readonly hud: Hud
+  private readonly fps: FpsCounter
+  private readonly keyboard = new KeyboardInput()
+  private readonly touch: TouchControls
+  private readonly clock = new FixedStepClock(1000 / TICK_RATE)
+  private readonly unsubscribeSettings: () => void
+  private session: RaidSession
+  private started = false
+  private verdictShown = false
+  private frameId = 0
+  private last = performance.now()
+  private disposed = false
+
+  constructor(
+    private readonly container: HTMLElement,
+    private readonly options: RaidGameOptions,
+  ) {
+    // Lève une erreur si WebGL est indisponible : l'écran appelant l'affiche.
+    this.renderer = new WebGLRenderer({ antialias: true })
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    container.append(this.renderer.domElement)
+
+    this.refs = buildRoomScene(options.room)
+    this.camera = createCamera(options.room, this.aspect())
+    this.hud = new Hud(container, options.exitLabel)
+    this.fps = new FpsCounter(container)
+    this.touch = new TouchControls(container)
+    this.session = new RaidSession(options.room, options.seed())
+
+    this.fps.setVisible(options.settings.get().showFps)
+    this.unsubscribeSettings = options.settings.subscribe((s) => this.fps.setVisible(s.showFps))
+    this.hud.onReplay(() => this.startNewRaid())
+    this.hud.onExit(() => options.onExit())
+    window.addEventListener('resize', this.resize)
+    this.resize()
+    this.startNewRaid()
+    this.frameId = requestAnimationFrame(this.frame)
+  }
+
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    cancelAnimationFrame(this.frameId)
+    window.removeEventListener('resize', this.resize)
+    this.unsubscribeSettings()
+    this.keyboard.dispose()
+    this.touch.dispose()
+    this.hud.dispose()
+    this.fps.dispose()
+    this.renderer.dispose()
+    this.renderer.forceContextLoss()
+    this.renderer.domElement.remove()
+  }
+
+  private aspect(): number {
+    return Math.max(1, this.container.clientWidth) / Math.max(1, this.container.clientHeight)
+  }
+
+  private readonly resize = (): void => {
+    this.renderer.setSize(Math.max(1, this.container.clientWidth), Math.max(1, this.container.clientHeight))
+    fitCamera(this.camera, this.options.room, this.aspect())
+  }
+
+  private startNewRaid(): void {
+    this.session = new RaidSession(this.options.room, this.options.seed())
+    this.started = false
+    this.verdictShown = false
+    this.clock.reset()
+    this.hud.hideVerdict()
+    this.hud.setHint('Déplace-toi pour commencer')
+  }
+
+  private onFinished(finished: RaidSession): void {
+    const claimed = finished.claimedResult()
+    if (!claimed || finished.state.status === 'running') return
+    this.hud.showVerdict(finished.state.status, finished.state)
+    this.options.onFinished?.(finished)
+    const verify = this.options.verify
+    if (!verify) return
+
+    this.hud.setVerification({ kind: 'pending' })
+    verify(finished.replay(), claimed)
+      .then((answer) => {
+        if (this.session === finished && !this.disposed) this.hud.setVerification({ kind: answer.match ? 'match' : 'mismatch' })
+      })
+      .catch((error: unknown) => {
+        if (this.session !== finished || this.disposed) return
+        this.hud.setVerification({ kind: 'error', message: error instanceof ApiError ? error.message : 'erreur inconnue' })
+      })
+  }
+
+  private readonly frame = (now: number): void => {
+    if (this.disposed) return
+    const delta = now - this.last
+    this.last = now
+    const input = combineInputs(this.keyboard.read(), this.touch.read())
+
+    // Le raid ne démarre qu'au premier geste : la simulation compte en ticks, pas en temps réel.
+    if (!this.started && (input.mx !== 0 || input.my !== 0 || input.attack)) {
+      this.started = true
+      this.clock.reset()
+      this.hud.setHint(null)
+    }
+
+    let alpha = 1
+    if (this.started && !this.session.finished) {
+      const advance = this.clock.advance(delta)
+      for (let i = 0; i < advance.steps; i++) this.session.tick(input)
+      alpha = this.session.finished ? 1 : advance.alpha
+    }
+
+    updateRoomScene(this.refs, this.session.state, this.session.prevHero, alpha)
+    this.hud.update(this.session.state)
+    this.fps.frame(now, this.clock.slowFrames)
+    this.renderer.render(this.refs.scene, this.camera)
+
+    if (this.session.finished && !this.verdictShown) {
+      this.verdictShown = true
+      this.onFinished(this.session)
+    }
+    this.frameId = requestAnimationFrame(this.frame)
+  }
+}

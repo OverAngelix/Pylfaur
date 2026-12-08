@@ -42,6 +42,10 @@ export class FpsCounter {
     this.node.hidden = !visible
   }
 
+  dispose(): void {
+    this.node.remove()
+  }
+
   // `slowFrames` : nombre de fois où la simulation a pris du retard (appareil trop lent).
   frame(nowMs: number, slowFrames = 0): void {
     this.meter.frame(nowMs)

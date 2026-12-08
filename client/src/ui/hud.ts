@@ -41,17 +41,27 @@ export class Hud {
   private readonly stats = el('p', 'verdict-stats')
   private readonly verification = el('p', 'verdict-verification')
   private readonly replayButton = el('button', 'replay-button', 'Rejouer')
+  private readonly exitButton = el('button', 'exit-button')
+  private readonly top = el('div', 'hud')
 
-  constructor(parent: HTMLElement) {
+  // `exitLabel` : texte du bouton qui quitte l'écran du raid (« Retour au menu », « Retour à l'éditeur »…).
+  constructor(parent: HTMLElement, exitLabel = 'Retour au menu') {
     const bar = el('div', 'hp')
     bar.append(this.hpFill, this.hpText)
-    const top = el('div', 'hud')
-    top.append(bar, this.time)
+    this.top.append(bar, this.time)
     this.replayButton.type = 'button'
-    this.verdict.append(this.title, this.stats, this.verification, this.replayButton)
+    this.exitButton.type = 'button'
+    this.exitButton.textContent = exitLabel
+    this.verdict.append(this.title, this.stats, this.verification, this.replayButton, this.exitButton)
     this.verdict.hidden = true
     this.hint.hidden = true
-    parent.append(top, this.hint, this.verdict)
+    parent.append(this.top, this.hint, this.verdict)
+  }
+
+  dispose(): void {
+    this.top.remove()
+    this.hint.remove()
+    this.verdict.remove()
   }
 
   update(state: RaidState): void {
@@ -71,6 +81,9 @@ export class Hud {
     this.title.dataset.status = status
     const seconds = (state.tick / TICK_RATE).toFixed(1).replace('.', ',')
     this.stats.textContent = `Durée : ${seconds} s · Points de vie : ${state.hero.hp} / ${HERO_MAX_HP}`
+    // Pas de message de vérification tant qu'on n'en a pas : celui d'un raid précédent ne doit pas rester.
+    this.verification.textContent = ''
+    delete this.verification.dataset.kind
     this.verdict.hidden = false
   }
 
@@ -85,5 +98,9 @@ export class Hud {
 
   onReplay(callback: () => void): void {
     this.replayButton.addEventListener('click', callback)
+  }
+
+  onExit(callback: () => void): void {
+    this.exitButton.addEventListener('click', callback)
   }
 }
