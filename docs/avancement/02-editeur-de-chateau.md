@@ -1,6 +1,6 @@
 # 02 · Éditeur de château
 
-Statut : En cours (2a à 2d validées, 2e faite : étape 2 prête à être clôturée)
+Statut : Terminé (2a à 2e validées)
 
 Critère de passage (GDD) : un château publié est jouable par un autre compte. L'éditeur doit se manier au doigt (glisser-déposer, zoom par pincement), avec un budget de défense et une validation par le propriétaire.
 
@@ -43,7 +43,7 @@ Gardiens, 8 modèles de salle, niveaux de château, comptes, boucliers et butin 
 - [x] Tests (base en mémoire et base fichier) : publication, preuve fausse ou d'un autre plan refusée, plan invalide, propriétaire exclu de sa liste, persistance après redémarrage
 - [x] Vérifié sur un vrai serveur avec curl (deux identités)
 - [x] Au démarrage, le serveur affiche la base utilisée et l'état des migrations (`Base … : schéma à jour (v1, dernière migration « create-castles »)`, ou la liste des migrations qu'il vient d'appliquer)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### API des châteaux
 
@@ -69,7 +69,7 @@ Règles : un seul château par propriétaire (publier à nouveau le remplace et 
 - [x] Gestes (`gestures.ts`) : un doigt peint, deux doigts pincent et déplacent (le second doigt défait ce que le premier avait peint), molette, mode déplacement pour la souris, geste annulé par le système
 - [x] Pincement calculé depuis son début (indépendant de l'ordre des événements, sans dérive aux limites de zoom)
 - [x] Tests sans navigateur (client : modèle, vue et caméra, gestes)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Comment l'écran de 2d s'y branchera
 
@@ -87,7 +87,7 @@ Le panneau et le canvas ne feront que relayer : événements pointeur → `Edito
 - [x] Tests des composants (panneau, menu), des briques (état, pointeurs, scène, identité, API) sous jsdom
 - [x] Vérifié dans Chrome : souris (dessin, budget, erreurs, zoom, clic droit, test du château, retours au menu) ; téléphone émulé en portrait et en paysage avec de vrais gestes tactiles
 - [ ] Vérifié sur un vrai téléphone (par l'utilisateur)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Comment tester
 
@@ -106,7 +106,7 @@ Le panneau et le canvas ne feront que relayer : événements pointeur → `Edito
 - [x] Test croisé complet : le vrai code du client face à la vraie API, deux identités (dessin, test, publication, liste, lecture, 25 raids confirmés, remplacement, preuve d'un autre plan refusée, plan invalide refusé, résultat falsifié détecté)
 - [x] Vérifié dans de vrais navigateurs : Alice (ordinateur) dessine, teste, publie ; Bob (téléphone émulé, autre identité) voit son château dans la liste, le pille, le serveur confirme « résultat identique » ; Alice recharge la page et retrouve son château publié
 - [ ] Vérifié par l'utilisateur avec deux appareils (Mac et téléphone, chacun son identité)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Comment tester avec deux appareils
 
