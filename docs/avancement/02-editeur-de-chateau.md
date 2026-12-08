@@ -1,6 +1,6 @@
 # 02 · Éditeur de château
 
-Statut : En cours (2a à 2c validées, 2d faite, à valider)
+Statut : En cours (2a à 2d validées, 2e faite : étape 2 prête à être clôturée)
 
 Critère de passage (GDD) : un château publié est jouable par un autre compte. L'éditeur doit se manier au doigt (glisser-déposer, zoom par pincement), avec un budget de défense et une validation par le propriétaire.
 
@@ -100,8 +100,21 @@ Le panneau et le canvas ne feront que relayer : événements pointeur → `Edito
 
 ### 2e · Publication et pillage
 
-- [ ] Tester son château, publier avec la preuve de victoire
-- [ ] Piller le château d'un autre identifiant, avec vérification serveur
-- [ ] Test croisé complet : deux identités, un château publié par l'une et pillé par l'autre
-- [ ] Vérifié sur téléphone comme « autre compte »
+- [x] Publier : au verdict d'un test **gagné**, bouton « Publier mon château » ; le plan testé part avec le replay de la victoire, le serveur rejoue la preuve sur ce plan et accepte ou refuse avec le motif (premier envoi : « Château publié », ensuite : « mis à jour », même numéro)
+- [x] Piller un château : liste des châteaux publiés par d'autres identifiants (défense, âge), le sien n'y figure jamais ; raid sur le plan choisi, vérifié par le serveur sur ce plan (`castleId`) ; « Rejouer » et « Retour à la liste »
+- [x] Couche d'API du client (`api.ts`, `castles-api.ts`) : publier, lister, lire, vérifier sur un château ; erreurs en messages clairs
+- [x] Test croisé complet : le vrai code du client face à la vraie API, deux identités (dessin, test, publication, liste, lecture, 25 raids confirmés, remplacement, preuve d'un autre plan refusée, plan invalide refusé, résultat falsifié détecté)
+- [x] Vérifié dans de vrais navigateurs : Alice (ordinateur) dessine, teste, publie ; Bob (téléphone émulé, autre identité) voit son château dans la liste, le pille, le serveur confirme « résultat identique » ; Alice recharge la page et retrouve son château publié
+- [ ] Vérifié par l'utilisateur avec deux appareils (Mac et téléphone, chacun son identité)
 - [ ] Validation de l'utilisateur
+
+#### Comment tester avec deux appareils
+
+`npm run dev`, puis ouvrir l'adresse Vite sur le Mac et l'adresse « Network » sur le téléphone. **Chaque appareil a son propre identifiant**, donc c'est bien « un autre compte ».
+
+1. **Mac** : Éditer mon château, poser quelques pièges et barricades, **Tester mon château**, gagner, puis **Publier mon château**.
+2. **Téléphone** : Piller un château, choisir le château du Mac, le jouer : le verdict affiche « Le serveur a rejoué le raid : résultat identique ».
+3. **Mac** : Piller un château : la liste est vide (on ne pille pas le sien). Changer d'appareil pour voir celui de l'autre.
+4. Modifier le château sur le Mac, le tester à nouveau et le republier : le téléphone voit la nouvelle version au prochain « Actualiser ».
+
+Limites assumées à ce stade : pas de comptes (l'identifiant est lié au navigateur : vider ses données du site fait perdre l'accès à son château publié), pas de butin, de bouclier ni de limite quotidienne de raids (étape 3), pas de lien de partage ouvrable directement (le numéro du château existe déjà et le serveur ne change pas).

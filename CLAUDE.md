@@ -72,7 +72,7 @@ npm run build          # build du client (dist/)
 
 - Test sur téléphone : `npm run dev`, puis ouvrir l'adresse « Network » affichée par Vite (`http://<IP>:5190`), le téléphone sur le même Wi-Fi. Le serveur n'a pas besoin d'être joignable directement : Vite relaie `/api`.
 - Réglages du joueur (`client/src/settings.ts`) : `showFps` (vrai par défaut) ; le futur menu appellera `SettingsStore.set`. Pas de réglage par l'URL.
-- Écrans : `App.vue` navigue entre menu, démo, éditeur et test du château. Tout écran qui crée un rendu WebGL le libère dans `onBeforeUnmount` (`dispose`), sans quoi le navigateur limite le nombre de contextes.
+- Écrans : `App.vue` navigue entre menu, démo, éditeur, test du château, liste des châteaux et raid sur un château. Publier = gagner son château en test puis « Publier mon château » ; piller = choisir un château d'un autre identifiant (chaque navigateur a le sien, `client/src/identity.ts`). Tout écran qui crée un rendu WebGL le libère dans `onBeforeUnmount` (`dispose`), sans quoi le navigateur limite le nombre de contextes.
 - Dans le navigateur : `?seed=123` rejoue toujours la même graine, `?touch=1` affiche les contrôles tactiles sur ordinateur. Le raid démarre au premier geste (déplacement ou attaque).
 - Le client appelle l'API en `/api/...` ; Vite la redirige vers le serveur (port 3100). Ports du projet : 3100 (serveur) et 5190 (client, `strictPort`).
 - Un paquet seul : `npm run dev -w server`, `npm run dev -w client`. Un seul test : `npx vitest run tests/sim/rng.test.ts`.
