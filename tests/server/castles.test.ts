@@ -42,10 +42,35 @@ describe('POST /api/castles', () => {
   test('republier remplace le château (200) avec le même identifiant', async () => {
     const proof = diagonalProof()
     const first = asJson(await publish(ALICE, { plan: emptyCastle(), proof }))
+    tick += 20 * 60
     const res = await publish(ALICE, { plan: castleWithObstacles(), proof })
     expect(res.statusCode).toBe(200)
     expect(asJson(res).id).toBe(first.id)
     expect(asJson(await get(`/api/castles/${first.id}`)).cost).toBe(40)
+  })
+
+  test('republier trop vite est refusé (429) avec le temps d’attente, puis accepté au bout de 10 minutes', async () => {
+    const proof = diagonalProof()
+    await publish(ALICE, { plan: emptyCastle(), proof })
+    tick += 4 * 60
+    const early = await publish(ALICE, { plan: castleWithObstacles(), proof })
+    expect(early.statusCode).toBe(429)
+    expect(asJson(early).retryAfterMinutes).toBe(6)
+    expect(asJson(early).error).toContain('6 min')
+    tick += 6 * 60
+    expect((await publish(ALICE, { plan: castleWithObstacles(), proof })).statusCode).toBe(200)
+  })
+
+  test('le délai de republication ne gêne ni la première publication ni les autres joueurs', async () => {
+    const proof = diagonalProof()
+    expect((await publish(ALICE, { plan: emptyCastle(), proof })).statusCode).toBe(201)
+    expect((await publish(BOB, { plan: emptyCastle(), proof })).statusCode).toBe(201)
+  })
+
+  test('le délai est vérifié avant de rejouer la preuve : une preuve fausse n’est pas rejouée pendant l’attente', async () => {
+    await publish(ALICE, { plan: emptyCastle(), proof: diagonalProof() })
+    const res = await publish(ALICE, { plan: emptyCastle(), proof: { version: 1, seed: 1, inputs: [] } })
+    expect(res.statusCode).toBe(429)
   })
 
   test('refuse (401) sans jeton ou avec un jeton invalide', async () => {

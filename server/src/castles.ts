@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { InvalidReplayError, assertValidReplay, runRaid, validateCastle } from '@castle-raid/sim'
+import { InvalidReplayError, assertValidReplay, republishWaitMs, runRaid, validateCastle } from '@castle-raid/sim'
 import type { AccountStore } from './accounts.ts'
 import { accountOf, requireAccount } from './auth.ts'
 import type { CastleStore } from './castle-store.ts'
@@ -11,6 +11,14 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
   app.post('/api/castles', { bodyLimit: BODY_LIMIT }, async (request, reply) => {
     const ownerId = requireAccount(request, reply, accounts)?.id
     if (!ownerId) return reply
+
+    // Republier garde l'or et le bouclier : le délai empêche d'en abuser pour changer de défense en pleine attaque.
+    const existing = store.getByOwner(ownerId)
+    const waitMs = existing ? republishWaitMs(Date.parse(existing.updatedAt), store.now().getTime()) : 0
+    if (waitMs > 0) {
+      const minutes = Math.ceil(waitMs / 60_000)
+      return reply.code(429).send({ error: `Tu as publié il y a peu : réessaie dans ${minutes} min.`, retryAfterMinutes: minutes })
+    }
 
     const body = request.body
     if (typeof body !== 'object' || body === null) return reply.code(400).send({ error: 'Corps invalide.' })

@@ -111,6 +111,7 @@ describe('publier puis piller, deux identités', () => {
     const fetchImpl = fetchOverApp()
     const first = drawCastle().plan
     const created = await publishCastle(ALICE, first, winTheCastle(first).replay(), fetchImpl)
+    tick += 20 * 60
     const edited = new CastleEditor(first)
     edited.setTool('erase')
     edited.paintOnce(10, 2)

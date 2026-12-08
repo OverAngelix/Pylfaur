@@ -232,3 +232,17 @@ describe('comptes et châteaux', () => {
     expect(json(mine).id).toBe(id)
   })
 })
+
+describe('bourse et trophées', () => {
+  test('un nouveau compte commence à 0 or et 0 trophée', async () => {
+    const db = openDatabase(':memory:')
+    const local = buildApp({ db })
+    const { token } = json(await local.inject({ method: 'POST', url: '/api/auth/register', payload: { username: 'zoe', password: PASSWORD } }))
+    expect(token).toBeTruthy()
+    const row = db.prepare("SELECT id FROM accounts WHERE username = 'zoe'").get() as { id: string }
+    const { AccountStore } = await import('../../server/src/accounts.ts')
+    expect(new AccountStore(db).profile(row.id)).toEqual({ gold: 0, trophies: 0 })
+    expect(new AccountStore(db).profile('inconnu')).toBeNull()
+    await local.close()
+  })
+})

@@ -15,7 +15,7 @@ describe('base de données', () => {
     const db = openDatabase(':memory:')
     expect(version(db)).toBe(SCHEMA_VERSION)
     const columns = (db.prepare('PRAGMA table_info(castles)').all() as { name: string }[]).map((c) => c.name)
-    expect(columns).toEqual(['id', 'owner_id', 'plan', 'cost', 'proof', 'created_at', 'updated_at'])
+    expect(columns).toEqual(['id', 'owner_id', 'plan', 'cost', 'proof', 'created_at', 'updated_at', 'treasure', 'treasure_at', 'shield_until'])
     db.close()
   })
 
@@ -31,15 +31,24 @@ describe('base de données', () => {
     raw.exec('PRAGMA user_version = 0')
     // base telle qu'elle était avant les comptes : seule la première migration appliquée
     raw.exec(`CREATE TABLE castles (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, cost INTEGER NOT NULL, proof TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE INDEX castles_updated_at ON castles (updated_at DESC); PRAGMA user_version = 1`)
-    raw.prepare("INSERT INTO castles VALUES ('a', 'anonyme-1234567890abcd', '{}', 0, '{}', 't', 't')").run()
-    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts'] })
+    raw.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('a', 'anonyme-1234567890abcd', '{}', 0, '{}', 't', 't')").run()
+    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts', 'add-economy'] })
     expect(raw.prepare('SELECT COUNT(*) AS n FROM castles').get()).toEqual({ n: 0 })
     raw.close()
   })
 
+  test('l’économie : colonnes et valeurs par défaut', () => {
+    const db = openDatabase(':memory:')
+    const accountColumns = (db.prepare('PRAGMA table_info(accounts)').all() as { name: string }[]).map((c) => c.name)
+    expect(accountColumns).toEqual(expect.arrayContaining(['gold', 'trophies']))
+    db.prepare("INSERT INTO accounts (id, username, password_hash, created_at) VALUES ('x', 'xavier', 'h', 't')").run()
+    expect(db.prepare("SELECT gold, trophies FROM accounts WHERE id = 'x'").get()).toEqual({ gold: 0, trophies: 0 })
+    db.close()
+  })
+
   test('migrer une base déjà à jour ne change rien', () => {
     const db = openDatabase(':memory:')
-    db.prepare("INSERT INTO castles VALUES ('a', 'o', '{}', 0, '{}', 't', 't')").run()
+    db.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('a', 'o', '{}', 0, '{}', 't', 't')").run()
     migrate(db)
     migrate(db)
     expect(version(db)).toBe(SCHEMA_VERSION)
@@ -50,7 +59,7 @@ describe('base de données', () => {
   test('un fichier est créé au premier démarrage et retrouvé ensuite', () => {
     const path = join(dir, 'game.db')
     const first = openDatabase(path)
-    first.prepare("INSERT INTO castles VALUES ('a', 'o', '{}', 0, '{}', 't', 't')").run()
+    first.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('a', 'o', '{}', 0, '{}', 't', 't')").run()
     first.close()
     const second = openDatabase(path)
     expect(version(second)).toBe(SCHEMA_VERSION)
@@ -60,8 +69,8 @@ describe('base de données', () => {
 
   test('un propriétaire ne peut avoir qu’un château (contrainte en base)', () => {
     const db = openDatabase(':memory:')
-    db.prepare("INSERT INTO castles VALUES ('a', 'o', '{}', 0, '{}', 't', 't')").run()
-    expect(() => db.prepare("INSERT INTO castles VALUES ('b', 'o', '{}', 0, '{}', 't', 't')").run()).toThrow(/UNIQUE/)
+    db.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('a', 'o', '{}', 0, '{}', 't', 't')").run()
+    expect(() => db.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('b', 'o', '{}', 0, '{}', 't', 't')").run()).toThrow(/UNIQUE/)
     db.close()
   })
 
@@ -85,7 +94,7 @@ describe('base de données', () => {
   test('le message de démarrage dit ce qui s’est passé', () => {
     const fresh = { from: 0, to: 1, applied: ['create-castles'] }
     expect(describeMigration('x.db', fresh)).toBe('Base x.db : migration appliquée (v0 → v1) : create-castles')
-    expect(describeMigration('x.db', { from: 2, to: 2, applied: [] })).toBe('Base x.db : schéma à jour (v2, dernière migration « create-accounts »)')
+    expect(describeMigration('x.db', { from: 3, to: 3, applied: [] })).toBe('Base x.db : schéma à jour (v3, dernière migration « add-economy »)')
     expect(describeMigration('x.db', { from: 0, to: 2, applied: ['a', 'b'] })).toContain('migrations appliquées (v0 → v2) : a, b')
   })
 })

@@ -5,10 +5,15 @@ import { openDatabase } from '../../server/src/db.ts'
 import { ALICE, BOB, castleWithObstacles, diagonalProof } from './castle-helpers.ts'
 
 let tick = 0
+// Secondes écoulées ajoutées à l'horloge de test, en plus de la seconde gagnée à chaque lecture.
+let elapsedSeconds = 0
+let db: ReturnType<typeof openDatabase>
 let store: CastleStore
 beforeEach(() => {
   tick = 0
-  store = new CastleStore(openDatabase(':memory:'), () => new Date(Date.UTC(2026, 0, 1, 0, 0, tick++)))
+  elapsedSeconds = 0
+  db = openDatabase(':memory:')
+  store = new CastleStore(db, () => new Date(Date.UTC(2026, 0, 1, 0, 0, tick++ + elapsedSeconds)))
 })
 
 describe('CastleStore', () => {
@@ -63,5 +68,39 @@ describe('CastleStore', () => {
   test('la liste ne donne ni propriétaire ni plan', () => {
     store.publish(ALICE, emptyCastle(), 0, diagonalProof())
     expect(Object.keys(store.listOthers(BOB)[0]!).sort()).toEqual(['cost', 'id', 'updatedAt'])
+  })
+})
+
+describe('trésor et bouclier', () => {
+  test('un château neuf a un trésor plein et pas de bouclier', () => {
+    const { id } = store.publish(ALICE, emptyCastle(), 0, diagonalProof())
+    expect(store.economyOf(id)).toEqual({ treasure: 1000, shieldUntil: null })
+  })
+
+  test('château inconnu : null', () => {
+    expect(store.economyOf('inconnu')).toBeNull()
+  })
+
+  test('le revenu passif se calcule à la lecture, sans rien écrire', () => {
+    const { id } = store.publish(ALICE, emptyCastle(), 0, diagonalProof())
+    db.prepare('UPDATE castles SET treasure = 500').run()
+    elapsedSeconds = 3600
+    expect(store.economyOf(id)?.treasure).toBe(600)
+    expect(db.prepare('SELECT treasure FROM castles').get()).toEqual({ treasure: 500 })
+    elapsedSeconds = 100 * 3600
+    expect(store.economyOf(id)?.treasure).toBe(1000)
+  })
+
+  test('republier garde le trésor, le bouclier et l’instant du dernier revenu', () => {
+    const { id } = store.publish(ALICE, emptyCastle(), 0, diagonalProof())
+    db.prepare("UPDATE castles SET treasure = 300, shield_until = '2030-01-01T00:00:00.000Z'").run()
+    const before = db.prepare('SELECT treasure_at FROM castles').get()
+    store.publish(ALICE, castleWithObstacles(), 40, diagonalProof(2))
+    expect(db.prepare('SELECT treasure, shield_until, treasure_at FROM castles').get()).toEqual({
+      treasure: 300,
+      shield_until: '2030-01-01T00:00:00.000Z',
+      ...before,
+    })
+    expect(store.economyOf(id)?.shieldUntil).toBe('2030-01-01T00:00:00.000Z')
   })
 })

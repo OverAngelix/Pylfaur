@@ -43,6 +43,11 @@ export class AccountStore {
     return row ? { id: row.id, username: row.username, passwordHash: row.password_hash } : null
   }
 
+  profile(accountId: string): { gold: number; trophies: number } | null {
+    const row = this.db.prepare('SELECT gold, trophies FROM accounts WHERE id = ?').get(accountId) as { gold: number; trophies: number } | undefined
+    return row ?? null
+  }
+
   createSession(accountId: string): { token: string; expiresAt: string } {
     const token = randomBytes(32).toString('base64url')
     const now = this.now()

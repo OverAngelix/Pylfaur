@@ -40,6 +40,17 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    );
    DELETE FROM castles;`,
   },
+  {
+    // Économie : or (bourse) et trophées par compte ; trésor, instant du dernier revenu compté et bouclier par château.
+    // La table des raids arrive avec leur déroulement (3c).
+    name: 'add-economy',
+    sql: `ALTER TABLE accounts ADD COLUMN gold INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE accounts ADD COLUMN trophies INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE castles ADD COLUMN treasure INTEGER NOT NULL DEFAULT 1000;
+   ALTER TABLE castles ADD COLUMN treasure_at TEXT NOT NULL DEFAULT '';
+   ALTER TABLE castles ADD COLUMN shield_until TEXT;
+   UPDATE castles SET treasure_at = created_at;`,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length
