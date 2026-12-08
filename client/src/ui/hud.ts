@@ -1,6 +1,8 @@
 import { HERO_MAX_HP, RAID_MAX_TICKS, TICK_RATE } from '@castle-raid/sim'
 import type { RaidState, RaidStatus } from '@castle-raid/sim'
 
+export type ActionResult = { kind: 'pending' | 'ok' | 'error'; text: string }
+
 export type Verification = { kind: 'pending' } | { kind: 'match' } | { kind: 'mismatch' } | { kind: 'error'; message: string }
 
 const TITLES: Record<Exclude<RaidStatus, 'running'>, string> = {
@@ -40,6 +42,8 @@ export class Hud {
   private readonly title = el('h1', 'verdict-title')
   private readonly stats = el('p', 'verdict-stats')
   private readonly verification = el('p', 'verdict-verification')
+  private readonly actionButton = el('button', 'action-button')
+  private readonly actionResult = el('p', 'verdict-action-result')
   private readonly replayButton = el('button', 'replay-button', 'Rejouer')
   private readonly exitButton = el('button', 'exit-button')
   private readonly top = el('div', 'hud')
@@ -52,7 +56,9 @@ export class Hud {
     this.replayButton.type = 'button'
     this.exitButton.type = 'button'
     this.exitButton.textContent = exitLabel
-    this.verdict.append(this.title, this.stats, this.verification, this.replayButton, this.exitButton)
+    this.actionButton.type = 'button'
+    this.actionButton.hidden = true
+    this.verdict.append(this.title, this.stats, this.verification, this.actionButton, this.actionResult, this.replayButton, this.exitButton)
     this.verdict.hidden = true
     this.hint.hidden = true
     parent.append(this.top, this.hint, this.verdict)
@@ -84,6 +90,8 @@ export class Hud {
     // Pas de message de vérification tant qu'on n'en a pas : celui d'un raid précédent ne doit pas rester.
     this.verification.textContent = ''
     delete this.verification.dataset.kind
+    this.setActionResult(null)
+    this.setAction(null)
     this.verdict.hidden = false
   }
 
@@ -98,6 +106,27 @@ export class Hud {
 
   onReplay(callback: () => void): void {
     this.replayButton.addEventListener('click', callback)
+  }
+
+  // Bouton d'action du verdict (ex. « Publier mon château ») : visible seulement quand un libellé est donné.
+  setAction(label: string | null): void {
+    this.actionButton.hidden = label === null
+    this.actionButton.textContent = label ?? ''
+    this.actionButton.disabled = false
+  }
+
+  setActionDisabled(disabled: boolean): void {
+    this.actionButton.disabled = disabled
+  }
+
+  setActionResult(result: ActionResult | null): void {
+    this.actionResult.textContent = result?.text ?? ''
+    if (result) this.actionResult.dataset.kind = result.kind
+    else delete this.actionResult.dataset.kind
+  }
+
+  onAction(callback: () => void): void {
+    this.actionButton.addEventListener('click', callback)
   }
 
   onExit(callback: () => void): void {

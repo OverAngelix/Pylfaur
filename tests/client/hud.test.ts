@@ -105,6 +105,42 @@ describe('Hud (jsdom)', () => {
     expect(root.children.length).toBe(0)
   })
 
+  test('le bouton d’action est caché par défaut, apparaît avec un libellé et appelle son rappel', () => {
+    expect(q('.action-button').hidden).toBe(true)
+    let clicks = 0
+    hud.onAction(() => clicks++)
+    hud.setAction('Publier mon château')
+    expect(q('.action-button').hidden).toBe(false)
+    expect(q('.action-button').textContent).toBe('Publier mon château')
+    q('.action-button').click()
+    expect(clicks).toBe(1)
+    hud.setAction(null)
+    expect(q('.action-button').hidden).toBe(true)
+  })
+
+  test('le bouton d’action se grise et affiche son résultat', () => {
+    hud.setAction('Publier')
+    hud.setActionDisabled(true)
+    expect((q('.action-button') as HTMLButtonElement).disabled).toBe(true)
+    hud.setActionResult({ kind: 'ok', text: 'Château publié' })
+    expect(q('.verdict-action-result').textContent).toBe('Château publié')
+    expect(q('.verdict-action-result').dataset.kind).toBe('ok')
+    hud.setActionResult({ kind: 'error', text: 'Refusé' })
+    expect(q('.verdict-action-result').dataset.kind).toBe('error')
+    hud.setActionResult(null)
+    expect(q('.verdict-action-result').textContent).toBe('')
+    expect(q('.verdict-action-result').dataset.kind).toBeUndefined()
+  })
+
+  test('un nouveau verdict efface l’action et son résultat précédents', () => {
+    const state = createRaid(demoRoom(), 1)
+    hud.setAction('Publier')
+    hud.setActionResult({ kind: 'ok', text: 'Château publié' })
+    hud.showVerdict('dead', state)
+    expect(q('.action-button').hidden).toBe(true)
+    expect(q('.verdict-action-result').textContent).toBe('')
+  })
+
   test('l’indice se montre et se cache', () => {
     hud.setHint('Déplace-toi')
     expect(q('.hint').hidden).toBe(false)

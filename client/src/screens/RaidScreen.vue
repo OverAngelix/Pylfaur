@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { RaidResult, Replay, Room } from '@castle-raid/sim'
 import type { VerifyResponse } from '../api.ts'
 import { RaidGame } from '../game/raid-game.ts'
+import type { RaidAction } from '../game/raid-game.ts'
 import type { RaidSession } from '../game/session.ts'
 import { getSettings } from '../settings.ts'
 
@@ -10,6 +11,7 @@ const props = defineProps<{
   room: Room
   seed: () => number
   exitLabel: string
+  action?: RaidAction
   verify?: (replay: Replay, claimed: RaidResult) => Promise<VerifyResponse>
   onFinished?: (session: RaidSession) => void
 }>()
@@ -28,6 +30,7 @@ onMounted(() => {
       seed: props.seed,
       verify: props.verify,
       exitLabel: props.exitLabel,
+      action: props.action,
       onExit: () => emit('exit'),
       onFinished: props.onFinished,
     })

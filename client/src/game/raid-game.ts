@@ -13,6 +13,12 @@ import { Hud } from '../ui/hud.ts'
 import { FixedStepClock } from './loop.ts'
 import { RaidSession } from './session.ts'
 
+// Action proposée après une victoire (ex. publier le château testé). `run` rend le message à afficher.
+export interface RaidAction {
+  label: string
+  run: (session: RaidSession) => Promise<{ ok: boolean; message: string }>
+}
+
 export interface RaidGameOptions {
   room: Room
   settings: SettingsStore
@@ -22,6 +28,7 @@ export interface RaidGameOptions {
   // (test d'un château non publié : il sera vérifié à la publication).
   verify?: (replay: Replay, claimed: RaidResult) => Promise<VerifyResponse>
   exitLabel: string
+  action?: RaidAction
   onExit: () => void
   onFinished?: (session: RaidSession) => void
 }
@@ -64,6 +71,7 @@ export class RaidGame {
     this.unsubscribeSettings = options.settings.subscribe((s) => this.fps.setVisible(s.showFps))
     this.hud.onReplay(() => this.startNewRaid())
     this.hud.onExit(() => options.onExit())
+    this.hud.onAction(() => this.runAction())
     window.addEventListener('resize', this.resize)
     this.resize()
     this.startNewRaid()
@@ -107,6 +115,7 @@ export class RaidGame {
     const claimed = finished.claimedResult()
     if (!claimed || finished.state.status === 'running') return
     this.hud.showVerdict(finished.state.status, finished.state)
+    if (this.options.action && finished.state.status === 'won') this.hud.setAction(this.options.action.label)
     this.options.onFinished?.(finished)
     const verify = this.options.verify
     if (!verify) return
@@ -119,6 +128,27 @@ export class RaidGame {
       .catch((error: unknown) => {
         if (this.session !== finished || this.disposed) return
         this.hud.setVerification({ kind: 'error', message: error instanceof ApiError ? error.message : 'erreur inconnue' })
+      })
+  }
+
+  private runAction(): void {
+    const action = this.options.action
+    const current = this.session
+    if (!action || !current.finished) return
+    this.hud.setActionDisabled(true)
+    this.hud.setActionResult({ kind: 'pending', text: 'En cours…' })
+    action
+      .run(current)
+      .then(({ ok, message }) => {
+        if (this.session !== current || this.disposed) return
+        this.hud.setActionResult({ kind: ok ? 'ok' : 'error', text: message })
+        // Réussi : on ne propose pas de refaire. Échoué : on laisse réessayer.
+        this.hud.setActionDisabled(ok)
+      })
+      .catch((error: unknown) => {
+        if (this.session !== current || this.disposed) return
+        this.hud.setActionResult({ kind: 'error', text: error instanceof Error ? error.message : 'Erreur inconnue' })
+        this.hud.setActionDisabled(false)
       })
   }
 

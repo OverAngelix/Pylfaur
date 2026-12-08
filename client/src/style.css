@@ -156,3 +156,15 @@ body.force-touch .touch-controls { display: flex; }
   .panel-test { padding: 10px; }
   .panel-test-hint { display: none; }
 }
+
+.action-button {
+  padding: 14px 32px; font-size: 18px; font-weight: 700; border: 0; border-radius: 10px; background: #2f9e5a; color: #fff;
+  cursor: pointer; touch-action: manipulation;
+}
+.action-button:disabled { background: #2a2e3a; color: #999; cursor: default; }
+.action-button[hidden] { display: none; }
+.verdict-action-result { margin: 0; max-width: min(440px, 100%); font-size: 15px; }
+.verdict-action-result:empty { display: none; }
+.verdict-action-result[data-kind='ok'] { color: #6be37f; }
+.verdict-action-result[data-kind='error'] { color: #ff6b6b; }
+.verdict-action-result[data-kind='pending'] { opacity: 0.8; }
