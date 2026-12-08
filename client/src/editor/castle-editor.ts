@@ -130,7 +130,10 @@ export class CastleEditor {
 
   beginStroke(): void {
     if (this.stroke) this.endStroke()
-    this.lastRefusal = null
+    if (this.lastRefusal !== null) {
+      this.lastRefusal = null
+      this.notify()
+    }
     this.stroke = { startRows: [...this.rows], changed: false, last: null }
   }
 
@@ -226,7 +229,9 @@ export class CastleEditor {
     const { x, y } = cell
     const { width, height } = this.limits
     const refuse = (reason: 'border' | 'protected' | 'budget'): PaintResult => {
+      const changed = this.lastRefusal !== reason
       this.lastRefusal = reason
+      if (changed) this.notify()
       return reason
     }
 
@@ -253,6 +258,10 @@ export class CastleEditor {
 
   private changed(): void {
     this.validationCache = null
+    this.notify()
+  }
+
+  private notify(): void {
     for (const listener of this.listeners) listener()
   }
 }

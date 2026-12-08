@@ -330,6 +330,23 @@ describe('abonnements, chargement', () => {
     expect(calls).toBe(3)
   })
 
+  test('prévient aussi quand une pose est refusée (une seule fois par motif), et quand le refus s’efface', () => {
+    let calls = 0
+    editor.subscribe(() => calls++)
+    editor.setTool('erase')
+    editor.beginStroke()
+    editor.paintTo(0, 4)
+    expect(calls).toBe(1)
+    expect(editor.lastRefusal).toBe('border')
+    editor.paintTo(0, 5)
+    expect(calls).toBe(1)
+    editor.endStroke()
+    editor.beginStroke()
+    expect(editor.lastRefusal).toBeNull()
+    expect(calls).toBe(2)
+    editor.endStroke()
+  })
+
   test('load remplace le plan et vide l’historique', () => {
     paint('wall', 5, 5)
     const other = new CastleEditor()

@@ -8,7 +8,7 @@ import type { RaidState, Room, Trap } from '@castle-raid/sim'
 // Monde du rendu : 1 case = 1 unité Three.js, x vers la droite, z vers le bas de l'écran (y de la simulation).
 export type TrapLook = 'inactive' | 'warning' | 'active'
 
-const COLORS = {
+export const COLORS = {
   background: 0x14161c,
   floorA: 0x4b5160,
   floorB: 0x424857,

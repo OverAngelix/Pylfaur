@@ -1,0 +1,101 @@
+import {
+  AmbientLight, BoxGeometry, Color, CylinderGeometry, DirectionalLight, InstancedMesh, Matrix4, Mesh,
+  MeshLambertMaterial, Scene,
+} from 'three'
+import { COLORS } from '../scene/room-scene.ts'
+
+// Scène 3D de la grille en cours d'édition. Contrairement à la salle de jeu, elle accepte un plan incomplet
+// ou invalide (pas de départ, pas de trésor…) : on dessine ce qu'il y a.
+export class EditorScene {
+  readonly scene = new Scene()
+  readonly walls: InstancedMesh
+  readonly floor: InstancedMesh
+  readonly traps: InstancedMesh
+  readonly barricades: InstancedMesh
+  readonly startMarker: Mesh
+  readonly treasureMarker: Mesh
+  private readonly disposables: { dispose(): void }[] = []
+
+  constructor(
+    private readonly width: number,
+    private readonly height: number,
+  ) {
+    const max = width * height
+    this.scene.background = new Color(COLORS.background)
+    this.scene.add(new AmbientLight(0xffffff, 1.4))
+    const sun = new DirectionalLight(0xffffff, 2.2)
+    sun.position.set(width * 0.3, 12, height * 1.2)
+    this.scene.add(sun)
+
+    const instanced = (geometry: BoxGeometry, color: number): InstancedMesh => {
+      const material = new MeshLambertMaterial({ color })
+      const mesh = new InstancedMesh(geometry, material, max)
+      mesh.count = 0
+      this.disposables.push(geometry, material)
+      this.scene.add(mesh)
+      return mesh
+    }
+    this.walls = instanced(new BoxGeometry(1, 1, 1), COLORS.wall)
+    this.floor = instanced(new BoxGeometry(1, 0.1, 1), 0xffffff)
+    this.traps = instanced(new BoxGeometry(0.9, 0.06, 0.9), COLORS.trap.active)
+    this.barricades = instanced(new BoxGeometry(0.9, 0.8, 0.9), COLORS.barricade)
+
+    const treasureMaterial = new MeshLambertMaterial({ color: COLORS.treasure, emissive: COLORS.treasure, emissiveIntensity: 0.35 })
+    const treasureGeometry = new BoxGeometry(0.6, 0.5, 0.6)
+    this.treasureMarker = new Mesh(treasureGeometry, treasureMaterial)
+    const heroMaterial = new MeshLambertMaterial({ color: COLORS.hero })
+    const heroGeometry = new CylinderGeometry(0.3, 0.3, 0.7, 20)
+    this.startMarker = new Mesh(heroGeometry, heroMaterial)
+    this.disposables.push(treasureMaterial, treasureGeometry, heroMaterial, heroGeometry)
+    this.treasureMarker.visible = false
+    this.startMarker.visible = false
+    this.scene.add(this.treasureMarker, this.startMarker)
+  }
+
+  // Aligne la scène sur les lignes du plan (légende : # mur, . sol, S départ, T trésor, B barricade, ^ piège).
+  sync(rows: readonly string[]): void {
+    const matrix = new Matrix4()
+    const color = new Color()
+    let walls = 0
+    let floor = 0
+    let traps = 0
+    let barricades = 0
+    this.startMarker.visible = false
+    this.treasureMarker.visible = false
+
+    for (let y = 0; y < this.height; y++) {
+      const row = rows[y] ?? ''
+      for (let x = 0; x < this.width; x++) {
+        const tile = row[x] ?? '.'
+        const cx = x + 0.5
+        const cz = y + 0.5
+        if (tile === '#') {
+          this.walls.setMatrixAt(walls++, matrix.makeTranslation(cx, 0.5, cz))
+          continue
+        }
+        this.floor.setMatrixAt(floor, matrix.makeTranslation(cx, -0.05, cz))
+        this.floor.setColorAt(floor++, color.setHex(tile === 'S' ? COLORS.start : (x + y) % 2 === 0 ? COLORS.floorA : COLORS.floorB))
+        if (tile === '^') this.traps.setMatrixAt(traps++, matrix.makeTranslation(cx, 0.03, cz))
+        else if (tile === 'B') this.barricades.setMatrixAt(barricades++, matrix.makeTranslation(cx, 0.4, cz))
+        else if (tile === 'S') {
+          this.startMarker.position.set(cx, 0.35, cz)
+          this.startMarker.visible = true
+        } else if (tile === 'T') {
+          this.treasureMarker.position.set(cx, 0.25, cz)
+          this.treasureMarker.visible = true
+        }
+      }
+    }
+
+    for (const [mesh, count] of [[this.walls, walls], [this.floor, floor], [this.traps, traps], [this.barricades, barricades]] as const) {
+      mesh.count = count
+      mesh.instanceMatrix.needsUpdate = true
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    }
+  }
+
+  dispose(): void {
+    for (const mesh of [this.walls, this.floor, this.traps, this.barricades]) mesh.dispose()
+    for (const item of this.disposables) item.dispose()
+  }
+}
