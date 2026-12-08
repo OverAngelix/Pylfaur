@@ -26,3 +26,26 @@ export const CASTLE_HEIGHT = 9
 export const CASTLE_BUDGET = 60
 export const TRAP_COST = 10
 export const BARRICADE_COST = 5
+
+// Économie (étape 3). Valeurs de départ, toutes réglables ici.
+// Trésor d'un château : plein à la publication, se reconstitue de TREASURE_INCOME_PER_HOUR jusqu'au plafond.
+export const TREASURE_CAP = 1000
+export const TREASURE_INCOME_PER_HOUR = 100
+// Butin d'un raid réussi : un pourcentage du trésor, plafonné. Un raid raté ne vole rien.
+export const LOOT_PERCENT = 20
+export const LOOT_MAX = 200
+// Bouclier après un pillage réussi : 10 min pendant les tests (8 h prévues pour la bêta).
+export const SHIELD_MINUTES = 10
+// Quotas sur une fenêtre glissante : par attaquant et par château, puis au total.
+export const QUOTA_WINDOW_HOURS = 24
+export const MAX_RAIDS_PER_CASTLE_PER_WINDOW = 3
+export const MAX_RAIDS_PER_WINDOW = 15
+// Trophées (jamais sous 0).
+export const TROPHIES_ATTACKER_WIN = 25
+export const TROPHIES_ATTACKER_LOSS = -10
+export const TROPHIES_DEFENDER_LOSS = -15
+export const TROPHIES_DEFENDER_HOLD = 10
+// Délai minimal entre deux publications d'un même château (empêche d'effacer un bouclier ou un butin en republiant).
+export const REPUBLISH_COOLDOWN_MINUTES = 10
+// Nombre d'adversaires proposés par l'appariement.
+export const MATCH_CHOICES = 3

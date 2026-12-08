@@ -1,6 +1,8 @@
 export { CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, TILE_COSTS, castleCost, emptyCastle, validateCastle } from './castle.ts'
 export type { CastleError, CastleErrorCode, CastleLimits, CastlePlan, CastleValidation } from './castle.ts'
 export * from './config.ts'
+export { checkRaidAllowed, lootOf, regenerateTreasure, republishWaitMs, settleRaid, shieldUntilMs } from './economy.ts'
+export type { RaidAttempt, RaidPermission, RaidRefusal, Settlement, SettlementInput, Treasure } from './economy.ts'
 export { UNIT, isqrt } from './fixed.ts'
 export { hashState } from './hash.ts'
 export { createRng, nextU32, nextInt } from './rng.ts'
