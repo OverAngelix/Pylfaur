@@ -6,15 +6,21 @@ import { fetchCastle, fetchMyCastle, listOtherCastles, publishCastle } from '../
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import { RaidSession } from '../../client/src/game/session.ts'
 import { buildApp } from '../../server/src/app.ts'
-import { ALICE, BOB } from './castle-helpers.ts'
+import { PASSWORD } from './castle-helpers.ts'
+import { registerAccount } from '../../client/src/auth-api.ts'
 import { randomPlayer } from './client-play.ts'
 
 type App = ReturnType<typeof buildApp>
 let app: App
 let tick = 0
-beforeEach(() => {
+// Jetons des deux joueurs, obtenus par le vrai code d'inscription du client.
+let ALICE = ''
+let BOB = ''
+beforeEach(async () => {
   tick = 0
   app = buildApp({ now: () => new Date(Date.UTC(2026, 11, 8, 12, 0, tick++)) })
+  ALICE = (await registerAccount('alice', PASSWORD, fetchOverApp())).token
+  BOB = (await registerAccount('bobby', PASSWORD, fetchOverApp())).token
 })
 afterEach(() => app.close())
 

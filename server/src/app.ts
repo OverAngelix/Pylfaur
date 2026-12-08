@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 import Fastify from 'fastify'
 import { TICK_RATE } from '@castle-raid/sim'
+import { AccountStore } from './accounts.ts'
+import { registerAuthRoutes } from './auth.ts'
 import { CastleStore } from './castle-store.ts'
 import { registerCastleRoutes } from './castles.ts'
 import { openDatabase } from './db.ts'
@@ -15,6 +17,7 @@ export interface AppOptions {
 export function buildApp(options: AppOptions = {}) {
   const db = options.db ?? openDatabase(':memory:')
   const store = new CastleStore(db, options.now)
+  const accounts = new AccountStore(db, options.now)
   const app = Fastify()
 
   app.addHook('onClose', async () => {
@@ -23,8 +26,9 @@ export function buildApp(options: AppOptions = {}) {
 
   app.get('/api/health', async () => ({ ok: true, tickRate: TICK_RATE }))
 
+  registerAuthRoutes(app, accounts)
   registerRaidRoutes(app, store)
-  registerCastleRoutes(app, store)
+  registerCastleRoutes(app, store, accounts)
 
   return app
 }

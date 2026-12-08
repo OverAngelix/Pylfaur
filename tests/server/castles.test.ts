@@ -6,24 +6,27 @@ import { demoRoom, emptyCastle, runRaid } from '@castle-raid/sim'
 import type { CastlePlan } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
-import { ALICE, BOB, castleBlockingTheDiagonal, castleWithObstacles, diagonalProof, expectWins, roomOf } from './castle-helpers.ts'
+import { ALICE, BOB, bearer, castleBlockingTheDiagonal, castleWithObstacles, diagonalProof, expectWins, registerAccount, roomOf } from './castle-helpers.ts'
 
 type App = ReturnType<typeof buildApp>
 let app: App
 let tick = 0
-beforeEach(() => {
+const tokens: Record<string, string> = {}
+beforeEach(async () => {
   tick = 0
   app = buildApp({ db: openDatabase(':memory:'), now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, tick++)) })
+  tokens[ALICE] = await registerAccount(app, ALICE)
+  tokens[BOB] = await registerAccount(app, BOB)
 })
 afterEach(() => app.close())
 
 const asJson = (res: { json: () => unknown }) => res.json() as Record<string, any>
 
 function publish(player: string | undefined, body: unknown, target: App = app) {
-  return target.inject({ method: 'POST', url: '/api/castles', headers: player ? { 'x-player-id': player } : {}, payload: body as object })
+  return target.inject({ method: 'POST', url: '/api/castles', headers: player ? bearer(tokens[player] as string) : {}, payload: body as object })
 }
 const get = (url: string, player?: string, target: App = app) =>
-  target.inject({ method: 'GET', url, headers: player ? { 'x-player-id': player } : {} })
+  target.inject({ method: 'GET', url, headers: player ? bearer(tokens[player] as string) : {} })
 
 describe('POST /api/castles', () => {
   test('publie un château dont le propriétaire a fait la preuve', async () => {
@@ -45,11 +48,13 @@ describe('POST /api/castles', () => {
     expect(asJson(await get(`/api/castles/${first.id}`)).cost).toBe(40)
   })
 
-  test('refuse sans identifiant de joueur ou avec un identifiant invalide', async () => {
-    const body = { plan: emptyCastle(), proof: diagonalProof() }
-    expect((await publish(undefined, body)).statusCode).toBe(400)
-    expect((await publish('trop-court', body)).statusCode).toBe(400)
-    expect((await publish('avec des espaces interdits!', body)).statusCode).toBe(400)
+  test('refuse (401) sans jeton ou avec un jeton invalide', async () => {
+    const payload = { plan: emptyCastle(), proof: diagonalProof() }
+    expect((await publish(undefined, payload)).statusCode).toBe(401)
+    for (const authorization of ['Bearer ' + 'x'.repeat(43), 'Bearer trop-court', 'Basic abc', tokens[ALICE] as string]) {
+      const res = await app.inject({ method: 'POST', url: '/api/castles', headers: { authorization }, payload })
+      expect(res.statusCode, authorization).toBe(401)
+    }
   })
 
   test('refuse un plan invalide en listant toutes les erreurs', async () => {
@@ -99,7 +104,7 @@ describe('POST /api/castles', () => {
 
   test('refuse un corps trop gros (413)', async () => {
     const res = await app.inject({
-      method: 'POST', url: '/api/castles', headers: { 'x-player-id': ALICE, 'content-type': 'application/json' },
+      method: 'POST', url: '/api/castles', headers: { ...bearer(tokens[ALICE] as string), 'content-type': 'application/json' },
       payload: JSON.stringify({ plan: emptyCastle(), proof: diagonalProof(), padding: 'x'.repeat(200 * 1024) }),
     })
     expect(res.statusCode).toBe(413)
@@ -117,10 +122,11 @@ describe('lecture des châteaux', () => {
     expect(res.statusCode).toBe(200)
     expect(asJson(res)).toMatchObject({ id: aliceId, plan: castleWithObstacles(), cost: 40, mine: false })
     expect(JSON.stringify(asJson(res))).not.toContain(ALICE)
+    expect(JSON.stringify(asJson(res))).not.toContain(tokens[ALICE] as string)
     expect(Object.keys(asJson(res)).sort()).toEqual(['cost', 'id', 'mine', 'plan', 'updatedAt'])
   })
 
-  test('mine vaut vrai pour le propriétaire, faux sans identifiant', async () => {
+  test('mine vaut vrai pour le propriétaire, faux sans jeton', async () => {
     expect(asJson(await get(`/api/castles/${aliceId}`, ALICE)).mine).toBe(true)
     expect(asJson(await get(`/api/castles/${aliceId}`)).mine).toBe(false)
   })
@@ -134,7 +140,7 @@ describe('lecture des châteaux', () => {
     const res = await get('/api/castles/mine', ALICE)
     expect(res.statusCode).toBe(200)
     expect(asJson(res)).toMatchObject({ id: aliceId, plan: castleWithObstacles(), cost: 40 })
-    expect((await get('/api/castles/mine')).statusCode).toBe(400)
+    expect((await get('/api/castles/mine')).statusCode).toBe(401)
   })
 
   test('GET /api/castles liste les châteaux des autres, jamais le sien', async () => {
@@ -147,9 +153,9 @@ describe('lecture des châteaux', () => {
     expect(JSON.stringify(forAlice)).not.toContain(BOB)
   })
 
-  test('liste vide pour un joueur seul, identifiant exigé', async () => {
+  test('liste vide pour un joueur seul, jeton exigé', async () => {
     expect(asJson(await get('/api/castles', ALICE)).castles).toEqual([])
-    expect((await get('/api/castles')).statusCode).toBe(400)
+    expect((await get('/api/castles')).statusCode).toBe(401)
   })
 })
 
@@ -197,6 +203,7 @@ describe('persistance', () => {
   test('un château publié survit à un redémarrage du serveur', async () => {
     const path = join(dir, 'game.db')
     const first = buildApp({ db: openDatabase(path) })
+    tokens[ALICE] = await registerAccount(first, ALICE)
     const { id } = asJson(await publish(ALICE, { plan: castleWithObstacles(), proof: diagonalProof() }, first))
     await first.close()
 

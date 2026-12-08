@@ -19,6 +19,24 @@ describe('base de données', () => {
     db.close()
   })
 
+  test('les tables des comptes existent', () => {
+    const db = openDatabase(':memory:')
+    const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((t) => t.name)
+    expect(tables).toEqual(expect.arrayContaining(['accounts', 'sessions', 'login_failures']))
+    db.close()
+  })
+
+  test('la migration des comptes supprime les châteaux à propriétaire anonyme', () => {
+    const raw = new DatabaseSync(':memory:')
+    raw.exec('PRAGMA user_version = 0')
+    // base telle qu'elle était avant les comptes : seule la première migration appliquée
+    raw.exec(`CREATE TABLE castles (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, cost INTEGER NOT NULL, proof TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE INDEX castles_updated_at ON castles (updated_at DESC); PRAGMA user_version = 1`)
+    raw.prepare("INSERT INTO castles VALUES ('a', 'anonyme-1234567890abcd', '{}', 0, '{}', 't', 't')").run()
+    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts'] })
+    expect(raw.prepare('SELECT COUNT(*) AS n FROM castles').get()).toEqual({ n: 0 })
+    raw.close()
+  })
+
   test('migrer une base déjà à jour ne change rien', () => {
     const db = openDatabase(':memory:')
     db.prepare("INSERT INTO castles VALUES ('a', 'o', '{}', 0, '{}', 't', 't')").run()
@@ -67,7 +85,7 @@ describe('base de données', () => {
   test('le message de démarrage dit ce qui s’est passé', () => {
     const fresh = { from: 0, to: 1, applied: ['create-castles'] }
     expect(describeMigration('x.db', fresh)).toBe('Base x.db : migration appliquée (v0 → v1) : create-castles')
-    expect(describeMigration('x.db', { from: 1, to: 1, applied: [] })).toBe('Base x.db : schéma à jour (v1, dernière migration « create-castles »)')
+    expect(describeMigration('x.db', { from: 2, to: 2, applied: [] })).toBe('Base x.db : schéma à jour (v2, dernière migration « create-accounts »)')
     expect(describeMigration('x.db', { from: 0, to: 2, applied: ['a', 'b'] })).toContain('migrations appliquées (v0 → v2) : a, b')
   })
 })

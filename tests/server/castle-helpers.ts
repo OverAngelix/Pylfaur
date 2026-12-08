@@ -1,8 +1,18 @@
 import { emptyCastle, runRaid, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, Replay } from '@castle-raid/sim'
 
-export const ALICE = 'alice-aaaaaaaaaaaaaaaa'
-export const BOB = 'bobby-bbbbbbbbbbbbbbbb'
+export const ALICE = 'alice'
+export const BOB = 'bobby'
+export const PASSWORD = 'mot-de-passe-ok'
+
+// Crée un compte sur l'application et renvoie son jeton.
+export async function registerAccount(app: { inject: (opts: object) => Promise<{ statusCode: number; json: () => unknown }> }, username: string): Promise<string> {
+  const res = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { username, password: PASSWORD } })
+  if (res.statusCode !== 201) throw new Error(`inscription de test refusée (${res.statusCode})`)
+  return (res.json() as { token: string }).token
+}
+
+export const bearer = (token: string) => ({ authorization: `Bearer ${token}` })
 
 function put(plan: CastlePlan, cells: [number, number, string][]): CastlePlan {
   const rows = plan.rows.map((r) => r.split(''))

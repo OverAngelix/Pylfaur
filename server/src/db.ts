@@ -16,6 +16,30 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    );
    CREATE INDEX castles_updated_at ON castles (updated_at DESC);`,
   },
+  {
+    // Les châteaux existants appartiennent à des identifiants anonymes (données de développement) : ils sont supprimés.
+    name: 'create-accounts',
+    sql: `CREATE TABLE accounts (
+     id            TEXT PRIMARY KEY,
+     username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+     password_hash TEXT NOT NULL,
+     created_at    TEXT NOT NULL
+   );
+   CREATE TABLE sessions (
+     token_hash TEXT PRIMARY KEY,
+     account_id TEXT NOT NULL REFERENCES accounts (id),
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL
+   );
+   CREATE INDEX sessions_account ON sessions (account_id);
+   CREATE TABLE login_failures (
+     username   TEXT PRIMARY KEY,
+     failures   INTEGER NOT NULL,
+     locked_until TEXT,
+     updated_at TEXT NOT NULL
+   );
+   DELETE FROM castles;`,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length
