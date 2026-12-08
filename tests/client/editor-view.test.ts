@@ -126,6 +126,37 @@ describe('zoom', () => {
   })
 })
 
+describe('anchor : fixer le zoom et le point sous le doigt', () => {
+  test('place le point du monde sous la position demandée, à l’échelle demandée', () => {
+    const view = makeView()
+    const world = { x: 4.2, z: 6.1 }
+    view.anchor(world, 200, 500, view.fitZoom * 2)
+    expect(view.zoom).toBeCloseTo(view.fitZoom * 2)
+    const p = view.worldToScreen(world.x, world.z)
+    expect(p.x).toBeCloseTo(200, 6)
+    expect(p.y).toBeCloseTo(500, 6)
+  })
+
+  test('ne dépend pas de l’état précédent de la vue', () => {
+    const a = makeView()
+    const b = makeView()
+    b.zoomAt(3, 100, 100)
+    b.panBy(80, -60)
+    for (const v of [a, b]) v.anchor({ x: 7, z: 4 }, 600, 400, v.fitZoom * 1.5)
+    expect(b.zoom).toBeCloseTo(a.zoom, 9)
+    expect(b.center.x).toBeCloseTo(a.center.x, 9)
+    expect(b.center.z).toBeCloseTo(a.center.z, 9)
+  })
+
+  test('le zoom reste borné', () => {
+    const view = makeView()
+    view.anchor({ x: 7, z: 4 }, 600, 400, 1e9)
+    expect(view.zoom).toBeCloseTo(view.maxZoom)
+    view.anchor({ x: 7, z: 4 }, 600, 400, 0)
+    expect(view.zoom).toBeCloseTo(view.minZoom)
+  })
+})
+
 describe('changement de taille d’écran', () => {
   test('la rotation garde le niveau de zoom relatif et la grille visible', () => {
     const view = makeView(390, 844)
@@ -158,10 +189,11 @@ describe('abonnements', () => {
     view.zoomAt(1.1, 10, 10)
     view.setViewport({ width: 500, height: 500 })
     view.fit()
-    expect(calls).toBe(4)
+    view.anchor({ x: 1, z: 1 }, 10, 10, 50)
+    expect(calls).toBe(5)
     stop()
     view.panBy(1, 1)
-    expect(calls).toBe(4)
+    expect(calls).toBe(5)
   })
 })
 

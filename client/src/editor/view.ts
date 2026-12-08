@@ -103,6 +103,17 @@ export class EditorView {
     this.changed()
   }
 
+  // Fixe le zoom et place le point `world` du monde sous (sx, sy) : l'état ne dépend que de ces valeurs, pas du chemin
+  // parcouru, ce qui rend le pincement fiable même quand les doigts bougent un par un.
+  anchor(world: { x: number; z: number }, sx: number, sy: number, zoom: number): void {
+    this.zoom = this.clampZoom(zoom)
+    this.center = this.clampCenter({
+      x: world.x - (sx - this.size.width / 2) / this.zoom,
+      z: world.z - (sy - this.size.height / 2) / this.zoom,
+    })
+    this.changed()
+  }
+
   private clampZoom(zoom: number): number {
     return Math.min(this.maxZoom, Math.max(this.minZoom, zoom))
   }
