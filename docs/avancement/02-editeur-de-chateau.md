@@ -86,7 +86,7 @@ Le panneau et le canvas ne feront que relayer : événements pointeur → `Edito
 - [x] Tactile : un doigt peint, un second doigt défait le geste du premier et passe en navigation, pincement et déplacement à deux doigts, cibles d'au moins 40 px, panneau sous la grille en portrait, à côté en paysage, bouton Tester toujours visible
 - [x] Tests des composants (panneau, menu), des briques (état, pointeurs, scène, identité, API) sous jsdom
 - [x] Vérifié dans Chrome : souris (dessin, budget, erreurs, zoom, clic droit, test du château, retours au menu) ; téléphone émulé en portrait et en paysage avec de vrais gestes tactiles
-- [ ] Vérifié sur un vrai téléphone (par l'utilisateur)
+- [x] Vérifié sur un vrai téléphone (par l'utilisateur)
 - [x] Validation de l'utilisateur
 
 #### Comment tester
@@ -105,7 +105,7 @@ Le panneau et le canvas ne feront que relayer : événements pointeur → `Edito
 - [x] Couche d'API du client (`api.ts`, `castles-api.ts`) : publier, lister, lire, vérifier sur un château ; erreurs en messages clairs
 - [x] Test croisé complet : le vrai code du client face à la vraie API, deux identités (dessin, test, publication, liste, lecture, 25 raids confirmés, remplacement, preuve d'un autre plan refusée, plan invalide refusé, résultat falsifié détecté)
 - [x] Vérifié dans de vrais navigateurs : Alice (ordinateur) dessine, teste, publie ; Bob (téléphone émulé, autre identité) voit son château dans la liste, le pille, le serveur confirme « résultat identique » ; Alice recharge la page et retrouve son château publié
-- [ ] Vérifié par l'utilisateur avec deux appareils (Mac et téléphone, chacun son identité)
+- [x] Vérifié par l'utilisateur avec deux appareils (Mac et téléphone, chacun son identité)
 - [x] Validation de l'utilisateur
 
 #### Comment tester avec deux appareils
