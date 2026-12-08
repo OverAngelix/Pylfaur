@@ -12,6 +12,5 @@ defineProps<{ canEdit: boolean; canRaidOthers: boolean }>()
       <button type="button" class="menu-button" :disabled="!canEdit" @click="$emit('edit')">Éditer mon château</button>
       <button type="button" class="menu-button" :disabled="!canRaidOthers" @click="$emit('raidOthers')">Piller un château</button>
     </div>
-    <p v-if="!canEdit || !canRaidOthers" class="menu-note">Les boutons grisés arrivent bientôt.</p>
   </main>
 </template>

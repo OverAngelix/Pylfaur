@@ -8,7 +8,6 @@ describe('MenuScreen', () => {
   test('propose les trois entrées', () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
     expect(wrapper.findAll('.menu-button').map((b) => b.text())).toEqual(['Jouer la démo', 'Éditer mon château', 'Piller un château'])
-    expect(wrapper.find('.menu-note').exists()).toBe(false)
   })
 
   test('chaque bouton envoie son événement', async () => {
@@ -22,7 +21,7 @@ describe('MenuScreen', () => {
     expect(wrapper.emitted('raidOthers')).toHaveLength(1)
   })
 
-  test('les entrées pas encore disponibles sont grisées et le menu l’explique', async () => {
+  test('une entrée indisponible est grisée et n’envoie rien', async () => {
     const wrapper = buttons({ canEdit: false, canRaidOthers: false })
     const [demo, edit, raid] = wrapper.findAll('.menu-button')
     expect(demo?.attributes('disabled')).toBeUndefined()
@@ -30,6 +29,7 @@ describe('MenuScreen', () => {
     expect(raid?.attributes('disabled')).toBeDefined()
     await edit?.trigger('click')
     expect(wrapper.emitted('edit')).toBeUndefined()
-    expect(wrapper.get('.menu-note').text()).toContain('bientôt')
+    await raid?.trigger('click')
+    expect(wrapper.emitted('raidOthers')).toBeUndefined()
   })
 })
