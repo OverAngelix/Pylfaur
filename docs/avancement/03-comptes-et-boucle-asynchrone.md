@@ -1,6 +1,6 @@
 # 03 · Comptes et boucle asynchrone
 
-Statut : En cours (plan validé, 3a en cours)
+Statut : En cours (plan validé, 3a faite et à valider)
 
 Critère de passage (GDD) : deux testeurs s'attaquent mutuellement sans intervention manuelle.
 
@@ -28,14 +28,28 @@ Matériaux, héros, pièges et gardiens supplémentaires, classement public, ch�
 
 ### 3a · Comptes
 
-- [ ] Migration : tables `accounts`, `sessions`, `login_failures` ; suppression des châteaux à propriétaire anonyme
-- [ ] Mot de passe haché avec `scrypt` (`node:crypto`), comparaison à temps constant, y compris pour un pseudo inconnu
-- [ ] `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
-- [ ] Jeton valable 90 jours, 5 échecs maximum puis blocage de 15 min (horloge injectée dans les tests)
-- [ ] Routes des châteaux protégées par le jeton (propriétaire = compte)
-- [ ] Client : écran de connexion / création de compte obligatoire, session conservée, déconnexion, retour à l'écran de connexion si le jeton est refusé
-- [ ] Tests serveur et client, test croisé mis à jour
+- [x] Migration : tables `accounts`, `sessions`, `login_failures` ; suppression des châteaux à propriétaire anonyme
+- [x] Mot de passe haché avec `scrypt` (`node:crypto`), comparaison à temps constant, y compris pour un pseudo inconnu
+- [x] `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+- [x] Jeton valable 90 jours, 5 échecs maximum puis blocage de 15 min (horloge injectée dans les tests)
+- [x] Routes des châteaux protégées par le jeton (propriétaire = compte)
+- [x] Client : écran de connexion / création de compte obligatoire, session conservée, déconnexion, retour à l'écran de connexion si le jeton est refusé
+- [x] Tests serveur et client, test croisé mis à jour
+- [x] Vérifié dans un vrai navigateur : création (erreurs de saisie), session après rechargement, deuxième appareil avec le pseudo en minuscules, déconnexion, 5 échecs puis blocage, jeton refusé au démarrage
 - [ ] Validation de l'utilisateur
+
+#### API des comptes
+
+| Route | Rôle |
+|-------|------|
+| `POST /api/auth/register` | `{ username, password }` : 201 + `{ token, expiresAt, username }` ; 400 pseudo (3 à 20 caractères `A-Za-z0-9_-`) ou mot de passe (8 à 128) invalide ; 409 pseudo pris (sans tenir compte des majuscules) |
+| `POST /api/auth/login` | 200 + session ; 401 + tentatives restantes ; 429 une fois bloqué (15 min), même avec le bon mot de passe |
+| `GET /api/auth/me` | 200 si le jeton est valable, 401 sinon |
+| `POST /api/auth/logout` | 204, supprime ce jeton (les autres sessions du compte restent) |
+
+Les routes des châteaux exigent `Authorization: Bearer <jeton>` (401 sinon). `GET /api/castles/:id` reste lisible sans jeton ; `mine` vaut faux dans ce cas. `POST /api/raids/verify` reste ouvert jusqu'à 3c.
+
+Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le compte d'un autre pendant 15 min, acceptable en bêta) ; pas de récupération de mot de passe ; l'inscription n'est pas limitée en débit.
 
 ### 3b · Règles d'économie dans `packages/sim` + schéma
 
