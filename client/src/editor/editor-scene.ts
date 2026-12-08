@@ -31,6 +31,9 @@ export class EditorScene {
       const material = new MeshLambertMaterial({ color })
       const mesh = new InstancedMesh(geometry, material, max)
       mesh.count = 0
+      // Three.js calcule la boîte englobante d'un InstancedMesh une seule fois, au premier rendu : si l'ensemble est
+      // vide à ce moment-là (aucun piège posé), il serait écarté de l'affichage pour toujours. La scène est minuscule.
+      mesh.frustumCulled = false
       this.disposables.push(geometry, material)
       this.scene.add(mesh)
       return mesh

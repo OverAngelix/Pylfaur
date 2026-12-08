@@ -62,6 +62,10 @@ describe('EditorScene.sync', () => {
     expect(matrix.elements[14]).toBeCloseTo(4.5)
   })
 
+  test('aucun ensemble d’instances n’est écarté par le test de visibilité (sinon un ensemble vide au premier rendu disparaît à jamais)', () => {
+    for (const mesh of [scene.walls, scene.floor, scene.traps, scene.barricades]) expect(mesh.frustumCulled).toBe(false)
+  })
+
   test('des lignes en trop ou trop courtes ne plantent pas', () => {
     expect(() => scene.sync(['###'])).not.toThrow()
     expect(() => scene.sync([])).not.toThrow()
