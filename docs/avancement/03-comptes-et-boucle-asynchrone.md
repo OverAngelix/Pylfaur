@@ -1,6 +1,6 @@
 # 03 · Comptes et boucle asynchrone
 
-Statut : En cours (plan validé, 3a faite et à valider)
+Statut : En cours (3a validée, 3b faite et à valider)
 
 Critère de passage (GDD) : deux testeurs s'attaquent mutuellement sans intervention manuelle.
 
@@ -26,7 +26,7 @@ Matériaux, héros, pièges et gardiens supplémentaires, classement public, ch�
 
 ## Sous-étapes
 
-### 3a · Comptes
+### 3a · Comptes (validée)
 
 - [x] Migration : tables `accounts`, `sessions`, `login_failures` ; suppression des châteaux à propriétaire anonyme
 - [x] Mot de passe haché avec `scrypt` (`node:crypto`), comparaison à temps constant, y compris pour un pseudo inconnu
@@ -36,7 +36,7 @@ Matériaux, héros, pièges et gardiens supplémentaires, classement public, ch�
 - [x] Client : écran de connexion / création de compte obligatoire, session conservée, déconnexion, retour à l'écran de connexion si le jeton est refusé
 - [x] Tests serveur et client, test croisé mis à jour
 - [x] Vérifié dans un vrai navigateur : création (erreurs de saisie), session après rechargement, deuxième appareil avec le pseudo en minuscules, déconnexion, 5 échecs puis blocage, jeton refusé au démarrage
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### API des comptes
 
@@ -53,10 +53,24 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 
 ### 3b · Règles d'économie dans `packages/sim` + schéma
 
-- [ ] `economy.ts` : butin, trophées, bouclier, quotas (fonctions pures en entiers), constantes dans `config.ts`
-- [ ] Migrations : or et trophées par compte, `shield_until` par château, table des raids
-- [ ] Tests unitaires et de propriétés (butin plafonné, pas d'or négatif, conservation)
+- [x] `packages/sim/src/economy.ts` : revenu passif du trésor (`regenerateTreasure`), butin (`lootOf`), règlement d'un raid (`settleRaid` : butin, trophées, bouclier), fin de bouclier (`shieldUntilMs`), autorisation d'un raid (`checkRaidAllowed` : bouclier puis quotas), délai de republication (`republishWaitMs`). Fonctions pures en entiers, l'appelant fournit les instants.
+- [x] Constantes dans `config.ts` (une chacune, réglables)
+- [x] Migration `add-economy` : `gold` et `trophies` par compte ; `treasure`, `treasure_at`, `shield_until` par château
+- [x] `CastleStore.economyOf` (trésor avec revenu passif calculé à la lecture, bouclier) et `AccountStore.profile` (or, trophées)
+- [x] Délai de 10 min entre deux publications d'un château (429 avec le temps restant, vérifié avant de rejouer la preuve)
+- [x] Tests : unitaires et sur 1000 à 2000 cas tirés au hasard (butin plafonné, jamais plus que le trésor, conservation de l'or, trophées jamais sous 0, revenu identique quelle que soit la fréquence de lecture)
 - [ ] Validation de l'utilisateur
+
+#### Modèle de l'or
+- **Trésor du château** : plein (1000) à la publication, se reconstitue de 100 or/h, c'est ce qui se vole. Republier ne le remet pas à plein.
+- **Bourse du compte** (`gold`) : reçoit le butin, servira aux améliorations (étape 4). Elle part de 0.
+- Le butin va de l'un à l'autre sans création ni perte d'or. Le revenu passif est la seule source d'or, plafonnée par le trésor.
+- Trophées de départ : 0 (jamais négatifs).
+
+#### Choix faits dans cette sous-étape
+- **La table des raids n'est pas créée ici** mais en 3c, avec le déroulement des raids : une migration ne se modifie plus une fois publiée, mieux vaut l'écrire quand sa forme est connue. Les compteurs de quotas sont donc passés à `checkRaidAllowed`, le serveur les calculera en 3c.
+- **Quotas en fenêtre glissante de 24 h** (et non « jusqu'à minuit »), plus simple à expliquer et sans effet de bord à minuit.
+- Le délai de republication fait qu'on ne peut plus corriger son château plusieurs fois en quelques minutes pendant les tests ; il suffit de changer `REPUBLISH_COOLDOWN_MINUTES`.
 
 ### 3c · Raids pilotés par le serveur
 

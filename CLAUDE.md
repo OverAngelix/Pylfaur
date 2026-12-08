@@ -23,7 +23,7 @@ TypeScript partout. Monorepo npm (workspaces) :
 
 | Dossier | Rôle |
 | --- | --- |
-| `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. Point d'entrée : `createRaid` / `step` (en direct), `runRaid` (rejeu complet, côté serveur), `createInputRecorder` (client), `validateCastle` (plan d'un château, éditeur et serveur). |
+| `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. Point d'entrée : `createRaid` / `step` (en direct), `runRaid` (rejeu complet, côté serveur), `createInputRecorder` (client), `validateCastle` (plan d'un château, éditeur et serveur), `economy.ts` (butin, trophées, bouclier, quotas, revenu passif : fonctions pures, valeurs dans `config.ts`). |
 | `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS ; **Vue 3** pour les écrans (`client/src/screens/` : menu, raid, éditeur) ; le HUD du raid reste en DOM natif ; Three.js, la simulation et l'éditeur (`client/src/editor/`, classes simples) restent hors de la réactivité de Vue. |
 | `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids** (`POST /api/raids/verify`), châteaux publiés (`/api/castles`, détail dans [docs/avancement/02-editeur-de-chateau.md](docs/avancement/02-editeur-de-chateau.md)). Base **SQLite** (`node:sqlite`) à partir de l'étape 2b : châteaux, puis comptes et replays. |
 | `tests/` | Tous les tests : `tests/sim/`, `tests/server/`, `tests/client/` (voir plus bas). |
