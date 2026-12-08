@@ -24,7 +24,7 @@ TypeScript partout. Monorepo npm (workspaces) :
 | Dossier | Rôle |
 | --- | --- |
 | `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. Point d'entrée : `createRaid` / `step` (en direct), `runRaid` (rejeu complet, côté serveur), `createInputRecorder` (client), `validateCastle` (plan d'un château, éditeur et serveur). |
-| `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS ; **Vue 3 à partir de l'étape 2d** pour le menu et les panneaux de l'éditeur (le HUD du raid reste en DOM natif). |
+| `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS ; **Vue 3** pour les écrans (`client/src/screens/` : menu, raid, éditeur) ; le HUD du raid reste en DOM natif ; Three.js, la simulation et l'éditeur (`client/src/editor/`, classes simples) restent hors de la réactivité de Vue. |
 | `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids** (`POST /api/raids/verify`), châteaux publiés (`/api/castles`, détail dans [docs/avancement/02-editeur-de-chateau.md](docs/avancement/02-editeur-de-chateau.md)). Base **SQLite** (`node:sqlite`) à partir de l'étape 2b : châteaux, puis comptes et replays. |
 | `tests/` | Tous les tests : `tests/sim/`, `tests/server/`, `tests/client/` (voir plus bas). |
 | `docs/` | GDD, suivi d'avancement (`docs/avancement/`). |
@@ -66,12 +66,13 @@ npm install            # une seule fois, installe les 3 paquets (workspaces)
 npm run dev            # serveur (http://localhost:3100) + client Vite (http://localhost:5190, ouvert au réseau local)
 npm test               # Vitest, tous les tests de /tests (sim, server, client)
 npm run test:watch     # idem en continu
-npm run typecheck      # tsc sur chaque paquet et sur /tests
+npm run typecheck      # vue-tsc sur chaque paquet et sur /tests (TypeScript 6 : vue-tsc ne supporte pas la version 7)
 npm run build          # build du client (dist/)
 ```
 
 - Test sur téléphone : `npm run dev`, puis ouvrir l'adresse « Network » affichée par Vite (`http://<IP>:5190`), le téléphone sur le même Wi-Fi. Le serveur n'a pas besoin d'être joignable directement : Vite relaie `/api`.
 - Réglages du joueur (`client/src/settings.ts`) : `showFps` (vrai par défaut) ; le futur menu appellera `SettingsStore.set`. Pas de réglage par l'URL.
+- Écrans : `App.vue` navigue entre menu, démo, éditeur et test du château. Tout écran qui crée un rendu WebGL le libère dans `onBeforeUnmount` (`dispose`), sans quoi le navigateur limite le nombre de contextes.
 - Dans le navigateur : `?seed=123` rejoue toujours la même graine, `?touch=1` affiche les contrôles tactiles sur ordinateur. Le raid démarre au premier geste (déplacement ou attaque).
 - Le client appelle l'API en `/api/...` ; Vite la redirige vers le serveur (port 3100). Ports du projet : 3100 (serveur) et 5190 (client, `strictPort`).
 - Un paquet seul : `npm run dev -w server`, `npm run dev -w client`. Un seul test : `npx vitest run tests/sim/rng.test.ts`.

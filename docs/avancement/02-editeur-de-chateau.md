@@ -1,6 +1,6 @@
 # 02 · Éditeur de château
 
-Statut : En cours (2a et 2b validées, 2c faite, à valider)
+Statut : En cours (2a à 2c validées, 2d faite, à valider)
 
 Critère de passage (GDD) : un château publié est jouable par un autre compte. L'éditeur doit se manier au doigt (glisser-déposer, zoom par pincement), avec un budget de défense et une validation par le propriétaire.
 
@@ -77,11 +77,26 @@ Le panneau et le canvas ne feront que relayer : événements pointeur → `Edito
 
 ### 2d · Écrans : menu et éditeur tactile (`client`, Vue 3)
 
-- [ ] Introduction de Vue 3
-- [ ] Menu : jouer la démo, éditer mon château, piller un château
-- [ ] Écran d'édition tactile : palette, budget, messages d'invalidité, bouton Tester
-- [ ] Tests des composants (jsdom), vérification en navigateur et en émulation tactile
+- [x] Vue 3 introduit (plugin Vite, tests de composants) ; TypeScript 6 pour `vue-tsc` (non compatible avec la version 7) ; le HUD du raid reste en DOM natif
+- [x] Raid extrait de `main.ts` dans `RaidGame` (rendu, entrées, boucle, vérification facultative, nettoyage complet à la fermeture)
+- [x] Menu : jouer la démo, éditer mon château, piller un château (grisé jusqu'à 2e)
+- [x] Écran d'édition : grille en 3D de dessus, palette des six outils, budget en direct, erreurs de validité et refus de pose en français, annuler / refaire / main / recentrer / tout effacer (annulable)
+- [x] Tester mon château : lance un raid sur le plan en cours (non vérifié par le serveur : la vérification se fera à la publication), retour à l'éditeur avec l'état conservé
+- [x] Au premier accès à l'éditeur : reprise de mon château publié s'il existe (identifiant anonyme conservé dans le navigateur)
+- [x] Tactile : un doigt peint, un second doigt défait le geste du premier et passe en navigation, pincement et déplacement à deux doigts, cibles d'au moins 40 px, panneau sous la grille en portrait, à côté en paysage, bouton Tester toujours visible
+- [x] Tests des composants (panneau, menu), des briques (état, pointeurs, scène, identité, API) sous jsdom
+- [x] Vérifié dans Chrome : souris (dessin, budget, erreurs, zoom, clic droit, test du château, retours au menu) ; téléphone émulé en portrait et en paysage avec de vrais gestes tactiles
+- [ ] Vérifié sur un vrai téléphone (par l'utilisateur)
 - [ ] Validation de l'utilisateur
+
+#### Comment tester
+
+`npm run dev`, puis ouvrir l'adresse Vite (ordinateur, ou « Network » sur téléphone) :
+
+1. **Éditer mon château** : choisir un outil, peindre en glissant (un doigt, ou souris). Le budget et les messages se mettent à jour.
+2. Poser des pièges jusqu'à 60 points : la pose suivante est refusée avec un message. Couper la salle d'un mur : « Aucun chemin… » et le bouton Tester se grise.
+3. Téléphone : deux doigts pour zoomer et déplacer ; poser un second doigt pendant un glissement annule ce que le premier avait peint. Souris : molette (zoom), clic droit ou bouton « Main » (déplacer).
+4. **Tester mon château** : jouer son château, puis « Retour à l'éditeur » (rien n'est perdu).
 
 ### 2e · Publication et pillage
 
