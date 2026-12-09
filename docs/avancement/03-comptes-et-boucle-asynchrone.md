@@ -1,6 +1,6 @@
 # 03 · Comptes et boucle asynchrone
 
-Statut : En cours (3a validée, 3b faite et à valider)
+Statut : En cours (3a et 3b validées, 3c faite et à valider)
 
 Critère de passage (GDD) : deux testeurs s'attaquent mutuellement sans intervention manuelle.
 
@@ -51,7 +51,7 @@ Les routes des châteaux exigent `Authorization: Bearer <jeton>` (401 sinon). `G
 
 Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le compte d'un autre pendant 15 min, acceptable en bêta) ; pas de récupération de mot de passe ; l'inscription n'est pas limitée en débit.
 
-### 3b · Règles d'économie dans `packages/sim` + schéma
+### 3b · Règles d'économie dans `packages/sim` + schéma (validée)
 
 - [x] `packages/sim/src/economy.ts` : revenu passif du trésor (`regenerateTreasure`), butin (`lootOf`), règlement d'un raid (`settleRaid` : butin, trophées, bouclier), fin de bouclier (`shieldUntilMs`), autorisation d'un raid (`checkRaidAllowed` : bouclier puis quotas), délai de republication (`republishWaitMs`). Fonctions pures en entiers, l'appelant fournit les instants.
 - [x] Constantes dans `config.ts` (une chacune, réglables)
@@ -59,7 +59,7 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - [x] `CastleStore.economyOf` (trésor avec revenu passif calculé à la lecture, bouclier) et `AccountStore.profile` (or, trophées)
 - [x] Délai de 10 min entre deux publications d'un château (429 avec le temps restant, vérifié avant de rejouer la preuve)
 - [x] Tests : unitaires et sur 1000 à 2000 cas tirés au hasard (butin plafonné, jamais plus que le trésor, conservation de l'or, trophées jamais sous 0, revenu identique quelle que soit la fréquence de lecture)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Modèle de l'or
 - **Trésor du château** : plein (1000) à la publication, se reconstitue de 100 or/h, c'est ce qui se vole. Republier ne le remet pas à plein.
@@ -74,10 +74,33 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 
 ### 3c · Raids pilotés par le serveur
 
-- [ ] `POST /api/raids/start` : graine tirée par le serveur, bouclier et quotas vérifiés, quota consommé, jeton de raid à usage unique avec expiration
-- [ ] `POST /api/raids/:id/finish` : replay rejoué avec la graine émise, puis butin, trophées, bouclier et enregistrement du replay dans une seule transaction
-- [ ] Tests : double envoi, raid expiré, graine falsifiée, bouclier, quota, atomicité, raids simultanés
+- [x] Migration `create-raids` (graine, plan copié au lancement, statut, résultat, butin, variations de trophées, replay) et `inTransaction` (écriture immédiate, annulation si erreur)
+- [x] `POST /api/raids/start` : château connu, pas le sien, bouclier puis quotas vérifiés, graine tirée par le serveur, raid valable 5 min (`RAID_VALIDITY_MINUTES`)
+- [x] `POST /api/raids/:id/finish` : replay rejoué avec la graine émise sur le plan copié, puis butin, trophées, bouclier et enregistrement du replay dans une seule transaction
+- [x] Raid expiré ou abandonné : compté comme un échec pour l'attaquant (−10 trophées), sans effet sur le défenseur
+- [x] Client : `raids-api.ts`, la graine du serveur pilote le raid, le verdict affiche butin et trophées, pas de bouton « Rejouer » sur un raid serveur, messages de refus du serveur dans la liste
+- [x] `POST /api/raids/verify` ne sert plus que la démo (plus de `castleId`)
+- [x] Tests : unitaires serveur (raids, double envoi, expiration, graine falsifiée, bouclier, quotas, deux raids simultanés, plan republié en cours de raid, atomicité), client (API, verdict, écran), test croisé mis à jour
+- [x] Vérifié dans un vrai navigateur : Alice publie, Bob (téléphone émulé) pille, « Butin : +200 or · Trophées : +25 », pas de « Rejouer », second raid refusé « Ce château est protégé encore 10 min. »
 - [ ] Validation de l'utilisateur
+
+#### API des raids
+
+| Route | Rôle |
+|-------|------|
+| `POST /api/raids/start` | `{ castleId }` : 201 `{ raidId, seed, castleId, plan, expiresAt }` ; 404 château inconnu ; 400 son propre château ; 409 château protégé (`retryAfterMs`) ; 429 quota (3 par château, 15 au total sur 24 h) |
+| `POST /api/raids/:id/finish` | `{ replay, claimed? }` : 200 `{ result, match, settlement }` ; 400 replay invalide ou graine différente ; 404 raid inconnu ou d'un autre joueur ; 409 déjà terminé ; 410 expiré |
+| `POST /api/raids/verify` | Démo seulement : rejoue et compare, sans butin ni trophées |
+
+`settlement` : `{ loot, attackerDelta, attackerTrophies, gold, shielded }`. Le résultat du serveur fait foi : un résultat annoncé falsifié donne `match: false` et le règlement suit ce que le serveur a rejoué.
+
+#### Choix faits dans cette sous-étape
+- **Un seul raid ouvert à la fois par joueur** : en lancer un autre abandonne le précédent (−10 trophées). Sans cela on pourrait regarder plusieurs graines et ne terminer que la meilleure. Un raid lancé compte dans les quotas même s'il n'est pas terminé, et recharger la page en plein raid coûte donc un raid et 10 trophées.
+- **Plan copié au lancement** : si le défenseur republie pendant le raid, l'attaquant est jugé sur ce qu'il a réellement joué.
+- **Trésor relu au règlement** : deux raids ouverts en même temps sur un château ne volent pas deux fois le même or (le second prend 20 % de ce qui reste).
+- **Un raid gagné après qu'un autre a déjà posé le bouclier** reste valable : il avait été lancé avant. Le bouclier repart de ce moment.
+- Le test de son propre château reste local (graine du client, « Rejouer » disponible) : il n'y a ni butin ni enjeu.
+- Les replays sont stockés (jusqu'à 94 Ko chacun) pour un futur visionnage ; une purge viendra à l'étape 5.
 
 ### 3d · Appariement et client
 
