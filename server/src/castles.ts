@@ -3,9 +3,10 @@ import { InvalidReplayError, assertValidReplay, republishWaitMs, runRaid, valida
 import type { AccountStore } from './accounts.ts'
 import { accountOf, requireAccount } from './auth.ts'
 import type { CastleStore } from './castle-store.ts'
+import type { RaidStore } from './raid-store.ts'
 import { BODY_LIMIT } from './limits.ts'
 
-export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, accounts: AccountStore): void {
+export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, accounts: AccountStore, raids: RaidStore): void {
   // Publication : le plan doit être valide ET le propriétaire doit avoir réussi son propre château.
   // La preuve est rejouée ici, sur le plan reçu : une victoire obtenue sur un autre plan ne vaut rien.
   app.post('/api/castles', { bodyLimit: BODY_LIMIT }, async (request, reply) => {
@@ -68,6 +69,21 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
   app.get('/api/castles', async (request, reply) => {
     const ownerId = requireAccount(request, reply, accounts)?.id
     if (!ownerId) return reply
-    return { castles: store.listOthers(ownerId) }
+    return { castles: raids.listTargets(ownerId) }
+  })
+
+  // Profil du joueur : bourse, trophées et état de son château (trésor, bouclier).
+  app.get('/api/profile', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    const profile = accounts.profile(account.id)
+    const castle = store.getByOwner(account.id)
+    const economy = castle ? store.economyOf(castle.id) : null
+    return {
+      username: account.username,
+      gold: profile?.gold ?? 0,
+      trophies: profile?.trophies ?? 0,
+      castle: castle && economy ? { id: castle.id, treasure: economy.treasure, shieldUntil: economy.shieldUntil } : null,
+    }
   })
 }

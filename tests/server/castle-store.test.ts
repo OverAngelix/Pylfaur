@@ -34,7 +34,6 @@ describe('CastleStore', () => {
     expect(stored.plan).toEqual(castleWithObstacles())
     expect(stored.cost).toBe(40)
     expect(stored.createdAt).not.toBe(stored.updatedAt)
-    expect(store.listOthers(BOB)).toHaveLength(1)
   })
 
   test('chaque propriétaire a son château', () => {
@@ -46,28 +45,6 @@ describe('CastleStore', () => {
   test('introuvable : null', () => {
     expect(store.get('inconnu')).toBeNull()
     expect(store.getByOwner(ALICE)).toBeNull()
-  })
-
-  test('listOthers exclut le propriétaire, trie du plus récent au plus ancien et respecte la limite', () => {
-    const a = store.publish(ALICE, emptyCastle(), 0, diagonalProof())
-    const b = store.publish(BOB, emptyCastle(), 5, diagonalProof())
-    const c = store.publish('carol-cccccccccccccccc', emptyCastle(), 10, diagonalProof())
-    expect(store.listOthers(ALICE).map((x) => x.id)).toEqual([c.id, b.id])
-    expect(store.listOthers(BOB).map((x) => x.id)).toEqual([c.id, a.id])
-    expect(store.listOthers(ALICE, 1).map((x) => x.id)).toEqual([c.id])
-    expect(store.listOthers('personne-ddddddddddddddd')).toHaveLength(3)
-  })
-
-  test('republier remonte le château en tête de liste', () => {
-    const a = store.publish(ALICE, emptyCastle(), 0, diagonalProof())
-    store.publish(BOB, emptyCastle(), 0, diagonalProof())
-    store.publish(ALICE, emptyCastle(), 0, diagonalProof())
-    expect(store.listOthers('carol-cccccccccccccccc')[0]?.id).toBe(a.id)
-  })
-
-  test('la liste ne donne ni propriétaire ni plan', () => {
-    store.publish(ALICE, emptyCastle(), 0, diagonalProof())
-    expect(Object.keys(store.listOthers(BOB)[0]!).sort()).toEqual(['cost', 'id', 'updatedAt'])
   })
 })
 

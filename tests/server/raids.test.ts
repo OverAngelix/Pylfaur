@@ -107,11 +107,10 @@ describe('POST /api/raids/:id/finish', () => {
     expect(json(res)).toMatchObject({
       result: played.claimed,
       match: true,
-      settlement: { loot: 200, attackerDelta: 25, attackerTrophies: 25, gold: 200, shielded: true },
+      settlement: { loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, shielded: true },
     })
-    expect(accountOf(BOB)).toEqual({ gold: 200, trophies: 25 })
-    // Alice est à 0 trophée : le plancher l'empêche de descendre.
-    expect(accountOf(ALICE)).toEqual({ gold: 0, trophies: 0 })
+    expect(accountOf(BOB)).toEqual({ gold: 200, trophies: 125 })
+    expect(accountOf(ALICE)).toEqual({ gold: 0, trophies: 85 })
     expect(castleRow(id)).toMatchObject({ treasure: 800, shield_until: new Date(clock + 10 * MINUTE).toISOString() })
     expect(raidRow(played.raidId)).toMatchObject({ status: 'finished', outcome: 'won', loot: 200, attacker_delta: 25 })
     expect(JSON.parse(raidRow(played.raidId).replay)).toEqual(played.replay)
@@ -122,9 +121,9 @@ describe('POST /api/raids/:id/finish', () => {
     const played = await startAndPlay(BOB, id, idleInput)
     expect(played.claimed.status).toBe('timeout')
     const res = await finish(BOB, played.raidId, { replay: played.replay, claimed: played.claimed })
-    expect(json(res).settlement).toMatchObject({ loot: 0, attackerDelta: 0, gold: 0, shielded: false })
-    expect(accountOf(ALICE).trophies).toBe(10)
-    expect(accountOf(BOB)).toEqual({ gold: 0, trophies: 0 })
+    expect(json(res).settlement).toMatchObject({ loot: 0, attackerDelta: -10, attackerTrophies: 90, gold: 0, shielded: false })
+    expect(accountOf(ALICE).trophies).toBe(110)
+    expect(accountOf(BOB)).toEqual({ gold: 0, trophies: 90 })
     expect(castleRow(id)).toMatchObject({ treasure: 1000, shield_until: null })
   })
 
@@ -174,7 +173,7 @@ describe('POST /api/raids/:id/finish', () => {
     await finish(BOB, played.raidId, { replay: played.replay })
     const again = await finish(BOB, played.raidId, { replay: played.replay })
     expect(again.statusCode).toBe(409)
-    expect(accountOf(BOB)).toEqual({ gold: 200, trophies: 25 })
+    expect(accountOf(BOB)).toEqual({ gold: 200, trophies: 125 })
     expect(castleRow(id).treasure).toBe(800)
   })
 
@@ -189,15 +188,15 @@ describe('POST /api/raids/:id/finish', () => {
   test('après 5 minutes le raid est abandonné (410) : échec pour l’attaquant, rien pour le défenseur', async () => {
     const id = await publish(ALICE)
     const first = await startAndPlay(BOB, id)
-    await finish(BOB, first.raidId, { replay: first.replay }) // Bob : 25 trophées
+    await finish(BOB, first.raidId, { replay: first.replay }) // Bob : 125 trophées
     clock += 11 * MINUTE // bouclier levé
     const second = await startAndPlay(BOB, id)
     clock += 5 * MINUTE
     const res = await finish(BOB, second.raidId, { replay: second.replay })
     expect(res.statusCode).toBe(410)
     expect(json(res).error).toContain('expiré')
-    expect(accountOf(BOB).trophies).toBe(15)
-    expect(accountOf(ALICE).trophies).toBe(0)
+    expect(accountOf(BOB).trophies).toBe(115)
+    expect(accountOf(ALICE).trophies).toBe(85)
     expect(raidRow(second.raidId).status).toBe('expired')
     expect(castleRow(id).treasure).toBeLessThanOrEqual(1000)
   })

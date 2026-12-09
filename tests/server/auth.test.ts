@@ -63,6 +63,31 @@ describe('inscription', () => {
     expect(json(res).error).toContain('Pseudo')
   })
 
+  test.each([
+    ['_alice', 'commence'],
+    ['alice-', 'finir'],
+    ['al__ice', 'de suite'],
+    ['al--ice', 'de suite'],
+    ['12345', '2 lettres'],
+    ['1a234', '2 lettres'],
+    ['Admin', 'réservé'],
+    ['xX_Moderateur_Xx', 'réservé'],
+    ['Ad_m1n', 'réservé'],
+    ['Support42', 'réservé'],
+    ['CastleRaid', 'réservé'],
+    ['fuck_you', 'pas autorisé'],
+    ['Sh1tPlayer', 'pas autorisé'],
+    ['Connard69', 'pas autorisé'],
+  ])('refuse le pseudo « %s » (règles des pseudos)', async (name, motif) => {
+    const res = await register(name)
+    expect(res.statusCode).toBe(400)
+    expect(json(res).error).toContain(motif)
+  })
+
+  test.each([['Alice'], ['bob42'], ['Le-Chevalier'], ['Dame_Noire'], ['a1'.repeat(10)], ['Zoe']])('accepte le pseudo « %s »', async (name) => {
+    expect((await register(name)).statusCode).toBe(201)
+  })
+
   test('refuse un mot de passe trop court ou trop long (400)', async () => {
     expect((await register('alice', '1234567')).statusCode).toBe(400)
     expect((await register('alice', 'x'.repeat(129))).statusCode).toBe(400)
@@ -234,14 +259,14 @@ describe('comptes et châteaux', () => {
 })
 
 describe('bourse et trophées', () => {
-  test('un nouveau compte commence à 0 or et 0 trophée', async () => {
+  test('un nouveau compte commence à 0 or et 100 trophées', async () => {
     const db = openDatabase(':memory:')
     const local = buildApp({ db })
     const { token } = json(await local.inject({ method: 'POST', url: '/api/auth/register', payload: { username: 'zoe', password: PASSWORD } }))
     expect(token).toBeTruthy()
     const row = db.prepare("SELECT id FROM accounts WHERE username = 'zoe'").get() as { id: string }
     const { AccountStore } = await import('../../server/src/accounts.ts')
-    expect(new AccountStore(db).profile(row.id)).toEqual({ gold: 0, trophies: 0 })
+    expect(new AccountStore(db).profile(row.id)).toEqual({ gold: 0, trophies: 100 })
     expect(new AccountStore(db).profile('inconnu')).toBeNull()
     await local.close()
   })

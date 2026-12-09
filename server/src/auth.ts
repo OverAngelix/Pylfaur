@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { type Account, type AccountStore, UsernameTakenError } from './accounts.ts'
-import { LOCK_MINUTES, MAX_LOGIN_FAILURES, PASSWORD_MAX, PASSWORD_MIN, USERNAME_PATTERN } from './limits.ts'
+import { LOCK_MINUTES, MAX_LOGIN_FAILURES, PASSWORD_MAX, PASSWORD_MIN } from './limits.ts'
 import { hashPassword, verifyAgainstDummy, verifyPassword } from './passwords.ts'
+import { usernameProblem } from './usernames.ts'
 
 export function bearerToken(request: FastifyRequest): string | null {
   const header = request.headers.authorization
@@ -37,9 +38,8 @@ export function registerAuthRoutes(app: FastifyInstance, accounts: AccountStore)
   app.post('/api/auth/register', async (request, reply) => {
     const given = credentials(request.body)
     if (!given) return reply.code(400).send({ error: 'Pseudo et mot de passe requis.' })
-    if (!USERNAME_PATTERN.test(given.username)) {
-      return reply.code(400).send({ error: 'Pseudo de 3 à 20 caractères : lettres, chiffres, _ et -.' })
-    }
+    const problem = usernameProblem(given.username)
+    if (problem) return reply.code(400).send({ error: problem })
     if (given.password.length < PASSWORD_MIN || given.password.length > PASSWORD_MAX) {
       return reply.code(400).send({ error: `Mot de passe de ${PASSWORD_MIN} à ${PASSWORD_MAX} caractères.` })
     }

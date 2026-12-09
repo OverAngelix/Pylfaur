@@ -111,7 +111,7 @@ describe('publier puis piller, deux identités', () => {
     const session = new RaidSession(room.room, raid.seed)
     while (!session.finished) session.tick({ mx: 127, my: 127, attack: false })
     const answer = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl)
-    expect(answer.settlement).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 25, gold: 200, shielded: true })
+    expect(answer.settlement).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, shielded: true })
 
     // Le château est protégé : un second raid est refusé avec le motif du serveur.
     const error = await startRaid(BOB, id, fetchImpl).catch((e) => e)

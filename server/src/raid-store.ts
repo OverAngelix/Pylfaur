@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
+  MATCH_LIST_SIZE,
   QUOTA_WINDOW_HOURS,
   RAID_VALIDITY_MINUTES,
   checkRaidAllowed,
+  lootOf,
   regenerateTreasure,
   runRaid,
   settleRaid,
@@ -29,6 +31,19 @@ export type StartOutcome =
   | { ok: true; raid: StartedRaid }
   | { ok: false; reason: 'castle-not-found' | 'own-castle' | 'unreadable-castle' }
   | { ok: false; reason: RaidRefusal; retryAfterMs?: number }
+
+// Un château vu par un attaquant : disponible, ou indisponible avec la raison.
+export interface Target {
+  id: string
+  cost: number
+  updatedAt: string
+  owner: { username: string; trophies: number }
+  // Butin qu'un raid réussi rapporterait maintenant.
+  loot: number
+  available: boolean
+  reason?: RaidRefusal
+  retryAfterMs?: number
+}
 
 export interface Settlement {
   loot: number
@@ -107,6 +122,57 @@ export class RaidStore {
         .run(id, attackerId, castle.ownerId, castleId, seed, JSON.stringify(castle.plan), startedAt, expiresAt)
       return { ok: true, raid: { id, seed, castleId, plan: castle.plan, expiresAt } }
     })
+  }
+
+  // Adversaires possibles : disponibles d'abord, puis par trophées proches des siens, les plus récents en cas d'égalité.
+  listTargets(attackerId: string, limit = MATCH_LIST_SIZE): Target[] {
+    const nowMs = this.now().getTime()
+    const mine = this.db.prepare('SELECT trophies FROM accounts WHERE id = ?').get(attackerId) as { trophies: number } | undefined
+    const windowStart = new Date(nowMs - QUOTA_WINDOW_HOURS * HOUR).toISOString()
+    const perCastle = new Map<string, number>()
+    let total = 0
+    const counts = this.db
+      .prepare('SELECT castle_id, COUNT(*) AS n FROM raids WHERE attacker_id = ? AND started_at > ? GROUP BY castle_id')
+      .all(attackerId, windowStart) as { castle_id: string; n: number }[]
+    for (const row of counts) {
+      perCastle.set(row.castle_id, row.n)
+      total += row.n
+    }
+
+    const rows = this.db
+      .prepare(
+        `SELECT c.id, c.cost, c.updated_at, c.treasure, c.treasure_at, c.shield_until, a.username, a.trophies
+         FROM castles c JOIN accounts a ON a.id = c.owner_id
+         WHERE c.owner_id != ?
+         ORDER BY ABS(a.trophies - ?), c.updated_at DESC, c.id
+         LIMIT 200`,
+      )
+      .all(attackerId, mine?.trophies ?? 0) as {
+      id: string
+      cost: number
+      updated_at: string
+      treasure: number
+      treasure_at: string
+      shield_until: string | null
+      username: string
+      trophies: number
+    }[]
+
+    const targets = rows.map((row): Target => {
+      const permission = checkRaidAllowed({
+        nowMs,
+        shieldUntilMs: row.shield_until === null ? null : Date.parse(row.shield_until),
+        raidsOnCastle: perCastle.get(row.id) ?? 0,
+        raidsTotal: total,
+      })
+      const loot = lootOf(regenerateTreasure(row.treasure, Date.parse(row.treasure_at), nowMs).amount)
+      const base = { id: row.id, cost: row.cost, updatedAt: row.updated_at, owner: { username: row.username, trophies: row.trophies }, loot }
+      return permission.ok
+        ? { ...base, available: true }
+        : { ...base, available: false, reason: permission.reason, ...(permission.retryAfterMs === undefined ? {} : { retryAfterMs: permission.retryAfterMs }) }
+    })
+    // Array.prototype.sort est stable : l'ordre par trophées proches est conservé dans chaque groupe.
+    return targets.sort((a, b) => Number(b.available) - Number(a.available)).slice(0, limit)
   }
 
   finish(attackerId: string, raidId: string, replay: Replay, claimed?: RaidResult): FinishOutcome {

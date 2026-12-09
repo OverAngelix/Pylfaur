@@ -175,7 +175,9 @@ describe('lecture des châteaux', () => {
     expect(forAlice.map((c) => c.id)).toEqual([bobId])
     expect(forBob.map((c) => c.id)).toEqual([aliceId])
     expect(JSON.stringify(forAlice)).not.toContain('plan')
-    expect(JSON.stringify(forAlice)).not.toContain(BOB)
+    // Le pseudo du défenseur est public, pas son identifiant de compte.
+    expect(JSON.stringify(forAlice)).toContain(BOB)
+    expect(JSON.stringify(forAlice)).not.toContain(tokens[BOB] as string)
   })
 
   test('liste vide pour un joueur seul, jeton exigé', async () => {

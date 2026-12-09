@@ -30,7 +30,7 @@ export function buildApp(options: AppOptions = {}) {
 
   registerAuthRoutes(app, accounts)
   registerRaidRoutes(app, raids, accounts)
-  registerCastleRoutes(app, store, accounts)
+  registerCastleRoutes(app, store, accounts, raids)
 
   return app
 }

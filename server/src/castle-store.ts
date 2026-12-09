@@ -19,12 +19,6 @@ export interface CastleEconomy {
   shieldUntil: string | null
 }
 
-export interface CastleSummary {
-  id: string
-  cost: number
-  updatedAt: string
-}
-
 interface CastleRow {
   id: string
   owner_id: string
@@ -102,13 +96,5 @@ export class CastleStore {
   getByOwner(ownerId: string): StoredCastle | null {
     const row = this.db.prepare('SELECT * FROM castles WHERE owner_id = ?').get(ownerId) as CastleRow | undefined
     return row ? toStored(row) : null
-  }
-
-  // Châteaux des autres joueurs, les plus récemment publiés d'abord.
-  listOthers(ownerId: string, limit = 20): CastleSummary[] {
-    const rows = this.db
-      .prepare('SELECT id, cost, updated_at FROM castles WHERE owner_id != ? ORDER BY updated_at DESC, id LIMIT ?')
-      .all(ownerId, limit) as Pick<CastleRow, 'id' | 'cost' | 'updated_at'>[]
-    return rows.map((r) => ({ id: r.id, cost: r.cost, updatedAt: r.updated_at }))
   }
 }

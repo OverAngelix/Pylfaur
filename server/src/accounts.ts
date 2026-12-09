@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
+import { START_TROPHIES } from '@castle-raid/sim'
 import { LOCK_MINUTES, MAX_LOGIN_FAILURES, SESSION_DAYS } from './limits.ts'
 
 export interface Account {
@@ -29,8 +30,8 @@ export class AccountStore {
     const id = randomBytes(9).toString('base64url')
     try {
       this.db
-        .prepare('INSERT INTO accounts (id, username, password_hash, created_at) VALUES (?, ?, ?, ?)')
-        .run(id, username, passwordHash, this.now().toISOString())
+        .prepare('INSERT INTO accounts (id, username, password_hash, created_at, trophies) VALUES (?, ?, ?, ?, ?)')
+        .run(id, username, passwordHash, this.now().toISOString(), START_TROPHIES)
     } catch (error) {
       if (error instanceof Error && /UNIQUE constraint failed: accounts\.username/.test(error.message)) throw new UsernameTakenError()
       throw error
