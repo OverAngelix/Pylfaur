@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatDuration, timeAgo } from '../../client/src/format.ts'
+import { formatDuration, signed, timeAgo } from '../../client/src/format.ts'
 
 const now = new Date('2026-12-08T12:00:00.000Z')
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString()
@@ -38,5 +38,13 @@ describe('formatDuration', () => {
     expect(formatDuration(60 * 60_000)).toBe('1 h 00')
     expect(formatDuration(65 * 60_000)).toBe('1 h 05')
     expect(formatDuration(8 * 3_600_000)).toBe('8 h 00')
+  })
+})
+
+describe('signed', () => {
+  test('signe plus, vrai signe moins, zéro sans signe', () => {
+    expect(signed(25)).toBe('+25')
+    expect(signed(-10)).toBe('−10')
+    expect(signed(0)).toBe('0')
   })
 })

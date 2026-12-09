@@ -1,0 +1,64 @@
+import { describe, expect, test } from 'vitest'
+import { mount } from '@vue/test-utils'
+import JournalScreen from '../../client/src/screens/JournalScreen.vue'
+import type { ReceivedRaid, SentRaid } from '../../client/src/journal-api.ts'
+
+const now = new Date('2026-12-08T12:10:00.000Z')
+const received: ReceivedRaid[] = [
+  { id: 'r1', attacker: 'Bob', outcome: 'won', loot: 200, trophies: -15, at: '2026-12-08T12:05:00.000Z' },
+  { id: 'r2', attacker: 'Carol', outcome: 'timeout', loot: 0, trophies: 10, at: '2026-12-08T09:10:00.000Z' },
+]
+const sent: SentRaid[] = [
+  { id: 's1', target: 'Alice', status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: '2026-12-08T12:00:00.000Z' },
+  { id: 's2', target: 'Dave', status: 'expired', outcome: null, loot: 0, trophies: -10, at: '2026-12-07T12:00:00.000Z' },
+]
+const show = (props: { received: ReceivedRaid[] | null; sent: SentRaid[] | null; error?: string }) => mount(JournalScreen, { props: { now, ...props } })
+
+describe('JournalScreen', () => {
+  test('ouvre sur les raids subis, avec leur âge', () => {
+    const lines = show({ received, sent }).findAll('.journal-line')
+    expect(lines).toHaveLength(2)
+    expect(lines[0]?.text()).toContain('Bob a pillé 200 or de ton château · 🏆 −15')
+    expect(lines[0]?.text()).toContain('il y a 5 min')
+    expect(lines[0]?.attributes('data-tone')).toBe('bad')
+    expect(lines[1]?.text()).toContain('Ton château a repoussé Carol · 🏆 +10')
+    expect(lines[1]?.text()).toContain('il y a 3 h')
+    expect(lines[1]?.attributes('data-tone')).toBe('good')
+  })
+
+  test('l’onglet « Lancés » montre mes raids, y compris l’abandonné', async () => {
+    const wrapper = show({ received, sent })
+    await wrapper.get('[data-tab="sent"]').trigger('click')
+    const lines = wrapper.findAll('.journal-line')
+    expect(lines[0]?.text()).toContain('Tu as pillé Alice : +200 or · 🏆 +25')
+    expect(lines[1]?.text()).toContain('Raid abandonné contre Dave · 🏆 −10')
+    expect(lines[1]?.text()).toContain('il y a 1 j')
+  })
+
+  test('chargement : message et bouton Actualiser grisé', () => {
+    const wrapper = show({ received: null, sent: null })
+    expect(wrapper.get('.list-note').text()).toBe('Chargement…')
+    expect(wrapper.get('[data-action="refresh"]').attributes('disabled')).toBeDefined()
+  })
+
+  test('journal vide : un message par onglet', async () => {
+    const wrapper = show({ received: [], sent: [] })
+    expect(wrapper.get('.list-note').text()).toContain('Personne n’a encore attaqué ton château')
+    await wrapper.get('[data-tab="sent"]').trigger('click')
+    expect(wrapper.get('.list-note').text()).toContain('pas encore lancé de raid')
+  })
+
+  test('erreur affichée, sans « Chargement… » qui tourne', () => {
+    const wrapper = show({ received: null, sent: null, error: 'Serveur injoignable' })
+    expect(wrapper.get('.list-error').text()).toBe('Serveur injoignable')
+    expect(wrapper.find('.list-note').exists()).toBe(false)
+  })
+
+  test('Actualiser et Menu envoient leur événement', async () => {
+    const wrapper = show({ received, sent })
+    await wrapper.get('[data-action="refresh"]').trigger('click')
+    await wrapper.get('[data-action="back"]').trigger('click')
+    expect(wrapper.emitted('refresh')).toHaveLength(1)
+    expect(wrapper.emitted('back')).toHaveLength(1)
+  })
+})

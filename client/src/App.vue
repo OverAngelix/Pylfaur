@@ -6,6 +6,8 @@ import { ApiError, verifyRaid } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
 import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
 import type { CastleSummary } from './castles-api.ts'
+import { fetchReceivedRaids, fetchSentRaids } from './journal-api.ts'
+import type { ReceivedRaid, SentRaid } from './journal-api.ts'
 import { fetchProfile } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
@@ -14,12 +16,13 @@ import { clearSession, loadSession, saveSession } from './session.ts'
 import type { Session } from './session.ts'
 import type { RaidAction } from './game/raid-game.ts'
 import AuthScreen from './screens/AuthScreen.vue'
+import JournalScreen from './screens/JournalScreen.vue'
 import EditorScreen from './screens/EditorScreen.vue'
 import MenuScreen from './screens/MenuScreen.vue'
 import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 
-type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other'
+type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
@@ -36,6 +39,9 @@ const list = ref<CastleSummary[] | null>(null)
 const listError = ref<string | undefined>(undefined)
 const listBusy = ref(false)
 // Raid en cours sur le château d'un autre : la graine vient du serveur.
+const received = ref<ReceivedRaid[] | null>(null)
+const sent = ref<SentRaid[] | null>(null)
+const journalError = ref<string | undefined>(undefined)
 const target = ref<{ raidId: string; seed: number; room: Room } | null>(null)
 
 // Le château en cours d'édition vit ici, au-dessus des écrans : on le retrouve en revenant d'un test.
@@ -180,6 +186,22 @@ async function openList(): Promise<void> {
   }
 }
 
+async function openJournal(): Promise<void> {
+  screen.value = 'journal'
+  received.value = null
+  sent.value = null
+  journalError.value = undefined
+  try {
+    const [r, s] = await Promise.all([withToken((token) => fetchReceivedRaids(token)), withToken((token) => fetchSentRaids(token))])
+    received.value = r
+    sent.value = s
+  } catch (error) {
+    journalError.value = errorText(error)
+    received.value = []
+    sent.value = []
+  }
+}
+
 async function raidCastle(id: string): Promise<void> {
   listBusy.value = true
   listError.value = undefined
@@ -213,6 +235,7 @@ async function raidCastle(id: string): Promise<void> {
     @play-demo="screen = 'demo'"
     @edit="openEditor"
     @raid-others="openList"
+    @journal="openJournal"
     @logout="signOut"
   />
   <RaidScreen
@@ -225,6 +248,14 @@ async function raidCastle(id: string): Promise<void> {
     @exit="screen = 'menu'"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" @test="startTest" @back="screen = 'menu'" />
+  <JournalScreen
+    v-else-if="screen === 'journal'"
+    :received="received"
+    :sent="sent"
+    :error="journalError"
+    @refresh="openJournal"
+    @back="screen = 'menu'"
+  />
   <RaidListScreen
     v-else-if="screen === 'list'"
     :castles="list"

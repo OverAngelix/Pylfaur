@@ -4,7 +4,7 @@ import { formatDuration } from '../format.ts'
 import type { Profile } from '../profile-api.ts'
 
 const props = defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }>()
-defineEmits<{ playDemo: []; edit: []; raidOthers: []; logout: [] }>()
+defineEmits<{ playDemo: []; edit: []; raidOthers: []; journal: []; logout: [] }>()
 
 // État de mon château : pas publié, protégé (avec le temps restant) ou exposé.
 const castleStatus = computed(() => {
@@ -29,6 +29,7 @@ const castleStatus = computed(() => {
       <button type="button" class="menu-button" @click="$emit('playDemo')">Jouer la démo</button>
       <button type="button" class="menu-button" :disabled="!canEdit" @click="$emit('edit')">Éditer mon château</button>
       <button type="button" class="menu-button" :disabled="!canRaidOthers" @click="$emit('raidOthers')">Piller un château</button>
+      <button type="button" class="menu-button" data-action="journal" @click="$emit('journal')">Journal des raids</button>
     </div>
     <p v-if="username" class="menu-account">
       Connecté : <strong class="menu-username">{{ username }}</strong>

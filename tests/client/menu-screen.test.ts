@@ -6,9 +6,9 @@ import MenuScreen from '../../client/src/screens/MenuScreen.vue'
 const buttons = (props: { canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }) => mount(MenuScreen, { props })
 
 describe('MenuScreen', () => {
-  test('propose les trois entrées', () => {
+  test('propose les quatre entrées', () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
-    expect(wrapper.findAll('.menu-button').map((b) => b.text())).toEqual(['Jouer la démo', 'Éditer mon château', 'Piller un château'])
+    expect(wrapper.findAll('.menu-button').map((b) => b.text())).toEqual(['Jouer la démo', 'Éditer mon château', 'Piller un château', 'Journal des raids'])
   })
 
   test('chaque bouton envoie son événement', async () => {
@@ -20,6 +20,14 @@ describe('MenuScreen', () => {
     expect(wrapper.emitted('playDemo')).toHaveLength(1)
     expect(wrapper.emitted('edit')).toHaveLength(1)
     expect(wrapper.emitted('raidOthers')).toHaveLength(1)
+  })
+
+  test('le journal est toujours accessible et envoie son événement', async () => {
+    const wrapper = buttons({ canEdit: false, canRaidOthers: false })
+    const journal = wrapper.get('[data-action="journal"]')
+    expect(journal.attributes('disabled')).toBeUndefined()
+    await journal.trigger('click')
+    expect(wrapper.emitted('journal')).toHaveLength(1)
   })
 
   test('une entrée indisponible est grisée et n’envoie rien', async () => {
@@ -80,7 +88,7 @@ describe('MenuScreen', () => {
     test('profil pas encore chargé : rien d’affiché, le menu reste utilisable', () => {
       const wrapper = show(null)
       expect(wrapper.find('.menu-profile').exists()).toBe(false)
-      expect(wrapper.findAll('.menu-button')).toHaveLength(3)
+      expect(wrapper.findAll('.menu-button')).toHaveLength(4)
     })
   })
 })

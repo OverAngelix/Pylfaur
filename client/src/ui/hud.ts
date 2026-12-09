@@ -1,6 +1,7 @@
 import { HERO_MAX_HP, RAID_MAX_TICKS, TICK_RATE } from '@castle-raid/sim'
 import type { RaidState, RaidStatus } from '@castle-raid/sim'
 import type { Settlement } from '../api.ts'
+import { signed } from '../format.ts'
 
 export type ActionResult = { kind: 'pending' | 'ok' | 'error'; text: string }
 
@@ -26,8 +27,6 @@ export function verificationText(v: Verification): string {
     case 'error': return `⚠ Vérification impossible : ${v.message}`
   }
 }
-
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
 
 // Butin et trophées réglés par le serveur, pour le verdict d'un raid sur un château.
 export function settlementText(s: Settlement): string {
