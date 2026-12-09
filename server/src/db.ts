@@ -78,6 +78,11 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    CREATE INDEX raids_attacker_started ON raids (attacker_id, started_at);
    CREATE INDEX raids_status_expires ON raids (status, expires_at);`,
   },
+  {
+    // Le héros est fixé au lancement du raid et le replay doit l'annoncer.
+    name: 'add-raid-hero',
+    sql: "ALTER TABLE raids ADD COLUMN hero TEXT NOT NULL DEFAULT 'sword';",
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).

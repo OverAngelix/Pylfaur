@@ -64,7 +64,7 @@ describe('POST /api/raids/start', () => {
     const res = await start(BOB, id)
     expect(res.statusCode).toBe(201)
     const body = json(res)
-    expect(body).toMatchObject({ castleId: id, plan: castleWithObstacles() })
+    expect(body).toMatchObject({ castleId: id, plan: castleWithObstacles(), hero: 'sword' })
     expect(Number.isInteger(body.seed) && body.seed >= 0 && body.seed <= 0xffffffff).toBe(true)
     expect(body.raidId).toMatch(/^[A-Za-z0-9_-]{12}$/)
     expect(Date.parse(body.expiresAt)).toBe(clock + 5 * MINUTE)
@@ -157,6 +157,31 @@ describe('POST /api/raids/:id/finish', () => {
     expect(res.statusCode).toBe(400)
     expect(json(res).reason).toBe('seed-mismatch')
     expect(accountOf(BOB).gold).toBe(0)
+    expect((await finish(BOB, played.raidId, { replay: played.replay })).statusCode).toBe(200)
+  })
+
+  test('le serveur fixe le héros du raid et l’enregistre ; le replay doit l’annoncer', async () => {
+    const id = await publish(ALICE)
+    const played = await startAndPlay(BOB, id)
+    expect(raidRow(played.raidId).hero).toBe('sword')
+    expect(played.replay.hero).toBe('sword')
+  })
+
+  test('un replay v1 (sans héros) reste accepté : il vaut le héros par défaut', async () => {
+    const id = await publish(ALICE)
+    const played = await startAndPlay(BOB, id)
+    const { hero: _hero, ...rest } = played.replay
+    const res = await finish(BOB, played.raidId, { replay: { ...rest, version: 1 }, claimed: played.claimed })
+    expect(res.statusCode).toBe(200)
+    expect(json(res).match).toBe(true)
+  })
+
+  test('un héros inconnu dans le replay est refusé (400) et le raid reste ouvert', async () => {
+    const id = await publish(ALICE)
+    const played = await startAndPlay(BOB, id)
+    const res = await finish(BOB, played.raidId, { replay: { ...played.replay, hero: 'dragon' } })
+    expect(res.statusCode).toBe(400)
+    expect(json(res).error).toContain('héros')
     expect((await finish(BOB, played.raidId, { replay: played.replay })).statusCode).toBe(200)
   })
 

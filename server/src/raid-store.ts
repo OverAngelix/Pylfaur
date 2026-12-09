@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
   MATCH_LIST_SIZE,
+  DEFAULT_HERO,
   QUOTA_WINDOW_HOURS,
   RAID_VALIDITY_MINUTES,
   checkRaidAllowed,
@@ -12,7 +13,7 @@ import {
   shieldUntilMs,
   validateCastle,
 } from '@castle-raid/sim'
-import type { CastlePlan, RaidRefusal, RaidResult, Replay, Room } from '@castle-raid/sim'
+import type { CastlePlan, HeroId, RaidRefusal, RaidResult, Replay, Room } from '@castle-raid/sim'
 import type { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'
 
@@ -22,6 +23,7 @@ const HOUR = 60 * MINUTE
 export interface StartedRaid {
   id: string
   seed: number
+  hero: HeroId
   castleId: string
   plan: CastlePlan
   expiresAt: string
@@ -79,7 +81,7 @@ export interface Settlement {
 
 export type FinishOutcome =
   | { ok: true; result: RaidResult; match: boolean | null; settlement: Settlement }
-  | { ok: false; reason: 'not-found' | 'already-finished' | 'expired' | 'seed-mismatch' }
+  | { ok: false; reason: 'not-found' | 'already-finished' | 'expired' | 'seed-mismatch' | 'hero-mismatch' }
 
 interface RaidRow {
   id: string
@@ -90,6 +92,7 @@ interface RaidRow {
   plan: string
   status: string
   expires_at: string
+  hero: HeroId
 }
 
 function sameResult(a: RaidResult, b: RaidResult): boolean {
@@ -133,17 +136,18 @@ export class RaidStore {
       // regarder plusieurs graines et ne terminer que la meilleure.
       this.abandonOpenRaids(attackerId)
 
+      const hero = DEFAULT_HERO
       const id = randomBytes(9).toString('base64url')
       const seed = randomBytes(4).readUInt32BE()
       const startedAt = new Date(nowMs).toISOString()
       const expiresAt = new Date(nowMs + RAID_VALIDITY_MINUTES * MINUTE).toISOString()
       this.db
         .prepare(
-          `INSERT INTO raids (id, attacker_id, defender_id, castle_id, seed, plan, status, started_at, expires_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'started', ?, ?)`,
+          `INSERT INTO raids (id, attacker_id, defender_id, castle_id, seed, plan, status, started_at, expires_at, hero)
+           VALUES (?, ?, ?, ?, ?, ?, 'started', ?, ?, ?)`,
         )
-        .run(id, attackerId, castle.ownerId, castleId, seed, JSON.stringify(castle.plan), startedAt, expiresAt)
-      return { ok: true, raid: { id, seed, castleId, plan: castle.plan, expiresAt } }
+        .run(id, attackerId, castle.ownerId, castleId, seed, JSON.stringify(castle.plan), startedAt, expiresAt, hero)
+      return { ok: true, raid: { id, seed, hero, castleId, plan: castle.plan, expiresAt } }
     })
   }
 
@@ -206,6 +210,7 @@ export class RaidStore {
       if (row.status === 'finished') return { ok: false, reason: 'already-finished' }
       if (row.status !== 'started') return { ok: false, reason: 'expired' }
       if (replay.seed !== row.seed) return { ok: false, reason: 'seed-mismatch' }
+      if ((replay.hero ?? DEFAULT_HERO) !== row.hero) return { ok: false, reason: 'hero-mismatch' }
 
       const validation = validateCastle(JSON.parse(row.plan))
       if (!validation.ok) throw new Error(`plan du raid ${row.id} illisible`)

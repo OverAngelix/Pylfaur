@@ -1,5 +1,5 @@
-import { REPLAY_VERSION, createInputRecorder, createRaid, createRng, hashState, nextInt, step } from '@castle-raid/sim'
-import type { RaidInput, RaidResult, Replay, Room } from '@castle-raid/sim'
+import { DEFAULT_HERO, REPLAY_VERSION, createInputRecorder, createRaid, createRng, hashState, nextInt, step } from '@castle-raid/sim'
+import type { HeroId, RaidInput, RaidResult, Replay, Room } from '@castle-raid/sim'
 
 export interface PlayedRaid {
   replay: Replay
@@ -8,8 +8,8 @@ export interface PlayedRaid {
 
 // Joue un raid comme le fera le client : boucle pas à pas, enregistrement des entrées,
 // résultat annoncé calculé avec l'état local.
-export function playLikeClient(room: Room, seed: number, inputAt: (tick: number) => RaidInput): PlayedRaid {
-  const state = createRaid(room, seed)
+export function playLikeClient(room: Room, seed: number, inputAt: (tick: number) => RaidInput, hero: HeroId = DEFAULT_HERO): PlayedRaid {
+  const state = createRaid(room, seed, hero)
   const recorder = createInputRecorder()
   while (state.status === 'running') {
     const input = inputAt(state.tick)
@@ -17,7 +17,7 @@ export function playLikeClient(room: Room, seed: number, inputAt: (tick: number)
     step(room, state, input)
   }
   return {
-    replay: { version: REPLAY_VERSION, seed, inputs: recorder.changes() },
+    replay: { version: REPLAY_VERSION, hero, seed, inputs: recorder.changes() },
     claimed: {
       status: state.status as RaidResult['status'],
       ticks: state.tick,

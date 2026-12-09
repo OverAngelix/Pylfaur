@@ -16,7 +16,9 @@
     "build": "npm run build -w client",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "npm run typecheck --workspaces --if-present && vue-tsc --noEmit -p tests/tsconfig.json"
+    "typecheck": "npm run typecheck --workspaces --if-present && vue-tsc --noEmit -p tests/tsconfig.json",
+    "seed": "npm run seed -w server",
+    "seed:reset": "npm run seed:reset -w server"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

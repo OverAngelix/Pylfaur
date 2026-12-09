@@ -1,0 +1,196 @@
+import { describe, expect, test } from 'vitest'
+import { BARRICADE_COST, CASTLE_BUDGET, RAID_MAX_TICKS, TRAP_COST, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { buildApp } from '../../server/src/app.ts'
+import { AccountStore } from '../../server/src/accounts.ts'
+import { openDatabase } from '../../server/src/db.ts'
+import { hashPassword } from '../../server/src/passwords.ts'
+import { seedDatabase } from '../../server/src/seed-core.ts'
+import { OWNER_USERNAME, TESTERS } from '../../server/src/seed-data.ts'
+import { usernameProblem } from '../../server/src/usernames.ts'
+import { bearer } from './castle-helpers.ts'
+
+const PASSWORD = 'mot-de-passe-de-test'
+const json = (res: { json: () => unknown }) => res.json() as Record<string, any>
+const count = (db: ReturnType<typeof openDatabase>, table: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n
+
+describe('données des faux joueurs', () => {
+  test('pseudos valables selon les règles, tous différents', () => {
+    const names = TESTERS.map((t) => t.username)
+    expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(names.length)
+    for (const name of [...names, OWNER_USERNAME]) expect(usernameProblem(name), name).toBeNull()
+  })
+
+  test.each(TESTERS.map((t) => [t.username, t] as const))('%s : château valide, dans le budget, gagnable, différent des autres', (_name, tester) => {
+    const validation = validateCastle(tester.plan)
+    expect(validation.ok, JSON.stringify(validation.errors)).toBe(true)
+    if (!validation.ok) return
+    expect(validation.cost).toBeLessThanOrEqual(CASTLE_BUDGET)
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const { result } = playBot(validation.room, seed)
+      expect(result.status, `graine ${seed}`).toBe('won')
+      expect(result.ticks).toBeLessThan(RAID_MAX_TICKS)
+    }
+    expect(TESTERS.filter((t) => t.plan.rows.join('') === tester.plan.rows.join(''))).toHaveLength(1)
+    expect(tester.trophies).toBeGreaterThanOrEqual(0)
+    expect(tester.treasure).toBeGreaterThanOrEqual(0)
+    expect(tester.treasure).toBeLessThanOrEqual(1000)
+  })
+
+  test('chacun a des pièges ou des barricades (pas de château vide)', () => {
+    for (const t of TESTERS) {
+      const cost = t.plan.rows.join('').split('').reduce((sum, c) => sum + (c === '^' ? TRAP_COST : c === 'B' ? BARRICADE_COST : 0), 0)
+      expect(cost, t.username).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('seedDatabase', () => {
+  test('sur une base vide : crée les faux joueurs avec leur château, leur état de départ et un bouclier pour l’un d’eux', async () => {
+    const db = openDatabase(':memory:')
+    const now = () => new Date(Date.UTC(2026, 5, 1, 12))
+    const report = await seedDatabase(db, { password: PASSWORD, now })
+    expect(report.created).toEqual(TESTERS.map((t) => t.username))
+    expect(count(db, 'accounts')).toBe(TESTERS.length)
+    expect(count(db, 'castles')).toBe(TESTERS.length)
+    for (const t of TESTERS) {
+      const row = db
+        .prepare('SELECT a.trophies, a.gold, c.treasure, c.shield_until, c.cost FROM accounts a JOIN castles c ON c.owner_id = a.id WHERE a.username = ?')
+        .get(t.username) as Record<string, any>
+      expect(row, t.username).toMatchObject({ trophies: t.trophies, gold: t.gold, treasure: t.treasure })
+      expect(row.shield_until, t.username).toBe(t.shieldHours === undefined ? null : new Date(now().getTime() + t.shieldHours * 3_600_000).toISOString())
+    }
+    expect(TESTERS.some((t) => t.shieldHours !== undefined)).toBe(true)
+    db.close()
+  })
+
+  test('la preuve enregistrée gagne bien le château publié', async () => {
+    const db = openDatabase(':memory:')
+    await seedDatabase(db, { password: PASSWORD })
+    for (const row of db.prepare('SELECT plan, proof FROM castles').all() as { plan: string; proof: string }[]) {
+      const validation = validateCastle(JSON.parse(row.plan))
+      if (!validation.ok) throw new Error('plan invalide')
+      expect(runRaid(validation.room, JSON.parse(row.proof)).status).toBe('won')
+    }
+    db.close()
+  })
+
+  test('les faux joueurs se connectent avec le mot de passe de test, et leur château est dans la liste', async () => {
+    const db = openDatabase(':memory:')
+    await seedDatabase(db, { password: PASSWORD })
+    const app = buildApp({ db })
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'Gaspard_Fer', password: PASSWORD } })
+    expect(login.statusCode).toBe(200)
+    const list = await app.inject({ method: 'GET', url: '/api/castles', headers: bearer(json(login).token) })
+    const castles = json(list).castles as { owner: { username: string }; available: boolean }[]
+    // 5 autres châteaux, dont celui de Roland sous bouclier : grisé mais présent
+    expect(castles).toHaveLength(TESTERS.length - 1)
+    expect(castles.find((c) => c.owner.username === 'Roland_Acier')?.available).toBe(false)
+    expect(castles.filter((c) => c.available)).toHaveLength(TESTERS.length - 2)
+    await app.close()
+  })
+
+  test('relancer ne duplique rien, rafraîchit les châteaux et ne remet pas à plat leur progression', async () => {
+    const db = openDatabase(':memory:')
+    await seedDatabase(db, { password: PASSWORD })
+    db.prepare("UPDATE accounts SET trophies = 999, gold = 5 WHERE username = 'Bram_Sylve'").run()
+    db.prepare("UPDATE castles SET treasure = 10 WHERE owner_id = (SELECT id FROM accounts WHERE username = 'Bram_Sylve')").run()
+    const report = await seedDatabase(db, { password: PASSWORD })
+    expect(report.created).toEqual([])
+    expect(report.refreshed).toEqual(TESTERS.map((t) => t.username))
+    expect(count(db, 'accounts')).toBe(TESTERS.length)
+    expect(count(db, 'castles')).toBe(TESTERS.length)
+    expect(db.prepare("SELECT trophies, gold FROM accounts WHERE username = 'Bram_Sylve'").get()).toEqual({ trophies: 999, gold: 5 })
+    expect(db.prepare("SELECT treasure FROM castles WHERE owner_id = (SELECT id FROM accounts WHERE username = 'Bram_Sylve')").get()).toEqual({ treasure: 10 })
+    db.close()
+  })
+
+  test('sans remise à zéro, le reste de la base est intact : compte du propriétaire et son château', async () => {
+    const db = openDatabase(':memory:')
+    const accounts = new AccountStore(db)
+    const owner = accounts.create(OWNER_USERNAME, await hashPassword('mon-mot-de-passe'))
+    db.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('mine', ?, '{}', 0, '{}', 't', 't')").run(owner.id)
+    await seedDatabase(db, { password: PASSWORD })
+    expect(db.prepare('SELECT id FROM castles WHERE owner_id = ?').all(owner.id)).toEqual([{ id: 'mine' }])
+    expect(count(db, 'accounts')).toBe(TESTERS.length + 1)
+    db.close()
+  })
+
+  describe('remise à zéro', () => {
+    test('vide la base, garde le mot de passe d’OverAngelix, ne lui donne aucun château, recrée les faux joueurs', async () => {
+      const db = openDatabase(':memory:')
+      const accounts = new AccountStore(db)
+      const ownerHash = await hashPassword('mon-mot-de-passe')
+      const owner = accounts.create(OWNER_USERNAME, ownerHash)
+      const other = accounts.create('AutreJoueur', await hashPassword('x'.repeat(10)))
+      db.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('old', ?, '{}', 0, '{}', 't', 't')").run(owner.id)
+      accounts.createSession(owner.id)
+      accounts.recordFailure('AutreJoueur')
+      db.prepare(
+        "INSERT INTO raids (id, attacker_id, defender_id, castle_id, seed, plan, status, started_at, expires_at) VALUES ('r', ?, ?, 'old', 1, '{}', 'started', 't', 't')",
+      ).run(other.id, owner.id)
+
+      const report = await seedDatabase(db, { reset: true, password: PASSWORD })
+
+      expect(report.ownerPasswordKept).toBe(true)
+      for (const table of ['raids', 'sessions', 'login_failures']) expect(count(db, table), table).toBe(0)
+      expect(db.prepare('SELECT id FROM accounts WHERE username = ?').get('AutreJoueur')).toBeUndefined()
+      const fresh = accounts.findByUsername(OWNER_USERNAME)
+      if (!fresh) throw new Error('OverAngelix aurait dû être recréé')
+      expect(fresh.passwordHash).toBe(ownerHash)
+      expect(db.prepare('SELECT COUNT(*) AS n FROM castles WHERE owner_id = ?').get(fresh.id)).toEqual({ n: 0 })
+      expect(db.prepare('SELECT trophies, gold FROM accounts WHERE id = ?').get(fresh.id)).toEqual({ trophies: 100, gold: 0 })
+      expect(count(db, 'accounts')).toBe(TESTERS.length + 1)
+      expect(count(db, 'castles')).toBe(TESTERS.length)
+      db.close()
+    })
+
+    test('sans compte propriétaire à conserver : il est créé avec le mot de passe de test', async () => {
+      const db = openDatabase(':memory:')
+      const report = await seedDatabase(db, { reset: true, password: PASSWORD })
+      expect(report.ownerPasswordKept).toBe(false)
+      const app = buildApp({ db })
+      const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: OWNER_USERNAME, password: PASSWORD } })
+      expect(login.statusCode).toBe(200)
+      const mine = await app.inject({ method: 'GET', url: '/api/castles/mine', headers: bearer(json(login).token) })
+      expect(mine.statusCode).toBe(404)
+      await app.close()
+    })
+
+    test('le propriétaire peut ensuite publier son château et piller les faux joueurs', async () => {
+      const db = openDatabase(':memory:')
+      await seedDatabase(db, { reset: true, password: PASSWORD })
+      const app = buildApp({ db })
+      const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: OWNER_USERNAME, password: PASSWORD } })
+      const token = json(login).token as string
+      const list = json(await app.inject({ method: 'GET', url: '/api/castles', headers: bearer(token) })).castles as { id: string; available: boolean }[]
+      const target = list.find((c) => c.available)
+      expect(target).toBeDefined()
+      const start = await app.inject({ method: 'POST', url: '/api/raids/start', headers: bearer(token), payload: { castleId: target?.id } })
+      expect(start.statusCode).toBe(201)
+      await app.close()
+    })
+
+    test('une sauvegarde est écrite avant de vider (VACUUM INTO) et contient l’ancienne base', async () => {
+      const { mkdtempSync, rmSync, existsSync } = await import('node:fs')
+      const { tmpdir } = await import('node:os')
+      const { join } = await import('node:path')
+      const { DatabaseSync } = await import('node:sqlite')
+      const dir = mkdtempSync(join(tmpdir(), 'castle-raid-seed-'))
+      try {
+        const db = openDatabase(join(dir, 'game.db'))
+        new AccountStore(db).create('AncienJoueur', await hashPassword('x'.repeat(10)))
+        const backupPath = join(dir, 'sauvegarde.db')
+        const report = await seedDatabase(db, { reset: true, password: PASSWORD, backupPath })
+        expect(report.backup).toBe(backupPath)
+        expect(existsSync(backupPath)).toBe(true)
+        const backup = new DatabaseSync(backupPath)
+        expect(backup.prepare("SELECT COUNT(*) AS n FROM accounts WHERE username = 'AncienJoueur'").get()).toEqual({ n: 1 })
+        backup.close()
+        expect(db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE username = 'AncienJoueur'").get()).toEqual({ n: 0 })
+        db.close()
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    })
+  })
+})
