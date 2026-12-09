@@ -47,7 +47,9 @@ export const TROPHIES_DEFENDER_LOSS = -15
 export const TROPHIES_DEFENDER_HOLD = 10
 // Délai minimal entre deux publications d'un même château (empêche d'effacer un bouclier ou un butin en republiant).
 export const REPUBLISH_COOLDOWN_MINUTES = 10
-// Nombre d'adversaires proposés par l'appariement.
-export const MATCH_CHOICES = 3
+// Trophées d'un nouveau compte (de quoi voir une défaite se traduire par un recul).
+export const START_TROPHIES = 100
+// Nombre de châteaux affichés dans la liste des adversaires (disponibles d'abord, trophées proches en premier).
+export const MATCH_LIST_SIZE = 10
 // Un raid lancé doit être terminé dans ce délai, sinon il est abandonné (compté comme un échec pour l'attaquant).
 export const RAID_VALIDITY_MINUTES = 5
