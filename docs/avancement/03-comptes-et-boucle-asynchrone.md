@@ -1,6 +1,6 @@
 # 03 · Comptes et boucle asynchrone
 
-Statut : En cours (3a et 3b validées, 3c faite et à valider)
+Statut : En cours (3a à 3c validées, 3d faite et à valider)
 
 Critère de passage (GDD) : deux testeurs s'attaquent mutuellement sans intervention manuelle.
 
@@ -72,7 +72,7 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - **Quotas en fenêtre glissante de 24 h** (et non « jusqu'à minuit »), plus simple à expliquer et sans effet de bord à minuit.
 - Le délai de republication fait qu'on ne peut plus corriger son château plusieurs fois en quelques minutes pendant les tests ; il suffit de changer `REPUBLISH_COOLDOWN_MINUTES`.
 
-### 3c · Raids pilotés par le serveur
+### 3c · Raids pilotés par le serveur (validée)
 
 - [x] Migration `create-raids` (graine, plan copié au lancement, statut, résultat, butin, variations de trophées, replay) et `inTransaction` (écriture immédiate, annulation si erreur)
 - [x] `POST /api/raids/start` : château connu, pas le sien, bouclier puis quotas vérifiés, graine tirée par le serveur, raid valable 5 min (`RAID_VALIDITY_MINUTES`)
@@ -82,7 +82,7 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - [x] `POST /api/raids/verify` ne sert plus que la démo (plus de `castleId`)
 - [x] Tests : unitaires serveur (raids, double envoi, expiration, graine falsifiée, bouclier, quotas, deux raids simultanés, plan republié en cours de raid, atomicité), client (API, verdict, écran), test croisé mis à jour
 - [x] Vérifié dans un vrai navigateur : Alice publie, Bob (téléphone émulé) pille, « Butin : +200 or · Trophées : +25 », pas de « Rejouer », second raid refusé « Ce château est protégé encore 10 min. »
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### API des raids
 
@@ -102,15 +102,31 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - Le test de son propre château reste local (graine du client, « Rejouer » disponible) : il n'y a ni butin ni enjeu.
 - Les replays sont stockés (jusqu'à 94 Ko chacun) pour un futur visionnage ; une purge viendra à l'étape 5.
 
-### 3d · Liste des adversaires et profil du joueur (plan à valider)
+### 3d · Liste des adversaires et profil du joueur
 
-- [ ] Liste des châteaux avec l'état de chacun pour le joueur : **disponible** (rouge, épée ⚔️) ou **indisponible** (grisé, bouclier 🛡️ avec le temps restant, ou quota atteint)
-- [ ] Butin estimé et trophées du défenseur affichés sur chaque ligne
-- [ ] Profil du joueur (or, trophées, état de son château : trésor, bouclier) renvoyé par `GET /api/auth/me` et affiché dans le menu
-- [ ] Appariement : disponibles d'abord, triés par proximité de trophées
-- [ ] Messages clairs : château protégé, quota atteint, aucun adversaire
-- [ ] Tests serveur (état par appelant, tri, quotas) et client (liste, menu), vérification en vrai navigateur
+- [x] Liste des châteaux avec l'état de chacun pour le joueur : **disponible** (rouge, épée ⚔️) ou **indisponible** (grisé, bouclier 🛡️ avec le temps restant, ou quota atteint) ; un château indisponible ne se choisit pas
+- [x] Butin estimé, pseudo et trophées du défenseur affichés sur chaque ligne
+- [x] `GET /api/profile` (or, trophées, état de mon château : trésor, bouclier) et affichage dans le menu, relu à chaque retour au menu
+- [x] Appariement : les 10 meilleurs châteaux, disponibles d'abord, puis trophées les plus proches des miens, puis publication la plus récente
+- [x] Trophées de départ : 100 (`START_TROPHIES`)
+- [x] Règles des pseudos (voir plus bas), message d'aide sur l'écran de création de compte
+- [x] Message « Aucun château n'est attaquable pour l'instant » quand tous sont grisés
+- [x] Tests serveur (état par appelant, bouclier, quotas, tri, limite, profil, pseudos) et client (liste, menu, API)
+- [x] Vérifié dans un vrai navigateur : pseudo « Admin » refusé, menu 🏆 100 · 💰 0, liste rouge ⚔️ pour Bob, verdict « Butin : +200 or · Trophées : +25 », liste grisée 🛡️ « Protégé encore 10 min », menu de Bob 🏆 125 · 💰 200, menu d'Alice « protégé encore 10 min · trésor : 800 or »
 - [ ] Validation de l'utilisateur
+
+#### Choix faits dans cette sous-étape
+- **Liste triée plutôt que 3 propositions** (décision de l'utilisateur) : `MATCH_CHOICES` est devenu `MATCH_LIST_SIZE = 10`.
+- **Ton propre château n'apparaît jamais** dans la liste.
+- Le **pseudo et les trophées du défenseur sont publics** ; son identifiant de compte et le plan restent cachés.
+- Les comptes créés **avant** cette sous-étape gardent leurs 0 trophée : seuls les nouveaux partent à 100.
+- Le temps de bouclier affiché est celui du chargement de la liste ; « Actualiser » le recalcule.
+
+#### Règles des pseudos (à la création du compte uniquement)
+- 3 à 20 caractères parmi lettres, chiffres, `_` et `-` ; commence et finit par une lettre ou un chiffre ; pas deux `_` ou `-` de suite ; au moins 2 lettres.
+- Mots réservés interdits dans le pseudo (admin, modérateur, support, staff, system, officiel, castleraid…), repérés même écrits en « leet » ou avec des séparateurs (`Ad_m1n`).
+- Liste courte de mots injurieux interdits, à compléter pendant la bêta (`server/src/usernames.ts`).
+- Les comptes existants ne sont pas touchés, la connexion ne revérifie pas le pseudo.
 
 ### 3e · Journal et clôture
 
