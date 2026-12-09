@@ -1,6 +1,6 @@
 # 03 · Comptes et boucle asynchrone
 
-Statut : En cours (3a à 3c validées, 3d faite et à valider)
+Statut : À valider (3a à 3d validées, 3e faite : étape 3 prête à être clôturée)
 
 Critère de passage (GDD) : deux testeurs s'attaquent mutuellement sans intervention manuelle.
 
@@ -18,7 +18,7 @@ Critère de passage (GDD) : deux testeurs s'attaquent mutuellement sans interven
   - Quotas : 3 raids par jour par attaquant sur un même château, 15 par jour au total.
   - Trophées : attaquant +25 s'il gagne, −10 s'il perd ; défenseur −15 si pillé, +10 s'il repousse ; jamais sous 0.
   - Republier garde l'or, les trophées et le bouclier ; une republication toutes les 10 min au plus.
-- **La graine d'un raid est tirée par le serveur** (3c) pour empêcher d'essayer des graines hors ligne. Le joueur choisit toujours sa cible : l'appariement (3d) propose une courte liste de 3 adversaires de trophées proches, il en choisit un.
+- **La graine d'un raid est tirée par le serveur** (3c) pour empêcher d'essayer des graines hors ligne. Le joueur choisit toujours sa cible dans une liste (3d) : les 10 meilleurs châteaux, disponibles d'abord, trophées proches en premier.
 
 ## Hors périmètre
 
@@ -102,7 +102,7 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - Le test de son propre château reste local (graine du client, « Rejouer » disponible) : il n'y a ni butin ni enjeu.
 - Les replays sont stockés (jusqu'à 94 Ko chacun) pour un futur visionnage ; une purge viendra à l'étape 5.
 
-### 3d · Liste des adversaires et profil du joueur
+### 3d · Liste des adversaires et profil du joueur (validée)
 
 - [x] Liste des châteaux avec l'état de chacun pour le joueur : **disponible** (rouge, épée ⚔️) ou **indisponible** (grisé, bouclier 🛡️ avec le temps restant, ou quota atteint) ; un château indisponible ne se choisit pas
 - [x] Butin estimé, pseudo et trophées du défenseur affichés sur chaque ligne
@@ -113,11 +113,12 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - [x] Message « Aucun château n'est attaquable pour l'instant » quand tous sont grisés
 - [x] Tests serveur (état par appelant, bouclier, quotas, tri, limite, profil, pseudos) et client (liste, menu, API)
 - [x] Vérifié dans un vrai navigateur : pseudo « Admin » refusé, menu 🏆 100 · 💰 0, liste rouge ⚔️ pour Bob, verdict « Butin : +200 or · Trophées : +25 », liste grisée 🛡️ « Protégé encore 10 min », menu de Bob 🏆 125 · 💰 200, menu d'Alice « protégé encore 10 min · trésor du château : 800 or »
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Choix faits dans cette sous-étape
 - **Liste triée plutôt que 3 propositions** (décision de l'utilisateur) : `MATCH_CHOICES` est devenu `MATCH_LIST_SIZE = 10`.
 - **Ton propre château n'apparaît jamais** dans la liste.
+- **Économie conservée telle quelle** (décision de l'utilisateur) : deux stocks distincts, le trésor du château (volable) et la bourse du compte (l'or volé). Seuls les trophées donnent donc un enjeu au défenseur. Piste alternative écartée pour l'instant : un seul or, stocké dans le coffre et dépensé pour les améliorations (à rouvrir au plan de l'étape 4 si besoin).
 - Le **pseudo et les trophées du défenseur sont publics** ; son identifiant de compte et le plan restent cachés.
 - Les comptes créés **avant** cette sous-étape gardent leurs 0 trophée : seuls les nouveaux partent à 100.
 - **Deux « or » à ne pas confondre** : le **trésor du château** est l'or de ton château, c'est ce que les autres peuvent te voler (plein à 1000, +100 or/h) ; ta **bourse** (💰 dans le menu) est l'or que tu as volé, à toi seul, pour les améliorations de l'étape 4. Le menu et ses infobulles le disent maintenant.
@@ -132,10 +133,35 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 
 ### 3e · Journal et clôture
 
-- [ ] `GET /api/raids/received` et `GET /api/raids/sent`, écran « Journal »
-- [ ] Scénario à deux comptes qui s'attaquent mutuellement (test de bout en bout, puis vrai navigateur)
-- [ ] Docs, `CLAUDE.md`, procédure de test à deux appareils
+- [x] `GET /api/raids/received` (raids terminés contre mon château) et `GET /api/raids/sent` (mes raids terminés ou abandonnés, les 20 plus récents) ; un raid expiré y apparaît dès la consultation
+- [x] Écran « Journal » (onglets « Subis » et « Lancés », vert ou rouge selon l'effet) et bouton dans le menu
+- [x] Scénario à deux comptes qui s'attaquent mutuellement : test serveur de bout en bout (journaux, trophées, or, boucliers, liste, reprise après le bouclier) et vérifié dans de vrais navigateurs
+- [x] Docs, `CLAUDE.md`, procédure de test à deux appareils (ci-dessous)
 - [ ] Validation de l'utilisateur
+
+#### Journal
+| Route | Rôle |
+|-------|------|
+| `GET /api/raids/received` | `{ raids: [{ id, attacker, outcome, loot, trophies, at }] }` : or perdu par mon château et variation de mes trophées |
+| `GET /api/raids/sent` | `{ raids: [{ id, target, status, outcome, loot, trophies, at }] }` : `status` vaut `finished`, `expired` ou `abandoned` (alors `outcome` est null) |
+
+Le défenseur voit le pseudo de l'attaquant, jamais son identifiant de compte, ni le plan, ni le replay.
+
+#### Tester à deux appareils (Mac + téléphone)
+1. `npm run dev`, ouvrir `http://localhost:5190` sur le Mac et l'adresse « Network » de Vite sur le téléphone.
+2. Sur chaque appareil, créer un compte (pseudos différents), puis « Éditer mon château », dessiner, « Tester mon château », le gagner, « Publier mon château ». Attention : republier n'est possible que 10 min après la dernière publication.
+3. Sur le Mac : « Piller un château » : le château du téléphone est en rouge ⚔️. Le jouer jusqu'au verdict : « Butin : +200 or · Trophées : +25 ».
+4. Sur le téléphone : « Piller un château » : le château du Mac est en rouge (il n'est pas protégé, il n'a rien subi). Le jouer. Chacun a maintenant +200 or, 110 trophées et un château protégé 10 min.
+5. Sur chacun, « Journal des raids » : un raid subi, un raid lancé. Le menu affiche « protégé encore 10 min · trésor du château : 800 or ».
+6. Dans la liste, les deux châteaux sont grisés 🛡️ « Protégé encore X min » ; après 10 min ils redeviennent rouges. Le quota est de 3 raids par château et 15 au total sur 24 h.
+7. Pour voir un abandon : lancer un raid puis recharger la page, ou attendre 5 minutes : −10 trophées, ligne « Raid abandonné » dans « Lancés ».
+
+#### Limites assumées de l'étape 3
+- Pas de récupération de mot de passe (pas d'e-mail) ; le blocage après 5 échecs est par pseudo.
+- Recharger la page en plein raid abandonne ce raid (idée de reprise notée plus bas).
+- Le défenseur n'est pas prévenu d'un raid subi tant qu'il n'ouvre pas le journal (pas de pastille ni de notification).
+- Les replays sont stockés sans purge ; le journal n'a pas de pagination (20 dernières lignes).
+- Les 8 h de bouclier prévues pour la bêta sont à régler (`SHIELD_MINUTES`, 10 min aujourd'hui).
 
 ## Idées pour plus tard (hors étape 3)
 
