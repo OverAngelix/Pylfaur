@@ -23,7 +23,7 @@ TypeScript partout. Monorepo npm (workspaces) :
 
 | Dossier | Rôle |
 | --- | --- |
-| `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. Point d'entrée : `createRaid` / `step` (en direct), `runRaid` (rejeu complet, côté serveur), `createInputRecorder` (client), `validateCastle` (plan d'un château, éditeur et serveur), `economy.ts` (butin, trophées, bouclier, quotas, revenu passif : fonctions pures, valeurs dans `config.ts`). |
+| `packages/sim/` | Simulation déterministe **partagée** client et serveur : règles, entités, pièges, validation d'un plan, rejeu d'un raid. Aucune dépendance au rendu, au DOM, à Node ni à Vue. Point d'entrée : `createRaid` / `step` (en direct), `runRaid` (rejeu complet, côté serveur), `createInputRecorder` (client), `validateCastle` (plan d'un château, éditeur et serveur), `economy.ts` (butin, trophées, bouclier, quotas, revenu passif : fonctions pures, valeurs dans `config.ts`), `content.ts` (héros décrits par des données), `playBot` (robot joueur déterministe : comptes de test et équilibrage). Replay version 2 : héros annoncé, compétence dans les entrées ; la version 1 reste lue. |
 | `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS ; **Vue 3** pour les écrans (`client/src/screens/` : menu, raid, éditeur) ; le HUD du raid reste en DOM natif ; Three.js, la simulation et l'éditeur (`client/src/editor/`, classes simples) restent hors de la réactivité de Vue. |
 | `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids** (`POST /api/raids/start` puis `/:id/finish` : graine tirée par le serveur, butin, trophées et bouclier réglés dans une transaction ; `/verify` ne sert que la démo), châteaux publiés (`/api/castles`, détail dans [docs/avancement/02-editeur-de-chateau.md](docs/avancement/02-editeur-de-chateau.md)). Base **SQLite** (`node:sqlite`) à partir de l'étape 2b : châteaux, puis comptes et replays. |
 | `tests/` | Tous les tests : `tests/sim/`, `tests/server/`, `tests/client/` (voir plus bas). |
@@ -68,6 +68,8 @@ npm test               # Vitest, tous les tests de /tests (sim, server, client)
 npm run test:watch     # idem en continu
 npm run typecheck      # vue-tsc sur chaque paquet et sur /tests (TypeScript 6 : vue-tsc ne supporte pas la version 7)
 npm run build          # build du client (dist/)
+npm run seed           # faux joueurs avec leur château (ajoute ou rafraîchit, ne touche pas au reste de la base)
+npm run seed:reset     # sauvegarde la base, la remet à zéro : compte OverAngelix sans château + faux joueurs
 ```
 
 - Test sur téléphone : `npm run dev`, puis ouvrir l'adresse « Network » affichée par Vite (`http://<IP>:5190`), le téléphone sur le même Wi-Fi. Le serveur n'a pas besoin d'être joignable directement : Vite relaie `/api`.
