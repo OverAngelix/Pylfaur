@@ -3,6 +3,8 @@ import { validateCastle } from '@castle-raid/sim'
 import type { CastlePlan } from '@castle-raid/sim'
 import { ApiError } from '../../client/src/api.ts'
 import { fetchCastle, fetchMyCastle, listOtherCastles, publishCastle } from '../../client/src/castles-api.ts'
+import { fetchReceivedRaids, fetchSentRaids } from '../../client/src/journal-api.ts'
+import { describeReceived, describeSent } from '../../client/src/journal.ts'
 import { finishRaid, startRaid } from '../../client/src/raids-api.ts'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import { RaidSession } from '../../client/src/game/session.ts'
@@ -112,6 +114,12 @@ describe('publier puis piller, deux identités', () => {
     while (!session.finished) session.tick({ mx: 127, my: 127, attack: false })
     const answer = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl)
     expect(answer.settlement).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, shielded: true })
+
+    // Le journal : Alice lit le pillage subi, Bob le raid qu'il a lancé, avec le texte que verra le joueur.
+    const subis = await fetchReceivedRaids(ALICE, fetchImpl)
+    expect(subis.map((r) => describeReceived(r).text)).toEqual(['bobby a pillé 200 or de ton château · 🏆 −15'])
+    const lances = await fetchSentRaids(BOB, fetchImpl)
+    expect(lances.map((r) => describeSent(r).text)).toEqual(['Tu as pillé alice : +200 or · 🏆 +25'])
 
     // Le château est protégé : un second raid est refusé avec le motif du serveur.
     const error = await startRaid(BOB, id, fetchImpl).catch((e) => e)

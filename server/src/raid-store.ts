@@ -45,6 +45,29 @@ export interface Target {
   retryAfterMs?: number
 }
 
+// Un raid subi par mon château (je suis le défenseur).
+export interface ReceivedRaid {
+  id: string
+  attacker: string
+  outcome: 'won' | 'dead' | 'timeout'
+  // Or perdu par mon château.
+  loot: number
+  // Variation de mes trophées.
+  trophies: number
+  at: string
+}
+
+// Un raid que j'ai lancé (je suis l'attaquant), terminé ou abandonné.
+export interface SentRaid {
+  id: string
+  target: string
+  status: 'finished' | 'expired' | 'abandoned'
+  outcome: 'won' | 'dead' | 'timeout' | null
+  loot: number
+  trophies: number
+  at: string
+}
+
 export interface Settlement {
   loot: number
   attackerDelta: number
@@ -228,6 +251,41 @@ export class RaidStore {
         },
       }
     })
+  }
+
+  // Journal : les raids terminés contre mon château, les plus récents d'abord.
+  received(accountId: string, limit = 20): ReceivedRaid[] {
+    const rows = this.db
+      .prepare(
+        `SELECT r.id, a.username AS attacker, r.outcome, r.loot, r.defender_delta, r.finished_at
+         FROM raids r JOIN accounts a ON a.id = r.attacker_id
+         WHERE r.defender_id = ? AND r.status = 'finished'
+         ORDER BY r.finished_at DESC, r.id LIMIT ?`,
+      )
+      .all(accountId, limit) as { id: string; attacker: string; outcome: ReceivedRaid['outcome']; loot: number; defender_delta: number; finished_at: string }[]
+    return rows.map((r) => ({ id: r.id, attacker: r.attacker, outcome: r.outcome, loot: r.loot, trophies: r.defender_delta, at: r.finished_at }))
+  }
+
+  // Journal : mes raids terminés ou abandonnés (un raid encore ouvert n'y figure pas). Les raids expirés sont d'abord constatés.
+  sent(accountId: string, limit = 20): SentRaid[] {
+    inTransaction(this.db, () => this.sweepExpired())
+    const rows = this.db
+      .prepare(
+        `SELECT r.id, d.username AS target, r.status, r.outcome, r.loot, r.attacker_delta, r.finished_at
+         FROM raids r JOIN accounts d ON d.id = r.defender_id
+         WHERE r.attacker_id = ? AND r.status != 'started'
+         ORDER BY r.finished_at DESC, r.id LIMIT ?`,
+      )
+      .all(accountId, limit) as {
+      id: string
+      target: string
+      status: SentRaid['status']
+      outcome: SentRaid['outcome']
+      loot: number
+      attacker_delta: number
+      finished_at: string
+    }[]
+    return rows.map((r) => ({ id: r.id, target: r.target, status: r.status, outcome: r.outcome, loot: r.loot, trophies: r.attacker_delta, at: r.finished_at }))
   }
 
   // Raids lancés dont le délai est passé : abandonnés, comptés comme un échec pour l'attaquant seulement.

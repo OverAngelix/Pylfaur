@@ -56,6 +56,17 @@ export function registerRaidRoutes(app: FastifyInstance, raids: RaidStore, accou
     }
   })
 
+  // Journal : raids subis par mon château, et raids que j'ai lancés.
+  app.get('/api/raids/received', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    return account ? { raids: raids.received(account.id) } : reply
+  })
+
+  app.get('/api/raids/sent', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    return account ? { raids: raids.sent(account.id) } : reply
+  })
+
   // Lancement d'un raid sur un château : le serveur tire la graine et la verrouille.
   app.post('/api/raids/start', async (request, reply) => {
     const account = requireAccount(request, reply, accounts)
