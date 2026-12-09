@@ -78,7 +78,19 @@ describe('publishCastle', () => {
 describe('listOtherCastles', () => {
   test('renvoie les résumés, avec mon jeton en en-tête', async () => {
     const capture: { url?: string; init?: RequestInit } = {}
-    const castles = [{ id: 'AbCdEfGh', cost: 40, updatedAt: '2026-12-07T18:00:00.000Z' }]
+    const castles = [
+      { id: 'AbCdEfGh', cost: 40, updatedAt: '2026-12-07T18:00:00.000Z', owner: { username: 'Alice', trophies: 110 }, loot: 200, available: true },
+      {
+        id: 'ZyXwVuTs',
+        cost: 0,
+        updatedAt: '2026-12-07T18:00:00.000Z',
+        owner: { username: 'Carol', trophies: 90 },
+        loot: 160,
+        available: false,
+        reason: 'shielded',
+        retryAfterMs: 360000,
+      },
+    ]
     expect(await listOtherCastles('bobby-token', fakeFetch(200, { castles }, capture))).toEqual(castles)
     expect(capture.url).toBe('/api/castles')
     expect(capture.init?.headers).toEqual({ authorization: 'Bearer bobby-token' })
@@ -88,6 +100,16 @@ describe('listOtherCastles', () => {
     expect(await listOtherCastles('x', fakeFetch(200, { castles: [] }))).toEqual([])
     expect((await listOtherCastles('x', fakeFetch(200, {})).catch((e) => e)).message).toContain('inattendue')
     expect((await listOtherCastles('x', fakeFetch(200, { castles: [{ id: 1 }] })).catch((e) => e)).message).toContain('inattendue')
+    // pseudo ou état de disponibilité manquants
+    const partial = { id: 'a', cost: 0, updatedAt: 't', loot: 1, available: true }
+    expect((await listOtherCastles('x', fakeFetch(200, { castles: [partial] })).catch((e) => e)).message).toContain('inattendue')
+  })
+
+  test('une raison inconnue est ignorée plutôt que de casser la liste', async () => {
+    const castle = { id: 'a', cost: 0, updatedAt: 't', owner: { username: 'A', trophies: 1 }, loot: 1, available: false, reason: 'autre-chose' }
+    const [out] = await listOtherCastles('x', fakeFetch(200, { castles: [castle] }))
+    expect(out?.available).toBe(false)
+    expect(out?.reason).toBeUndefined()
   })
 
   test('erreur du serveur', async () => {

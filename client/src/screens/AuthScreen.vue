@@ -75,7 +75,7 @@ async function submit(): Promise<void> {
         <input v-model="confirm" name="confirm" type="password" autocomplete="new-password" maxlength="128" required />
       </label>
       <p v-if="mode === 'register'" class="auth-hint">
-        3 à 20 caractères pour le pseudo (lettres, chiffres, _ et -), 8 caractères minimum pour le mot de passe. Pas d’e-mail : un mot de passe perdu ne se récupère pas.
+        Pseudo visible des autres joueurs : 3 à 20 caractères (lettres, chiffres, _ et -), au moins 2 lettres, sans mot réservé ni grossier. Mot de passe : 8 caractères minimum. Pas d’e-mail : un mot de passe perdu ne se récupère pas.
       </p>
       <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
       <button type="submit" class="menu-button" :disabled="busy">{{ mode === 'register' ? 'Créer mon compte' : 'Se connecter' }}</button>

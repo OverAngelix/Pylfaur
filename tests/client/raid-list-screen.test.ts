@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
+import type { CastleSummary } from '../../client/src/castles-api.ts'
 import RaidListScreen from '../../client/src/screens/RaidListScreen.vue'
 
 const now = new Date('2026-12-08T12:00:00.000Z')
-const castles = [
-  { id: 'AbCdEfGh', cost: 40, updatedAt: '2026-12-08T11:55:00.000Z' },
-  { id: 'ZyXwVuTs', cost: 0, updatedAt: '2026-12-06T12:00:00.000Z' },
+const castles: CastleSummary[] = [
+  { id: 'AbCdEfGh', cost: 40, updatedAt: '2026-12-08T11:55:00.000Z', owner: { username: 'Alice', trophies: 110 }, loot: 200, available: true },
+  { id: 'ZyXwVuTs', cost: 0, updatedAt: '2026-12-06T12:00:00.000Z', owner: { username: 'Carol', trophies: 95 }, loot: 150, available: true },
 ]
-const show = (props: { castles: typeof castles | null; error?: string; busy?: boolean }) => mount(RaidListScreen, { props: { now, ...props } })
+const locked = (extra: Partial<CastleSummary>): CastleSummary => ({
+  id: 'LoCkEd01', cost: 20, updatedAt: '2026-12-08T11:00:00.000Z', owner: { username: 'Dave', trophies: 100 }, loot: 180, available: false, ...extra,
+})
+const show = (props: { castles: CastleSummary[] | null; error?: string; busy?: boolean }) => mount(RaidListScreen, { props: { now, ...props } })
 
 describe('RaidListScreen', () => {
   test('chargement : message et bouton Actualiser grisé', () => {
@@ -17,11 +21,13 @@ describe('RaidListScreen', () => {
     expect(wrapper.find('.list-items').exists()).toBe(false)
   })
 
-  test('liste : un bouton par château avec sa défense et son âge', () => {
+  test('liste : un bouton par château avec pseudo, trophées, butin, défense et âge', () => {
     const wrapper = show({ castles })
     const items = wrapper.findAll('.list-item')
     expect(items).toHaveLength(2)
-    expect(items[0]?.text()).toContain('Château AbCdEfGh')
+    expect(items[0]?.text()).toContain('Alice')
+    expect(items[0]?.text()).toContain('🏆 110')
+    expect(items[0]?.text()).toContain('Butin : ~200 or')
     expect(items[0]?.text()).toContain('Défense : 40 pts')
     expect(items[0]?.text()).toContain('il y a 5 min')
     expect(items[1]?.text()).toContain('il y a 2 j')
@@ -32,6 +38,46 @@ describe('RaidListScreen', () => {
     const wrapper = show({ castles })
     await wrapper.get('[data-castle="ZyXwVuTs"]').trigger('click')
     expect(wrapper.emitted('select')).toEqual([['ZyXwVuTs']])
+  })
+
+  test('un château disponible est rouge avec une épée et cliquable', async () => {
+    const wrapper = show({ castles })
+    const item = wrapper.get('[data-castle="AbCdEfGh"]')
+    expect(item.classes()).toContain('list-item-open')
+    expect(item.attributes('data-state')).toBe('open')
+    expect(item.text()).toContain('⚔️')
+    expect(item.attributes('disabled')).toBeUndefined()
+  })
+
+  test('un château sous bouclier est grisé, avec un bouclier et le temps restant, et ne se choisit pas', async () => {
+    const wrapper = show({ castles: [...castles, locked({ reason: 'shielded', retryAfterMs: 6 * 60_000 })] })
+    const item = wrapper.get('[data-castle="LoCkEd01"]')
+    expect(item.classes()).toContain('list-item-locked')
+    expect(item.attributes('data-state')).toBe('locked')
+    expect(item.attributes('disabled')).toBeDefined()
+    expect(item.text()).toContain('🛡️')
+    expect(item.text()).toContain('Protégé encore 6 min')
+    expect(item.text()).not.toContain('Butin')
+    await item.trigger('click')
+    expect(wrapper.emitted('select')).toBeUndefined()
+  })
+
+  test.each([
+    ['castle-quota', 'Déjà pillé 3 fois ces dernières 24 h'],
+    ['daily-quota', 'Limite de raids atteinte'],
+  ] as const)('indisponible pour quota (%s) : motif affiché', (reason, text) => {
+    const wrapper = show({ castles: [locked({ reason })] })
+    expect(wrapper.get('.list-item').text()).toContain(text)
+  })
+
+  test('aucun château attaquable : la liste reste visible avec une explication', () => {
+    const wrapper = show({ castles: [locked({ reason: 'shielded', retryAfterMs: 60_000 })] })
+    expect(wrapper.findAll('.list-item')).toHaveLength(1)
+    expect(wrapper.get('.list-note').text()).toContain('Aucun château n’est attaquable')
+  })
+
+  test('au moins un disponible : pas de message d’indisponibilité', () => {
+    expect(show({ castles }).find('.list-note').exists()).toBe(false)
   })
 
   test('liste vide : explique quoi faire', () => {

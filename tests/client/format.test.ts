@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { timeAgo } from '../../client/src/format.ts'
+import { formatDuration, timeAgo } from '../../client/src/format.ts'
 
 const now = new Date('2026-12-08T12:00:00.000Z')
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString()
@@ -22,5 +22,21 @@ describe('timeAgo', () => {
   test('une date illisible ne plante pas', () => {
     expect(timeAgo('pas une date', now)).toBe('date inconnue')
     expect(timeAgo('', now)).toBe('date inconnue')
+  })
+})
+
+describe('formatDuration', () => {
+  test('minutes, arrondies à la minute supérieure, jamais moins d’une minute', () => {
+    expect(formatDuration(0)).toBe('1 min')
+    expect(formatDuration(1)).toBe('1 min')
+    expect(formatDuration(6 * 60_000)).toBe('6 min')
+    expect(formatDuration(6 * 60_000 + 1)).toBe('7 min')
+    expect(formatDuration(59 * 60_000)).toBe('59 min')
+  })
+
+  test('heures et minutes sur deux chiffres', () => {
+    expect(formatDuration(60 * 60_000)).toBe('1 h 00')
+    expect(formatDuration(65 * 60_000)).toBe('1 h 05')
+    expect(formatDuration(8 * 3_600_000)).toBe('8 h 00')
   })
 })

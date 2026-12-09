@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { demoRoom, emptyCastle, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, Room } from '@castle-raid/sim'
 import { ApiError, verifyRaid } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
 import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
 import type { CastleSummary } from './castles-api.ts'
+import { fetchProfile } from './profile-api.ts'
+import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
 import { CastleEditor } from './editor/castle-editor.ts'
 import { clearSession, loadSession, saveSession } from './session.ts'
@@ -22,6 +24,8 @@ const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
 const authNotice = ref<string | undefined>(undefined)
+// Or, trophées et état de mon château, affichés dans le menu.
+const profile = ref<Profile | null>(null)
 const demo = demoRoom()
 const testRoom = ref<Room | null>(null)
 // Plan testé : c'est lui, et non l'état de l'éditeur à la fin du test, que la publication enverra avec sa preuve.
@@ -50,10 +54,28 @@ onMounted(async () => {
   const current = session.value
   if (!current) return
   try {
-    if (!(await checkSession(current.token))) expireSession('Ta session a expiré, reconnecte-toi.')
+    if (!(await checkSession(current.token))) {
+      expireSession('Ta session a expiré, reconnecte-toi.')
+      return
+    }
   } catch {
     // hors ligne : on n'efface pas une session peut-être valable
   }
+  void refreshProfile()
+})
+
+// Le menu montre un profil à jour : relu à chaque retour au menu. Une erreur ne bloque rien (le profil reste celui d'avant).
+async function refreshProfile(): Promise<void> {
+  if (!session.value) return
+  try {
+    profile.value = await withToken((token) => fetchProfile(token))
+  } catch {
+    // serveur injoignable ou session expirée (déjà gérée par withToken)
+  }
+}
+
+watch(screen, (next) => {
+  if (next === 'menu') void refreshProfile()
 })
 
 function startSession(next: Session): void {
@@ -61,12 +83,14 @@ function startSession(next: Session): void {
   session.value = next
   authNotice.value = undefined
   screen.value = 'menu'
+  void refreshProfile()
 }
 
 // Remet l'état du joueur à zéro : un autre compte ne doit pas retrouver le château de l'éditeur du précédent.
 function resetPlayerState(): void {
   clearSession()
   session.value = null
+  profile.value = null
   editor.load(emptyCastle())
   editorLoaded = false
   notice.value = undefined
@@ -185,6 +209,7 @@ async function raidCastle(id: string): Promise<void> {
     :can-edit="!loading"
     :can-raid-others="true"
     :username="session.username"
+    :profile="profile"
     @play-demo="screen = 'demo'"
     @edit="openEditor"
     @raid-others="openList"

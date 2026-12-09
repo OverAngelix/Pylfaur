@@ -91,6 +91,10 @@ body.force-touch .touch-controls { display: flex; }
 }
 .menu-button:disabled { background: #2a2e3a; color: #777; cursor: default; }
 .menu-note { margin: 8px 0 0; font-size: 13px; opacity: 0.6; }
+.menu-profile { margin: 0 0 8px; }
+.menu-stats { margin: 0; font-size: 20px; font-weight: 600; }
+.menu-castle { margin: 6px 0 0; font-size: 14px; opacity: 0.85; }
+.menu-castle[data-kind='shielded'] { color: #8ab4ff; }
 .menu-account { margin: 16px 0 0; font-size: 14px; opacity: 0.85; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
 .menu-logout { padding: 6px 10px; border: 1px solid #ffffff44; border-radius: 8px; background: transparent; color: #eee; font-size: 13px; cursor: pointer; }
 
@@ -194,6 +198,12 @@ body.force-touch .touch-controls { display: flex; }
   background: #2a2e3a; color: #eee; text-align: left; cursor: pointer; touch-action: manipulation;
 }
 .list-item:disabled { opacity: 0.5; cursor: default; }
+/* Disponible : rouge ; indisponible (bouclier, quota) : grisé. */
+.list-item-open { background: #4a1f24; border-color: #d9485a; }
+.list-item-open:disabled { opacity: 0.6; }
+.list-item-locked:disabled { background: #23262e; color: #9aa0ad; opacity: 0.8; }
+.list-item-trophies { margin-left: 8px; font-size: 14px; font-weight: 400; opacity: 0.85; }
+.list-item-reason { opacity: 0.9; }
 .list-item-name { font-size: 17px; font-weight: 600; }
 .list-item-info { font-size: 13px; opacity: 0.7; }
 .list-note { margin: 24px 0; text-align: center; opacity: 0.7; padding: 0 12px; }

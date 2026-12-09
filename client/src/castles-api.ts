@@ -10,10 +10,20 @@ export interface MyCastle {
   plan: CastlePlan
 }
 
+export type Unavailability = 'shielded' | 'castle-quota' | 'daily-quota'
+
+// Un château de la liste des adversaires, tel que le voit le joueur : disponible, ou indisponible avec la raison.
 export interface CastleSummary {
   id: string
   cost: number
   updatedAt: string
+  owner: { username: string; trophies: number }
+  // Butin qu'un raid réussi rapporterait maintenant.
+  loot: number
+  available: boolean
+  reason?: Unavailability
+  // Pour un château sous bouclier : temps restant en millisecondes.
+  retryAfterMs?: number
 }
 
 export interface PublicCastle {
@@ -60,9 +70,30 @@ export async function listOtherCastles(token: string, fetchImpl: FetchFn = defau
   const castles = (body as { castles?: unknown } | null)?.castles
   if (!Array.isArray(castles)) throw unexpected(status)
   return castles.map((c: unknown) => {
-    const { id, cost, updatedAt } = (c ?? {}) as Partial<CastleSummary>
-    if (typeof id !== 'string' || typeof cost !== 'number' || typeof updatedAt !== 'string') throw unexpected(status)
-    return { id, cost, updatedAt }
+    const castle = (c ?? {}) as Partial<CastleSummary>
+    const { id, cost, updatedAt, owner, loot, available, reason, retryAfterMs } = castle
+    if (
+      typeof id !== 'string' ||
+      typeof cost !== 'number' ||
+      typeof updatedAt !== 'string' ||
+      typeof owner?.username !== 'string' ||
+      typeof owner.trophies !== 'number' ||
+      typeof loot !== 'number' ||
+      typeof available !== 'boolean'
+    ) {
+      throw unexpected(status)
+    }
+    const known: Unavailability[] = ['shielded', 'castle-quota', 'daily-quota']
+    return {
+      id,
+      cost,
+      updatedAt,
+      owner: { username: owner.username, trophies: owner.trophies },
+      loot,
+      available,
+      ...(reason && known.includes(reason) ? { reason } : {}),
+      ...(typeof retryAfterMs === 'number' ? { retryAfterMs } : {}),
+    }
   })
 }
 

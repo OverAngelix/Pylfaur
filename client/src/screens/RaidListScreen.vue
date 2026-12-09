@@ -1,10 +1,25 @@
 <script setup lang="ts">
+import { MAX_RAIDS_PER_CASTLE_PER_WINDOW, QUOTA_WINDOW_HOURS } from '@castle-raid/sim'
 import type { CastleSummary } from '../castles-api.ts'
-import { timeAgo } from '../format.ts'
+import { formatDuration, timeAgo } from '../format.ts'
 
 // `castles` vaut null tant que la liste se charge.
 defineProps<{ castles: CastleSummary[] | null; error?: string; busy?: boolean; now?: Date }>()
 defineEmits<{ select: [id: string]; refresh: []; back: [] }>()
+
+// Pourquoi un château n'est pas attaquable pour l'instant.
+function lockedText(castle: CastleSummary): string {
+  switch (castle.reason) {
+    case 'shielded':
+      return `Protégé encore ${formatDuration(castle.retryAfterMs ?? 0)}`
+    case 'castle-quota':
+      return `Déjà pillé ${MAX_RAIDS_PER_CASTLE_PER_WINDOW} fois ces dernières ${QUOTA_WINDOW_HOURS} h`
+    case 'daily-quota':
+      return `Limite de raids atteinte (${QUOTA_WINDOW_HOURS} h)`
+    default:
+      return 'Indisponible'
+  }
+}
 </script>
 
 <template>
@@ -18,14 +33,32 @@ defineEmits<{ select: [id: string]; refresh: []; back: [] }>()
     <p v-if="error" class="list-error" role="alert">{{ error }}</p>
     <p v-if="castles === null && !error" class="list-note">Chargement…</p>
 
-    <ul v-else-if="castles && castles.length > 0" class="list-items">
-      <li v-for="castle in castles" :key="castle.id">
-        <button type="button" class="list-item" :data-castle="castle.id" :disabled="busy" @click="$emit('select', castle.id)">
-          <span class="list-item-name">Château {{ castle.id }}</span>
-          <span class="list-item-info">Défense : {{ castle.cost }} pts · publié {{ timeAgo(castle.updatedAt, now) }}</span>
-        </button>
-      </li>
-    </ul>
+    <template v-else-if="castles && castles.length > 0">
+      <ul class="list-items">
+        <li v-for="castle in castles" :key="castle.id">
+          <button
+            type="button"
+            class="list-item"
+            :class="castle.available ? 'list-item-open' : 'list-item-locked'"
+            :data-castle="castle.id"
+            :data-state="castle.available ? 'open' : 'locked'"
+            :disabled="busy || !castle.available"
+            @click="$emit('select', castle.id)"
+          >
+            <span class="list-item-name">
+              <span class="list-item-icon" aria-hidden="true">{{ castle.available ? '⚔️' : '🛡️' }}</span>
+              {{ castle.owner.username }}
+              <span class="list-item-trophies">🏆 {{ castle.owner.trophies }}</span>
+            </span>
+            <span v-if="castle.available" class="list-item-info">
+              Butin : ~{{ castle.loot }} or · Défense : {{ castle.cost }} pts · publié {{ timeAgo(castle.updatedAt, now) }}
+            </span>
+            <span v-else class="list-item-info list-item-reason">{{ lockedText(castle) }}</span>
+          </button>
+        </li>
+      </ul>
+      <p v-if="castles.every((c) => !c.available)" class="list-note">Aucun château n’est attaquable pour l’instant : reviens dans quelques minutes.</p>
+    </template>
 
     <p v-else-if="castles" class="list-note">
       Aucun château d’un autre joueur pour l’instant. Publie le tien depuis l’éditeur, puis fais-le piller depuis un autre appareil.
