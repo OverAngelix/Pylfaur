@@ -5,6 +5,8 @@ export const RAID_MAX_TICKS = 60 * TICK_RATE
 
 // Les axes d'entrée sont des entiers : un joystick analogique est quantifié sur cette plage.
 export const INPUT_AXIS_MAX = 127
+// Nombre de compétences par héros (touches 1 à 3) ; 0 = aucune.
+export const SKILL_COUNT = 3
 
 // Vitesses en unités par tick (130 ≈ 4 cases par seconde), tailles en unités.
 export const HERO_SPEED = 130

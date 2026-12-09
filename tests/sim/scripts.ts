@@ -1,4 +1,4 @@
-import { REPLAY_VERSION } from '@castle-raid/sim'
+import { DEFAULT_HERO, REPLAY_VERSION } from '@castle-raid/sim'
 import type { Replay } from '@castle-raid/sim'
 
 // Raid scripté dans la salle de démonstration : descend à la barricade, la détruit,
@@ -6,6 +6,7 @@ import type { Replay } from '@castle-raid/sim'
 export function scriptedWin(seed: number): Replay {
   return {
     version: REPLAY_VERSION,
+    hero: DEFAULT_HERO,
     seed,
     inputs: [
       { tick: 0, mx: 0, my: 127, attack: false },
@@ -19,6 +20,7 @@ export function scriptedWin(seed: number): Replay {
 export function scriptedTrapRoute(seed: number): Replay {
   return {
     version: REPLAY_VERSION,
+    hero: DEFAULT_HERO,
     seed,
     inputs: [
       { tick: 0, mx: 0, my: 127, attack: false },

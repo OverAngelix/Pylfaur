@@ -1,3 +1,4 @@
+import type { HeroId } from './content.ts'
 import type { Rng } from './rng.ts'
 
 export interface Cell {
@@ -20,6 +21,8 @@ export interface RaidInput {
   mx: number
   my: number
   attack: boolean
+  // Compétence demandée (1 à SKILL_COUNT), 0 ou absente = aucune. Enregistrée dès maintenant, utilisée à partir de 4b.
+  skill?: number
 }
 
 export type RaidStatus = 'running' | 'won' | 'dead' | 'timeout'
@@ -41,6 +44,8 @@ export interface Trap extends Cell {
 }
 
 export interface RaidState {
+  // Classe jouée ; ses valeurs viennent de HEROES. Absent de l'empreinte : le replay l'annonce.
+  heroId: HeroId
   tick: number
   status: RaidStatus
   rng: Rng

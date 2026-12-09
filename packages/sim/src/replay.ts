@@ -1,12 +1,15 @@
-import { INPUT_AXIS_MAX, RAID_MAX_TICKS } from './config.ts'
+import { INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT } from './config.ts'
+import { DEFAULT_HERO, isHeroId } from './content.ts'
+import type { HeroId } from './content.ts'
 import { hashState } from './hash.ts'
 import { IDLE_INPUT, createRaid, normalizeInput, step } from './step.ts'
 import type { RaidInput, RaidStatus, Room } from './types.ts'
 
-export const REPLAY_VERSION = 1
+// Version 2 : le héros est annoncé et chaque entrée peut porter une compétence. La version 1 (héros par défaut, sans compétence) reste lue.
+export const REPLAY_VERSION = 2
 
 // Une entrée s'applique à partir de son tick, jusqu'au changement suivant.
-// Au tick 0, sans changement enregistré, le héros est au repos.
+// Au tick 0, sans changement enregistré, le héros est au repos. `skill` n'est écrit que s'il n'est pas nul.
 export interface InputChange extends RaidInput {
   tick: number
 }
@@ -14,6 +17,8 @@ export interface InputChange extends RaidInput {
 export interface Replay {
   version: number
   seed: number
+  // Obligatoire en version 2 ; absent en version 1 (héros par défaut).
+  hero?: HeroId
   inputs: InputChange[]
 }
 
@@ -37,7 +42,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 // Le serveur reçoit des replays venus d'un client : on ne suppose rien, pas même la forme.
 export function assertValidReplay(value: unknown): asserts value is Replay {
   if (!isRecord(value)) return fail('replay absent ou invalide')
-  if (value.version !== REPLAY_VERSION) fail(`version ${String(value.version)} non gérée`)
+  if (value.version !== 1 && value.version !== REPLAY_VERSION) fail(`version ${String(value.version)} non gérée`)
+  if (value.version === REPLAY_VERSION && !isHeroId(value.hero)) fail(`héros ${String(value.hero)} inconnu`)
   const seed = value.seed
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed >= 2 ** 32) fail('graine invalide')
   const inputs = value.inputs
@@ -47,7 +53,7 @@ export function assertValidReplay(value: unknown): asserts value is Replay {
   let previous = -1
   for (const change of inputs as unknown[]) {
     if (!isRecord(change)) return fail('entrée invalide')
-    const { tick, mx, my, attack } = change
+    const { tick, mx, my, attack, skill } = change
     if (typeof tick !== 'number' || !Number.isInteger(tick) || tick <= previous || tick >= RAID_MAX_TICKS) {
       fail(`tick ${String(tick)} invalide ou non croissant`)
     }
@@ -58,13 +64,16 @@ export function assertValidReplay(value: unknown): asserts value is Replay {
       }
     }
     if (typeof attack !== 'boolean') fail('attaque invalide')
+    if (skill !== undefined && (typeof skill !== 'number' || !Number.isInteger(skill) || skill < 0 || skill > SKILL_COUNT)) {
+      fail(`compétence ${String(skill)} invalide`)
+    }
   }
 }
 
 // Rejoue un raid entier : c'est ce que fait le serveur pour valider un résultat.
 export function runRaid(room: Room, replay: Replay): RaidResult {
   assertValidReplay(replay)
-  const state = createRaid(room, replay.seed)
+  const state = createRaid(room, replay.seed, replay.hero ?? DEFAULT_HERO)
   let next = 0
   let current: RaidInput = IDLE_INPUT
 
@@ -87,16 +96,19 @@ export function runRaid(room: Room, replay: Replay): RaidResult {
 // Enregistre les entrées pendant une partie en ne gardant que les changements.
 export function createInputRecorder() {
   const changes: InputChange[] = []
-  let last: RaidInput = IDLE_INPUT
+  let last = normalizeInput(IDLE_INPUT)
 
   return {
     record(tick: number, raw: RaidInput): void {
       const input = normalizeInput(raw)
-      if (input.mx === last.mx && input.my === last.my && input.attack === last.attack) return
+      if (input.mx === last.mx && input.my === last.my && input.attack === last.attack && input.skill === last.skill) return
       last = input
+      // La compétence n'est écrite que quand elle est utilisée : un replay sans compétence reste identique à la version 1.
+      const { skill, ...base } = input
+      const change: InputChange = skill === 0 ? { tick, ...base } : { tick, ...base, skill }
       const previous = changes[changes.length - 1]
-      if (previous && previous.tick === tick) changes[changes.length - 1] = { tick, ...input }
-      else changes.push({ tick, ...input })
+      if (previous && previous.tick === tick) changes[changes.length - 1] = change
+      else changes.push(change)
     },
     changes(): InputChange[] {
       return changes.map((c) => ({ ...c }))

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  InvalidReplayError, RAID_MAX_TICKS, REPLAY_VERSION, createInputRecorder, createRaid, demoRoom,
+  DEFAULT_HERO, InvalidReplayError, RAID_MAX_TICKS, REPLAY_VERSION, createInputRecorder, createRaid, demoRoom,
   hashState, runRaid, step,
 } from '@castle-raid/sim'
 import type { InputChange, RaidInput, Replay } from '@castle-raid/sim'
@@ -9,7 +9,7 @@ import { scriptedWin } from './scripts.ts'
 const room = demoRoom()
 
 function replay(inputs: InputChange[], seed = 1): Replay {
-  return { version: REPLAY_VERSION, seed, inputs }
+  return { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed, inputs }
 }
 
 describe('runRaid', () => {
@@ -75,8 +75,65 @@ describe('createInputRecorder', () => {
       rec.record(state.tick, current)
       step(room, state, current)
     }
-    const result = runRaid(room, { version: REPLAY_VERSION, seed: script.seed, inputs: rec.changes() })
+    const result = runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: script.seed, inputs: rec.changes() })
     expect(result.hash).toBe(hashState(state))
+  })
+})
+
+describe('replay version 2 : héros et compétence', () => {
+  const inputs = scriptedWin(1).inputs
+
+  test('un replay v1 (sans héros) donne exactement le résultat du même replay v2 avec le héros par défaut', () => {
+    const v1 = runRaid(room, { version: 1, seed: 1, inputs })
+    const v2 = runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs })
+    expect(v1).toEqual(v2)
+    expect(v2).toEqual({ status: 'won', ticks: 114, hp: 100, hash: 1145914495 })
+  })
+
+  test('la version 2 exige un héros connu', () => {
+    for (const hero of [undefined, null, 'dragon', 3, '']) {
+      expect(() => runRaid(room, { version: REPLAY_VERSION, hero, seed: 1, inputs } as unknown as Replay), String(hero)).toThrow(InvalidReplayError)
+    }
+  })
+
+  test('la version courante est 2', () => {
+    expect(REPLAY_VERSION).toBe(2)
+  })
+
+  test.each([[0], [1], [2], [3]])('compétence %i acceptée', (skill) => {
+    expect(() => runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs: [{ tick: 0, mx: 0, my: 0, attack: false, skill }] })).not.toThrow()
+  })
+
+  test.each([[4], [-1], [1.5], ['1'], [null]])('compétence %j refusée', (skill) => {
+    const replay = { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs: [{ tick: 0, mx: 0, my: 0, attack: false, skill }] }
+    expect(() => runRaid(room, replay as unknown as Replay)).toThrow(InvalidReplayError)
+  })
+
+  test('jusqu’à la sous-étape 4b, une compétence demandée ne change rien au raid', () => {
+    const withSkill = inputs.map((c) => ({ ...c, skill: 2 }))
+    const a = runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs })
+    const b = runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs: withSkill })
+    expect(b).toEqual(a)
+  })
+
+  test('l’enregistreur n’écrit la compétence que si elle est utilisée, et la considère comme un changement', () => {
+    const rec = createInputRecorder()
+    rec.record(0, { mx: 0, my: 0, attack: false })
+    rec.record(1, { mx: 127, my: 0, attack: false })
+    rec.record(2, { mx: 127, my: 0, attack: false, skill: 2 })
+    rec.record(3, { mx: 127, my: 0, attack: false, skill: 2 })
+    rec.record(4, { mx: 127, my: 0, attack: false })
+    expect(rec.changes()).toEqual([
+      { tick: 1, mx: 127, my: 0, attack: false },
+      { tick: 2, mx: 127, my: 0, attack: false, skill: 2 },
+      { tick: 4, mx: 127, my: 0, attack: false },
+    ])
+  })
+
+  test('une compétence hors bornes est ramenée à « aucune » par la simulation', () => {
+    const rec = createInputRecorder()
+    rec.record(0, { mx: 0, my: 1, attack: false, skill: 9 })
+    expect(rec.changes()).toEqual([{ tick: 0, mx: 0, my: 1, attack: false }])
   })
 })
 
