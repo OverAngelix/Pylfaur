@@ -102,12 +102,14 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - Le test de son propre château reste local (graine du client, « Rejouer » disponible) : il n'y a ni butin ni enjeu.
 - Les replays sont stockés (jusqu'à 94 Ko chacun) pour un futur visionnage ; une purge viendra à l'étape 5.
 
-### 3d · Appariement et client
+### 3d · Liste des adversaires et profil du joueur (plan à valider)
 
-- [ ] `POST /api/raids/match` : 3 adversaires proposés (pas moi, sans bouclier, quota restant, trophées proches)
-- [ ] Menu « Piller » : choix parmi les 3 ; or, trophées et bouclier affichés ; butin au verdict
+- [ ] Liste des châteaux avec l'état de chacun pour le joueur : **disponible** (rouge, épée ⚔️) ou **indisponible** (grisé, bouclier 🛡️ avec le temps restant, ou quota atteint)
+- [ ] Butin estimé et trophées du défenseur affichés sur chaque ligne
+- [ ] Profil du joueur (or, trophées, état de son château : trésor, bouclier) renvoyé par `GET /api/auth/me` et affiché dans le menu
+- [ ] Appariement : disponibles d'abord, triés par proximité de trophées
 - [ ] Messages clairs : château protégé, quota atteint, aucun adversaire
-- [ ] Tests client et test croisé avec comptes
+- [ ] Tests serveur (état par appelant, tri, quotas) et client (liste, menu), vérification en vrai navigateur
 - [ ] Validation de l'utilisateur
 
 ### 3e · Journal et clôture
@@ -116,3 +118,7 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - [ ] Scénario à deux comptes qui s'attaquent mutuellement (test de bout en bout, puis vrai navigateur)
 - [ ] Docs, `CLAUDE.md`, procédure de test à deux appareils
 - [ ] Validation de l'utilisateur
+
+## Idées pour plus tard (hors étape 3)
+
+- **Reprendre un raid interrompu** (rechargement de la page, coupure réseau) là où on en était, au lieu de compter un échec : il faudrait garder les entrées jouées et la position côté client, ou sauvegarder régulièrement l'état. Aujourd'hui, recharger en plein raid l'abandonne (−10 trophées). Demandé par l'utilisateur, à faire plus tard.
