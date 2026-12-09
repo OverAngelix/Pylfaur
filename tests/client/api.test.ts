@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { RaidResult, Replay } from '@castle-raid/sim'
-import { ApiError, callApi, verifyCastleRaid, verifyRaid } from '../../client/src/api.ts'
+import { ApiError, callApi, verifyRaid } from '../../client/src/api.ts'
 
 const replay: Replay = { version: 1, seed: 1, inputs: [] }
 const claimed: RaidResult = { status: 'timeout', ticks: 1800, hp: 100, hash: 1 }
@@ -41,23 +41,6 @@ describe('verifyRaid', () => {
       throw new TypeError('Failed to fetch')
     }) as typeof fetch
     await expect(verifyRaid(replay, claimed, failing)).rejects.toThrow('Serveur injoignable')
-  })
-})
-
-describe('verifyCastleRaid', () => {
-  test('ajoute l’identifiant du château au corps de la requête', async () => {
-    const capture: { url?: string; init?: RequestInit } = {}
-    const answer = { result: claimed, match: true }
-    expect(await verifyCastleRaid('AbCdEfGh', replay, claimed, fakeFetch(200, answer, capture))).toEqual(answer)
-    expect(capture.url).toBe('/api/raids/verify')
-    expect(JSON.parse(String(capture.init?.body))).toEqual({ replay, claimed, castleId: 'AbCdEfGh' })
-  })
-
-  test('château introuvable : l’erreur du serveur est transmise', async () => {
-    const error = await verifyCastleRaid('nope', replay, claimed, fakeFetch(404, { error: 'Château introuvable.' })).catch((e) => e)
-    expect(error).toBeInstanceOf(ApiError)
-    expect(error.message).toBe('Château introuvable.')
-    expect(error.status).toBe(404)
   })
 })
 

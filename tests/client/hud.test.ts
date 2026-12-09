@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { HERO_MAX_HP, RAID_MAX_TICKS, createRaid, demoRoom } from '@castle-raid/sim'
-import { Hud, formatTime, verificationText } from '../../client/src/ui/hud.ts'
+import { Hud, formatTime, settlementText, verificationText } from '../../client/src/ui/hud.ts'
 
 describe('formatTime', () => {
   test('affiche le temps restant en m:ss', () => {
@@ -18,6 +18,22 @@ describe('verificationText', () => {
     expect(verificationText({ kind: 'match' })).toContain('identique')
     expect(verificationText({ kind: 'mismatch' })).toContain('différent')
     expect(verificationText({ kind: 'error', message: 'Serveur injoignable' })).toContain('Serveur injoignable')
+  })
+})
+
+describe('settlementText', () => {
+  const base = { loot: 0, attackerDelta: 0, attackerTrophies: 0, gold: 0, shielded: false }
+
+  test('victoire : butin et trophées gagnés', () => {
+    expect(settlementText({ ...base, loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, shielded: true })).toBe('Butin : +200 or · Trophées : +25 (125 au total)')
+  })
+
+  test('échec : aucun butin, trophées perdus avec un vrai signe moins', () => {
+    expect(settlementText({ ...base, attackerDelta: -10, attackerTrophies: 15 })).toBe('Aucun butin · Trophées : −10 (15 au total)')
+  })
+
+  test('trophées déjà à 0 : inchangés', () => {
+    expect(settlementText(base)).toBe('Aucun butin · Trophées inchangés (0)')
   })
 })
 
@@ -147,5 +163,23 @@ describe('Hud (jsdom)', () => {
     expect(q('.hint').textContent).toBe('Déplace-toi')
     hud.setHint(null)
     expect(q('.hint').hidden).toBe(true)
+  })
+
+  test('le règlement du serveur s’affiche au verdict et disparaît au raid suivant', () => {
+    const state = createRaid(demoRoom(), 1)
+    hud.showVerdict('won', state)
+    expect(q('.verdict-settlement').textContent).toBe('')
+    hud.setSettlement('Butin : +200 or · Trophées : +25 (25 au total)')
+    expect(q('.verdict-settlement').textContent).toContain('+200 or')
+    hud.showVerdict('dead', state)
+    expect(q('.verdict-settlement').textContent).toBe('')
+  })
+
+  test('le bouton Rejouer peut être caché (raid dont la graine vient du serveur)', () => {
+    expect(q('.replay-button').hidden).toBe(false)
+    hud.setReplayVisible(false)
+    expect(q('.replay-button').hidden).toBe(true)
+    hud.setReplayVisible(true)
+    expect(q('.replay-button').hidden).toBe(false)
   })
 })

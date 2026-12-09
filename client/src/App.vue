@@ -2,10 +2,11 @@
 import { onMounted, ref } from 'vue'
 import { demoRoom, emptyCastle, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, Room } from '@castle-raid/sim'
-import { ApiError, verifyCastleRaid, verifyRaid } from './api.ts'
+import { ApiError, verifyRaid } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
-import { fetchCastle, fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
+import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
 import type { CastleSummary } from './castles-api.ts'
+import { finishRaid, startRaid } from './raids-api.ts'
 import { CastleEditor } from './editor/castle-editor.ts'
 import { clearSession, loadSession, saveSession } from './session.ts'
 import type { Session } from './session.ts'
@@ -30,7 +31,8 @@ const loading = ref(false)
 const list = ref<CastleSummary[] | null>(null)
 const listError = ref<string | undefined>(undefined)
 const listBusy = ref(false)
-const target = ref<{ id: string; room: Room } | null>(null)
+// Raid en cours sur le château d'un autre : la graine vient du serveur.
+const target = ref<{ raidId: string; seed: number; room: Room } | null>(null)
 
 // Le château en cours d'édition vit ici, au-dessus des écrans : on le retrouve en revenant d'un test.
 const editor = new CastleEditor()
@@ -158,17 +160,18 @@ async function raidCastle(id: string): Promise<void> {
   listBusy.value = true
   listError.value = undefined
   try {
-    const castle = await withToken((token) => fetchCastle(id, token))
-    const validation = castle ? validateCastle(castle.plan) : null
-    if (!castle || !validation?.ok) {
-      listError.value = castle ? 'Ce château est illisible.' : 'Ce château n’existe plus.'
-      list.value = await withToken((token) => listOtherCastles(token))
+    const raid = await withToken((token) => startRaid(token, id))
+    const validation = validateCastle(raid.plan)
+    if (!validation.ok) {
+      listError.value = 'Ce château est illisible.'
       return
     }
-    target.value = { id: castle.id, room: validation.room }
+    target.value = { raidId: raid.raidId, seed: raid.seed, room: validation.room }
     screen.value = 'raid-other'
   } catch (error) {
     listError.value = errorText(error)
+    // Château disparu : la liste est périmée.
+    if (error instanceof ApiError && error.status === 404) list.value = await withToken((token) => listOtherCastles(token)).catch(() => list.value)
   } finally {
     listBusy.value = false
   }
@@ -208,11 +211,12 @@ async function raidCastle(id: string): Promise<void> {
   />
   <RaidScreen
     v-else-if="screen === 'raid-other' && target"
-    :key="`raid-${target.id}`"
+    :key="`raid-${target.raidId}`"
     :room="target.room"
-    :seed="pickSeed"
+    :seed="() => target!.seed"
+    :replayable="false"
     exit-label="Retour à la liste"
-    :verify="(replay, claimed) => verifyCastleRaid(target!.id, replay, claimed)"
+    :verify="(replay, claimed) => withToken((token) => finishRaid(token, target!.raidId, replay, claimed))"
     @exit="openList"
   />
   <RaidScreen

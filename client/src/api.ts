@@ -1,8 +1,18 @@
 import type { RaidResult, Replay } from '@castle-raid/sim'
 
+// Ce que le serveur a réglé à la fin d'un raid sur un château (absent pour la démo).
+export interface Settlement {
+  loot: number
+  attackerDelta: number
+  attackerTrophies: number
+  gold: number
+  shielded: boolean
+}
+
 export interface VerifyResponse {
   result: RaidResult
   match: boolean | null
+  settlement?: Settlement
 }
 
 export class ApiError extends Error {
@@ -53,17 +63,7 @@ function postVerify(payload: object, fetchImpl: FetchFn): Promise<VerifyResponse
   }).then(({ body }) => body as VerifyResponse)
 }
 
-// Raid sur la salle de démonstration.
+// Raid sur la salle de démonstration : rejoué par le serveur pour comparer, sans butin.
 export function verifyRaid(replay: Replay, claimed: RaidResult, fetchImpl: FetchFn = defaultFetch): Promise<VerifyResponse> {
   return postVerify({ replay, claimed }, fetchImpl)
-}
-
-// Raid sur un château publié : le serveur rejoue sur le plan de ce château.
-export function verifyCastleRaid(
-  castleId: string,
-  replay: Replay,
-  claimed: RaidResult,
-  fetchImpl: FetchFn = defaultFetch,
-): Promise<VerifyResponse> {
-  return postVerify({ replay, claimed, castleId }, fetchImpl)
 }

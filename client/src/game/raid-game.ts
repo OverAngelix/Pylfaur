@@ -9,7 +9,7 @@ import { createCamera, fitCamera } from '../scene/camera.ts'
 import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
-import { Hud } from '../ui/hud.ts'
+import { Hud, settlementText } from '../ui/hud.ts'
 import { FixedStepClock } from './loop.ts'
 import { RaidSession } from './session.ts'
 
@@ -28,6 +28,8 @@ export interface RaidGameOptions {
   // (test d'un château non publié : il sera vérifié à la publication).
   verify?: (replay: Replay, claimed: RaidResult) => Promise<VerifyResponse>
   exitLabel: string
+  // Faux pour un raid dont la graine vient du serveur : pas de bouton « Rejouer ».
+  replayable?: boolean
   action?: RaidAction
   onExit: () => void
   onFinished?: (session: RaidSession) => void
@@ -63,6 +65,7 @@ export class RaidGame {
     this.refs = buildRoomScene(options.room)
     this.camera = createCamera(options.room, this.aspect())
     this.hud = new Hud(container, options.exitLabel)
+    this.hud.setReplayVisible(options.replayable !== false)
     this.fps = new FpsCounter(container)
     this.touch = new TouchControls(container)
     this.session = new RaidSession(options.room, options.seed())
@@ -123,7 +126,9 @@ export class RaidGame {
     this.hud.setVerification({ kind: 'pending' })
     verify(finished.replay(), claimed)
       .then((answer) => {
-        if (this.session === finished && !this.disposed) this.hud.setVerification({ kind: answer.match ? 'match' : 'mismatch' })
+        if (this.session !== finished || this.disposed) return
+        this.hud.setVerification({ kind: answer.match ? 'match' : 'mismatch' })
+        if (answer.settlement) this.hud.setSettlement(settlementText(answer.settlement))
       })
       .catch((error: unknown) => {
         if (this.session !== finished || this.disposed) return

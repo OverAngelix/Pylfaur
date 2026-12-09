@@ -1,5 +1,6 @@
 import { HERO_MAX_HP, RAID_MAX_TICKS, TICK_RATE } from '@castle-raid/sim'
 import type { RaidState, RaidStatus } from '@castle-raid/sim'
+import type { Settlement } from '../api.ts'
 
 export type ActionResult = { kind: 'pending' | 'ok' | 'error'; text: string }
 
@@ -26,6 +27,15 @@ export function verificationText(v: Verification): string {
   }
 }
 
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
+
+// Butin et trophées réglés par le serveur, pour le verdict d'un raid sur un château.
+export function settlementText(s: Settlement): string {
+  const loot = s.loot > 0 ? `Butin : +${s.loot} or` : 'Aucun butin'
+  const trophies = s.attackerDelta === 0 ? `Trophées inchangés (${s.attackerTrophies})` : `Trophées : ${signed(s.attackerDelta)} (${s.attackerTrophies} au total)`
+  return `${loot} · ${trophies}`
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
   node.className = className
@@ -42,6 +52,7 @@ export class Hud {
   private readonly title = el('h1', 'verdict-title')
   private readonly stats = el('p', 'verdict-stats')
   private readonly verification = el('p', 'verdict-verification')
+  private readonly settlement = el('p', 'verdict-settlement')
   private readonly actionButton = el('button', 'action-button')
   private readonly actionResult = el('p', 'verdict-action-result')
   private readonly replayButton = el('button', 'replay-button', 'Rejouer')
@@ -58,7 +69,7 @@ export class Hud {
     this.exitButton.textContent = exitLabel
     this.actionButton.type = 'button'
     this.actionButton.hidden = true
-    this.verdict.append(this.title, this.stats, this.verification, this.actionButton, this.actionResult, this.replayButton, this.exitButton)
+    this.verdict.append(this.title, this.stats, this.verification, this.settlement, this.actionButton, this.actionResult, this.replayButton, this.exitButton)
     this.verdict.hidden = true
     this.hint.hidden = true
     parent.append(this.top, this.hint, this.verdict)
@@ -90,6 +101,7 @@ export class Hud {
     // Pas de message de vérification tant qu'on n'en a pas : celui d'un raid précédent ne doit pas rester.
     this.verification.textContent = ''
     delete this.verification.dataset.kind
+    this.settlement.textContent = ''
     this.setActionResult(null)
     this.setAction(null)
     this.verdict.hidden = false
@@ -98,6 +110,15 @@ export class Hud {
   setVerification(v: Verification): void {
     this.verification.textContent = verificationText(v)
     this.verification.dataset.kind = v.kind
+  }
+
+  setSettlement(text: string | null): void {
+    this.settlement.textContent = text ?? ''
+  }
+
+  // Un raid lancé par le serveur ne se rejoue pas (sa graine est à usage unique) : il faut en lancer un nouveau.
+  setReplayVisible(visible: boolean): void {
+    this.replayButton.hidden = !visible
   }
 
   hideVerdict(): void {

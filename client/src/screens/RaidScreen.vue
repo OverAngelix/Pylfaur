@@ -7,14 +7,16 @@ import type { RaidAction } from '../game/raid-game.ts'
 import type { RaidSession } from '../game/session.ts'
 import { getSettings } from '../settings.ts'
 
-const props = defineProps<{
+// Une prop booléenne absente vaut `false` en Vue : la valeur par défaut doit être explicite.
+const props = withDefaults(defineProps<{
   room: Room
   seed: () => number
   exitLabel: string
+  replayable?: boolean
   action?: RaidAction
   verify?: (replay: Replay, claimed: RaidResult) => Promise<VerifyResponse>
   onFinished?: (session: RaidSession) => void
-}>()
+}>(), { replayable: true })
 const emit = defineEmits<{ exit: [] }>()
 
 const container = ref<HTMLElement | null>(null)
@@ -30,6 +32,7 @@ onMounted(() => {
       seed: props.seed,
       verify: props.verify,
       exitLabel: props.exitLabel,
+      replayable: props.replayable,
       action: props.action,
       onExit: () => emit('exit'),
       onFinished: props.onFinished,

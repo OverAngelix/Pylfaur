@@ -1,0 +1,57 @@
+import type { CastlePlan, RaidResult, Replay } from '@castle-raid/sim'
+import { ApiError, callApi } from './api.ts'
+import type { VerifyResponse } from './api.ts'
+import { bearer } from './auth-api.ts'
+
+type FetchFn = typeof fetch
+const defaultFetch: FetchFn = (...args) => fetch(...args)
+
+export interface StartedRaid {
+  raidId: string
+  // Graine tirée par le serveur : le raid doit se jouer avec elle.
+  seed: number
+  castleId: string
+  plan: CastlePlan
+  expiresAt: string
+}
+
+const unexpected = (status?: number) => new ApiError('Réponse inattendue du serveur', status)
+
+// Lance un raid sur un château. Refus possibles (message du serveur) : château protégé, quota atteint, son propre château.
+export async function startRaid(token: string, castleId: string, fetchImpl: FetchFn = defaultFetch): Promise<StartedRaid> {
+  const { status, body } = await callApi(fetchImpl, '/api/raids/start', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...bearer(token) },
+    body: JSON.stringify({ castleId }),
+  })
+  const raid = (body ?? {}) as Partial<StartedRaid>
+  if (
+    typeof raid.raidId !== 'string' ||
+    typeof raid.seed !== 'number' ||
+    typeof raid.castleId !== 'string' ||
+    typeof raid.plan !== 'object' ||
+    raid.plan === null ||
+    typeof raid.expiresAt !== 'string'
+  ) {
+    throw unexpected(status)
+  }
+  return { raidId: raid.raidId, seed: raid.seed, castleId: raid.castleId, plan: raid.plan, expiresAt: raid.expiresAt }
+}
+
+// Termine le raid : le serveur le rejoue avec sa graine, puis règle butin et trophées.
+export async function finishRaid(
+  token: string,
+  raidId: string,
+  replay: Replay,
+  claimed: RaidResult,
+  fetchImpl: FetchFn = defaultFetch,
+): Promise<VerifyResponse> {
+  const { status, body } = await callApi(fetchImpl, `/api/raids/${encodeURIComponent(raidId)}/finish`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...bearer(token) },
+    body: JSON.stringify({ replay, claimed }),
+  })
+  const answer = (body ?? {}) as Partial<VerifyResponse>
+  if (typeof answer.result !== 'object' || answer.result === null || !('match' in answer)) throw unexpected(status)
+  return answer as VerifyResponse
+}
