@@ -75,6 +75,19 @@ describe('inscription', () => {
     ['Ad_m1n', 'réservé'],
     ['Support42', 'réservé'],
     ['CastleRaid', 'réservé'],
+    ['null', 'réservé'],
+    ['NULL', 'réservé'],
+    ['Null_42', 'réservé'],
+    ['n-u-l-l', 'réservé'],
+    ['nu11', 'réservé'],
+    ['undefined', 'réservé'],
+    ['Unknown', 'réservé'],
+    ['unknown99', 'réservé'],
+    ['nan', 'réservé'],
+    ['None', 'réservé'],
+    ['Guest', 'réservé'],
+    ['root', 'réservé'],
+    ['Anonyme', 'réservé'],
     ['fuck_you', 'pas autorisé'],
     ['Sh1tPlayer', 'pas autorisé'],
     ['Connard69', 'pas autorisé'],
@@ -84,7 +97,7 @@ describe('inscription', () => {
     expect(json(res).error).toContain(motif)
   })
 
-  test.each([['Alice'], ['bob42'], ['Le-Chevalier'], ['Dame_Noire'], ['a1'.repeat(10)], ['Zoe']])('accepte le pseudo « %s »', async (name) => {
+  test.each([['Alice'], ['bob42'], ['Le-Chevalier'], ['Dame_Noire'], ['a1'.repeat(10)], ['Zoe'], ['Banane'], ['Nullard'], ['Rootine'], ['Usernamed'], ['NanaMouskouri']])('accepte le pseudo « %s »', async (name) => {
     expect((await register(name)).statusCode).toBe(201)
   })
 
