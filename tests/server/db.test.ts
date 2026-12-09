@@ -32,7 +32,7 @@ describe('base de données', () => {
     // base telle qu'elle était avant les comptes : seule la première migration appliquée
     raw.exec(`CREATE TABLE castles (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, cost INTEGER NOT NULL, proof TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE INDEX castles_updated_at ON castles (updated_at DESC); PRAGMA user_version = 1`)
     raw.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('a', 'anonyme-1234567890abcd', '{}', 0, '{}', 't', 't')").run()
-    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts', 'add-economy'] })
+    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts', 'add-economy', 'create-raids'] })
     expect(raw.prepare('SELECT COUNT(*) AS n FROM castles').get()).toEqual({ n: 0 })
     raw.close()
   })
@@ -94,7 +94,7 @@ describe('base de données', () => {
   test('le message de démarrage dit ce qui s’est passé', () => {
     const fresh = { from: 0, to: 1, applied: ['create-castles'] }
     expect(describeMigration('x.db', fresh)).toBe('Base x.db : migration appliquée (v0 → v1) : create-castles')
-    expect(describeMigration('x.db', { from: 3, to: 3, applied: [] })).toBe('Base x.db : schéma à jour (v3, dernière migration « add-economy »)')
+    expect(describeMigration('x.db', { from: 4, to: 4, applied: [] })).toBe('Base x.db : schéma à jour (v4, dernière migration « create-raids »)')
     expect(describeMigration('x.db', { from: 0, to: 2, applied: ['a', 'b'] })).toContain('migrations appliquées (v0 → v2) : a, b')
   })
 })

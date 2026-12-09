@@ -184,43 +184,6 @@ describe('lecture des châteaux', () => {
   })
 })
 
-describe('POST /api/raids/verify sur un château publié', () => {
-  let castleId: string
-  beforeEach(async () => {
-    castleId = asJson(await publish(ALICE, { plan: castleWithObstacles(), proof: diagonalProof() })).id
-  })
-
-  const verify = (body: unknown) => app.inject({ method: 'POST', url: '/api/raids/verify', payload: body as object })
-
-  test('rejoue le raid sur le plan du château', async () => {
-    const replay = diagonalProof(7)
-    const expected = runRaid(roomOf(castleWithObstacles()), replay)
-    const res = await verify({ replay, castleId, claimed: expected })
-    expect(res.statusCode).toBe(200)
-    expect(asJson(res)).toMatchObject({ result: expected, match: true })
-  })
-
-  test('le même replay donne un résultat différent sur la salle de démonstration', async () => {
-    const replay = diagonalProof(7)
-    const onCastle = asJson(await verify({ replay, castleId })).result
-    const onDemo = asJson(await verify({ replay })).result
-    expect(onCastle).toEqual(runRaid(roomOf(castleWithObstacles()), replay))
-    expect(onDemo).toEqual(runRaid(demoRoom(), replay))
-    expect(onCastle.hash).not.toBe(onDemo.hash)
-  })
-
-  test('un résultat annoncé sur une autre salle est refusé', async () => {
-    const replay = diagonalProof(7)
-    const claimedOnDemo = runRaid(demoRoom(), replay)
-    expect(asJson(await verify({ replay, castleId, claimed: claimedOnDemo })).match).toBe(false)
-  })
-
-  test('château inconnu : 404, castleId invalide : 400', async () => {
-    expect((await verify({ replay: diagonalProof(), castleId: 'inconnu' })).statusCode).toBe(404)
-    expect((await verify({ replay: diagonalProof(), castleId: 42 })).statusCode).toBe(400)
-  })
-})
-
 describe('persistance', () => {
   const dir = mkdtempSync(join(tmpdir(), 'castle-raid-api-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))

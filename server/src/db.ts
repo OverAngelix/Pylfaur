@@ -51,7 +51,49 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    ALTER TABLE castles ADD COLUMN shield_until TEXT;
    UPDATE castles SET treasure_at = created_at;`,
   },
+  {
+    // Un raid sur un château publié : la graine vient du serveur, le plan est copié au lancement
+    // (le défenseur peut republier pendant que l'attaquant joue).
+    name: 'create-raids',
+    sql: `CREATE TABLE raids (
+     id            TEXT PRIMARY KEY,
+     attacker_id   TEXT NOT NULL REFERENCES accounts (id),
+     defender_id   TEXT NOT NULL REFERENCES accounts (id),
+     castle_id     TEXT NOT NULL REFERENCES castles (id),
+     seed          INTEGER NOT NULL,
+     plan          TEXT NOT NULL,
+     status        TEXT NOT NULL CHECK (status IN ('started', 'finished', 'expired', 'abandoned')),
+     started_at    TEXT NOT NULL,
+     expires_at    TEXT NOT NULL,
+     finished_at   TEXT,
+     outcome       TEXT,
+     ticks         INTEGER,
+     hp            INTEGER,
+     hash          INTEGER,
+     loot          INTEGER NOT NULL DEFAULT 0,
+     attacker_delta INTEGER NOT NULL DEFAULT 0,
+     defender_delta INTEGER NOT NULL DEFAULT 0,
+     replay        TEXT
+   );
+   CREATE INDEX raids_attacker_started ON raids (attacker_id, started_at);
+   CREATE INDEX raids_status_expires ON raids (status, expires_at);`,
+  },
 ]
+
+// Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).
+// Déjà dans une transaction : on se contente d'exécuter `fn`.
+export function inTransaction<T>(db: DatabaseSync, fn: () => T): T {
+  if (db.isTransaction) return fn()
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = fn()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
 
 export const SCHEMA_VERSION = MIGRATIONS.length
 export const MIGRATION_NAMES: readonly string[] = MIGRATIONS.map((m) => m.name)

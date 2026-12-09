@@ -1,8 +1,19 @@
 import type { FastifyInstance } from 'fastify'
-import { InvalidReplayError, assertValidReplay, demoRoom, runRaid, validateCastle } from '@castle-raid/sim'
-import type { RaidResult, Room } from '@castle-raid/sim'
-import type { CastleStore } from './castle-store.ts'
+import {
+  MAX_RAIDS_PER_CASTLE_PER_WINDOW,
+  MAX_RAIDS_PER_WINDOW,
+  QUOTA_WINDOW_HOURS,
+  RAID_VALIDITY_MINUTES,
+  InvalidReplayError,
+  assertValidReplay,
+  demoRoom,
+  runRaid,
+} from '@castle-raid/sim'
+import type { RaidResult } from '@castle-raid/sim'
+import type { AccountStore } from './accounts.ts'
+import { requireAccount } from './auth.ts'
 import { BODY_LIMIT } from './limits.ts'
+import type { RaidStore } from './raid-store.ts'
 
 const STATUSES = ['won', 'dead', 'timeout']
 
@@ -24,29 +35,89 @@ function sameResult(a: RaidResult, b: RaidResult): boolean {
   return a.status === b.status && a.ticks === b.ticks && a.hp === b.hp && a.hash === b.hash
 }
 
-// Le raid se joue sur la salle de démonstration, ou sur un château publié si `castleId` est donné.
-function roomOfCastle(store: CastleStore, castleId: unknown): Room | null {
-  if (typeof castleId !== 'string') throw new InvalidReplayError('castleId invalide')
-  const castle = store.get(castleId)
-  if (!castle) return null
-  const validation = validateCastle(castle.plan)
-  return validation.ok ? validation.room : null
-}
+const minutesLeft = (ms: number) => Math.max(1, Math.ceil(ms / 60_000))
 
-export function registerRaidRoutes(app: FastifyInstance, store: CastleStore): void {
+export function registerRaidRoutes(app: FastifyInstance, raids: RaidStore, accounts: AccountStore): void {
   const demo = demoRoom()
 
+  // Raid sur la salle de démonstration : rejouée pour comparer, sans aucun effet (ni butin ni trophées).
   app.post('/api/raids/verify', { bodyLimit: BODY_LIMIT }, async (request, reply) => {
     try {
       const body = request.body
       if (typeof body !== 'object' || body === null) throw new InvalidReplayError('corps invalide')
-      const { replay, claimed: rawClaimed, castleId } = body as Record<string, unknown>
+      const { replay, claimed: rawClaimed } = body as Record<string, unknown>
       const claimed = parseClaimed(rawClaimed)
-      const room = castleId === undefined ? demo : roomOfCastle(store, castleId)
-      if (!room) return reply.code(404).send({ error: 'Château introuvable.' })
       assertValidReplay(replay)
-      const result = runRaid(room, replay)
+      const result = runRaid(demo, replay)
       return { result, match: claimed ? sameResult(result, claimed) : null }
+    } catch (error) {
+      if (error instanceof InvalidReplayError) return reply.code(400).send({ error: error.message })
+      throw error
+    }
+  })
+
+  // Lancement d'un raid sur un château : le serveur tire la graine et la verrouille.
+  app.post('/api/raids/start', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    const castleId = (request.body as { castleId?: unknown } | null)?.castleId
+    if (typeof castleId !== 'string') return reply.code(400).send({ error: 'castleId manquant.' })
+
+    const outcome = raids.start(account.id, castleId)
+    if (outcome.ok) {
+      const { id, seed, plan, expiresAt } = outcome.raid
+      return reply.code(201).send({ raidId: id, seed, castleId, plan, expiresAt })
+    }
+    switch (outcome.reason) {
+      case 'castle-not-found':
+        return reply.code(404).send({ error: 'Château introuvable.' })
+      case 'own-castle':
+        return reply.code(400).send({ error: 'Tu ne peux pas piller ton propre château.', reason: outcome.reason })
+      case 'unreadable-castle':
+        return reply.code(409).send({ error: 'Ce château est illisible.', reason: outcome.reason })
+      case 'shielded': {
+        const minutes = minutesLeft(outcome.retryAfterMs ?? 0)
+        return reply.code(409).send({ error: `Ce château est protégé encore ${minutes} min.`, reason: outcome.reason, retryAfterMs: outcome.retryAfterMs })
+      }
+      case 'castle-quota':
+        return reply.code(429).send({
+          error: `Tu as déjà pillé ce château ${MAX_RAIDS_PER_CASTLE_PER_WINDOW} fois ces dernières ${QUOTA_WINDOW_HOURS} h.`,
+          reason: outcome.reason,
+        })
+      case 'daily-quota':
+        return reply.code(429).send({
+          error: `Limite de ${MAX_RAIDS_PER_WINDOW} raids atteinte sur les dernières ${QUOTA_WINDOW_HOURS} h.`,
+          reason: outcome.reason,
+        })
+    }
+  })
+
+  // Fin d'un raid : le serveur rejoue avec la graine qu'il a émise et règle butin, trophées et bouclier.
+  app.post<{ Params: { id: string } }>('/api/raids/:id/finish', { bodyLimit: BODY_LIMIT }, async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    try {
+      const body = request.body
+      if (typeof body !== 'object' || body === null) throw new InvalidReplayError('corps invalide')
+      const { replay, claimed: rawClaimed } = body as Record<string, unknown>
+      const claimed = parseClaimed(rawClaimed)
+      assertValidReplay(replay)
+
+      const outcome = raids.finish(account.id, request.params.id, replay, claimed)
+      if (outcome.ok) return { result: outcome.result, match: outcome.match, settlement: outcome.settlement }
+      switch (outcome.reason) {
+        case 'not-found':
+          return reply.code(404).send({ error: 'Raid introuvable.' })
+        case 'already-finished':
+          return reply.code(409).send({ error: 'Ce raid est déjà terminé.', reason: outcome.reason })
+        case 'expired':
+          return reply.code(410).send({
+            error: `Ce raid a expiré : il fallait le terminer dans les ${RAID_VALIDITY_MINUTES} minutes.`,
+            reason: outcome.reason,
+          })
+        case 'seed-mismatch':
+          return reply.code(400).send({ error: 'La graine du replay n’est pas celle du raid.', reason: outcome.reason })
+      }
     } catch (error) {
       if (error instanceof InvalidReplayError) return reply.code(400).send({ error: error.message })
       throw error

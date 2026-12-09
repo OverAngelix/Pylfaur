@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { createRng, nextU32, validateCastle } from '@castle-raid/sim'
+import { validateCastle } from '@castle-raid/sim'
 import type { CastlePlan } from '@castle-raid/sim'
-import { ApiError, verifyCastleRaid } from '../../client/src/api.ts'
+import { ApiError } from '../../client/src/api.ts'
 import { fetchCastle, fetchMyCastle, listOtherCastles, publishCastle } from '../../client/src/castles-api.ts'
+import { finishRaid, startRaid } from '../../client/src/raids-api.ts'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import { RaidSession } from '../../client/src/game/session.ts'
 import { buildApp } from '../../server/src/app.ts'
@@ -12,13 +13,14 @@ import { randomPlayer } from './client-play.ts'
 
 type App = ReturnType<typeof buildApp>
 let app: App
-let tick = 0
+const HOUR = 3_600_000
+let clock = Date.UTC(2026, 11, 8, 12, 0, 0)
 // Jetons des deux joueurs, obtenus par le vrai code d'inscription du client.
 let ALICE = ''
 let BOB = ''
 beforeEach(async () => {
-  tick = 0
-  app = buildApp({ now: () => new Date(Date.UTC(2026, 11, 8, 12, 0, tick++)) })
+  clock = Date.UTC(2026, 11, 8, 12, 0, 0)
+  app = buildApp({ now: () => new Date(clock) })
   ALICE = (await registerAccount('alice', PASSWORD, fetchOverApp())).token
   BOB = (await registerAccount('bobby', PASSWORD, fetchOverApp())).token
 })
@@ -77,22 +79,47 @@ describe('publier puis piller, deux identités', () => {
     expect(castle).toMatchObject({ id: published.id, plan, cost: 40, mine: false })
     expect((await fetchCastle(published.id, ALICE, fetchImpl))?.mine).toBe(true)
 
-    const validation = validateCastle(castle?.plan)
-    if (!validation.ok) throw new Error('le château lu par Bob est invalide')
-    const outcomes = new Set<string>()
-    const seeds = createRng(31)
-    for (let i = 0; i < 25; i++) {
-      const seed = nextU32(seeds)
-      const session = new RaidSession(validation.room, seed)
-      const player = randomPlayer(seed)
+    // Bob pille 12 fois : à chaque fois le serveur donne la graine, le client joue, le serveur rejoue et règle.
+    let wins = 0
+    for (let i = 0; i < 12; i++) {
+      clock += 25 * HOUR // bouclier levé, quotas remis à zéro
+      const raid = await startRaid(BOB, published.id, fetchImpl)
+      const room = validateCastle(raid.plan)
+      if (!room.ok) throw new Error('le château lu par Bob est invalide')
+      const session = new RaidSession(room.room, raid.seed)
+      const player = i % 3 === 0 ? () => ({ mx: 127, my: 127, attack: false }) : i % 3 === 1 ? () => ({ mx: 0, my: 0, attack: false }) : randomPlayer(raid.seed + i)
       while (!session.finished) session.tick(player(session.state.tick))
       const claimed = session.claimedResult()
       if (!claimed) throw new Error('raid non terminé')
-      const answer = await verifyCastleRaid(published.id, session.replay(), claimed, fetchImpl)
+      const answer = await finishRaid(BOB, raid.raidId, session.replay(), claimed, fetchImpl)
       expect(answer.match, `raid ${i}`).toBe(true)
-      outcomes.add(claimed.status)
+      const loot = answer.settlement?.loot ?? -1
+      expect(claimed.status === 'won' ? loot > 0 : loot === 0, `raid ${i} : butin ${loot} pour ${claimed.status}`).toBe(true)
+      if (claimed.status === 'won') wins++
     }
-    expect(outcomes.size).toBeGreaterThan(1)
+    expect(wins).toBeGreaterThanOrEqual(4)
+  })
+
+  test('un raid gagné rapporte du butin et des trophées, et protège le château', async () => {
+    const fetchImpl = fetchOverApp()
+    const plan = drawCastle().plan
+    const { id } = await publishCastle(ALICE, plan, winTheCastle(plan).replay(), fetchImpl)
+
+    const raid = await startRaid(BOB, id, fetchImpl)
+    const room = validateCastle(raid.plan)
+    if (!room.ok) throw new Error('invalide')
+    const session = new RaidSession(room.room, raid.seed)
+    while (!session.finished) session.tick({ mx: 127, my: 127, attack: false })
+    const answer = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl)
+    expect(answer.settlement).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 25, gold: 200, shielded: true })
+
+    // Le château est protégé : un second raid est refusé avec le motif du serveur.
+    const error = await startRaid(BOB, id, fetchImpl).catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(409)
+    expect(error.message).toMatch(/^Ce château est protégé encore \d+ min\.$/)
+    // Et Alice ne peut pas piller son propre château.
+    expect((await startRaid(ALICE, id, fetchImpl).catch((e) => e)).message).toBe('Tu ne peux pas piller ton propre château.')
   })
 
   test('Alice retrouve son château publié dans l’éditeur', async () => {
@@ -111,7 +138,7 @@ describe('publier puis piller, deux identités', () => {
     const fetchImpl = fetchOverApp()
     const first = drawCastle().plan
     const created = await publishCastle(ALICE, first, winTheCastle(first).replay(), fetchImpl)
-    tick += 20 * 60
+    clock += 20 * 60_000
     const edited = new CastleEditor(first)
     edited.setTool('erase')
     edited.paintOnce(10, 2)
@@ -151,21 +178,39 @@ describe('publier puis piller, deux identités', () => {
   test('piller un château qui n’existe pas : introuvable', async () => {
     const fetchImpl = fetchOverApp()
     expect(await fetchCastle('inconnu', BOB, fetchImpl)).toBeNull()
-    const error = await verifyCastleRaid('inconnu', { version: 1, seed: 1, inputs: [] }, { status: 'timeout', ticks: 1800, hp: 100, hash: 1 }, fetchImpl).catch((e) => e)
+    const error = await startRaid(BOB, 'inconnu', fetchImpl).catch((e) => e)
     expect(error.message).toBe('Château introuvable.')
+    expect(error.status).toBe(404)
   })
 
-  test('un résultat falsifié sur le château d’un autre est détecté', async () => {
+  test('un résultat falsifié est détecté et ne rapporte rien', async () => {
     const fetchImpl = fetchOverApp()
     const plan = drawCastle().plan
     const { id } = await publishCastle(ALICE, plan, winTheCastle(plan).replay(), fetchImpl)
-    const validation = validateCastle(plan)
-    if (!validation.ok) throw new Error('invalide')
-    const session = new RaidSession(validation.room, 5)
+    const raid = await startRaid(BOB, id, fetchImpl)
+    const room = validateCastle(raid.plan)
+    if (!room.ok) throw new Error('invalide')
+    const session = new RaidSession(room.room, raid.seed)
     while (!session.finished) session.tick({ mx: 0, my: 0, attack: false })
     const honest = session.claimedResult()!
-    expect((await verifyCastleRaid(id, session.replay(), honest, fetchImpl)).match).toBe(true)
     const cheat = { ...honest, status: 'won' as const }
-    expect((await verifyCastleRaid(id, session.replay(), cheat, fetchImpl)).match).toBe(false)
+    const answer = await finishRaid(BOB, raid.raidId, session.replay(), cheat, fetchImpl)
+    expect(answer.match).toBe(false)
+    expect(answer.result.status).toBe('timeout')
+    expect(answer.settlement?.loot).toBe(0)
+  })
+
+  test('un replay joué avec une autre graine que celle du serveur est refusé', async () => {
+    const fetchImpl = fetchOverApp()
+    const plan = drawCastle().plan
+    const { id } = await publishCastle(ALICE, plan, winTheCastle(plan).replay(), fetchImpl)
+    const raid = await startRaid(BOB, id, fetchImpl)
+    const room = validateCastle(raid.plan)
+    if (!room.ok) throw new Error('invalide')
+    const session = new RaidSession(room.room, (raid.seed + 1) >>> 0)
+    while (!session.finished) session.tick({ mx: 127, my: 127, attack: false })
+    const error = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl).catch((e) => e)
+    expect(error.status).toBe(400)
+    expect(error.message).toContain('graine')
   })
 })

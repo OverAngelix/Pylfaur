@@ -6,6 +6,7 @@ import { registerAuthRoutes } from './auth.ts'
 import { CastleStore } from './castle-store.ts'
 import { registerCastleRoutes } from './castles.ts'
 import { openDatabase } from './db.ts'
+import { RaidStore } from './raid-store.ts'
 import { registerRaidRoutes } from './raids.ts'
 
 export interface AppOptions {
@@ -18,6 +19,7 @@ export function buildApp(options: AppOptions = {}) {
   const db = options.db ?? openDatabase(':memory:')
   const store = new CastleStore(db, options.now)
   const accounts = new AccountStore(db, options.now)
+  const raids = new RaidStore(db, store, options.now)
   const app = Fastify()
 
   app.addHook('onClose', async () => {
@@ -27,7 +29,7 @@ export function buildApp(options: AppOptions = {}) {
   app.get('/api/health', async () => ({ ok: true, tickRate: TICK_RATE }))
 
   registerAuthRoutes(app, accounts)
-  registerRaidRoutes(app, store)
+  registerRaidRoutes(app, raids, accounts)
   registerCastleRoutes(app, store, accounts)
 
   return app
