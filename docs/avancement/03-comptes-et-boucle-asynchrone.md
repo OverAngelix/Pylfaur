@@ -1,6 +1,6 @@
 # 03 · Comptes et boucle asynchrone
 
-Statut : À valider (3a à 3d validées, 3e faite : étape 3 prête à être clôturée)
+Statut : Terminé (3a à 3e validées)
 
 Critère de passage (GDD) : deux testeurs s'attaquent mutuellement sans intervention manuelle.
 
@@ -131,13 +131,13 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - Liste courte de mots injurieux interdits, à compléter pendant la bêta (`server/src/usernames.ts`).
 - Les comptes existants ne sont pas touchés, la connexion ne revérifie pas le pseudo.
 
-### 3e · Journal et clôture
+### 3e · Journal et clôture (validée)
 
 - [x] `GET /api/raids/received` (raids terminés contre mon château) et `GET /api/raids/sent` (mes raids terminés ou abandonnés, les 20 plus récents) ; un raid expiré y apparaît dès la consultation
 - [x] Écran « Journal » (onglets « Subis » et « Lancés », vert ou rouge selon l'effet) et bouton dans le menu
 - [x] Scénario à deux comptes qui s'attaquent mutuellement : test serveur de bout en bout (journaux, trophées, or, boucliers, liste, reprise après le bouclier) et vérifié dans de vrais navigateurs
 - [x] Docs, `CLAUDE.md`, procédure de test à deux appareils (ci-dessous)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Journal
 | Route | Rôle |
