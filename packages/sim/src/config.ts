@@ -49,3 +49,5 @@ export const TROPHIES_DEFENDER_HOLD = 10
 export const REPUBLISH_COOLDOWN_MINUTES = 10
 // Nombre d'adversaires proposés par l'appariement.
 export const MATCH_CHOICES = 3
+// Un raid lancé doit être terminé dans ce délai, sinon il est abandonné (compté comme un échec pour l'attaquant).
+export const RAID_VALIDITY_MINUTES = 5
