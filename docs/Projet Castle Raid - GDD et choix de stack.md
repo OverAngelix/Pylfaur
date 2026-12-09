@@ -75,7 +75,7 @@ Chaque étape alimente la suivante : le butin finance l'amélioration, et le pla
 ### Raid (attaque)
 
 - Vue 3D de dessus ou isométrique à caméra fixe, déplacement et attaque en temps réel, trois compétences par héros ; commandes clavier et souris sur ordinateur, tactiles sur mobile.
-- Trois classes à valeur équivalente (mêlée, distance, soutien magique), pour éviter une classe écrasante.
+- Trois classes à valeur équivalente en triangle : **épéiste (mêlée) > mage > archer (distance) > épéiste**, pour qu'aucune classe ne domine (chacune a une contre). Le soutien magique initialement prévu est remplacé par le mage : un soutien n'a pas d'intérêt dans un raid solo. Le héros se choisit depuis le menu, pour tous les raids suivants.
 - Objectif : atteindre le trésor avant la fin du chrono. Les points de vie ne se régénèrent pas, sauf via des fontaines placées par le défenseur.
 - Le butin volé est plafonné à un pourcentage du trésor, et un bouclier court protège le château après une attaque réussie.
 
@@ -91,7 +91,7 @@ Chaque étape alimente la suivante : le butin finance l'amélioration, et le pla
 
 | Élément | Quantité | Rôle |
 | --- | --- | --- |
-| Héros | 3 | Trois styles de raid équilibrés |
+| Héros | 3 | Épéiste, archer, mage : trois styles de raid en triangle |
 | Pièges | 6 | Dégâts de zone, ralentissement, blocage, mur mobile |
 | Gardiens | 5 | Mêlée, distance, soigneur, bloqueur, mini-boss |
 | Salles | 8 modèles | Tailles et formes variées |
