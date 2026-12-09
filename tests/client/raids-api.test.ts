@@ -10,8 +10,8 @@ function fakeFetch(status: number, body: unknown, capture?: { url?: string; init
   }) as typeof fetch
 }
 
-const started = { raidId: 'AbCdEfGhIjKl', seed: 123456, castleId: 'CastleId', plan: emptyCastle(), expiresAt: '2026-06-01T12:05:00.000Z' }
-const replay = { version: 1, seed: 123456, inputs: [] }
+const started = { raidId: 'AbCdEfGhIjKl', seed: 123456, hero: 'sword', castleId: 'CastleId', plan: emptyCastle(), expiresAt: '2026-06-01T12:05:00.000Z' }
+const replay = { version: 2, hero: 'sword' as const, seed: 123456, inputs: [] }
 const claimed = { status: 'timeout' as const, ticks: 1800, hp: 100, hash: 42 }
 
 describe('startRaid', () => {
@@ -35,6 +35,10 @@ describe('startRaid', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error.message).toBe(message)
     expect(error.status).toBe(status)
+  })
+
+  test('un héros inconnu est refusé (réponse inattendue)', async () => {
+    expect((await startRaid('tok', 'x', fakeFetch(201, { ...started, hero: 'dragon' })).catch((e) => e)).message).toContain('inattendue')
   })
 
   test('réponse incomplète ou serveur injoignable', async () => {

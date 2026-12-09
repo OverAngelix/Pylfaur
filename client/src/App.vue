@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { demoRoom, emptyCastle, validateCastle } from '@castle-raid/sim'
-import type { CastlePlan, Room } from '@castle-raid/sim'
+import type { CastlePlan, HeroId, Room } from '@castle-raid/sim'
 import { ApiError, verifyRaid } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
 import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
@@ -42,7 +42,7 @@ const listBusy = ref(false)
 const received = ref<ReceivedRaid[] | null>(null)
 const sent = ref<SentRaid[] | null>(null)
 const journalError = ref<string | undefined>(undefined)
-const target = ref<{ raidId: string; seed: number; room: Room } | null>(null)
+const target = ref<{ raidId: string; seed: number; hero: HeroId; room: Room } | null>(null)
 
 // Le château en cours d'édition vit ici, au-dessus des écrans : on le retrouve en revenant d'un test.
 const editor = new CastleEditor()
@@ -212,7 +212,7 @@ async function raidCastle(id: string): Promise<void> {
       listError.value = 'Ce château est illisible.'
       return
     }
-    target.value = { raidId: raid.raidId, seed: raid.seed, room: validation.room }
+    target.value = { raidId: raid.raidId, seed: raid.seed, hero: raid.hero, room: validation.room }
     screen.value = 'raid-other'
   } catch (error) {
     listError.value = errorText(error)
@@ -269,6 +269,7 @@ async function raidCastle(id: string): Promise<void> {
     v-else-if="screen === 'raid-other' && target"
     :key="`raid-${target.raidId}`"
     :room="target.room"
+    :hero="target.hero"
     :seed="() => target!.seed"
     :replayable="false"
     exit-label="Retour à la liste"

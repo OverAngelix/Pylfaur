@@ -1,6 +1,6 @@
 import { WebGLRenderer } from 'three'
 import { TICK_RATE } from '@castle-raid/sim'
-import type { RaidResult, Replay, Room } from '@castle-raid/sim'
+import type { HeroId, RaidResult, Replay, Room } from '@castle-raid/sim'
 import { ApiError } from '../api.ts'
 import type { VerifyResponse } from '../api.ts'
 import { combineInputs, TouchControls } from '../input/joystick.ts'
@@ -21,6 +21,8 @@ export interface RaidAction {
 
 export interface RaidGameOptions {
   room: Room
+  // Héros joué (celui du serveur pour un raid sur un château) ; l'épéiste par défaut.
+  hero?: HeroId
   settings: SettingsStore
   // Graine de chaque raid (le client la tire au hasard ; ?seed=… la fixe pour déboguer).
   seed: () => number
@@ -68,7 +70,7 @@ export class RaidGame {
     this.hud.setReplayVisible(options.replayable !== false)
     this.fps = new FpsCounter(container)
     this.touch = new TouchControls(container)
-    this.session = new RaidSession(options.room, options.seed())
+    this.session = new RaidSession(options.room, options.seed(), options.hero)
 
     this.fps.setVisible(options.settings.get().showFps)
     this.unsubscribeSettings = options.settings.subscribe((s) => this.fps.setVisible(s.showFps))

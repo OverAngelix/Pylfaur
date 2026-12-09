@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import type { RaidResult, Replay, Room } from '@castle-raid/sim'
+import type { HeroId, RaidResult, Replay, Room } from '@castle-raid/sim'
 import type { VerifyResponse } from '../api.ts'
 import { RaidGame } from '../game/raid-game.ts'
 import type { RaidAction } from '../game/raid-game.ts'
@@ -10,6 +10,7 @@ import { getSettings } from '../settings.ts'
 // Une prop booléenne absente vaut `false` en Vue : la valeur par défaut doit être explicite.
 const props = withDefaults(defineProps<{
   room: Room
+  hero?: HeroId
   seed: () => number
   exitLabel: string
   replayable?: boolean
@@ -28,6 +29,7 @@ onMounted(() => {
   try {
     game = new RaidGame(container.value, {
       room: props.room,
+      hero: props.hero,
       settings: getSettings(),
       seed: props.seed,
       verify: props.verify,

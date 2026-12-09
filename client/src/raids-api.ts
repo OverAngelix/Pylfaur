@@ -1,4 +1,5 @@
-import type { CastlePlan, RaidResult, Replay } from '@castle-raid/sim'
+import { isHeroId } from '@castle-raid/sim'
+import type { CastlePlan, HeroId, RaidResult, Replay } from '@castle-raid/sim'
 import { ApiError, callApi } from './api.ts'
 import type { VerifyResponse } from './api.ts'
 import { bearer } from './auth-api.ts'
@@ -10,6 +11,8 @@ export interface StartedRaid {
   raidId: string
   // Graine tirée par le serveur : le raid doit se jouer avec elle.
   seed: number
+  // Héros du raid, fixé par le serveur.
+  hero: HeroId
   castleId: string
   plan: CastlePlan
   expiresAt: string
@@ -28,6 +31,7 @@ export async function startRaid(token: string, castleId: string, fetchImpl: Fetc
   if (
     typeof raid.raidId !== 'string' ||
     typeof raid.seed !== 'number' ||
+    !isHeroId(raid.hero) ||
     typeof raid.castleId !== 'string' ||
     typeof raid.plan !== 'object' ||
     raid.plan === null ||
@@ -35,7 +39,7 @@ export async function startRaid(token: string, castleId: string, fetchImpl: Fetc
   ) {
     throw unexpected(status)
   }
-  return { raidId: raid.raidId, seed: raid.seed, castleId: raid.castleId, plan: raid.plan, expiresAt: raid.expiresAt }
+  return { raidId: raid.raidId, seed: raid.seed, hero: raid.hero, castleId: raid.castleId, plan: raid.plan, expiresAt: raid.expiresAt }
 }
 
 // Termine le raid : le serveur le rejoue avec sa graine, puis règle butin et trophées.

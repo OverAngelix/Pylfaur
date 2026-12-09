@@ -35,7 +35,8 @@ describe('RaidSession', () => {
     for (let i = 0; i < 10; i++) session.tick(RIGHT)
     session.tick({ ...RIGHT, attack: true })
     expect(session.replay()).toEqual({
-      version: 1,
+      version: 2,
+      hero: 'sword',
       seed: 1,
       inputs: [
         { tick: 0, mx: 127, my: 0, attack: false },
