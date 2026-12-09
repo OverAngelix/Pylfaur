@@ -112,7 +112,7 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - [x] Règles des pseudos (voir plus bas), message d'aide sur l'écran de création de compte
 - [x] Message « Aucun château n'est attaquable pour l'instant » quand tous sont grisés
 - [x] Tests serveur (état par appelant, bouclier, quotas, tri, limite, profil, pseudos) et client (liste, menu, API)
-- [x] Vérifié dans un vrai navigateur : pseudo « Admin » refusé, menu 🏆 100 · 💰 0, liste rouge ⚔️ pour Bob, verdict « Butin : +200 or · Trophées : +25 », liste grisée 🛡️ « Protégé encore 10 min », menu de Bob 🏆 125 · 💰 200, menu d'Alice « protégé encore 10 min · trésor : 800 or »
+- [x] Vérifié dans un vrai navigateur : pseudo « Admin » refusé, menu 🏆 100 · 💰 0, liste rouge ⚔️ pour Bob, verdict « Butin : +200 or · Trophées : +25 », liste grisée 🛡️ « Protégé encore 10 min », menu de Bob 🏆 125 · 💰 200, menu d'Alice « protégé encore 10 min · trésor du château : 800 or »
 - [ ] Validation de l'utilisateur
 
 #### Choix faits dans cette sous-étape
@@ -120,11 +120,13 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 - **Ton propre château n'apparaît jamais** dans la liste.
 - Le **pseudo et les trophées du défenseur sont publics** ; son identifiant de compte et le plan restent cachés.
 - Les comptes créés **avant** cette sous-étape gardent leurs 0 trophée : seuls les nouveaux partent à 100.
+- **Deux « or » à ne pas confondre** : le **trésor du château** est l'or de ton château, c'est ce que les autres peuvent te voler (plein à 1000, +100 or/h) ; ta **bourse** (💰 dans le menu) est l'or que tu as volé, à toi seul, pour les améliorations de l'étape 4. Le menu et ses infobulles le disent maintenant.
 - Le temps de bouclier affiché est celui du chargement de la liste ; « Actualiser » le recalcule.
 
 #### Règles des pseudos (à la création du compte uniquement)
 - 3 à 20 caractères parmi lettres, chiffres, `_` et `-` ; commence et finit par une lettre ou un chiffre ; pas deux `_` ou `-` de suite ; au moins 2 lettres.
 - Mots réservés interdits dans le pseudo (admin, modérateur, support, staff, system, officiel, castleraid…), repérés même écrits en « leet » ou avec des séparateurs (`Ad_m1n`).
+- Mots génériques ou techniques refusés seuls, avec ou sans chiffres et séparateurs : `null`, `undefined`, `unknown`, `none`, `nan`, `root`, `guest`, `anonyme`, `bot`… (comparés en entier : « Banane » reste permis).
 - Liste courte de mots injurieux interdits, à compléter pendant la bêta (`server/src/usernames.ts`).
 - Les comptes existants ne sont pas touchés, la connexion ne revérifie pas le pseudo.
 

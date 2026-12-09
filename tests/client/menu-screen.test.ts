@@ -66,7 +66,7 @@ describe('MenuScreen', () => {
       const wrapper = show({ ...base, castle: { id: 'a', treasure: 800, shieldUntil: '2026-12-08T12:06:00.000Z' } })
       expect(wrapper.find('.menu-castle').attributes('data-kind')).toBe('shielded')
       expect(wrapper.find('.menu-castle').text()).toContain('🛡️ Ton château est protégé encore 6 min')
-      expect(wrapper.find('.menu-castle').text()).toContain('trésor : 800 or')
+      expect(wrapper.find('.menu-castle').text()).toContain('trésor du château : 800 or')
     })
 
     test('bouclier terminé ou jamais posé : château exposé', () => {
