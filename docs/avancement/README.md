@@ -10,7 +10,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 1 | Prototype du raid | Résultat identique des deux côtés (client / serveur) et fluidité acceptable sur mobile | Terminé | [01-prototype-raid.md](01-prototype-raid.md) |
 | 2 | Éditeur de château | Un château publié est jouable par un autre compte | Terminé | [02-editeur-de-chateau.md](02-editeur-de-chateau.md) |
 | 3 | Comptes et boucle asynchrone | Deux testeurs s'attaquent mutuellement sans intervention manuelle | Terminé | [03-comptes-et-boucle-asynchrone.md](03-comptes-et-boucle-asynchrone.md) |
-| 4 | Contenu du MVP | Aucune classe ne domine dans les tests | En cours (4a à valider) | [04-contenu-du-mvp.md](04-contenu-du-mvp.md) |
+| 4 | Contenu du MVP | Aucune classe ne domine dans les tests | En cours (4a validée, 4b à valider) | [04-contenu-du-mvp.md](04-contenu-du-mvp.md) |
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | À faire | — |
 | 6 | Ouverture publique (PWA) | — | À faire | — |
 

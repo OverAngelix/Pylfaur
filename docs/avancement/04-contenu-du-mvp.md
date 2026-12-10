@@ -1,6 +1,6 @@
 # 04 · Contenu du MVP
 
-Statut : En cours (plan validé, 4a faite et à valider)
+Statut : En cours (4a validée, 4b : conception à valider)
 
 Critère de passage (GDD) : aucune classe ne domine dans les tests.
 
@@ -23,7 +23,7 @@ Assets 3D et style (design brut conservé), bâtiments producteurs, mini-jeux, m
 
 ## Sous-étapes
 
-### 4a · Fondations (faite, à valider)
+### 4a · Fondations (validée)
 
 - [x] Replay en version 2 : héros annoncé et compétence dans les entrées (enregistrée, pas encore utilisée, écrite seulement si non nulle) ; les replays v1 restent acceptés et valent l'épéiste
 - [x] Définitions des héros pilotées par des données (`packages/sim/src/content.ts`) ; le héros actuel devient l'épéiste (`sword`), mêmes valeurs : **les valeurs figées du test de déterminisme sont identiques**, donc aucun raid existant ne change
@@ -32,7 +32,7 @@ Assets 3D et style (design brut conservé), bâtiments producteurs, mini-jeux, m
 - [x] Comptes de test : `npm run seed` ajoute ou rafraîchit les 6 faux joueurs sans toucher au reste ; `npm run seed:reset` sauvegarde la base puis la remet à zéro avec OverAngelix sans château (mot de passe conservé)
 - [x] Tests : déterminisme inchangé, replays v1 et v2, compétence, robot (200 graines), données et script de seed (remise à zéro, sauvegarde, idempotence)
 - [x] Base de développement remise à zéro avec les faux comptes (sauvegarde de l'ancienne dans `server/data/`, ignorée par git)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 Ajustement par rapport au plan présenté : le système d'entités (gardiens, projectiles) n'est pas créé en 4a. Il sera conçu en 4d avec son premier vrai besoin, plutôt que deviné maintenant. Le format de château ne change pas non plus en 4a (4c puis 4e).
 
