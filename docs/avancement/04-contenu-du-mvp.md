@@ -102,7 +102,7 @@ Le triangle archer > épéiste > mage > archer est affiché sur les cartes mais 
 | Pointes | `^` | 10 | Se hérissent 0,5 s sur 1 s : 10 dégâts (inchangé) |
 | Brasier | `F` | 15 | Jet de flammes sur la case et ses 8 voisines (3×3), 1 s sur 3 s, 15 dégâts |
 | Toile collante | `G` | 5 | Vitesse divisée par deux tant qu'on est dessus, aucun dégât |
-| Herse | `H` | 10 | Fermée 1,5 s sur 3 s : bloque comme un mur ; un héros déjà dessus peut en sortir |
+| Herse | `H` | 10 | Fermée 1,5 s sur 3 s : bloque comme un mur ; un héros dessus quand elle se ferme prend 15 dégâts et est chassé de la case |
 | Lame coulissante | `W` horizontale, `V` verticale | 15 | Va et vient sur 3 cases (période 4 s), 20 dégâts au contact, **ne bloque pas** ; un mur l'arrête de son côté |
 | Mine | `X` | 10 | Explose au premier contact : 25 dégâts, puis disparaît |
 
@@ -111,7 +111,7 @@ Le triangle archer > épéiste > mage > archer est affiché sur les cartes mais 
 - **Mine et invulnérabilité** : une mine explose au contact même si le héros est invulnérable (Garde, Roulade) : elle est alors gaspillée.
 - **L'Éclair** saute par-dessus les pièges sans les déclencher mais s'arrête contre une herse fermée.
 - **Un coup de piège à la fois** : après un coup, 0,5 s d'invulnérabilité, comme avant.
-- **Défaut corrigé en route** : un héros déjà dans une herse qui se fermait était rejeté de l'autre côté de la case ; la herse ne bloque plus un héros qui la chevauche.
+- **Écrasement** : un héros déjà dans une herse qui se ferme prend 15 dégâts (absorbés par la barrière, annulés par l'invulnérabilité) et est éjecté vers le côté libre le plus proche, avant le déplacement du tick, sinon la collision le rejetait de l'autre côté de la case. Une herse fermée bloque ensuite le retour.
 - Les valeurs sont à régler en 4g.
 
 ### 4d · Gardiens
