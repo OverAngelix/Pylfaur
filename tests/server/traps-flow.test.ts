@@ -45,7 +45,7 @@ const mixed = (): CastlePlan => ({
 })
 
 describe('publier des châteaux avec les nouveaux pièges', () => {
-  test.each(TRAP_KINDS)('%s : un château v2 est publié avec le bon coût et la preuve du robot', async (kind) => {
+  test.each(TRAP_KINDS)('%s : un château est publié avec le bon coût et la preuve du robot', async (kind) => {
     const plan = withTrap(TRAPS[kind].char)
     const validation = validateCastle(plan)
     if (!validation.ok) throw new Error('plan de test invalide')
@@ -54,7 +54,7 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
     expect(res.statusCode).toBe(201)
     expect(json(res).cost).toBe(TRAPS[kind].cost)
     const stored = json(await call(ALICE, 'GET', '/api/castles/mine'))
-    expect(stored.plan.version).toBe(2)
+    expect(stored.plan.version).toBe(CASTLE_VERSION)
     expect(stored.plan.rows).toEqual(plan.rows)
   })
 
@@ -67,7 +67,7 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
   })
 
   test('une version inconnue, un caractère inconnu et un budget dépassé sont refusés avec leur motif', async () => {
-    const version = await call(ALICE, 'POST', '/api/castles', { plan: { ...withTrap('F'), version: 3 }, proof: diagonalProof() })
+    const version = await call(ALICE, 'POST', '/api/castles', { plan: { ...withTrap('F'), version: 4 }, proof: diagonalProof() })
     expect(version.statusCode).toBe(400)
     expect(json(version).errors[0].code).toBe('version')
     const unknown = await call(ALICE, 'POST', '/api/castles', { plan: withTrap('Z'), proof: diagonalProof() })

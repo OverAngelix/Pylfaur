@@ -1,3 +1,4 @@
+import { CASTLE_VERSION } from '@castle-raid/sim'
 import type { CastlePlan } from '@castle-raid/sim'
 
 // Compte du propriétaire du projet : recréé à chaque remise à zéro, sans château, avec son mot de passe conservé.
@@ -15,7 +16,7 @@ export interface Tester {
   plan: CastlePlan
 }
 
-const plan = (rows: string[]): CastlePlan => ({ version: 1, rows })
+const plan = (rows: string[]): CastlePlan => ({ version: CASTLE_VERSION, rows })
 
 // Faux joueurs avec chacun son château, pour tester sans avoir besoin d'un second appareil.
 // Les châteaux restent dans le budget du niveau 1 (60 points) et sont gagnables par le robot.
@@ -43,16 +44,16 @@ export const TESTERS: readonly Tester[] = [
     trophies: 100,
     gold: 80,
     treasure: 1000,
-    note: 'Trésor au centre, muré par huit barricades ; deux pièges en bas.',
+    note: 'Trésor au centre, muré par deux barricades, un bouclier et un soldat ; deux pointes en bas.',
     plan: plan([
       '###############',
       '#S............#',
       '#.............#',
-      '#.....BBB.....#',
-      '#.....BTB.....#',
-      '#.....BBB.....#',
+      '#......B......#',
+      '#.....4T1.....#',
+      '#......B......#',
       '#.............#',
-      '#.....^.^.....#',
+      '#.....^.......#',
       '###############',
     ]),
   },
@@ -79,15 +80,15 @@ export const TESTERS: readonly Tester[] = [
     trophies: 60,
     gold: 510,
     treasure: 400,
-    note: 'Salle ouverte, quatre pointes et une lame verticale ; trésor presque vidé (400).',
+    note: 'Salle ouverte : un archer, un soldat, une lame verticale et une pointe ; trésor presque vidé (400).',
     plan: plan([
       '###############',
       '#S............#',
-      '#...^....^....#',
       '#.............#',
-      '#...^....V....#',
+      '#...^....2....#',
       '#.............#',
-      '#........^....#',
+      '#........V....#',
+      '#...1.........#',
       '#............T#',
       '###############',
     ]),
@@ -98,16 +99,16 @@ export const TESTERS: readonly Tester[] = [
     gold: 1200,
     treasure: 1000,
     shieldHours: 24,
-    note: 'Forteresse intérieure à une porte ; protégé par un bouclier (grisé dans la liste).',
+    note: 'Forteresse intérieure à une porte, un soldat dedans et un prêtre dehors ; protégé par un bouclier (grisé dans la liste).',
     plan: plan([
       '###############',
       '#S............#',
       '#..^.......^..#',
       '#....#####....#',
-      '#....#...#....#',
+      '#....#.1.#....#',
       '#....#.T.#....#',
       '#....##B##....#',
-      '#.....^.^.....#',
+      '#......3......#',
       '###############',
     ]),
   },
@@ -126,6 +127,24 @@ export const TESTERS: readonly Tester[] = [
       '#...#....#..^.#',
       '#...#....W....#',
       '#...#....#...T#',
+      '###############',
+    ]),
+  },
+  {
+    username: 'Hildegarde_Roc',
+    trophies: 120,
+    gold: 600,
+    treasure: 1000,
+    note: 'Salle ouverte, deux barricades et un chef qui garde le trésor.',
+    plan: plan([
+      '###############',
+      '#S............#',
+      '#.............#',
+      '#.......B.....#',
+      '#.............#',
+      '#.......B.....#',
+      '#...........5.#',
+      '#............T#',
       '###############',
     ]),
   },
