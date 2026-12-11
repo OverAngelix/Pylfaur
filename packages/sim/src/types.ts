@@ -1,4 +1,4 @@
-import type { HeroId, TrapKind } from './content.ts'
+import type { GuardianKind, HeroId, TrapKind } from './content.ts'
 import type { Rng } from './rng.ts'
 
 export interface Cell {
@@ -11,6 +11,10 @@ export interface RoomTrap extends Cell {
   kind: TrapKind
 }
 
+export interface RoomGuardian extends Cell {
+  kind: GuardianKind
+}
+
 export interface Room {
   width: number
   height: number
@@ -19,6 +23,7 @@ export interface Room {
   treasure: Cell
   barricades: Cell[]
   traps: RoomTrap[]
+  guardians: RoomGuardian[]
 }
 
 export interface RaidInput {
@@ -57,6 +62,12 @@ export interface Hero {
   fxY: number
   // L'invulnérabilité vient d'une compétence (garde, roulade) et non d'un coup reçu : rendu seulement, hors empreinte.
   invulnFromSkill: boolean
+  // Dernier tir de l'attaque à distance (rendu seulement, hors empreinte) : tick (-1 si aucun), départ et cible.
+  shotTick: number
+  shotFromX: number
+  shotFromY: number
+  shotToX: number
+  shotToY: number
 }
 
 export interface Barricade extends Cell {
@@ -71,6 +82,31 @@ export interface Trap extends RoomTrap {
   spent: boolean
 }
 
+export interface Guardian {
+  kind: GuardianKind
+  // Position en unités (le gardien se déplace une fois alerté).
+  x: number
+  y: number
+  // Points de vie en dixièmes ; 0 = vaincu (il reste dans la liste pour garder les indices).
+  hp: number
+  // A vu le héros (ou été touché) : poursuit jusqu'à la mort.
+  alerted: boolean
+  cooldown: number
+  // Derniers coup reçu et coup donné (rendu seulement, hors empreinte).
+  hitTick: number
+  actTick: number
+}
+
+// Projectile d'un gardien archer : avance en ligne droite jusqu'à toucher le héros, un mur ou la fin de sa course.
+export interface Projectile {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  ticks: number
+  damage: number
+}
+
 export interface RaidState {
   // Classe jouée ; ses valeurs viennent de HEROES. Absent de l'empreinte : le replay l'annonce.
   heroId: HeroId
@@ -80,4 +116,6 @@ export interface RaidState {
   hero: Hero
   barricades: Barricade[]
   traps: Trap[]
+  guardians: Guardian[]
+  projectiles: Projectile[]
 }

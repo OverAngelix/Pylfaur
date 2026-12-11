@@ -15,6 +15,8 @@ const TRAP_PATH_COST: Record<TrapKind, number> = { spikes: 5, fire: 8, glue: 3, 
 const BARRICADE_COST = 14
 const NEIGHBOURS: readonly (readonly [number, number])[] = [[0, -1], [0, 1], [-1, 0], [1, 0]]
 const INFINITY = 1_000_000
+// Distance (unités) à laquelle le robot se met à frapper un gardien.
+const GUARDIAN_ENGAGE = 6 * UNIT
 
 // Distance de chaque case au trésor (Dijkstra sur une petite grille, sans structure fancy : la grille fait 15 × 9).
 function distanceField(room: Room, state: RaidState): number[] {
@@ -56,7 +58,7 @@ export interface BotRaid {
 }
 
 // Robot joueur déterministe : descend le champ de distance vers le trésor, détruit les barricades en travers,
-// ignore le rythme des pièges. Il sert à fabriquer la preuve des châteaux de test et, plus tard, à équilibrer.
+// frappe les gardiens à portée sans s'arrêter, ignore le rythme des pièges. Il sert à fabriquer la preuve des châteaux de test et, plus tard, à équilibrer.
 // Aucun hasard : la même salle, la même graine et le même héros donnent toujours le même replay.
 export function playBot(room: Room, seed: number, hero: HeroId = DEFAULT_HERO): BotRaid {
   const state = createRaid(room, seed, hero)
@@ -101,7 +103,9 @@ export function playBot(room: Room, seed: number, hero: HeroId = DEFAULT_HERO): 
     }
     // Barricade en travers : on pousse contre elle et on frappe.
     const blocking = state.barricades.some((b) => b.hp > 0 && b.x === next[0] && b.y === next[1])
-    if (blocking) input = { ...input, attack: true }
+    // Un gardien dans les parages : on frappe sans cesser d'avancer (l'attaque vise toute seule, sans effet si rien n'est à portée).
+    const guarded = state.guardians.some((g) => g.hp > 0 && (g.x - state.hero.x) ** 2 + (g.y - state.hero.y) ** 2 <= GUARDIAN_ENGAGE ** 2)
+    if (blocking || guarded) input = { ...input, attack: true }
 
     recorder.record(state.tick, input)
     step(room, state, input)

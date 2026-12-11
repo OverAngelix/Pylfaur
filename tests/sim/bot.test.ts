@@ -74,4 +74,37 @@ describe('robot joueur', () => {
       expect(runRaid(room, replay)).toEqual(result)
     }
   })
+
+  describe('gardiens', () => {
+    const door = (kind: string) => put(emptyCastle(), [1, 2, 3, 4, 5, 6, 7].map((y): [number, number, string] => [7, y, y === 4 ? kind : '#']))
+
+    test('perce un couloir barré par un soldat avec chaque héros, par un bouclier avec l’épéiste et l’archer', () => {
+      const cases: [string, string][] = [['1', 'sword'], ['1', 'archer'], ['1', 'mage'], ['4', 'sword'], ['4', 'archer']]
+      for (const [kind, hero] of cases) {
+        const room = roomOf(door(kind))
+        const { replay, result } = playBot(room, 3, hero as 'sword')
+        expect(result.status, `${kind} ${hero}`).toBe('won')
+        expect(runRaid(room, replay)).toEqual(result)
+      }
+    })
+
+    test('un chef dans la porte : quelle que soit l’issue, le replay reste rejouable', () => {
+      for (const hero of HERO_IDS) {
+        const room = roomOf(door('5'))
+        const { replay, result } = playBot(room, 3, hero)
+        expect(runRaid(room, replay)).toEqual(result)
+      }
+    })
+
+    test('le bouclier dans la porte coûte du temps : il faut le détruire', () => {
+      const free = playBot(roomOf(put(emptyCastle(), [1, 2, 3, 4, 5, 6, 7].map((y): [number, number, string] => [7, y, y === 4 ? '.' : '#']))), 3)
+      const blocked = playBot(roomOf(door('4')), 3)
+      expect(blocked.result.ticks).toBeGreaterThan(free.result.ticks + 60)
+    })
+
+    test('traverse un château garni de tous les types, avec chaque héros', () => {
+      const plan = put(emptyCastle(), [[6, 3, '1'], [7, 5, '2'], [9, 4, '3']])
+      for (const hero of HERO_IDS) expect(playBot(roomOf(plan), 11, hero).result.status).toBe('won')
+    })
+  })
 })

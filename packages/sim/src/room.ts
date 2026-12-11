@@ -1,8 +1,9 @@
-import { TRAP_BY_CHAR } from './content.ts'
-import type { Cell, Room, RoomTrap } from './types.ts'
+import { GUARDIAN_BY_CHAR, TRAP_BY_CHAR } from './content.ts'
+import type { Cell, Room, RoomGuardian, RoomTrap } from './types.ts'
 
 // Légende : # mur, . sol, S départ, T trésor, B barricade, puis un caractère par piège (^ pointes, F brasier, G toile,
-// H herse, W lame horizontale, V lame verticale, X mine : voir TRAPS).
+// H herse, W lame horizontale, V lame verticale, X mine : voir TRAPS), puis un chiffre par gardien (1 soldat, 2 archer,
+// 3 prêtre, 4 bouclier, 5 chef : voir GUARDIANS).
 export const DEMO_ROOM_ROWS: readonly string[] = [
   '###############',
   '#S....#.......#',
@@ -22,6 +23,7 @@ export function parseRoom(rows: readonly string[]): Room {
   const walls: boolean[] = []
   const barricades: Cell[] = []
   const traps: RoomTrap[] = []
+  const guardians: RoomGuardian[] = []
   let start: Cell | undefined
   let treasure: Cell | undefined
 
@@ -38,13 +40,14 @@ export function parseRoom(rows: readonly string[]): Room {
         treasure = { x, y }
       } else if (ch === 'B') barricades.push({ x, y })
       else if (ch !== undefined && TRAP_BY_CHAR[ch] !== undefined) traps.push({ x, y, kind: TRAP_BY_CHAR[ch] })
+      else if (ch !== undefined && GUARDIAN_BY_CHAR[ch] !== undefined) guardians.push({ x, y, kind: GUARDIAN_BY_CHAR[ch] })
       else if (ch !== '#' && ch !== '.') throw new Error(`Caractère inconnu « ${ch} » en ${x},${y}`)
     }
   })
 
   if (!start) throw new Error('Pas de départ')
   if (!treasure) throw new Error('Pas de trésor')
-  return { width, height, walls, start, treasure, barricades, traps }
+  return { width, height, walls, start, treasure, barricades, traps, guardians }
 }
 
 export function demoRoom(): Room {

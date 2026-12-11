@@ -1,12 +1,15 @@
 import { BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, CASTLE_WIDTH } from './config.ts'
-import { TRAPS, TRAP_KINDS } from './content.ts'
+import { GUARDIANS, GUARDIAN_KINDS, TRAPS, TRAP_KINDS } from './content.ts'
 import { parseRoom } from './room.ts'
 import type { Room } from './types.ts'
 
 // Version 2 : les types de pièges (brasier, toile, herse, lames, mine). Les plans de la version 1 n'utilisent que des
 // caractères qui n'ont pas changé de sens : ils restent valides tels quels, sans migration.
-export const CASTLE_VERSION = 2
-const SUPPORTED_VERSIONS: readonly number[] = [1, 2]
+// Version 3 : les gardiens (chiffres 1 à 5).
+export const CASTLE_VERSION = 3
+const SUPPORTED_VERSIONS: readonly number[] = [1, 2, 3]
+// Aucun gardien à moins de cette distance (en cases, la plus grande des deux différences) du départ.
+export const GUARDIAN_MIN_START_DISTANCE = 3
 
 // Plan d'un château : les lignes utilisent la légende de la salle (# mur, . sol, S départ, T trésor, B barricade, un
 // caractère par piège).
@@ -18,7 +21,7 @@ export interface CastlePlan {
 
 export type CastleErrorCode =
   | 'invalid-format' | 'version' | 'size' | 'border' | 'unknown-tile'
-  | 'start' | 'treasure' | 'budget' | 'no-path'
+  | 'start' | 'treasure' | 'budget' | 'no-path' | 'guardian-near-start'
 
 export interface CastleError {
   code: CastleErrorCode
@@ -41,9 +44,10 @@ export type CastleValidation =
 export const TILE_COSTS: Readonly<Record<string, number>> = {
   B: BARRICADE_COST,
   ...Object.fromEntries(TRAP_KINDS.map((kind) => [TRAPS[kind].char, TRAPS[kind].cost])),
+  ...Object.fromEntries(GUARDIAN_KINDS.map((kind) => [GUARDIANS[kind].char, GUARDIANS[kind].cost])),
 }
 
-const KNOWN_TILES = new Set(['#', '.', 'S', 'T', 'B', ...TRAP_KINDS.map((kind) => TRAPS[kind].char)])
+const KNOWN_TILES = new Set(['#', '.', 'S', 'T', 'B', ...TRAP_KINDS.map((kind) => TRAPS[kind].char), ...GUARDIAN_KINDS.map((kind) => GUARDIANS[kind].char)])
 
 export function castleCost(rows: readonly string[]): number {
   let cost = 0
@@ -137,6 +141,16 @@ export function validateCastle(plan: unknown, limits: CastleLimits = DEFAULT_CAS
   if (starts !== 1) errors.push({ code: 'start', message: starts === 0 ? 'Il manque le départ.' : 'Un seul départ est permis.' })
   const treasures = countTile(lines, 'T')
   if (treasures !== 1) errors.push({ code: 'treasure', message: treasures === 0 ? 'Il manque le trésor.' : 'Un seul trésor est permis.' })
+
+  if (starts === 1 && !errors.some((e) => e.code === 'unknown-tile')) {
+    const guardianChars = new Set(GUARDIAN_KINDS.map((kind) => GUARDIANS[kind].char))
+    const sy = lines.findIndex((row) => row.includes('S'))
+    const sx = (lines[sy] as string).indexOf('S')
+    const tooClose = lines.some((row, y) =>
+      [...row].some((t, x) => guardianChars.has(t) && Math.max(Math.abs(x - sx), Math.abs(y - sy)) < GUARDIAN_MIN_START_DISTANCE),
+    )
+    if (tooClose) errors.push({ code: 'guardian-near-start', message: `Aucun gardien à moins de ${GUARDIAN_MIN_START_DISTANCE} cases du départ.` })
+  }
 
   if (cost > budget) errors.push({ code: 'budget', message: `Budget dépassé : ${cost} points sur ${budget}.` })
   if (starts === 1 && treasures === 1 && !errors.some((e) => e.code === 'unknown-tile') && !hasPath(lines, width, height)) {

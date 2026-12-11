@@ -2,8 +2,14 @@ import { BARRICADE_HP, INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT, TRAP_INVULN_
 import { BLADE_HALF, BLADE_REACH, DEFAULT_HERO, GLUE_SLOWDOWN, HEROES, TRAPS } from './content.ts'
 import type { HeroDef, HeroId, SkillDef } from './content.ts'
 import { isqrt, UNIT } from './fixed.ts'
+import { ejectFromGates, isTrapActive, isWall, moveBody, overlapsTile } from './collision.ts'
+import {
+  blockedBySolidGuardian, createGuardians, damageGuardian, damageGuardiansAround, hurtHero, nearestGuardian, updateGuardians,
+} from './guardians.ts'
 import { createRng, nextInt } from './rng.ts'
 import type { Barricade, RaidInput, RaidState, Room, Trap } from './types.ts'
+
+export { isTrapActive }
 
 export const IDLE_INPUT: RaidInput = { mx: 0, my: 0, attack: false, skill: 0 }
 
@@ -49,6 +55,11 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       fxX: room.start.x * UNIT + UNIT / 2,
       fxY: room.start.y * UNIT + UNIT / 2,
       invulnFromSkill: false,
+      shotTick: -1,
+      shotFromX: 0,
+      shotFromY: 0,
+      shotToX: 0,
+      shotToY: 0,
     },
     barricades: room.barricades.map((b) => ({ x: b.x, y: b.y, hp: BARRICADE_HP })),
     // La phase de départ de chaque piège à rythme vient de la graine : deux graines, deux rythmes.
@@ -61,112 +72,27 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       disabledTicks: 0,
       spent: false,
     })),
+    guardians: createGuardians(room),
+    projectiles: [],
   }
 }
 
-// Le piège est-il en train d'agir ? Pointes et brasier : dans leur fenêtre dangereuse ; herse : fermée ; toile et lame :
-// toujours ; mine : tant qu'elle n'a pas explosé. Un piège désarmé n'agit plus.
-export function isTrapActive(trap: Trap, tick: number): boolean {
-  if (trap.disabledTicks > 0) return false
-  const def = TRAPS[trap.kind]
-  switch (def.behavior) {
-    case 'cycle':
-    case 'gate':
-      return (tick + trap.phase) % def.period < def.active
-    case 'always':
-    case 'blade':
-      return true
-    case 'mine':
-      return !trap.spent
-  }
-}
-
-function isSolid(room: Room, state: RaidState, tx: number, ty: number): boolean {
-  if (tx < 0 || ty < 0 || tx >= room.width || ty >= room.height) return true
-  if (room.walls[ty * room.width + tx]) return true
-  if (state.barricades.some((b) => b.hp > 0 && b.x === tx && b.y === ty)) return true
-  return state.traps.some((t) => t.kind === 'gate' && t.x === tx && t.y === ty && isTrapActive(t, state.tick))
-}
-
-// Le rectangle du héros à cette position touche-t-il un obstacle ?
-function boxBlocked(room: Room, state: RaidState, x: number, y: number, half: number): boolean {
-  for (let ty = Math.floor((y - half) / UNIT); ty <= Math.floor((y + half - 1) / UNIT); ty++) {
-    for (let tx = Math.floor((x - half) / UNIT); tx <= Math.floor((x + half - 1) / UNIT); tx++) {
-      if (isSolid(room, state, tx, ty)) return true
-    }
-  }
-  return false
-}
-
-// Une herse fermée sur le héros le chasse de la case par le côté libre le plus proche (à égalité : droite, gauche, bas, haut).
-// Renvoie vrai s'il y avait une herse fermée sur lui. Appelé avant le déplacement, sinon la collision le rejetterait au loin.
-function ejectFromGates(room: Room, state: RaidState, half: number): boolean {
-  const hero = state.hero
-  let crushed = false
-  for (const gate of state.traps) {
-    if (gate.kind !== 'gate' || !isTrapActive(gate, state.tick) || !overlapsTile(hero.x, hero.y, half, gate)) continue
-    crushed = true
-    const exits = [
-      { x: (gate.x + 1) * UNIT + half, y: hero.y },
-      { x: gate.x * UNIT - half, y: hero.y },
-      { x: hero.x, y: (gate.y + 1) * UNIT + half },
-      { x: hero.x, y: gate.y * UNIT - half },
-    ]
-    let best: { x: number; y: number } | null = null
-    let bestDistance = Number.MAX_SAFE_INTEGER
-    for (const exit of exits) {
-      const distance = Math.abs(exit.x - hero.x) + Math.abs(exit.y - hero.y)
-      if (distance < bestDistance && !boxBlocked(room, state, exit.x, exit.y, half)) {
-        best = exit
-        bestDistance = distance
-      }
-    }
-    if (best) {
-      hero.x = best.x
-      hero.y = best.y
-    }
-  }
-  return crushed
-}
-
-// Déplace le héros sur un axe ; en cas de collision, le colle contre l'obstacle.
+// Zone du piège : la case élargie de `area` cases de chaque côté.
+// Déplace le héros sur un axe : obstacles du décor, puis gardien-bouclier (qui le retient sur place).
 function moveAxis(room: Room, state: RaidState, axis: 'x' | 'y', delta: number): void {
   if (delta === 0) return
   const hero = state.hero
   const half = HEROES[state.heroId].half
-  const other = axis === 'x' ? 'y' : 'x'
-  const next = hero[axis] + delta
-  const o0 = Math.floor((hero[other] - half) / UNIT)
-  const o1 = Math.floor((hero[other] + half - 1) / UNIT)
-  const lead = delta > 0 ? Math.floor((next + half - 1) / UNIT) : Math.floor((next - half) / UNIT)
-
-  for (let o = o0; o <= o1; o++) {
-    const blocked = axis === 'x' ? isSolid(room, state, lead, o) : isSolid(room, state, o, lead)
-    if (blocked) {
-      hero[axis] = delta > 0 ? lead * UNIT - half : (lead + 1) * UNIT + half
-      return
-    }
-  }
-  hero[axis] = next
+  const before = hero[axis]
+  moveBody(room, state, hero, half, axis, delta)
+  if (blockedBySolidGuardian(state, hero.x, hero.y, half)) hero[axis] = before
 }
 
-function overlapsTile(x: number, y: number, half: number, tile: { x: number; y: number }): boolean {
-  return (
-    x - half < (tile.x + 1) * UNIT && x + half > tile.x * UNIT &&
-    y - half < (tile.y + 1) * UNIT && y + half > tile.y * UNIT
-  )
-}
-
-// Zone du piège : la case élargie de `area` cases de chaque côté.
 function overlapsArea(x: number, y: number, half: number, tile: { x: number; y: number }, area: number): boolean {
   return (
     x - half < (tile.x + 1 + area) * UNIT && x + half > (tile.x - area) * UNIT &&
     y - half < (tile.y + 1 + area) * UNIT && y + half > (tile.y - area) * UNIT
   )
-}
-
-function isWall(room: Room, x: number, y: number): boolean {
-  return x < 0 || y < 0 || x >= room.width || y >= room.height || room.walls[y * room.width + x] === true
 }
 
 // Position de la lame : aller-retour entre les deux cases voisines de sa case, sur une période. Un mur l'arrête de son côté.
@@ -240,31 +166,31 @@ function damageBarricadesAround(state: RaidState, x: number, y: number, radius: 
   return hit
 }
 
-function performAttack(state: RaidState, def: HeroDef): void {
+// Attaque du héros. À distance, le tir est enregistré pour le rendu (flèche ou trait magique) ; les dégâts sont immédiats.
+function performAttack(room: Room, state: RaidState, def: HeroDef): void {
   const attack = def.attack
   const hero = state.hero
   if (attack.targets === 'all') {
     damageBarricadesAround(state, hero.x, hero.y, attack.range, attack.damage)
+    damageGuardiansAround(room, state, hero.x, hero.y, attack.range, attack.damage, true)
     return
   }
-  const target = nearestBarricade(state, attack.range)
-  if (!target) return
-  const c = center(target)
-  // La cible est touchée, et avec elle les barricades à moins de `splash` autour d'elle.
-  if (attack.splash > 0) damageBarricadesAround(state, c.x, c.y, attack.splash, attack.damage)
-  else damageBarricade(target, attack.damage)
-}
-
-// Dégâts reçus par le héros : la barrière d'énergie absorbe d'abord.
-function hurtHero(state: RaidState, amount: number): void {
-  const hero = state.hero
-  let remaining = amount
-  if (hero.barrier > 0) {
-    const absorbed = Math.min(hero.barrier, remaining)
-    hero.barrier -= absorbed
-    remaining -= absorbed
-  }
-  hero.hp = Math.max(0, hero.hp - remaining)
+  // Un gardien en vue passe avant une barricade.
+  const guardian = nearestGuardian(room, state, attack.range)
+  const barricade = guardian ? null : nearestBarricade(state, attack.range)
+  const c = guardian ? { x: guardian.x, y: guardian.y } : barricade ? center(barricade) : null
+  if (!c) return
+  // La cible est touchée, et avec elle ce qui est à moins de `splash` autour d'elle.
+  if (attack.splash > 0) {
+    damageBarricadesAround(state, c.x, c.y, attack.splash, attack.damage)
+    damageGuardiansAround(room, state, c.x, c.y, attack.splash, attack.damage, false)
+  } else if (guardian) damageGuardian(state, guardian, attack.damage)
+  else if (barricade) damageBarricade(barricade, attack.damage)
+  hero.shotTick = state.tick
+  hero.shotFromX = hero.x
+  hero.shotFromY = hero.y
+  hero.shotToX = c.x
+  hero.shotToY = c.y
 }
 
 // Déplacement le long de la direction du regard, par pas de 500 unités (jamais plus d'une demi-case : pas de saut par-dessus un mur).
@@ -293,14 +219,20 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
   const here = { x: hero.x, y: hero.y }
   switch (effect.type) {
     case 'sweep':
-      return damageBarricadesAround(state, hero.x, hero.y, effect.radius, effect.damage) ? here : null
-    case 'volley':
-      return damageBarricadesAround(state, hero.x, hero.y, effect.range, effect.damage) ? here : null
+    case 'volley': {
+      const radius = effect.type === 'sweep' ? effect.radius : effect.range
+      const barricades = damageBarricadesAround(state, hero.x, hero.y, radius, effect.damage)
+      const guardians = damageGuardiansAround(room, state, hero.x, hero.y, radius, effect.damage, true)
+      return barricades || guardians ? here : null
+    }
     case 'fireball': {
-      const target = nearestBarricade(state, effect.range)
-      if (!target) return null
-      const c = center(target)
-      return damageBarricadesAround(state, c.x, c.y, effect.radius, effect.damage) ? c : null
+      const guardian = nearestGuardian(room, state, effect.range)
+      const barricade = guardian ? null : nearestBarricade(state, effect.range)
+      const c = guardian ? { x: guardian.x, y: guardian.y } : barricade ? center(barricade) : null
+      if (!c) return null
+      const barricades = damageBarricadesAround(state, c.x, c.y, effect.radius, effect.damage)
+      const guardians = damageGuardiansAround(room, state, c.x, c.y, effect.radius, effect.damage, false)
+      return barricades || guardians ? c : null
     }
     case 'guard':
       // +1 : l'invulnérabilité est décomptée avant les dégâts du même tick.
@@ -339,7 +271,7 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
 }
 
 // Avance la simulation d'un tick. Modifie `state` sur place.
-// Ordre : minuteries, regard, compétence, déplacement (ou bond), attaque, pièges, fin du raid.
+// Ordre : minuteries, regard, compétence, déplacement (ou bond), attaque, gardiens et projectiles, pièges, fin du raid.
 export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   if (state.status !== 'running') return
   const input = normalizeInput(rawInput)
@@ -368,7 +300,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
     }
   }
 
-  const crushed = ejectFromGates(room, state, def.half)
+  const crushed = ejectFromGates(room, state, hero, def.half)
 
   if (hero.dashTicks > 0) {
     moveAxis(room, state, 'x', hero.dashX)
@@ -393,10 +325,12 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   if (hero.attackCooldown > 0) hero.attackCooldown--
   if (input.attack && hero.attackCooldown === 0) {
     hero.attackCooldown = def.attack.cooldown
-    performAttack(state, def)
+    performAttack(room, state, def)
   }
 
   if (hero.invulnTicks > 0) hero.invulnTicks--
+
+  updateGuardians(room, state)
 
   // Une mine explose au contact même si le héros est invulnérable : elle est alors gaspillée.
   for (const trap of state.traps) {

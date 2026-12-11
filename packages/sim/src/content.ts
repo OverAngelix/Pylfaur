@@ -153,3 +153,94 @@ export const BLADE_HALF = 450
 export const BLADE_REACH = UNIT
 // Le ralentissement de la toile : la vitesse est divisée par cette valeur.
 export const GLUE_SLOWDOWN = 2
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Gardiens. Immobiles à leur poste jusqu'à ce qu'ils voient le héros, puis ils le poursuivent jusqu'à la mort de l'un des deux.
+// Leurs points de vie sont en dixièmes de point : les dégâts du héros sont multipliés par DAMAGE_TENTHS puis par le triangle.
+export const GUARDIAN_KINDS = ['soldier', 'bowman', 'priest', 'shield', 'chief'] as const
+
+export type GuardianKind = (typeof GUARDIAN_KINDS)[number]
+
+// Triangle : distance > mêlée > magie > distance. Un héros a l'affinité de sa classe ; le chef n'en a pas.
+export type Affinity = 'melee' | 'ranged' | 'magic' | 'neutral'
+
+export const HERO_AFFINITY: Record<HeroId, Affinity> = { sword: 'melee', archer: 'ranged', mage: 'magic' }
+
+const BEATS: Partial<Record<Affinity, Affinity>> = { ranged: 'melee', melee: 'magic', magic: 'ranged' }
+
+// 1 si l'attaquant a l'avantage, -1 s'il a le désavantage, 0 sinon.
+export function matchup(attacker: Affinity, defender: Affinity): -1 | 0 | 1 {
+  if (BEATS[attacker] === defender) return 1
+  if (BEATS[defender] === attacker) return -1
+  return 0
+}
+
+// Avantage : +50 % ; désavantage : -33 %. Entiers seulement.
+export function scaleDamage(amount: number, advantage: -1 | 0 | 1): number {
+  if (advantage > 0) return Math.trunc((amount * 3) / 2)
+  if (advantage < 0) return Math.trunc((amount * 2) / 3)
+  return amount
+}
+
+export const DAMAGE_TENTHS = 10
+// Distance à laquelle un gardien voit le héros (en ligne droite, sans mur entre eux).
+export const GUARDIAN_VISION = 5 * UNIT
+
+export type GuardianRole = 'melee' | 'ranged' | 'healer'
+
+export interface GuardianDef {
+  id: GuardianKind
+  char: string
+  cost: number
+  // Points de vie, en dixièmes.
+  hp: number
+  // Unités par tick.
+  speed: number
+  // Demi-côté de la boîte, en unités.
+  half: number
+  affinity: Affinity
+  role: GuardianRole
+  // Dégâts infligés au héros (points de vie du héros) : coup au contact ou projectile.
+  damage: number
+  // Mêlée : portée du coup, centre à centre. Distance : distance à laquelle il s'arrête et tire. Soigneur : distance à laquelle il reste.
+  reach: number
+  cooldown: number
+  // Soigneur : points de vie rendus (en dixièmes) aux alliés dans le rayon, à chaque cooldown.
+  healAmount: number
+  healRadius: number
+  // Le héros ne peut pas le traverser.
+  solid: boolean
+}
+
+export const PROJECTILE_SPEED = 200
+export const PROJECTILE_HALF = 150
+export const PROJECTILE_TICKS = 90
+
+export const GUARDIANS: Record<GuardianKind, GuardianDef> = {
+  soldier: {
+    id: 'soldier', char: '1', cost: 15, hp: 50, speed: 90, half: 300, affinity: 'melee', role: 'melee',
+    damage: 8, reach: 800, cooldown: seconds(1), healAmount: 0, healRadius: 0, solid: false,
+  },
+  bowman: {
+    id: 'bowman', char: '2', cost: 20, hp: 40, speed: 70, half: 300, affinity: 'ranged', role: 'ranged',
+    damage: 8, reach: 3500, cooldown: seconds(1.5), healAmount: 0, healRadius: 0, solid: false,
+  },
+  priest: {
+    id: 'priest', char: '3', cost: 15, hp: 40, speed: 70, half: 300, affinity: 'magic', role: 'healer',
+    damage: 0, reach: 4500, cooldown: seconds(2), healAmount: 30, healRadius: 3 * UNIT, solid: false,
+  },
+  shield: {
+    id: 'shield', char: '4', cost: 20, hp: 120, speed: 50, half: 400, affinity: 'melee', role: 'melee',
+    damage: 5, reach: 1000, cooldown: seconds(1), healAmount: 0, healRadius: 0, solid: true,
+  },
+  chief: {
+    id: 'chief', char: '5', cost: 40, hp: 250, speed: 80, half: 400, affinity: 'neutral', role: 'melee',
+    damage: 20, reach: 1100, cooldown: seconds(2), healAmount: 0, healRadius: 0, solid: false,
+  },
+}
+
+export const GUARDIAN_BY_CHAR: Readonly<Record<string, GuardianKind>> = Object.fromEntries(GUARDIAN_KINDS.map((kind) => [GUARDIANS[kind].char, kind]))
+
+export function isGuardianKind(value: unknown): value is GuardianKind {
+  return typeof value === 'string' && (GUARDIAN_KINDS as readonly string[]).includes(value)
+}

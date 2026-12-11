@@ -34,5 +34,21 @@ export function hashState(state: RaidState): number {
       push(t.spent ? 1 : 0)
     }
   }
+  // Gardiens et projectiles : seulement s'il y en a, pour que les châteaux sans gardien gardent leur empreinte.
+  if (state.guardians.length > 0) {
+    for (const g of state.guardians) {
+      push(g.x)
+      push(g.y)
+      push(g.hp)
+      push(g.alerted ? 1 : 0)
+      push(g.cooldown)
+    }
+    push(state.projectiles.length)
+    for (const p of state.projectiles) {
+      push(p.x)
+      push(p.y)
+      push(p.ticks)
+    }
+  }
   return h >>> 0
 }

@@ -57,15 +57,15 @@ describe('définitions des pièges', () => {
   })
 })
 
-describe('plan de château : format version 2', () => {
+describe('plan de château : pièges (versions 2 et 3)', () => {
   const withTrap = (char: string) => {
     const rows = emptyCastle().rows.map((r, y) => (y === 3 ? r.slice(0, 5) + char + r.slice(6) : r))
     return { version: CASTLE_VERSION, rows }
   }
 
-  test('les nouveaux plans sont en version 2', () => {
-    expect(CASTLE_VERSION).toBe(2)
-    expect(emptyCastle().version).toBe(2)
+  test('les plans de la version 2 (pièges) restent valides', () => {
+    expect(validateCastle({ ...withTrap('F'), version: 2 }).ok).toBe(true)
+    expect(emptyCastle().version).toBe(CASTLE_VERSION)
   })
 
   test.each(TRAP_KINDS)('%s : caractère reconnu, salle décodée avec le bon type, coût du budget', (kind) => {
@@ -83,8 +83,8 @@ describe('plan de château : format version 2', () => {
     expect(validateCastle({ version: 1, rows: emptyCastle().rows }).ok).toBe(true)
   })
 
-  test('versions inconnues refusées (0, 3, texte, absente)', () => {
-    for (const version of [0, 3, 99, '2', undefined, null]) {
+  test('versions inconnues refusées (0, 4, texte, absente)', () => {
+    for (const version of [0, 4, 99, '2', undefined, null]) {
       const v = validateCastle({ version, rows: emptyCastle().rows })
       expect(v.ok, String(version)).toBe(false)
       expect(v.errors[0]?.code).toBe('version')
