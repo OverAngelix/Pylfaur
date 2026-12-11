@@ -16,20 +16,24 @@ import { clearSession, loadSession, saveSession } from './session.ts'
 import type { Session } from './session.ts'
 import type { RaidAction } from './game/raid-game.ts'
 import { backdropFor } from './backdrop-mode.ts'
+import { applyMotionSetting, useSettings } from './use-settings.ts'
 import BackdropLayer from './components/BackdropLayer.vue'
 import AuthScreen from './screens/AuthScreen.vue'
 import HeroScreen from './screens/HeroScreen.vue'
 import JournalScreen from './screens/JournalScreen.vue'
+import SettingsScreen from './screens/SettingsScreen.vue'
 import EditorScreen from './screens/EditorScreen.vue'
 import MenuScreen from './screens/MenuScreen.vue'
 import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 
-type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'hero'
+type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'hero' | 'settings'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
 const authNotice = ref<string | undefined>(undefined)
+const { settings, update: updateSettings } = useSettings()
+applyMotionSetting(settings)
 const backdrop = computed(() => backdropFor(screen.value, session.value !== null))
 // Or, trophées et état de mon château, affichés dans le menu.
 const profile = ref<Profile | null>(null)
@@ -261,7 +265,7 @@ async function raidCastle(id: string): Promise<void> {
 </script>
 
 <template>
-  <BackdropLayer v-if="backdrop" :blurred="backdrop.blurred" :focus="backdrop.focus" />
+  <BackdropLayer v-if="backdrop" :blurred="backdrop.blurred" :focus="backdrop.focus" :enabled="settings.backdrop3d" :reduced-motion="settings.reduceMotion" />
   <AuthScreen v-if="!session" :notice="authNotice" @authenticated="startSession" />
   <MenuScreen
     v-else-if="screen === 'menu'"
@@ -274,6 +278,7 @@ async function raidCastle(id: string): Promise<void> {
     @raid-others="openList"
     @journal="openJournal"
     @hero="openHero"
+    @settings="screen = 'settings'"
     @logout="signOut"
   />
   <RaidScreen
@@ -288,6 +293,7 @@ async function raidCastle(id: string): Promise<void> {
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" @test="startTest" @back="screen = 'menu'" />
   <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :busy="heroBusy" :error="heroError" @select="chooseHero" @back="screen = 'menu'" />
+  <SettingsScreen v-else-if="screen === 'settings'" :settings="settings" @change="updateSettings" @back="screen = 'menu'" />
   <JournalScreen
     v-else-if="screen === 'journal'"
     :received="received"

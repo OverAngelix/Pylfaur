@@ -162,6 +162,21 @@ describe('MenuBackdrop', () => {
     backdrop.dispose()
   })
 
+  test('mouvement réduit activé en route : la boucle s’arrête sur une image fixe, puis repart', () => {
+    const backdrop = new MenuBackdrop(document.createElement('div'))
+    const frames = (requestAnimationFrame as unknown as ReturnType<typeof vi.fn>).mock.calls.length
+    backdrop.setReducedMotion(true)
+    expect(cancelAnimationFrame).toHaveBeenCalled()
+    expect(renderers[0]?.render).toHaveBeenCalledTimes(2)
+    backdrop.setReducedMotion(true)
+    expect(renderers[0]?.render).toHaveBeenCalledTimes(2)
+    backdrop.setReducedMotion(false)
+    expect((requestAnimationFrame as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(frames + 1)
+    backdrop.dispose()
+    backdrop.setReducedMotion(true)
+    expect(renderers[0]?.render).toHaveBeenCalledTimes(2)
+  })
+
   test('sans WebGL, le constructeur lève (l’appelant garde le ciel CSS)', () => {
     webgl = false
     expect(() => new MenuBackdrop(document.createElement('div'))).toThrow()
@@ -177,6 +192,28 @@ describe('BackdropLayer', () => {
     expect(wrapper.get('.backdrop').attributes('data-blurred')).toBe('true')
     wrapper.unmount()
     expect(renderers[0]?.dispose).toHaveBeenCalledTimes(1)
+  })
+
+  test('décor 3D désactivé : pas de rendu, il reste le ciel ; réactivé : le rendu revient', async () => {
+    const wrapper = mount(BackdropLayer, { props: { enabled: false } })
+    expect(renderers).toHaveLength(0)
+    expect(wrapper.find('.backdrop').exists()).toBe(true)
+    await wrapper.setProps({ enabled: true })
+    expect(renderers).toHaveLength(1)
+    expect(wrapper.findAll('canvas')).toHaveLength(1)
+    await wrapper.setProps({ enabled: false })
+    expect(renderers[0]?.dispose).toHaveBeenCalledTimes(1)
+    expect(wrapper.findAll('canvas')).toHaveLength(0)
+    wrapper.unmount()
+    expect(renderers[0]?.dispose).toHaveBeenCalledTimes(1)
+  })
+
+  test('animations réduites : une seule image au départ, la boucle repart quand on les rétablit', async () => {
+    const wrapper = mount(BackdropLayer, { props: { reducedMotion: true } })
+    expect(requestAnimationFrame).not.toHaveBeenCalled()
+    await wrapper.setProps({ reducedMotion: false })
+    expect(requestAnimationFrame).toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   test('sans WebGL, la couche reste affichée sans erreur', () => {

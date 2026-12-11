@@ -49,6 +49,20 @@ describe('MenuScreen', () => {
     expect(wrapper.emitted('raidOthers')).toBeUndefined()
   })
 
+  test('l’engrenage ouvre les réglages, même sans compte ni profil', async () => {
+    const wrapper = buttons({ canEdit: true, canRaidOthers: true, username: 'Alice' })
+    const gear = wrapper.get('[data-action="settings"]')
+    expect(gear.attributes('aria-label')).toBe('Réglages')
+    expect(gear.find('svg[data-icon="gear"]').exists()).toBe(true)
+    expect(gear.attributes('disabled')).toBeUndefined()
+    await gear.trigger('click')
+    expect(wrapper.emitted('settings')).toHaveLength(1)
+  })
+
+  test('l’engrenage n’est pas une case du menu principal', () => {
+    expect(buttons({ canEdit: true, canRaidOthers: true, username: 'Alice' }).findAll('.menu-button [data-action="settings"]')).toHaveLength(0)
+  })
+
   test('affiche le compte connecté et envoie la déconnexion', async () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true, username: 'Alice' })
     expect(wrapper.find('.menu-username').text()).toBe('Alice')

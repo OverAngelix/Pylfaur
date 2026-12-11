@@ -1,0 +1,53 @@
+import { describe, expect, test } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { DEFAULT_SETTINGS } from '../../client/src/settings.ts'
+import type { Settings } from '../../client/src/settings.ts'
+import SettingsScreen from '../../client/src/screens/SettingsScreen.vue'
+
+const show = (settings: Settings = DEFAULT_SETTINGS) => mount(SettingsScreen, { props: { settings } })
+const KEYS = ['showFps', 'reduceMotion', 'backdrop3d'] as const
+
+describe('SettingsScreen', () => {
+  test('un interrupteur par réglage, avec libellé, explication et icône', () => {
+    const wrapper = show()
+    const switches = wrapper.findAll('[role="switch"]')
+    expect(switches.map((s) => s.attributes('data-setting'))).toEqual(KEYS)
+    for (const s of switches) {
+      expect(s.get('.setting-label').text().length).toBeGreaterThan(3)
+      expect(s.get('.setting-desc').text().length).toBeGreaterThan(10)
+      expect(s.find('svg.icon').exists()).toBe(true)
+    }
+  })
+
+  test('l’état affiché suit les réglages (accessible et visuel)', () => {
+    const wrapper = show({ showFps: true, reduceMotion: false, backdrop3d: false })
+    const state = (key: string) => [wrapper.get(`[data-setting="${key}"]`).attributes('aria-checked'), wrapper.get(`[data-setting="${key}"] .switch`).attributes('data-on')]
+    expect(state('showFps')).toEqual(['true', 'true'])
+    expect(state('reduceMotion')).toEqual(['false', 'false'])
+    expect(state('backdrop3d')).toEqual(['false', 'false'])
+  })
+
+  test.each(KEYS)('cliquer « %s » demande l’inverse de sa valeur, sans toucher aux autres', async (key) => {
+    const wrapper = show()
+    await wrapper.get(`[data-setting="${key}"]`).trigger('click')
+    expect(wrapper.emitted('change')).toEqual([[{ [key]: !DEFAULT_SETTINGS[key] }]])
+  })
+
+  test('un réglage coupé se rallume au clic suivant', async () => {
+    const wrapper = show({ ...DEFAULT_SETTINGS, showFps: false })
+    await wrapper.get('[data-setting="showFps"]').trigger('click')
+    expect(wrapper.emitted('change')).toEqual([[{ showFps: true }]])
+  })
+
+  test('le bouton Menu revient en arrière', async () => {
+    const wrapper = show()
+    await wrapper.get('[data-action="back"]').trigger('click')
+    expect(wrapper.emitted('back')).toHaveLength(1)
+  })
+
+  test('titre et mention de stockage local', () => {
+    const wrapper = show()
+    expect(wrapper.get('.panel-title').text()).toBe('Réglages')
+    expect(wrapper.get('.list-note').text()).toContain('cet appareil')
+  })
+})

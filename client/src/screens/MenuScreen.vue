@@ -7,7 +7,7 @@ import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 
 const props = defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }>()
-defineEmits<{ playDemo: []; edit: []; raidOthers: []; journal: []; hero: []; logout: [] }>()
+defineEmits<{ playDemo: []; edit: []; raidOthers: []; journal: []; hero: []; settings: []; logout: [] }>()
 
 const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const satisfies Record<string, IconName>
 
@@ -43,9 +43,14 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
               <strong class="menu-username">{{ username }}</strong>
               <span v-if="hero" class="menu-hero-name">{{ hero.name }} · {{ hero.role }}</span>
             </div>
-            <button v-if="username" type="button" class="menu-logout btn btn-small btn-ghost" title="Se déconnecter" @click="$emit('logout')">
-              <Icon name="logout" /><span class="menu-logout-text">Se déconnecter</span>
-            </button>
+            <div class="menu-tools">
+              <button type="button" class="menu-settings btn btn-small btn-ghost" data-action="settings" title="Réglages" aria-label="Réglages" @click="$emit('settings')">
+                <Icon name="gear" />
+              </button>
+              <button v-if="username" type="button" class="menu-logout btn btn-small btn-ghost" title="Se déconnecter" @click="$emit('logout')">
+                <Icon name="logout" /><span class="menu-logout-text">Se déconnecter</span>
+              </button>
+            </div>
           </div>
           <div v-if="profile" class="menu-profile">
             <p class="menu-stats">

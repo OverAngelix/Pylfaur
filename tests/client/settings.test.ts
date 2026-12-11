@@ -12,22 +12,31 @@ function memoryStorage(initial?: string) {
 }
 
 describe('parseSettings', () => {
-  test('l’affichage des FPS est activé par défaut', () => {
-    expect(DEFAULT_SETTINGS.showFps).toBe(true)
-    expect(parseSettings(undefined)).toEqual({ showFps: true })
+  test('par défaut : FPS affichés, animations et décor 3D actifs', () => {
+    expect(DEFAULT_SETTINGS).toEqual({ showFps: true, reduceMotion: false, backdrop3d: true })
+    expect(parseSettings(undefined)).toEqual(DEFAULT_SETTINGS)
   })
 
   test('garde les valeurs valides, ignore le reste', () => {
-    expect(parseSettings({ showFps: false })).toEqual({ showFps: false })
-    expect(parseSettings({ showFps: 'non', inconnu: 1 })).toEqual({ showFps: true })
-    expect(parseSettings(null)).toEqual({ showFps: true })
-    expect(parseSettings('texte')).toEqual({ showFps: true })
+    expect(parseSettings({ showFps: false })).toEqual({ ...DEFAULT_SETTINGS, showFps: false })
+    expect(parseSettings({ reduceMotion: true, backdrop3d: false })).toEqual({ ...DEFAULT_SETTINGS, reduceMotion: true, backdrop3d: false })
+    expect(parseSettings({ showFps: 'non', reduceMotion: 1, backdrop3d: null, inconnu: 1 })).toEqual(DEFAULT_SETTINGS)
+    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS)
+    expect(parseSettings('texte')).toEqual(DEFAULT_SETTINGS)
+  })
+
+  test('un réglage invalide ne fait pas perdre les autres', () => {
+    expect(parseSettings({ showFps: 'non', backdrop3d: false })).toEqual({ ...DEFAULT_SETTINGS, backdrop3d: false })
+  })
+
+  test('les anciens réglages enregistrés (FPS seuls) restent lus', () => {
+    expect(parseSettings({ showFps: false })).toMatchObject({ showFps: false, backdrop3d: true })
   })
 })
 
 describe('SettingsStore', () => {
   test('démarre sur les valeurs par défaut', () => {
-    expect(new SettingsStore(memoryStorage()).get()).toEqual({ showFps: true })
+    expect(new SettingsStore(memoryStorage()).get()).toEqual(DEFAULT_SETTINGS)
   })
 
   test('relit ce qui a été enregistré', () => {
@@ -37,12 +46,12 @@ describe('SettingsStore', () => {
   test('set enregistre et un nouveau store retrouve la valeur', () => {
     const storage = memoryStorage()
     new SettingsStore(storage).set({ showFps: false })
-    expect(JSON.parse(storage.data.get('castle-raid:settings') ?? '{}')).toEqual({ showFps: false })
+    expect(JSON.parse(storage.data.get('castle-raid:settings') ?? '{}')).toEqual({ ...DEFAULT_SETTINGS, showFps: false })
     expect(new SettingsStore(storage).get().showFps).toBe(false)
   })
 
   test('un contenu corrompu retombe sur les valeurs par défaut', () => {
-    expect(new SettingsStore(memoryStorage('{pas du json')).get()).toEqual({ showFps: true })
+    expect(new SettingsStore(memoryStorage('{pas du json')).get()).toEqual(DEFAULT_SETTINGS)
   })
 
   test('prévient les abonnés, jusqu’à la désinscription', () => {
@@ -54,6 +63,13 @@ describe('SettingsStore', () => {
     unsubscribe()
     store.set({ showFps: false })
     expect(seen).toEqual([false, true])
+  })
+
+  test('set d’un seul réglage garde les autres', () => {
+    const store = new SettingsStore(memoryStorage())
+    store.set({ backdrop3d: false })
+    store.set({ reduceMotion: true })
+    expect(store.get()).toEqual({ showFps: true, reduceMotion: true, backdrop3d: false })
   })
 
   test('sans stockage ou avec un stockage qui échoue, les réglages restent utilisables', () => {

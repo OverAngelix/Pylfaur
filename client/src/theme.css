@@ -127,6 +127,9 @@
 .list-error, .auth-error { margin: 0; padding: 10px 14px; border-radius: 14px; background: #ffe0dc; border: 2px solid var(--red); color: #7a1f19; font-size: 14px; font-weight: 700; }
 .auth-notice { margin: 0; padding: 10px 14px; border-radius: 14px; background: #dcecff; border: 2px solid var(--blue); color: #1f3f78; font-size: 14px; font-weight: 700; }
 
+/* Réglage « Animations réduites » (classe posée sur <body>) : tout s'arrête, y compris dans le raid. */
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation: none !important; transition: none !important; }
+
 /* Respect des préférences : pas d'animation si l'utilisateur les réduit. */
 @media (prefers-reduced-motion: reduce) {
   .themed, .menu-crest, .menu-button, .backdrop-canvas canvas, .backdrop-veil { animation: none !important; transition: none !important; }

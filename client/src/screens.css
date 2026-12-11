@@ -87,3 +87,31 @@
 .journal-line[data-tone='bad'] .journal-icon { background: linear-gradient(#ff8a7a, #e04a3f); }
 .journal-text { font-weight: 800; line-height: 1.3; }
 .journal-time { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+/* --- Réglages --- */
+.setting {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px; box-sizing: border-box;
+  font-family: var(--font-display); color: var(--ink); text-align: left; cursor: pointer; touch-action: manipulation;
+  background: linear-gradient(#fffaf0, #fbeed0); border: 3px solid var(--edge); border-radius: 20px;
+  box-shadow: 0 5px 0 rgba(148, 102, 43, 0.65), 0 12px 22px rgba(30, 40, 70, 0.18); transition: transform 0.12s, box-shadow 0.12s;
+}
+.setting:hover { transform: translateY(-2px); }
+.setting:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(148, 102, 43, 0.65); }
+.setting:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #2c5fb0; }
+.setting-icon {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; color: #fff; font-size: 26px;
+  background: linear-gradient(#ffe27a, #e0a010); box-shadow: 0 3px 0 #a06a00;
+}
+.setting-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.setting-label { font-size: 17px; font-weight: 900; }
+.setting-desc { font-size: 13px; font-weight: 600; color: var(--ink-soft); line-height: 1.3; }
+.switch {
+  position: relative; flex: none; width: 56px; height: 32px; border-radius: 999px; background: #b9ad94; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+  transition: background 0.2s;
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35); transition: transform 0.2s;
+}
+.switch[data-on='true'] { background: linear-gradient(#8bde70, #3f9f38); }
+.switch[data-on='true']::after { transform: translateX(24px); }

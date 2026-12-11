@@ -1,9 +1,14 @@
-// Réglages du joueur, conservés dans le navigateur. Un futur menu les modifiera avec `set`.
+// Réglages du joueur, conservés dans le navigateur ; l'écran Réglages les modifie avec `set`.
 export interface Settings {
+  // Compteur d'images par seconde dans le raid.
   showFps: boolean
+  // Coupe les animations de l'interface et fige le décor, en plus du réglage du système.
+  reduceMotion: boolean
+  // Décor 3D animé derrière les menus ; coupé, il ne reste que le ciel en dégradé (économise la batterie).
+  backdrop3d: boolean
 }
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true }
+export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true, reduceMotion: false, backdrop3d: true }
 
 const STORAGE_KEY = 'castle-raid:settings'
 
@@ -13,8 +18,11 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>
 export function parseSettings(raw: unknown): Settings {
   const settings = { ...DEFAULT_SETTINGS }
   if (typeof raw === 'object' && raw !== null) {
-    const value = (raw as Record<string, unknown>).showFps
-    if (typeof value === 'boolean') settings.showFps = value
+    const record = raw as Record<string, unknown>
+    for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
+      const value = record[key]
+      if (typeof value === 'boolean') settings[key] = value
+    }
   }
   return settings
 }

@@ -432,7 +432,7 @@ export class MenuBackdrop {
   private readonly renderer: WebGLRenderer
   private readonly backdrop = buildBackdropScene()
   private readonly camera = new PerspectiveCamera(42, 1, 0.5, 200)
-  private readonly reducedMotion: boolean
+  private reducedMotion: boolean
   private readonly resizeObserver: ResizeObserver | null = null
   private frameId = 0
   private disposed = false
@@ -468,6 +468,18 @@ export class MenuBackdrop {
     if (this.blurred === blurred) return
     this.blurred = blurred
     this.resize()
+  }
+
+  // Bascule en cours de route (réglage du joueur) : image fixe d'un côté, boucle d'animation de l'autre.
+  setReducedMotion(reduced: boolean): void {
+    if (this.disposed || this.reducedMotion === reduced) return
+    this.reducedMotion = reduced
+    if (reduced) {
+      cancelAnimationFrame(this.frameId)
+      this.renderOnce()
+    } else {
+      this.frameId = requestAnimationFrame(this.frame)
+    }
   }
 
   setFocus(focus: BackdropFocus): void {
@@ -515,7 +527,7 @@ export class MenuBackdrop {
   }
 
   private readonly frame = (now: number): void => {
-    if (this.disposed) return
+    if (this.disposed || this.reducedMotion) return
     this.frameId = requestAnimationFrame(this.frame)
     if (this.blurred && now - this.lastRender < 33) return
     this.lastRender = now

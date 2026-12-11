@@ -20,7 +20,7 @@
 .menu-account { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .menu-username { font-size: 19px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-hero-name { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
-.menu-logout { margin-left: auto; }
+.menu-tools { display: flex; gap: 8px; margin-left: auto; }
 .menu-profile { display: flex; flex-direction: column; gap: 8px; }
 .menu-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .menu-castle {
