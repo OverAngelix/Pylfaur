@@ -24,7 +24,7 @@ export const TRAP_LABEL: Record<TrapKind, { label: string; hint: string }> = {
   spikes: { label: 'Pointes', hint: 'Se hérissent un instant : blessent le héros dessus' },
   fire: { label: 'Brasier', hint: 'Jet de flammes sur la case et ses 8 voisines' },
   glue: { label: 'Toile', hint: 'Ralentit de moitié celui qui est dessus' },
-  gate: { label: 'Herse', hint: 'Se ferme périodiquement et bloque le passage' },
+  gate: { label: 'Herse', hint: 'Se ferme périodiquement, bloque le passage et écrase (15)' },
   'blade-h': { label: 'Lame ↔', hint: 'Lame qui coulisse de gauche à droite sur 3 cases' },
   'blade-v': { label: 'Lame ↕', hint: 'Lame qui coulisse de haut en bas sur 3 cases' },
   mine: { label: 'Mine', hint: 'Explose une seule fois au premier contact' },
