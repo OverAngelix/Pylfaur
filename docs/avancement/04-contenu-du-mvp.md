@@ -1,6 +1,6 @@
 # 04 · Contenu du MVP
 
-Statut : En cours (4a, 4b et 4c validées, 4d à planifier)
+Statut : En cours (4a, 4b et 4c validées, 4d faite et à valider)
 
 Critère de passage (GDD) : aucune classe ne domine dans les tests.
 
@@ -73,7 +73,7 @@ Commandes : `npm run seed` (rafraîchit les châteaux des faux joueurs sans touc
 | Compétence 2 | Garde : invulnérable 1,5 s (12 s) | Salve : 1 dégât à toutes les barricades à 5 cases (9 s) | Éclair : téléportation de 4 cases (10 s) |
 | Compétence 3 | Charge : fonce de 3 cases (8 s) | Désamorçage : pièges à 3 cases coupés 3 s (14 s) | Barrière : absorbe 30 dégâts pendant 5 s (15 s) |
 
-Le triangle archer > épéiste > mage > archer est affiché sur les cartes mais **n'a pas encore d'effet** : il faut des gardiens de types différents (4d), puis le réglage (4g).
+Le triangle archer > épéiste > mage > archer est affiché sur les cartes ; il prend effet avec les gardiens (4d), le réglage fin viendra en 4g.
 
 #### Choix faits dans cette sous-étape
 - **Valeurs figées modifiées pour l'épéiste** (130 PV, vitesse 115) : les anciens résultats figés ne s'appliquent plus à lui. Le **mage a gardé les valeurs de base du prototype** (100 PV, vitesse 130) et reproduit **exactement** les anciens résultats figés : c'est la preuve que la mécanique commune n'a pas changé.
@@ -82,7 +82,7 @@ Le triangle archer > épéiste > mage > archer est affiché sur les cartes mais 
 - Un héros ne peut pas être changé en cours de raid : le serveur fige celui du lancement.
 - Le test de son propre château et la démo se jouent avec le héros choisi ; la preuve de publication reste valable avec n'importe quel héros.
 
-### 4c · Pièges (faite, à valider)
+### 4c · Pièges (validée)
 
 - [x] Six types de pièges décrits par des données (`TRAPS` dans `content.ts`) : caractère du plan, coût, comportement, dégâts, zone
 - [x] Moteur : pointes, brasier (zone 3 × 3), toile (ralentissement), herse (blocage périodique), lame coulissante (horizontale ou verticale), mine (usage unique) ; phases tirées de la graine ; tout en entiers
@@ -94,7 +94,7 @@ Le triangle archer > épéiste > mage > archer est affiché sur les cartes mais 
 - [x] Comptes de test : quatre faux châteaux utilisent les nouveaux pièges (`npm run seed` les a rafraîchis dans ta base, sans toucher à OverAngelix)
 - [x] Tests : un test par piège et par interaction, format v2 (coûts, budget, v1 acceptée, v3 refusée), éditeur, scène de l'éditeur, rendu en jeu, publication et raids avec les nouveaux pièges (replays croisés avec chaque héros, 30 raids au hasard dans une salle de tous les pièges)
 - [x] Vérifié dans de vrais navigateurs : douze outils, budget 55 / 60 avec cinq pièges, refus au-delà, test du château, raids sur les faux châteaux, éditeur sur téléphone
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur (avec l'écrasement par la herse demandé à la relecture)
 
 #### Les six pièges
 | Piège | Caractère | Coût | Comportement |
@@ -114,8 +114,43 @@ Le triangle archer > épéiste > mage > archer est affiché sur les cartes mais 
 - **Écrasement** : un héros déjà dans une herse qui se ferme prend 15 dégâts (absorbés par la barrière, annulés par l'invulnérabilité) et est éjecté vers le côté libre le plus proche, avant le déplacement du tick, sinon la collision le rejetait de l'autre côté de la case. Une herse fermée bloque ensuite le retour.
 - Les valeurs sont à régler en 4g.
 
-### 4d · Gardiens
-5 gardiens (mêlée, distance, soigneur, bloqueur, mini-boss), poursuite jusqu'à la mort, système d'entités.
+### 4d · Gardiens (faite, à valider)
+
+- [x] Cinq gardiens décrits par des données (`GUARDIANS` dans `content.ts`) : caractère du plan (`1` à `5`), coût, points de vie, vitesse, affinité, rôle, dégâts, portée
+- [x] Système d'entités : `state.guardians` et `state.projectiles` dans `RaidState`, traités dans l'ordre des tableaux, hachés seulement s'il y en a (les anciens rejeux gardent leur empreinte)
+- [x] Vision (5 cases, ligne droite sans mur), **poursuite jusqu'à la mort** une fois alerté (ou touché), chemin autour des murs, barricades et herses fermées qui les arrêtent
+- [x] Quatre comportements : mêlée (soldat, bouclier, chef), distance (archer, projectile esquivable), soigneur (prêtre), bloqueur (le bouclier est solide pour le héros)
+- [x] **Le triangle prend effet** : distance > mêlée > magie > distance, +50 % / −33 %, dans les deux sens (coups des gardiens et coups du héros) ; le chef est neutre
+- [x] Le héros frappe aussi les gardiens : attaque de base, Tourbillon, Salve, Boule de feu ; ligne de vue obligatoire (pas à travers un mur) ; les héros à distance visent un gardien avant une barricade
+- [x] Format de château en **version 3** (versions 1 et 2 toujours valides) ; aucun gardien à moins de 3 cases du départ ; budget de 60 partagé avec les pièges
+- [x] Éditeur : dix-sept outils (cinq de base, sept pièges, cinq gardiens) ; rangée des gardiens compacte sur téléphone
+- [x] Rendu brut : une forme et une couleur par gardien, barre de vie, « ! » une fois alerté, flash blanc quand il est touché, projectiles des gardiens
+- [x] **Projectiles visibles du héros** : flèche de l'archer, trait magique du mage et boule de feu qui part vers sa cible (l'éclat n'apparaît qu'à l'arrivée) ; rendu seulement, les dégâts sont posés par la simulation au moment du tir
+- [x] Robot joueur : il frappe les gardiens à portée sans s'arrêter ; il perce un couloir barré par un soldat (trois héros) ou un bouclier (épéiste, archer)
+- [x] Comptes de test : quatre faux châteaux gardés (Ysaure_Lune : bouclier + soldat, Mathilde_Brume : archer + soldat, Roland_Acier : soldat + prêtre) et un nouveau faux joueur, **Hildegarde_Roc**, gardée par un chef
+- [x] Tests : 1 054 au total ; gardiens (vision, poursuite, chaque type, triangle, projectiles, déterminisme, rejeu croisé), format v3, robot, publication et raids gardés, éditeur, scène et tirs visibles
+- [x] Vérifié dans de vrais navigateurs : éditeur (17 outils, budget, refus près du départ), test d'un château gardé, raids avec l'archer (flèches des gardiens, barres de vie, alertes) et le mage (boule de feu en vol, flash de coup), éditeur sur téléphone
+- [ ] Validation de l'utilisateur
+
+#### Les cinq gardiens
+| Gardien | Car. | Coût | PV | Vitesse (cases/s) | Affinité | Comportement |
+|---|---|---|---|---|---|---|
+| Soldat | `1` | 15 | 5 | 2,7 | mêlée | Coup au contact : 8 dégâts, 1 coup par seconde |
+| Archer | `2` | 20 | 4 | 2,1 | distance | S'arrête à 3,5 cases et tire un projectile esquivable (8 dégâts, toutes les 1,5 s) |
+| Prêtre | `3` | 15 | 4 | 2,1 | magie | Ne frappe pas, garde 4,5 cases de distance, rend 3 PV toutes les 2 s aux alliés blessés à moins de 3 cases |
+| Bouclier | `4` | 20 | 12 | 1,5 | mêlée | Solide : le héros ne peut pas le traverser ; 5 dégâts au contact |
+| Chef | `5` | 40 | 25 | 2,4 | neutre | Mêlée : 20 dégâts toutes les 2 s |
+
+Les points de vie sont stockés en dixièmes (un coup de base vaut 10) pour que le triangle donne des entiers (15 et 6 au lieu de 1,5 et 0,67).
+
+#### Choix faits dans cette sous-étape
+- **Alerte individuelle** : chaque gardien voit pour lui seul ; toucher un gardien l'alerte même s'il ne voyait pas le héros.
+- **Immobiles au poste** : pas de patrouille (les salles de 4e pourront en apporter).
+- **Un coup de gardien à la fois** : un coup au contact ou un projectile donne 0,5 s d'invulnérabilité au héros, comme un piège. Une Garde ou une Roulade annule le coup (le gardien attend), un projectile est perdu.
+- **Ils ne déclenchent pas les pièges.** Une herse qui se ferme sur un gardien le chasse de la case, sans dégât.
+- **Un gardien ne franchit ni barricade ni herse fermée** ; sans chemin, il reste sur place. Ils peuvent se chevaucher, sauf avec le héros.
+- **Tir à distance en rendu seulement** : la flèche et le trait du héros volent quelques ticks après le coup ; la cible a déjà reçu les dégâts.
+- Les valeurs (PV, vitesses, dégâts, ±50 %) sont à régler en 4g. Un mage face à un bouclier qui barre un couloir perd en combat rapproché ; il doit le tuer à distance en reculant (le robot ne le fait pas).
 
 ### 4e · Salles
 8 formes de salle prédéfinies avec emplacements, éditeur par salle, murs payants.
