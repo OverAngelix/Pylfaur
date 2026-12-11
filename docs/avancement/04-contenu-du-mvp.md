@@ -1,6 +1,6 @@
 # 04 · Contenu du MVP
 
-Statut : En cours (4a validée, 4b : conception à valider)
+Statut : En cours (4a validée, 4b faite et à valider)
 
 Critère de passage (GDD) : aucune classe ne domine dans les tests.
 
@@ -52,8 +52,35 @@ Mot de passe de tous les faux joueurs : `castle-test-1234` (variable `SEED_PASSW
 
 Commandes : `npm run seed` (rafraîchit les châteaux des faux joueurs sans toucher à leur progression ni au compte OverAngelix) et `npm run seed:reset` (sauvegarde `castle-raid.db.sauvegarde-<date>`, vide tout, recrée OverAngelix et les faux joueurs). À relancer au fil des sous-étapes pour que les faux châteaux utilisent les nouveaux contenus.
 
-### 4b · Héros
-Épéiste, archer, mage, chacun avec une attaque et 3 compétences à temps de recharge ; choix du héros dans le menu ; boutons tactiles et touches 1-2-3.
+### 4b · Héros (faite, à valider)
+
+- [x] Trois héros décrits par des données (`content.ts`) : épéiste, archer, mage, avec leurs points de vie, leur vitesse, leur attaque et leurs trois compétences à temps de recharge
+- [x] Moteur : attaques de mêlée, à distance sur la cible la plus proche (visée automatique) ou en zone ; compétences (tourbillon, garde, charge, roulade, salve, désamorçage, boule de feu, éclair, barrière) ; bonds, invulnérabilité, barrière d'énergie, pièges désarmés ; toutes en entiers
+- [x] Une compétence maintenue se relance dès qu'elle est prête ; sans cible, elle ne se recharge pas
+- [x] Choix du héros dans le menu (« Mon héros »), enregistré dans le compte (`PUT /api/profile/hero`, colonne `hero`), repris par le serveur à chaque raid ; le replay doit annoncer le héros du raid
+- [x] Commandes : touches 1, 2, 3 (rangée de chiffres et pavé numérique) ; barre de trois boutons avec la recharge restante, utilisable au doigt et à la souris ; un appui plus court qu'un tick de simulation est gardé jusqu'à ce qu'il soit vu
+- [x] Rendu brut : une couleur par classe, anneau de barrière, éclat de compétence (sur la barricade visée pour la boule de feu), pièges désarmés, garde en bleu clair, barre de vie réglée sur la classe
+- [x] Tests : un test par compétence et par héros, déterminisme (mage = anciennes valeurs de base, résultats figés identiques à ceux d'avant), rejeu croisé de 30 raids au hasard par héros, API du choix, cartes du menu, barre de compétences, clavier, rendu, `RaidGame`
+- [x] Vérifié dans de vrais navigateurs (ordinateur et téléphone émulé) : choix conservé après rechargement, barres de vie 130 / 80 / 100, recharges affichées, boutons de compétence sans chevauchement avec le joystick et l'attaque, toucher bref pris en compte
+- [ ] Validation de l'utilisateur
+
+#### Les trois héros
+| | Épéiste | Archer | Mage |
+|---|---|---|---|
+| Points de vie / vitesse | 130 / 3,5 cases/s | 80 / 4,5 cases/s | 100 / 3,9 cases/s |
+| Attaque | Mêlée, toutes les barricades à 1,3 case | 4 cases, la plus proche | 3 cases, la plus proche + zone d'une case |
+| Compétence 1 | Tourbillon : 2 dégâts à 1,5 case (5 s) | Roulade : bond de 2 cases, invulnérable 0,5 s (6 s) | Boule de feu : 3 dégâts, zone de 2 cases (7 s) |
+| Compétence 2 | Garde : invulnérable 1,5 s (12 s) | Salve : 1 dégât à toutes les barricades à 5 cases (9 s) | Éclair : téléportation de 4 cases (10 s) |
+| Compétence 3 | Charge : fonce de 3 cases (8 s) | Désamorçage : pièges à 3 cases coupés 3 s (14 s) | Barrière : absorbe 30 dégâts pendant 5 s (15 s) |
+
+Le triangle archer > épéiste > mage > archer est affiché sur les cartes mais **n'a pas encore d'effet** : il faut des gardiens de types différents (4d), puis le réglage (4g).
+
+#### Choix faits dans cette sous-étape
+- **Valeurs figées modifiées pour l'épéiste** (130 PV, vitesse 115) : les anciens résultats figés ne s'appliquent plus à lui. Le **mage a gardé les valeurs de base du prototype** (100 PV, vitesse 130) et reproduit **exactement** les anciens résultats figés : c'est la preuve que la mécanique commune n'a pas changé.
+- Le regard (direction du dernier déplacement) sert aux bonds et à l'éclair ; il part vers la droite au début du raid.
+- L'éclair s'arrête contre un mur ou une barricade et passe par-dessus les pièges sans les déclencher.
+- Un héros ne peut pas être changé en cours de raid : le serveur fige celui du lancement.
+- Le test de son propre château et la démo se jouent avec le héros choisi ; la preuve de publication reste valable avec n'importe quel héros.
 
 ### 4c · Pièges
 6 pièges (dégâts de zone, ralentissement, blocage, mur mobile…), palette de l'éditeur, coûts.
