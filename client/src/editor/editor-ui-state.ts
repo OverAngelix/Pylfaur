@@ -1,7 +1,8 @@
-import { GUARDIANS, GUARDIAN_KINDS, TILE_COSTS, TRAPS, TRAP_KINDS } from '@castle-raid/sim'
+import { DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, TILE_COSTS, TRAPS, TRAP_KINDS, WALL_COST } from '@castle-raid/sim'
+import type { RoomTemplateId } from '@castle-raid/sim'
 import { GUARDIAN_LABEL } from '../scene/guardian-style.ts'
 import { TRAP_LABEL } from '../scene/trap-style.ts'
-import type { CastleEditor, PaintResult, Tool } from './castle-editor.ts'
+import type { CastleEditor, Refusal, Tool } from './castle-editor.ts'
 
 export interface ToolInfo {
   tool: Tool
@@ -14,10 +15,10 @@ export interface ToolInfo {
 }
 
 export const TOOL_LIST: readonly ToolInfo[] = [
-  { tool: 'wall', label: 'Mur', hint: 'Bloque le passage', cost: 0, group: 'base' },
+  { tool: 'room', label: 'Salle', hint: 'Touche une salle pour changer son modèle', cost: 0, group: 'base' },
+  { tool: 'wall', label: 'Mur', hint: `Ajoute un mur : ${WALL_COST} pts, ${DOOR_CLOSE_COST} pts pour fermer une porte`, cost: WALL_COST, group: 'base' },
   { tool: 'barricade', label: 'Barricade', hint: 'Se détruit en deux coups', cost: TILE_COSTS.B ?? 0, group: 'base' },
-  { tool: 'start', label: 'Départ', hint: 'Où le pilleur entre', cost: 0, group: 'base' },
-  { tool: 'treasure', label: 'Trésor', hint: 'Ce qu’il vient chercher', cost: 0, group: 'base' },
+  { tool: 'treasure', label: 'Trésor', hint: 'Ce qu’il vient chercher (pas dans la première salle)', cost: 0, group: 'base' },
   { tool: 'erase', label: 'Gomme', hint: 'Efface une case', cost: 0, group: 'base' },
   ...TRAP_KINDS.map((kind): ToolInfo => ({ tool: kind, label: TRAP_LABEL[kind].label, hint: TRAP_LABEL[kind].hint, cost: TRAPS[kind].cost, group: 'trap' })),
   ...GUARDIAN_KINDS.map(
@@ -25,12 +26,13 @@ export const TOOL_LIST: readonly ToolInfo[] = [
   ),
 ]
 
-type Refusal = Exclude<PaintResult, 'changed' | 'unchanged' | 'outside'>
-
 export const REFUSAL_MESSAGES: Readonly<Record<Refusal, string>> = {
   border: 'Le contour du château ne se modifie pas.',
-  protected: 'Pour déplacer le départ ou le trésor, utilise l’outil Départ ou Trésor.',
-  budget: 'Budget de défense épuisé : efface un piège, un gardien ou une barricade pour en poser un autre.',
+  protected: 'Le départ est fixe. Pour déplacer le trésor, utilise l’outil Trésor.',
+  fixed: 'Ce mur fait partie de la salle : il ne se retire pas.',
+  slot: 'Pose ça sur un emplacement (les cases marquées).',
+  zone: 'Le trésor se pose dans l’une des trois dernières salles, pas sur une porte.',
+  budget: 'Budget de défense épuisé : efface un mur, un piège, un gardien ou une barricade pour en poser un autre.',
 }
 
 // Ce que l'interface affiche, lu d'un coup : un instantané simple à comparer et à rendre.
@@ -44,6 +46,9 @@ export interface EditorUiState {
   canUndo: boolean
   canRedo: boolean
   refusal: string | null
+  // Les modèles de chaque salle et la salle désignée (outil « Salle »).
+  rooms: RoomTemplateId[]
+  focusSlot: number | null
 }
 
 export function readEditorState(editor: CastleEditor): EditorUiState {
@@ -58,5 +63,16 @@ export function readEditorState(editor: CastleEditor): EditorUiState {
     canUndo: editor.canUndo,
     canRedo: editor.canRedo,
     refusal: editor.lastRefusal ? REFUSAL_MESSAGES[editor.lastRefusal] : null,
+    rooms: [...editor.roomTemplates],
+    focusSlot: editor.focusSlot,
   }
 }
+
+// Modèles proposés pour une salle : identifiant, nom et nombre d'emplacements.
+export const ROOM_CHOICES = ROOM_TEMPLATE_IDS.map((id) => ({
+  id,
+  label: ROOM_TEMPLATES[id].label,
+  slots: ROOM_TEMPLATES[id].rows.join('').split('o').length - 1,
+}))
+
+export const SLOT_NAMES = ['Haut gauche', 'Haut droite', 'Bas gauche', 'Bas droite'] as const

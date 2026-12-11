@@ -1,21 +1,28 @@
-import { CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, GUARDIANS, GUARDIAN_KINDS, TRAPS, TRAP_KINDS, TILE_COSTS, castleCost, emptyCastle, validateCastle } from '@castle-raid/sim'
-import type { CastleLimits, CastlePlan, CastleValidation, GuardianKind, TrapKind } from '@castle-raid/sim'
+import {
+  CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, DEFAULT_TREASURE_CELL, GUARDIANS, GUARDIAN_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_SLOTS, START_CELL,
+  TRAPS, TRAP_KINDS, emptyRoomCastle, isRoomTemplateId, planCost, roomLayout, slotOrigin, tileCostAt, validateCastle,
+} from '@castle-raid/sim'
+import type { CastleLimits, CastlePlan, CastleValidation, CellInfo, GuardianKind, RoomTemplateId, TrapKind } from '@castle-raid/sim'
 
-// Le sol sert aussi de gomme : peindre du sol efface ce qui était là.
-// Un outil par type de piège et de gardien (même identifiant), plus les éléments de base.
-export type Tool = 'wall' | TrapKind | GuardianKind | 'barricade' | 'start' | 'treasure' | 'erase'
+// Outils de peinture : murs payants, un outil par type de piège et de gardien (même identifiant), barricade, trésor, gomme ;
+// et « Salle » qui ne peint pas : il désigne la salle dont on veut changer le modèle. Le départ est fixe.
+export type Tool = 'wall' | TrapKind | GuardianKind | 'barricade' | 'treasure' | 'erase' | 'room'
 
 export const TOOL_TILE: Readonly<Record<Tool, string>> = {
   wall: '#',
   ...(Object.fromEntries(TRAP_KINDS.map((kind) => [kind, TRAPS[kind].char])) as Record<TrapKind, string>),
   ...(Object.fromEntries(GUARDIAN_KINDS.map((kind) => [kind, GUARDIANS[kind].char])) as Record<GuardianKind, string>),
   barricade: 'B',
-  start: 'S',
   treasure: 'T',
   erase: '.',
+  // Jamais peint : la case reste ce qu'elle est.
+  room: '',
 }
 
-export type PaintResult = 'changed' | 'unchanged' | 'outside' | 'border' | 'protected' | 'budget'
+// 'fixed' : un mur de la salle ; 'slot' : pas sur un emplacement ; 'zone' : trésor hors des trois dernières salles.
+export type PaintResult = 'changed' | 'unchanged' | 'outside' | 'border' | 'protected' | 'budget' | 'fixed' | 'slot' | 'zone'
+
+export type Refusal = Exclude<PaintResult, 'changed' | 'unchanged' | 'outside'>
 
 const HISTORY_LIMIT = 100
 
@@ -49,35 +56,50 @@ export function cellsOnLine(from: Cell, to: Cell): Cell[] {
   }
 }
 
+
+// Un état complet du château : le modèle de chaque salle et les lignes de la grille.
+interface Snapshot {
+  rooms: RoomTemplateId[]
+  rows: string[]
+}
+
 interface Stroke {
-  startRows: string[]
+  start: Snapshot
   changed: boolean
   last: Cell | null
 }
 
-// Modèle d'édition d'un château : pur, sans écran ni souris. Les gestes (glisser, pincer) le pilotent
+// Modèle d'édition d'un château en salles : pur, sans écran ni souris. Les gestes (glisser, pincer) le pilotent
 // par beginStroke / paintTo / endStroke ; un geste complet forme un seul pas d'annulation.
 export class CastleEditor {
   tool: Tool = 'wall'
   // Dernier refus du geste en cours ou du dernier geste (l'interface s'en sert pour prévenir le joueur).
-  lastRefusal: Exclude<PaintResult, 'changed' | 'unchanged' | 'outside'> | null = null
+  lastRefusal: Refusal | null = null
+  // Salle désignée par l'outil « Salle » (0 à 3) : l'interface propose alors ses modèles.
+  focusSlot: number | null = null
 
+  private rooms: RoomTemplateId[]
   private rows: string[]
-  private past: string[][] = []
-  private future: string[][] = []
+  private layoutCache: CellInfo[][] | null = null
+  private past: Snapshot[] = []
+  private future: Snapshot[] = []
   private stroke: Stroke | null = null
   private validationCache: CastleValidation | null = null
   private readonly listeners = new Set<() => void>()
 
   constructor(
-    plan: CastlePlan = emptyCastle(),
+    plan: CastlePlan = emptyRoomCastle(),
     readonly limits: CastleLimits = DEFAULT_CASTLE_LIMITS,
   ) {
-    this.rows = this.checked(plan)
+    ;({ rooms: this.rooms, rows: this.rows } = this.checked(plan))
   }
 
   get plan(): CastlePlan {
-    return { version: CASTLE_VERSION, rows: [...this.rows] }
+    return { version: CASTLE_VERSION, rooms: [...this.rooms], rows: [...this.rows] }
+  }
+
+  get roomTemplates(): readonly RoomTemplateId[] {
+    return this.rooms
   }
 
   get validation(): CastleValidation {
@@ -86,7 +108,7 @@ export class CastleEditor {
   }
 
   get cost(): number {
-    return castleCost(this.rows)
+    return planCost(this.plan)
   }
 
   get budget(): number {
@@ -98,11 +120,11 @@ export class CastleEditor {
   }
 
   get width(): number {
-    return this.limits.width
+    return ROOM_CASTLE_WIDTH
   }
 
   get height(): number {
-    return this.limits.height
+    return ROOM_CASTLE_HEIGHT
   }
 
   // Indépendants du geste en cours : l'interface relit ces valeurs à chaque notification, y compris en plein glissement.
@@ -123,6 +145,12 @@ export class CastleEditor {
     return this.rows[y]?.[x] ?? null
   }
 
+  // Nature d'une case : mur, sol, emplacement, porte… et salle d'appartenance.
+  cellInfo(x: number, y: number): CellInfo | null {
+    this.layoutCache ??= roomLayout(this.rooms)
+    return this.layoutCache[y]?.[x] ?? null
+  }
+
   setTool(tool: Tool): void {
     if (this.tool === tool) return
     this.tool = tool
@@ -134,13 +162,42 @@ export class CastleEditor {
     return () => this.listeners.delete(listener)
   }
 
+  // Change le modèle d'une salle : son contenu et ses murs ajoutés disparaissent, en un pas d'annulation.
+  // Si le trésor s'y trouvait, il est reposé au milieu du côté droit d'une autre salle.
+  setRoom(slot: number, template: RoomTemplateId): boolean {
+    if (this.stroke || slot < 0 || slot >= ROOM_SLOTS || !isRoomTemplateId(template) || this.rooms[slot] === template) return false
+    this.record()
+    this.rooms = this.rooms.map((id, i) => (i === slot ? template : id))
+    this.layoutCache = null
+    const fresh = emptyRoomCastle(this.rooms).rows
+    const rows = this.rows.map((row) => row.split(''))
+    for (let y = 0; y < ROOM_CASTLE_HEIGHT; y++) {
+      for (let x = 0; x < ROOM_CASTLE_WIDTH; x++) {
+        if (this.layout(x, y).slot !== slot) continue
+        ;(rows[y] as string[])[x] = (fresh[y] as string)[x] === 'T' ? '.' : (fresh[y] as string)[x] as string
+      }
+    }
+    // Les portes qui touchent cette salle gardent leur état : ce n'est pas elle qui les possède.
+    this.rows = rows.map((row) => row.join(''))
+    if (!this.rows.some((row) => row.includes('T'))) this.placeFallbackTreasure(slot)
+    this.changed()
+    return true
+  }
+
+  // Désigne une salle (outil « Salle »).
+  focus(slot: number | null): void {
+    if (this.focusSlot === slot) return
+    this.focusSlot = slot
+    this.notify()
+  }
+
   beginStroke(): void {
     if (this.stroke) this.endStroke()
     if (this.lastRefusal !== null) {
       this.lastRefusal = null
       this.notify()
     }
-    this.stroke = { startRows: [...this.rows], changed: false, last: null }
+    this.stroke = { start: this.snapshot(), changed: false, last: null }
   }
 
   // Peint la case (et celles entre la précédente du geste et celle-ci). Renvoie le résultat de la case visée.
@@ -148,8 +205,8 @@ export class CastleEditor {
     const stroke = this.stroke
     if (!stroke) throw new Error('Aucun geste en cours : appeler beginStroke d’abord')
     const target = { x, y }
-    // Départ et trésor se posent à l'endroit visé : les cases intermédiaires n'ont pas de sens.
-    const moving = this.tool === 'start' || this.tool === 'treasure'
+    // Le trésor se pose à l'endroit visé, la salle se désigne à l'endroit touché : les cases intermédiaires n'ont pas de sens.
+    const moving = this.tool === 'treasure' || this.tool === 'room'
     const cells = stroke.last && !moving ? cellsOnLine(stroke.last, target).slice(1) : [target]
 
     let result: PaintResult = 'unchanged'
@@ -163,8 +220,7 @@ export class CastleEditor {
     if (!stroke) return
     this.stroke = null
     if (!stroke.changed) return
-    this.past.push(stroke.startRows)
-    if (this.past.length > HISTORY_LIMIT) this.past.shift()
+    this.pushPast(stroke.start)
     this.future = []
     // Le pas d'annulation vient d'apparaître : l'interface doit le savoir sans attendre la prochaine modification.
     this.notify()
@@ -176,7 +232,7 @@ export class CastleEditor {
     if (!stroke) return
     this.stroke = null
     if (stroke.changed) {
-      this.rows = stroke.startRows
+      this.restore(stroke.start)
       this.changed()
     }
   }
@@ -195,8 +251,8 @@ export class CastleEditor {
       if (previous) this.past.push(previous)
       return false
     }
-    this.future.push(this.rows)
-    this.rows = previous
+    this.future.push(this.snapshot())
+    this.restore(previous)
     this.changed()
     return true
   }
@@ -205,20 +261,18 @@ export class CastleEditor {
     if (this.stroke) return false
     const next = this.future.pop()
     if (!next) return false
-    this.past.push(this.rows)
-    this.rows = next
+    this.past.push(this.snapshot())
+    this.restore(next)
     this.changed()
     return true
   }
 
-  // Efface tout le château (retour au château vide) en un pas d'annulation : une erreur de bouton se rattrape.
+  // Efface murs ajoutés, pièges, gardiens et barricades (les salles gardent leur modèle) en un pas d'annulation.
   clear(): boolean {
     if (this.stroke) return false
-    const empty = emptyCastle(this.limits).rows
+    const empty = emptyRoomCastle(this.rooms).rows
     if (empty.every((row, i) => row === this.rows[i])) return false
-    this.past.push(this.rows)
-    if (this.past.length > HISTORY_LIMIT) this.past.shift()
-    this.future = []
+    this.record()
     this.rows = empty
     this.changed()
     return true
@@ -226,51 +280,101 @@ export class CastleEditor {
 
   // Remplace le château (chargement d'un plan, nouveau départ) et vide l'historique.
   load(plan: CastlePlan): void {
-    this.rows = this.checked(plan)
+    ;({ rooms: this.rooms, rows: this.rows } = this.checked(plan))
+    this.layoutCache = null
     this.past = []
     this.future = []
     this.stroke = null
     this.lastRefusal = null
+    this.focusSlot = null
     this.changed()
   }
 
   reset(): void {
-    this.load(emptyCastle(this.limits))
+    this.load(emptyRoomCastle())
   }
 
-  private checked(plan: CastlePlan): string[] {
-    const { width, height } = this.limits
-    if (plan.rows.length !== height || plan.rows.some((r) => r.length !== width)) {
-      throw new RangeError(`Le château doit faire ${width} × ${height} cases`)
+  private checked(plan: CastlePlan): Snapshot {
+    const { rooms, rows } = plan
+    if (plan.version !== CASTLE_VERSION || !Array.isArray(rooms) || rooms.length !== ROOM_SLOTS || !rooms.every(isRoomTemplateId)) {
+      throw new RangeError('Ce château n’est pas en salles (ancien format libre)')
     }
-    return [...plan.rows]
+    if (rows.length !== ROOM_CASTLE_HEIGHT || rows.some((r) => r.length !== ROOM_CASTLE_WIDTH)) {
+      throw new RangeError(`Le château doit faire ${ROOM_CASTLE_WIDTH} × ${ROOM_CASTLE_HEIGHT} cases`)
+    }
+    return { rooms: [...rooms] as RoomTemplateId[], rows: [...rows] }
+  }
+
+  private layout(x: number, y: number): CellInfo {
+    this.layoutCache ??= roomLayout(this.rooms)
+    return this.layoutCache[y]?.[x] as CellInfo
+  }
+
+  private snapshot(): Snapshot {
+    return { rooms: [...this.rooms], rows: [...this.rows] }
+  }
+
+  private restore(snapshot: Snapshot): void {
+    this.rooms = [...snapshot.rooms]
+    this.rows = [...snapshot.rows]
+    this.layoutCache = null
+  }
+
+  private pushPast(snapshot: Snapshot): void {
+    this.past.push(snapshot)
+    if (this.past.length > HISTORY_LIMIT) this.past.shift()
+  }
+
+  // Une modification hors geste : un pas d'annulation à elle seule.
+  private record(): void {
+    this.pushPast(this.snapshot())
+    this.future = []
+  }
+
+  private placeFallbackTreasure(skipped: number): void {
+    for (const slot of [3, 2, 1]) {
+      if (slot === skipped) continue
+      const origin = slotOrigin(slot)
+      const x = origin.x + 6
+      const y = origin.y + 2
+      this.rows = this.rows.map((row, i) => (i === y ? row.slice(0, x) + 'T' + row.slice(x + 1) : row))
+      return
+    }
   }
 
   private applyTool(cell: Cell): PaintResult {
     const { x, y } = cell
-    const { width, height } = this.limits
-    const refuse = (reason: 'border' | 'protected' | 'budget'): PaintResult => {
+    const refuse = (reason: Refusal): PaintResult => {
       const changed = this.lastRefusal !== reason
       this.lastRefusal = reason
       if (changed) this.notify()
       return reason
     }
 
-    if (x < 0 || y < 0 || x >= width || y >= height) return 'outside'
-    if (x === 0 || y === 0 || x === width - 1 || y === height - 1) return refuse('border')
+    if (x < 0 || y < 0 || x >= ROOM_CASTLE_WIDTH || y >= ROOM_CASTLE_HEIGHT) return 'outside'
+    const info = this.layout(x, y)
+    if (info.kind === 'border') return refuse('border')
+
+    if (this.tool === 'room') {
+      if (info.slot >= 0) this.focus(info.slot)
+      return 'unchanged'
+    }
 
     const current = this.rows[y]?.[x] as string
     const next = TOOL_TILE[this.tool]
+    // Les murs des salles (et les séparations) ne se déplacent pas ; les portes se ferment avec un mur payant.
+    if (info.kind === 'wall') return current === next ? 'unchanged' : refuse('fixed')
     if (current === next) return 'unchanged'
-    // Le départ et le trésor ne s'écrasent pas : on les déplace avec leur propre outil.
-    if (current === 'S' || current === 'T') return refuse('protected')
+    // Le départ est fixe ; le trésor se déplace avec son propre outil.
+    if ((x === START_CELL.x && y === START_CELL.y) || current === 'T') return refuse('protected')
+    if (this.tool === 'treasure' && (info.kind === 'door' || info.slot === 0)) return refuse('zone')
+    const isContent = this.tool !== 'wall' && this.tool !== 'erase' && this.tool !== 'treasure'
+    if (isContent && info.kind !== 'slot') return refuse('slot')
 
-    const delta = (TILE_COSTS[next] ?? 0) - (TILE_COSTS[current] ?? 0)
+    const delta = tileCostAt(next, info.kind) - tileCostAt(current, info.kind)
     if (delta > 0 && this.cost + delta > this.limits.budget) return refuse('budget')
 
-    if (this.tool === 'start' || this.tool === 'treasure') {
-      this.rows = this.rows.map((row) => row.replaceAll(next, '.'))
-    }
+    if (this.tool === 'treasure') this.rows = this.rows.map((row) => row.replaceAll('T', '.'))
     this.rows = this.rows.map((r, i) => (i === y ? r.slice(0, x) + next + r.slice(x + 1) : r))
     if (this.stroke) this.stroke.changed = true
     this.changed()
@@ -286,3 +390,6 @@ export class CastleEditor {
     for (const listener of this.listeners) listener()
   }
 }
+
+// Valeurs utiles aux tests et à l'interface.
+export { DEFAULT_TREASURE_CELL, START_CELL }

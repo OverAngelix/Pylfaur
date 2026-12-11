@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, emptyCastle } from '@castle-raid/sim'
+import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyRoomCastle } from '@castle-raid/sim'
 import { EditorScene } from '../../client/src/editor/editor-scene.ts'
 
 let scene: EditorScene
@@ -128,5 +128,52 @@ describe('EditorScene : tous les pièges', () => {
     const colors = new Set(kinds.map((k) => (scene.trapMeshes[k].material as unknown as { color: { getHex(): number } }).color.getHex()))
     expect(colors.size).toBeGreaterThanOrEqual(6)
     scene.dispose()
+  })
+})
+
+describe('EditorScene.sync : salles', () => {
+  const roomScene = () => new EditorScene(ROOM_CASTLE_WIDTH, ROOM_CASTLE_HEIGHT)
+  const withCells = (cells: [number, number, string][], rooms = emptyRoomCastle()) => {
+    const rows = rooms.rows.map((r) => r.split(''))
+    for (const [x, y, t] of cells) (rows[y] as string[])[x] = t
+    return rows.map((r) => r.join(''))
+  }
+
+  test('un repère par emplacement libre : neuf par salle carrée, un de moins dès qu’on y pose quelque chose', () => {
+    const scene = roomScene()
+    const plan = emptyRoomCastle()
+    scene.sync(plan.rows, plan.rooms as never)
+    expect(scene.slotMarkers.count).toBe(36)
+    scene.sync(withCells([[1, 1, '^'], [12, 3, '1']]), plan.rooms as never)
+    expect(scene.slotMarkers.count).toBe(34)
+  })
+
+  test('les murs ajoutés se distinguent de ceux des salles et des séparations', () => {
+    const scene = roomScene()
+    const plan = emptyRoomCastle()
+    scene.sync(plan.rows, plan.rooms as never)
+    const fixed = scene.walls.count
+    expect(scene.extraWalls.count).toBe(0)
+    scene.sync(withCells([[3, 2, '#'], [4, 2, '#'], [8, 3, '#']]), plan.rooms as never)
+    expect(scene.extraWalls.count).toBe(3) // deux sols et une porte fermée
+    expect(scene.walls.count).toBe(fixed) // les murs fixes ne changent pas
+  })
+
+  test('sans les salles (ancien plan), aucun repère ni mur ajouté', () => {
+    const scene = new EditorScene(CASTLE_WIDTH, CASTLE_HEIGHT)
+    scene.sync(emptyCastle().rows)
+    expect(scene.slotMarkers.count).toBe(0)
+    expect(scene.extraWalls.count).toBe(0)
+  })
+
+  test('la salle désignée change la teinte de son sol', () => {
+    const scene = roomScene()
+    const plan = emptyRoomCastle()
+    scene.sync(plan.rows, plan.rooms as never, null)
+    const before = Array.from(scene.floor.instanceColor!.array)
+    scene.sync(plan.rows, plan.rooms as never, 2)
+    const after = Array.from(scene.floor.instanceColor!.array)
+    expect(after).not.toEqual(before)
+    expect(after.filter((v, i) => v !== before[i]).length).toBeGreaterThan(0)
   })
 })

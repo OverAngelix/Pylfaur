@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { DEFAULT_HERO, demoRoom, emptyCastle, validateCastle } from '@castle-raid/sim'
+import { CASTLE_VERSION, DEFAULT_HERO, demoRoom, emptyRoomCastle, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, HeroId, Room } from '@castle-raid/sim'
 import { ApiError, verifyRaid } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
@@ -101,7 +101,7 @@ function resetPlayerState(): void {
   clearSession()
   session.value = null
   profile.value = null
-  editor.load(emptyCastle())
+  editor.load(emptyRoomCastle())
   editorLoaded = false
   notice.value = undefined
   list.value = null
@@ -141,8 +141,13 @@ async function openEditor(): Promise<void> {
     loading.value = true
     try {
       const mine = await withToken((token) => fetchMyCastle(token))
-      if (mine) editor.load(mine.plan)
-      notice.value = mine ? 'Ton château publié est chargé.' : undefined
+      if (mine && mine.plan.version === CASTLE_VERSION) {
+        editor.load(mine.plan)
+        notice.value = 'Ton château publié est chargé.'
+      } else if (mine) {
+        // Ancien format libre : toujours en ligne et jouable, mais il ne s'édite plus ; le prochain château publié le remplacera.
+        notice.value = 'Ton château publié est dans l’ancien format libre : il reste en ligne, mais tu repars d’un château neuf en salles.'
+      }
     } catch (error) {
       notice.value = error instanceof RangeError ? 'Ton château publié n’a pas pu être lu : château vide.' : 'Serveur injoignable : tu pars d’un château vide.'
     }

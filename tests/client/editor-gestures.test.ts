@@ -270,18 +270,20 @@ describe('avec la vue zoomée et déplacée', () => {
 describe('outils pilotés par les gestes', () => {
   test('placer le trésor d’un toucher', () => {
     editor.setTool('treasure')
-    down(1, 6, 3)
+    down(1, 12, 3)
     gestures.pointerUp(1)
-    expect(tile(6, 3)).toBe('T')
-    expect(tile(13, 7)).toBe('.')
+    expect(tile(12, 3)).toBe('T')
+    expect(tile(15, 9)).toBe('.')
   })
 
-  test('un glisser de pièges s’arrête au budget et prévient', () => {
-    editor.setTool('spikes')
-    down(1, 1, 3)
-    move(1, 13, 3)
+  test('un glisser de murs s’arrête au budget et prévient', () => {
+    editor.setTool('chief')
+    editor.paintOnce(12, 3)
+    editor.setTool('wall')
+    down(1, 1, 2)
+    move(1, 7, 2)
     gestures.pointerUp(1)
-    expect(editor.cost).toBe(editor.budget)
+    expect(editor.cost).toBe(58) // chef 40 + six murs ; le septième dépasse
     expect(editor.lastRefusal).toBe('budget')
   })
 })

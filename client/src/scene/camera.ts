@@ -1,11 +1,10 @@
 import { PerspectiveCamera, Vector3 } from 'three'
-import type { Room } from '@castle-raid/sim'
 
 const WALL_HEIGHT = 1
 
 // Caméra fixe en plongée : on recule jusqu'à ce que toute la salle tienne à l'écran,
 // quel que soit le format (ordinateur en paysage, téléphone en portrait).
-export function fitCamera(camera: PerspectiveCamera, room: Room, aspect: number, tiltDegrees = 62): void {
+export function fitCamera(camera: PerspectiveCamera, room: { width: number; height: number }, aspect: number, tiltDegrees = 62): void {
   camera.aspect = aspect
   const tilt = (tiltDegrees * Math.PI) / 180
   const target = new Vector3(room.width / 2, 0, room.height / 2)
@@ -26,8 +25,32 @@ export function fitCamera(camera: PerspectiveCamera, room: Room, aspect: number,
   }
 }
 
-export function createCamera(room: Room, aspect: number): PerspectiveCamera {
+// Caméra de raid : elle suit le héros de près et ne montre qu'une fenêtre autour de lui, pour que le joueur découvre le château
+// (sa disposition, la place du trésor) en avançant. La fenêtre fait VIEW_DEPTH cases de profondeur ; sa largeur suit le format
+// de l'écran, bornée pour qu'un écran très large ne montre pas trop et un téléphone en portrait assez.
+export const VIEW_DEPTH = 7
+export const VIEW_MIN_WIDTH = 6
+export const VIEW_MAX_WIDTH = 11
+
+export function viewWindow(aspect: number): { width: number; height: number } {
+  return { width: Math.min(VIEW_MAX_WIDTH, Math.max(VIEW_MIN_WIDTH, VIEW_DEPTH * aspect)), height: VIEW_DEPTH }
+}
+
+export function createCamera(aspect: number): { camera: PerspectiveCamera; offset: Vector3 } {
   const camera = new PerspectiveCamera(40, aspect, 0.1, 500)
-  fitCamera(camera, room, aspect)
-  return camera
+  return { camera, offset: fitFollowCamera(camera, aspect) }
+}
+
+// Recule la caméra jusqu'à ce que la fenêtre tienne à l'écran ; renvoie le décalage de la caméra par rapport au héros.
+export function fitFollowCamera(camera: PerspectiveCamera, aspect: number, tiltDegrees = 62): Vector3 {
+  const window = viewWindow(aspect)
+  fitCamera(camera, window, aspect, tiltDegrees)
+  return camera.position.clone().sub(new Vector3(window.width / 2, 0, window.height / 2))
+}
+
+// Place la caméra sur le héros (coordonnées de la scène : x, z) en gardant le décalage.
+export function followHero(camera: PerspectiveCamera, offset: Vector3, x: number, z: number): void {
+  camera.position.set(x + offset.x, offset.y, z + offset.z)
+  camera.lookAt(x, 0, z)
+  camera.updateMatrixWorld(true)
 }

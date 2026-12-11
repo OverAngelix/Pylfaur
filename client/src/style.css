@@ -13,6 +13,11 @@ html, body {
 #app { position: fixed; inset: 0; }
 .screen { position: absolute; inset: 0; }
 .screen-canvas { position: absolute; inset: 0; }
+/* Brouillard du raid : le château se découvre en avançant. */
+.fog-of-war {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse closest-side at 50% 50%, transparent 52%, #14161c99 80%, #14161c 100%);
+}
 canvas { display: block; width: 100%; height: 100%; }
 
 .hud {
@@ -141,6 +146,9 @@ body.force-touch .skill-button { width: 54px; height: 54px; font-size: 10px; }
 .panel-traps .panel-tools { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .tool-trap, .tool-guardian { min-height: 48px; padding: 4px 2px; font-size: 12px; }
 .panel-guardians .panel-tools { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.panel-rooms .panel-tools { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.panel-rooms .panel-room-models { grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+.tool-room, .tool-model { min-height: 44px; padding: 4px 2px; font-size: 12px; }
 .panel-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .panel-actions button {
   min-height: 40px; border: 0; border-radius: 8px; background: #2a2e3a; color: #eee; font-size: 13px; cursor: pointer; touch-action: manipulation;
@@ -167,6 +175,7 @@ body.force-touch .skill-button { width: 54px; height: 54px; font-size: 10px; }
   /* Les cinq outils de base sur une rangée, les sept pièges sur deux, les cinq gardiens sur une : le panneau reste bas. */
   .panel > .panel-tools { grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .panel > .panel-tools .tool { min-height: 46px; padding: 4px 2px; font-size: 12px; }
+  .panel-rooms .panel-tools:not(.panel-room-models) { grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .panel-guardians .panel-tools { grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .panel-guardians .tool-label { font-size: 11px; }
   .panel-subtitle { margin-bottom: 4px; }

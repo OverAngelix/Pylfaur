@@ -38,12 +38,12 @@ export class EditorCanvas {
     this.view = new EditorView({ width: editor.width, height: editor.height }, this.size())
     this.camera = createEditorCamera(this.view)
     this.scene = new EditorScene(editor.width, editor.height)
-    this.scene.sync(editor.plan.rows)
+    this.sync()
 
     this.unbindPointers = bindPointerEvents(this.renderer.domElement, new EditorGestures(editor, this.view), options)
     this.unsubscribe = [
       editor.subscribe(() => {
-        this.scene.sync(editor.plan.rows)
+        this.sync()
         this.schedule()
       }),
       this.view.subscribe(() => {
@@ -57,6 +57,10 @@ export class EditorCanvas {
     this.observer?.observe(container)
     window.addEventListener('resize', this.resize)
     this.resize()
+  }
+
+  private sync(): void {
+    this.scene.sync(this.editor.plan.rows, this.editor.roomTemplates, this.editor.focusSlot)
   }
 
   // Recentre et recadre toute la grille.

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { TOOL_LIST } from '../editor/editor-ui-state.ts'
+import { ROOM_CHOICES, SLOT_NAMES, TOOL_LIST } from '../editor/editor-ui-state.ts'
 import type { EditorUiState } from '../editor/editor-ui-state.ts'
 import type { Tool } from '../editor/castle-editor.ts'
+import type { RoomTemplateId } from '@castle-raid/sim'
 
 defineProps<{ state: EditorUiState; handMode: boolean; notice?: string }>()
 defineEmits<{
   selectTool: [tool: Tool]
+  focusSlot: [slot: number]
+  chooseRoom: [slot: number, template: RoomTemplateId]
   undo: []
   redo: []
   clear: []
@@ -31,6 +34,40 @@ defineEmits<{
         <strong data-test="budget">{{ state.cost }} / {{ state.budget }}</strong>
       </div>
       <div class="panel-budget-bar"><div class="panel-budget-fill" :style="{ width: `${(state.cost / state.budget) * 100}%` }"></div></div>
+    </section>
+
+    <section class="panel-rooms" aria-label="Salles">
+      <h3 class="panel-subtitle">Salles</h3>
+      <div class="panel-tools">
+        <button
+          v-for="(name, slot) in SLOT_NAMES"
+          :key="name"
+          type="button"
+          class="tool tool-room"
+          :class="{ 'tool-active': state.focusSlot === slot }"
+          :aria-pressed="state.focusSlot === slot"
+          :data-slot="slot"
+          @click="$emit('focusSlot', slot)"
+        >
+          <span class="tool-cost">{{ name }}</span>
+          <span class="tool-label">{{ ROOM_CHOICES.find((c) => c.id === state.rooms[slot])?.label }}</span>
+        </button>
+      </div>
+      <div v-if="state.focusSlot !== null" class="panel-tools panel-room-models" aria-label="Modèles de salle">
+        <button
+          v-for="choice in ROOM_CHOICES"
+          :key="choice.id"
+          type="button"
+          class="tool tool-model"
+          :class="{ 'tool-active': state.rooms[state.focusSlot] === choice.id }"
+          :aria-pressed="state.rooms[state.focusSlot] === choice.id"
+          :data-model="choice.id"
+          @click="$emit('chooseRoom', state.focusSlot, choice.id)"
+        >
+          <span class="tool-label">{{ choice.label }}</span>
+          <span class="tool-cost">{{ choice.slots }} empl.</span>
+        </button>
+      </div>
     </section>
 
     <section class="panel-tools" aria-label="Outils">

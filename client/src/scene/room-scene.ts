@@ -32,6 +32,11 @@ export const COLORS = {
   // La herse ouverte est un simple seuil sombre ; la zone du brasier est un voile orangé.
   gateOpen: 0x3a3d45,
   fireZone: 0xff6a00,
+  // Éditeur : murs ajoutés par le joueur, repères d'emplacements, teinte du sol de chaque salle et de la salle désignée.
+  extraWall: 0xb59a6a,
+  slotMarker: 0xd9c36a,
+  slotTint: [0x4a5566, 0x56515f, 0x4d5a52, 0x5a5649],
+  slotFocus: 0x5f6f96,
   guardianHit: 0xffffff,
   // Barre de vie et marque d'alerte au-dessus des gardiens.
   hpBack: 0x000000,

@@ -5,7 +5,7 @@ import { ApiError } from '../api.ts'
 import type { VerifyResponse } from '../api.ts'
 import { combineInputs, TouchControls } from '../input/joystick.ts'
 import { KeyboardInput } from '../input/keyboard.ts'
-import { createCamera, fitCamera } from '../scene/camera.ts'
+import { createCamera, fitFollowCamera, followHero } from '../scene/camera.ts'
 import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
@@ -43,6 +43,8 @@ export class RaidGame {
   private readonly renderer: WebGLRenderer
   private readonly refs
   private readonly camera
+  private cameraOffset
+  private readonly fog: HTMLElement
   private readonly hud: Hud
   private readonly skills: SkillBar
   private readonly fps: FpsCounter
@@ -67,7 +69,13 @@ export class RaidGame {
     container.append(this.renderer.domElement)
 
     this.refs = buildRoomScene(options.room, options.hero ?? DEFAULT_HERO)
-    this.camera = createCamera(options.room, this.aspect())
+    const follow = createCamera(this.aspect())
+    this.camera = follow.camera
+    this.cameraOffset = follow.offset
+    // Voile sur les bords de l'écran : ce qui est loin du héros se perd dans l'ombre (sous l'interface, au-dessus de la scène).
+    this.fog = document.createElement('div')
+    this.fog.className = 'fog-of-war'
+    container.append(this.fog)
     this.hud = new Hud(container, options.exitLabel)
     this.hud.setReplayVisible(options.replayable !== false)
     this.fps = new FpsCounter(container)
@@ -97,6 +105,7 @@ export class RaidGame {
     this.skills.dispose()
     this.hud.dispose()
     this.fps.dispose()
+    this.fog.remove()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
     this.renderer.domElement.remove()
@@ -108,7 +117,8 @@ export class RaidGame {
 
   private readonly resize = (): void => {
     this.renderer.setSize(Math.max(1, this.container.clientWidth), Math.max(1, this.container.clientHeight))
-    fitCamera(this.camera, this.options.room, this.aspect())
+    this.camera.aspect = this.aspect()
+    this.cameraOffset = fitFollowCamera(this.camera, this.aspect())
   }
 
   private startNewRaid(): void {
@@ -192,6 +202,7 @@ export class RaidGame {
     this.hud.update(this.session.state)
     this.skills.update(this.session.state)
     this.fps.frame(now, this.clock.slowFrames)
+    followHero(this.camera, this.cameraOffset, this.refs.hero.position.x, this.refs.hero.position.z)
     this.renderer.render(this.refs.scene, this.camera)
 
     if (this.session.finished && !this.verdictShown) {

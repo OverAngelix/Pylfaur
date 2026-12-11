@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import type { RoomTemplateId } from '@castle-raid/sim'
 import type { CastleEditor, Tool } from '../editor/castle-editor.ts'
 import { EditorCanvas } from '../editor/editor-canvas.ts'
 import { readEditorState } from '../editor/editor-ui-state.ts'
@@ -51,6 +52,8 @@ function selectTool(tool: Tool): void {
       :hand-mode="handMode"
       :notice="notice"
       @select-tool="selectTool"
+      @focus-slot="(slot) => editor.focus(slot)"
+      @choose-room="(slot: number, template: RoomTemplateId) => editor.setRoom(slot, template)"
       @undo="editor.undo()"
       @redo="editor.redo()"
       @clear="editor.clear()"

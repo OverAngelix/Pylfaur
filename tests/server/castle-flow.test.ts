@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { validateCastle } from '@castle-raid/sim'
-import type { CastlePlan } from '@castle-raid/sim'
+import { playBot, validateCastle } from '@castle-raid/sim'
+import type { CastlePlan, RaidInput, Replay } from '@castle-raid/sim'
 import { ApiError } from '../../client/src/api.ts'
 import { fetchCastle, fetchMyCastle, listOtherCastles, publishCastle } from '../../client/src/castles-api.ts'
 import { fetchReceivedRaids, fetchSentRaids } from '../../client/src/journal-api.ts'
@@ -41,22 +41,41 @@ function fetchOverApp(): typeof fetch {
   }) as typeof fetch
 }
 
-// Un château dessiné avec l'éditeur du client : pièges et barricades hors de la diagonale du départ au trésor.
+// Un château dessiné avec l'éditeur du client : quatre pointes sur des emplacements (40 points), hors du chemin du robot.
 function drawCastle(): CastleEditor {
   const editor = new CastleEditor()
   editor.setTool('spikes')
-  for (const x of [10, 11, 12]) editor.paintOnce(x, 2)
-  editor.setTool('barricade')
-  for (const x of [3, 4]) editor.paintOnce(x, 6)
+  for (const [x, y] of [[6, 1], [7, 1], [14, 1], [15, 1]] as const) editor.paintOnce(x, y)
   return editor
 }
 
-// Le propriétaire teste son château : course en diagonale, rejouée tick par tick comme dans le navigateur.
-function winTheCastle(plan: CastlePlan): RaidSession {
+// Entrées d'un replay, rejouées tick par tick comme le fait le navigateur.
+function replayPlayer(replay: Replay): (tick: number) => RaidInput {
+  return (tick) => {
+    let current: RaidInput = { mx: 0, my: 0, attack: false }
+    for (const change of replay.inputs) {
+      if (change.tick > tick) break
+      current = change
+    }
+    return current
+  }
+}
+
+// Le propriétaire teste son château (ici avec le robot) : la partie est rejouée tick par tick comme dans le navigateur.
+function winTheCastle(plan: CastlePlan, seed = 1): RaidSession {
   const validation = validateCastle(plan)
   if (!validation.ok) throw new Error('château invalide')
-  const session = new RaidSession(validation.room, 1)
-  while (!session.finished) session.tick({ mx: 127, my: 127, attack: false })
+  const player = replayPlayer(playBot(validation.room, seed).replay)
+  const session = new RaidSession(validation.room, seed)
+  while (!session.finished) session.tick(player(session.state.tick))
+  return session
+}
+
+// Un raid joué par le robot avec la graine du serveur.
+function botRaid(room: ReturnType<typeof validateCastle> & { ok: true }, seed: number): RaidSession {
+  const player = replayPlayer(playBot(room.room, seed).replay)
+  const session = new RaidSession(room.room, seed)
+  while (!session.finished) session.tick(player(session.state.tick))
   return session
 }
 
@@ -89,7 +108,7 @@ describe('publier puis piller, deux identités', () => {
       const room = validateCastle(raid.plan)
       if (!room.ok) throw new Error('le château lu par Bob est invalide')
       const session = new RaidSession(room.room, raid.seed)
-      const player = i % 3 === 0 ? () => ({ mx: 127, my: 127, attack: false }) : i % 3 === 1 ? () => ({ mx: 0, my: 0, attack: false }) : randomPlayer(raid.seed + i)
+      const player = i % 3 === 0 ? replayPlayer(playBot(room.room, raid.seed).replay) : i % 3 === 1 ? () => ({ mx: 0, my: 0, attack: false }) : randomPlayer(raid.seed + i)
       while (!session.finished) session.tick(player(session.state.tick))
       const claimed = session.claimedResult()
       if (!claimed) throw new Error('raid non terminé')
@@ -110,8 +129,7 @@ describe('publier puis piller, deux identités', () => {
     const raid = await startRaid(BOB, id, fetchImpl)
     const room = validateCastle(raid.plan)
     if (!room.ok) throw new Error('invalide')
-    const session = new RaidSession(room.room, raid.seed)
-    while (!session.finished) session.tick({ mx: 127, my: 127, attack: false })
+    const session = botRaid(room, raid.seed)
     const answer = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl)
     expect(answer.settlement).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, shielded: true })
 
@@ -149,7 +167,7 @@ describe('publier puis piller, deux identités', () => {
     clock += 20 * 60_000
     const edited = new CastleEditor(first)
     edited.setTool('erase')
-    edited.paintOnce(10, 2)
+    edited.paintOnce(6, 1)
     const second = await publishCastle(ALICE, edited.plan, winTheCastle(edited.plan).replay(), fetchImpl)
     expect(second).toMatchObject({ id: created.id, cost: 30, created: false })
     expect((await fetchCastle(created.id, BOB, fetchImpl))?.plan).toEqual(edited.plan)
@@ -161,9 +179,7 @@ describe('publier puis piller, deux identités', () => {
     const proofOfEasy = winTheCastle(easy).replay()
     const walled = new CastleEditor()
     walled.setTool('wall')
-    walled.beginStroke()
-    for (const y of [2, 3, 4, 5, 6, 7]) walled.paintTo(7, y)
-    walled.endStroke()
+    walled.paintOnce(4, 6) // porte fermée : le chemin du robot sur le château vide est coupé, un détour existe
     expect(walled.validation.ok).toBe(true)
 
     const error = await publishCastle(ALICE, walled.plan, proofOfEasy, fetchImpl).catch((e) => e)
@@ -176,9 +192,8 @@ describe('publier puis piller, deux identités', () => {
     const fetchImpl = fetchOverApp()
     const editor = new CastleEditor()
     editor.setTool('wall')
-    editor.beginStroke()
-    for (let y = 1; y <= 7; y++) editor.paintTo(7, y)
-    editor.endStroke()
+    editor.paintOnce(8, 3)
+    editor.paintOnce(4, 6)
     const error = await publishCastle(ALICE, editor.plan, winTheCastle(new CastleEditor().plan).replay(), fetchImpl).catch((e) => e)
     expect(error.message).toBe('Aucun chemin ne mène du départ au trésor.')
   })
@@ -215,8 +230,10 @@ describe('publier puis piller, deux identités', () => {
     const raid = await startRaid(BOB, id, fetchImpl)
     const room = validateCastle(raid.plan)
     if (!room.ok) throw new Error('invalide')
-    const session = new RaidSession(room.room, (raid.seed + 1) >>> 0)
-    while (!session.finished) session.tick({ mx: 127, my: 127, attack: false })
+    const wrongSeed = (raid.seed + 1) >>> 0
+    const player = replayPlayer(playBot(room.room, wrongSeed).replay)
+    const session = new RaidSession(room.room, wrongSeed)
+    while (!session.finished) session.tick(player(session.state.tick))
     const error = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl).catch((e) => e)
     expect(error.status).toBe(400)
     expect(error.message).toContain('graine')

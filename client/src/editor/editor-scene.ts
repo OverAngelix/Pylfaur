@@ -2,8 +2,8 @@ import {
   AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, InstancedMesh, Matrix4, Mesh,
   MeshLambertMaterial, Scene,
 } from 'three'
-import { GUARDIAN_BY_CHAR, GUARDIAN_KINDS, TRAP_BY_CHAR, TRAP_KINDS } from '@castle-raid/sim'
-import type { GuardianKind, TrapKind } from '@castle-raid/sim'
+import { GUARDIAN_BY_CHAR, GUARDIAN_KINDS, TRAP_BY_CHAR, TRAP_KINDS, roomLayout } from '@castle-raid/sim'
+import type { GuardianKind, RoomTemplateId, TrapKind } from '@castle-raid/sim'
 import { GUARDIAN_STYLE, guardianGeometry } from '../scene/guardian-style.ts'
 import { COLORS } from '../scene/room-scene.ts'
 import { TRAP_STYLE } from '../scene/trap-style.ts'
@@ -19,6 +19,10 @@ export class EditorScene {
   // Un ensemble d'instances par type de gardien.
   readonly guardianMeshes: Record<GuardianKind, InstancedMesh>
   readonly barricades: InstancedMesh
+  // Murs ajoutés par le joueur (payants), d'une autre teinte que ceux des salles.
+  readonly extraWalls: InstancedMesh
+  // Repères au sol des emplacements encore libres.
+  readonly slotMarkers: InstancedMesh
   readonly startMarker: Mesh
   readonly treasureMarker: Mesh
   private readonly disposables: { dispose(): void }[] = []
@@ -47,6 +51,8 @@ export class EditorScene {
     }
     this.walls = instanced(new BoxGeometry(1, 1, 1), COLORS.wall)
     this.floor = instanced(new BoxGeometry(1, 0.1, 1), 0xffffff)
+    this.extraWalls = instanced(new BoxGeometry(1, 0.8, 1), COLORS.extraWall)
+    this.slotMarkers = instanced(new BoxGeometry(0.5, 0.04, 0.5), COLORS.slotMarker)
     this.trapMeshes = Object.fromEntries(
       TRAP_KINDS.map((kind) => [kind, instanced(new BoxGeometry(...TRAP_STYLE[kind].size), TRAP_STYLE[kind].color)]),
     ) as Record<TrapKind, InstancedMesh>
@@ -68,7 +74,11 @@ export class EditorScene {
   }
 
   // Aligne la scène sur les lignes du plan (légende : # mur, . sol, S départ, T trésor, B barricade, un caractère par piège, un chiffre par gardien).
-  sync(rows: readonly string[]): void {
+  // Avec les modèles des salles : repères d'emplacements, murs payants distingués, teinte par salle et salle désignée en clair.
+  sync(rows: readonly string[], rooms?: readonly RoomTemplateId[], focusSlot: number | null = null): void {
+    const layout = rooms ? roomLayout(rooms) : null
+    let extraWalls = 0
+    let markers = 0
     const matrix = new Matrix4()
     const color = new Color()
     let walls = 0
@@ -85,12 +95,18 @@ export class EditorScene {
         const tile = row[x] ?? '.'
         const cx = x + 0.5
         const cz = y + 0.5
+        const info = layout?.[y]?.[x]
         if (tile === '#') {
-          this.walls.setMatrixAt(walls++, matrix.makeTranslation(cx, 0.5, cz))
+          // Un mur sur un sol ou une porte du modèle est un mur ajouté (payant).
+          if (info && (info.kind === 'floor' || info.kind === 'slot' || info.kind === 'door')) this.extraWalls.setMatrixAt(extraWalls++, matrix.makeTranslation(cx, 0.4, cz))
+          else this.walls.setMatrixAt(walls++, matrix.makeTranslation(cx, 0.5, cz))
           continue
         }
         this.floor.setMatrixAt(floor, matrix.makeTranslation(cx, -0.05, cz))
-        this.floor.setColorAt(floor++, color.setHex(tile === 'S' ? COLORS.start : (x + y) % 2 === 0 ? COLORS.floorA : COLORS.floorB))
+        const tint = info && info.slot >= 0 ? (info.slot === focusSlot ? COLORS.slotFocus : COLORS.slotTint[info.slot % 4]!) : null
+        this.floor.setColorAt(floor++, color.setHex(tile === 'S' ? COLORS.start : tint ?? ((x + y) % 2 === 0 ? COLORS.floorA : COLORS.floorB)))
+        if (tint !== null && tile !== 'S' && (x + y) % 2 === 1) color.multiplyScalar(0.92)
+        if (info?.kind === 'slot' && tile === '.') this.slotMarkers.setMatrixAt(markers++, matrix.makeTranslation(cx, 0.02, cz))
         const trap = TRAP_BY_CHAR[tile]
         const guardian = GUARDIAN_BY_CHAR[tile]
         if (guardian) {
@@ -107,7 +123,9 @@ export class EditorScene {
       }
     }
 
-    const meshes: [InstancedMesh, number][] = [[this.walls, walls], [this.floor, floor], [this.barricades, barricades]]
+    const meshes: [InstancedMesh, number][] = [
+      [this.walls, walls], [this.floor, floor], [this.barricades, barricades], [this.extraWalls, extraWalls], [this.slotMarkers, markers],
+    ]
     for (const kind of TRAP_KINDS) meshes.push([this.trapMeshes[kind], trapCounts[kind]])
     for (const kind of GUARDIAN_KINDS) meshes.push([this.guardianMeshes[kind], guardianCounts[kind]])
     for (const [mesh, count] of meshes) {
@@ -118,7 +136,7 @@ export class EditorScene {
   }
 
   dispose(): void {
-    for (const mesh of [this.walls, this.floor, this.barricades, ...Object.values(this.trapMeshes), ...Object.values(this.guardianMeshes)]) mesh.dispose()
+    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.slotMarkers, ...Object.values(this.trapMeshes), ...Object.values(this.guardianMeshes)]) mesh.dispose()
     for (const item of this.disposables) item.dispose()
   }
 }

@@ -129,3 +129,26 @@ describe('RaidGame : compétences', () => {
     game = undefined
   })
 })
+
+describe('RaidGame : caméra et brouillard', () => {
+  test('le brouillard est monté sous l’interface et retiré avec le jeu', () => {
+    const g = start()
+    expect(container.querySelectorAll('.fog-of-war')).toHaveLength(1)
+    const order = [...container.children].map((c) => c.className)
+    expect(order.indexOf('fog-of-war')).toBeLessThan(order.indexOf('hud'))
+    g.dispose()
+    expect(container.querySelector('.fog-of-war')).toBeNull()
+  })
+
+  test('la caméra suit le héros : elle bouge avec lui, à décalage constant', () => {
+    const g = start()
+    const cam = g as unknown as { camera: import('three').PerspectiveCamera; refs: { hero: { position: { x: number } } } }
+    inner(g).frame(inner(g).last + 16)
+    const before = { x: cam.camera.position.x, heroX: cam.refs.hero.position.x }
+    inner(g).session.state.hero.x += 3000
+    inner(g).session.prevHero.x += 3000
+    inner(g).frame(inner(g).last + 16)
+    expect(cam.camera.position.x - before.x).toBeCloseTo(3, 1)
+    expect(cam.refs.hero.position.x - before.heroX).toBeCloseTo(3, 1)
+  })
+})

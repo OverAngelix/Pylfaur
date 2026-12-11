@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { HERO_IDS, HEROES, TRAP_PERIOD, UNIT, createRaid, demoRoom, parseRoom, step } from '@castle-raid/sim'
-import { fitCamera } from '../../client/src/scene/camera.ts'
+import { VIEW_DEPTH, VIEW_MAX_WIDTH, VIEW_MIN_WIDTH, createCamera, fitCamera, fitFollowCamera, followHero, viewWindow } from '../../client/src/scene/camera.ts'
 import { COLORS, SKILL_FLASH_TICKS, buildRoomScene, trapLook, updateRoomScene } from '../../client/src/scene/room-scene.ts'
 
 const room = demoRoom()
@@ -233,6 +233,67 @@ describe('fitCamera', () => {
     const center = new Vector3(room.width / 2, 0, room.height / 2).project(camera)
     expect(Math.abs(center.x)).toBeLessThan(0.01)
     expect(Math.abs(center.y)).toBeLessThan(0.01)
+  })
+})
+
+describe('caméra de raid : suit le héros de près', () => {
+  const formats: [string, number][] = [['ordinateur 16/9', 16 / 9], ['téléphone en paysage', 19.5 / 9], ['téléphone en portrait', 9 / 19.5], ['carré', 1]]
+
+  test('la fenêtre visible fait 7 cases de profondeur, sa largeur suit l’écran dans des bornes', () => {
+    expect(VIEW_DEPTH).toBe(7)
+    expect(viewWindow(1.2)).toEqual({ width: 1.2 * 7, height: 7 })
+    expect(viewWindow(16 / 9)).toEqual({ width: VIEW_MAX_WIDTH, height: 7 }) // 12,4 plafonné
+    expect(viewWindow(3).width).toBe(VIEW_MAX_WIDTH)
+    expect(viewWindow(9 / 19.5).width).toBe(VIEW_MIN_WIDTH)
+  })
+
+  test.each(formats)('la fenêtre autour du héros tient à l’écran : %s', (_name, aspect) => {
+    const { camera, offset } = createCamera(aspect)
+    followHero(camera, offset, 20, 15)
+    const window = viewWindow(aspect)
+    for (const y of [0, 1]) {
+      for (const dx of [-window.width / 2, window.width / 2]) {
+        for (const dz of [-window.height / 2, window.height / 2]) {
+          const p = new Vector3(20 + dx, y, 15 + dz).project(camera)
+          expect(Math.abs(p.x), `${dx},${dz}`).toBeLessThanOrEqual(1)
+          expect(Math.abs(p.y), `${dx},${dz}`).toBeLessThanOrEqual(1)
+        }
+      }
+    }
+  })
+
+  test('le héros reste au centre de l’écran où qu’il aille', () => {
+    const { camera, offset } = createCamera(16 / 9)
+    for (const [x, z] of [[1.5, 1.5], [8, 6], [15.5, 11.5]] as const) {
+      followHero(camera, offset, x, z)
+      const p = new Vector3(x, 0, z).project(camera)
+      expect(Math.abs(p.x)).toBeLessThan(0.01)
+      expect(Math.abs(p.y)).toBeLessThan(0.01)
+    }
+  })
+
+  test('un point à plus de la moitié de la fenêtre est hors de l’écran : le trésor lointain est caché', () => {
+    const { camera, offset } = createCamera(16 / 9)
+    followHero(camera, offset, 1.5, 3.5)
+    const treasure = new Vector3(15.5, 0.25, 9.5).project(camera)
+    expect(Math.abs(treasure.x) > 1 || Math.abs(treasure.y) > 1).toBe(true)
+  })
+
+  test('bien plus proche que la vue d’ensemble d’une salle entière', () => {
+    const { camera, offset } = createCamera(16 / 9)
+    followHero(camera, offset, 8, 6)
+    const whole = new PerspectiveCamera(40, 16 / 9)
+    const rows = ['#'.repeat(17), '#S' + '.'.repeat(14) + '#', ...Array.from({ length: 9 }, () => '#' + '.'.repeat(15) + '#'), '#' + '.'.repeat(14) + 'T#', '#'.repeat(17)]
+    fitCamera(whole, parseRoom(rows), 16 / 9)
+    expect(camera.position.distanceTo(new Vector3(8, 0, 6))).toBeLessThan(whole.position.distanceTo(new Vector3(8.5, 0, 6.5)))
+  })
+
+  test('changer le format de l’écran refait le cadrage', () => {
+    const { camera, offset } = createCamera(16 / 9)
+    const wide = offset.length()
+    camera.aspect = 9 / 19.5
+    const narrow = fitFollowCamera(camera, 9 / 19.5).length()
+    expect(narrow).toBeGreaterThan(wide) // un portrait doit reculer pour garder la même largeur utile
   })
 })
 

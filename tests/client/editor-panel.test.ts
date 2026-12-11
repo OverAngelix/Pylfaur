@@ -13,11 +13,12 @@ describe('EditorPanel : contenu', () => {
   test('montre le budget, les dix-sept outils (cinq de base, sept pièges, cinq gardiens) et leurs coûts', () => {
     const wrapper = panel()
     expect(wrapper.get('[data-test="budget"]').text()).toBe(`0 / ${CASTLE_BUDGET}`)
-    const tools = wrapper.findAll('.tool')
-    expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['wall', 'barricade', 'start', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief'])
+    const tools = wrapper.findAll('.tool[data-tool]')
+    expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['room', 'wall', 'barricade', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief'])
     expect(wrapper.get('[data-tool="chief"]').text()).toContain('40 pts')
     expect(wrapper.get('[data-tool="spikes"]').text()).toContain(`${TRAP_COST} pts`)
-    expect(wrapper.get('[data-tool="wall"]').text()).not.toContain('pts')
+    expect(wrapper.get('[data-tool="wall"]').text()).toContain('3 pts')
+    expect(wrapper.get('[data-tool="room"]').text()).not.toContain('pts')
   })
 
   test('l’outil actif est signalé, pour l’œil et pour les lecteurs d’écran', () => {
@@ -32,12 +33,12 @@ describe('EditorPanel : contenu', () => {
   test('le budget se remplit avec le coût et passe en « plein » à zéro restant', () => {
     const editor = new CastleEditor()
     editor.setTool('spikes')
-    for (let x = 1; x <= 3; x++) editor.paintOnce(x, 3)
+    for (const x of [1, 2, 6]) editor.paintOnce(x, 1)
     let wrapper = panel(editor)
     expect(wrapper.get('[data-test="budget"]').text()).toBe(`${3 * TRAP_COST} / ${CASTLE_BUDGET}`)
     expect(wrapper.get('.panel-budget-fill').attributes('style')).toContain('50%')
     expect(wrapper.get('.panel-budget').classes()).not.toContain('panel-budget-full')
-    for (let x = 4; x <= 6; x++) editor.paintOnce(x, 3)
+    for (const x of [7, 14, 15]) editor.paintOnce(x, 1)
     wrapper = panel(editor)
     expect(wrapper.get('.panel-budget').classes()).toContain('panel-budget-full')
   })
@@ -59,9 +60,8 @@ describe('EditorPanel : validité', () => {
   test('château invalide : erreurs en français, bouton Tester grisé et expliqué', () => {
     const editor = new CastleEditor()
     editor.setTool('wall')
-    editor.beginStroke()
-    for (let y = 1; y <= 7; y++) editor.paintTo(7, y)
-    editor.endStroke()
+    editor.paintOnce(8, 3)
+    editor.paintOnce(4, 6)
     const wrapper = panel(editor)
     expect(wrapper.get('.panel-errors').text()).toContain('Aucun chemin ne mène du départ au trésor.')
     expect(wrapper.get('[data-action="test"]').attributes('disabled')).toBeDefined()
@@ -119,5 +119,33 @@ describe('EditorPanel : actions', () => {
     const on = panel(new CastleEditor(), { handMode: true }).get('[data-action="hand"]')
     expect(on.classes()).toContain('action-on')
     expect(on.attributes('aria-pressed')).toBe('true')
+  })
+})
+
+describe('EditorPanel : salles', () => {
+  test('quatre salles nommées avec leur modèle ; la liste des modèles n’apparaît qu’une fois une salle désignée', () => {
+    const editor = new CastleEditor()
+    editor.setRoom(1, 'chicane')
+    let wrapper = panel(editor)
+    expect(wrapper.findAll('[data-slot]').map((b) => b.text())).toEqual([
+      'Haut gaucheCarrée', 'Haut droiteChicane', 'Bas gaucheCarrée', 'Bas droiteCarrée',
+    ])
+    expect(wrapper.find('[data-model]').exists()).toBe(false)
+    editor.focus(1)
+    wrapper = panel(editor)
+    expect(wrapper.findAll('[data-model]')).toHaveLength(8)
+    expect(wrapper.get('[data-model="chicane"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-model="square"]').attributes('aria-pressed')).toBe('false')
+    expect(wrapper.get('[data-slot="1"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  test('toucher une salle ou un modèle envoie son événement', async () => {
+    const editor = new CastleEditor()
+    editor.focus(3)
+    const wrapper = panel(editor)
+    await wrapper.get('[data-slot="2"]').trigger('click')
+    await wrapper.get('[data-model="arena"]').trigger('click')
+    expect(wrapper.emitted('focusSlot')).toEqual([[2]])
+    expect(wrapper.emitted('chooseRoom')).toEqual([[3, 'arena']])
   })
 })
