@@ -193,8 +193,32 @@ Demande de l'utilisateur : pas de repères d'emplacement imposés, le joueur pla
 - **Raid** : la teinte par salle n'est pas reprise (elle aurait trahi la disposition) ; durée maximale inchangée (60 s), à revoir en 4g.
 - Les durées et valeurs de la caméra (7 cases de profondeur) sont à régler à l'usage.
 
-### 4f · Niveaux et ressources
-10 niveaux de château, matériaux, écran d'amélioration (boutons du menu).
+### 4f · Niveaux, château modulable et ressources
+Plan validé par l'utilisateur. Dix niveaux de château, matériaux, écran d'amélioration (boutons du menu), et un château **modulable** : le joueur choisit la disposition de ses salles (ligne, croix, L, serpent…), avec un nombre de salles qui grandit avec le niveau.
+
+#### Décisions
+- **Salles par niveau** (incrémental) : niveaux 1-2 → 4 salles ; 3-4 → 6 ; 5-6 → 8 ; 7-8 → 10 ; 9-10 → 12 (toute la grille de 4 × 3).
+- **Plafond du trésor par niveau** : 1 000 (niveaux 1-2), 3 000 (3-4), 6 000 (5-6), 10 000 (7-8), 15 000 (9-10, valeur proposée).
+- **Monter de niveau coûte de l'or et des matériaux** (prix à régler en 4g, croissants).
+- **Budget de défense croissant** (proposé : 60, 70, 80, 95, 110, 125, 140, 160, 180, 200) et **déblocages** de pièges et de gardiens par niveau (proposé : 1 barricade, pointes, glu, soldat ; 2 feu, archer ; 3 mine, prêtre ; 4 herse, bouclier ; 5 lame horizontale ; 6 lame verticale ; 8 chef).
+- **Matériaux** : revenu passif du château (plafonné, calculé à la lecture, comme le trésor) et butin de raid.
+- **Disposition modulable** : les salles se posent librement sur une grille de 4 × 3 cases de salle, d'un seul bloc (voisines par un côté) ; une porte relie deux salles voisines ; le départ est au milieu du côté gauche de la première salle (haut puis gauche), le trésor se place dans une autre salle.
+- **Matching** : la liste affiche le niveau et trie par niveau proche puis par trophées.
+
+#### Découpage
+- **4f-1 · Format modulaire** (sim et serveur) : fait, à valider.
+- **4f-2 · Éditeur modulable** (client) : placer, déplacer et retirer des salles, zoom et défilement ; l'éditeur passe alors en version 5.
+- **4f-3 · Niveaux et économie** (sim et serveur) : table des niveaux (salles, budget, déblocages, plafond du trésor, prix), matériaux, route d'amélioration, validation selon le niveau.
+- **4f-4 · Atelier** (client) : écran d'amélioration, niveau et matériaux dans le menu, éditeur limité par le niveau.
+
+#### 4f-1 · Format modulaire (fait, à valider)
+- [x] Plan en **version 5** : `rooms` de 12 cases de salle (modèle ou `null`) sur une grille de 4 × 3, `rows` de 33 × 19 ; les versions 1 à 4 restent valides et jouables ; `CASTLE_VERSION` (version produite par l'éditeur) reste 4 jusqu'à 4f-2
+- [x] `rooms.ts` : `gridOf`, `RoomSlot`, `occupiedSlots`, `startCellOf` / `defaultTreasureCellOf`, `roomsConnected` ; `roomLayout` généralisée (porte seulement entre deux salles occupées, case vide = mur fixe)
+- [x] `validateCastle` : 2 salles au minimum, d'un seul bloc, au plus `limits.maxRooms` (toute la grille sans valeur) ; départ fixe dans la première salle, trésor dans une autre, contenus sur le sol d'une salle occupée, murs fixes intouchables ; `emptyModularCastle`
+- [x] Comptes de test : **Aelis_Vent** (croix de cinq salles, trésor dans un bras, salles leurres) et **Corentin_Lac** (serpent de sept salles)
+- [x] Tests : grille, départ et trésor, connexité, portes, validation et triche, coûts, robot gagnant avec chaque héros sur la croix, publication et raids serveur en version 5
+- [ ] Validation de l'utilisateur
+- Limite : un château de 8 à 12 salles allonge le trajet ; la durée maximale de 60 s sera à revoir en 4g.
 
 ### 4g · Équilibrage
 Robots par classe, taux de victoire, réglage des valeurs, fontaines de soin ; test de seuil sur l'écart entre classes.
