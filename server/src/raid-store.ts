@@ -6,6 +6,7 @@ import {
   QUOTA_WINDOW_HOURS,
   RAID_VALIDITY_MINUTES,
   checkRaidAllowed,
+  isHeroId,
   lootOf,
   regenerateTreasure,
   runRaid,
@@ -136,7 +137,9 @@ export class RaidStore {
       // regarder plusieurs graines et ne terminer que la meilleure.
       this.abandonOpenRaids(attackerId)
 
-      const hero = DEFAULT_HERO
+      // Le héros du raid est celui que le joueur a choisi dans son menu, fixé ici pour toute la durée du raid.
+      const chosen = this.db.prepare('SELECT hero FROM accounts WHERE id = ?').get(attackerId) as { hero: string } | undefined
+      const hero: HeroId = chosen && isHeroId(chosen.hero) ? chosen.hero : DEFAULT_HERO
       const id = randomBytes(9).toString('base64url')
       const seed = randomBytes(4).readUInt32BE()
       const startedAt = new Date(nowMs).toISOString()

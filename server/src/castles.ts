@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { InvalidReplayError, assertValidReplay, republishWaitMs, runRaid, validateCastle } from '@castle-raid/sim'
+import { InvalidReplayError, assertValidReplay, isHeroId, republishWaitMs, runRaid, validateCastle } from '@castle-raid/sim'
 import type { AccountStore } from './accounts.ts'
 import { accountOf, requireAccount } from './auth.ts'
 import type { CastleStore } from './castle-store.ts'
@@ -72,6 +72,16 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
     return { castles: raids.listTargets(ownerId) }
   })
 
+  // Choix du héros pour les prochains raids (un raid déjà lancé garde le sien).
+  app.put('/api/profile/hero', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    const hero = (request.body as { hero?: unknown } | null)?.hero
+    if (!isHeroId(hero)) return reply.code(400).send({ error: 'Héros inconnu.' })
+    accounts.setHero(account.id, hero)
+    return { hero }
+  })
+
   // Profil du joueur : bourse, trophées et état de son château (trésor, bouclier).
   app.get('/api/profile', async (request, reply) => {
     const account = requireAccount(request, reply, accounts)
@@ -81,6 +91,7 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
     const economy = castle ? store.economyOf(castle.id) : null
     return {
       username: account.username,
+      hero: accounts.hero(account.id),
       gold: profile?.gold ?? 0,
       trophies: profile?.trophies ?? 0,
       castle: castle && economy ? { id: castle.id, treasure: economy.treasure, shieldUntil: economy.shieldUntil } : null,

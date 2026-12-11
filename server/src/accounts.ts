@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { START_TROPHIES } from '@castle-raid/sim'
+import { DEFAULT_HERO, START_TROPHIES, isHeroId } from '@castle-raid/sim'
+import type { HeroId } from '@castle-raid/sim'
 import { LOCK_MINUTES, MAX_LOGIN_FAILURES, SESSION_DAYS } from './limits.ts'
 
 export interface Account {
@@ -47,6 +48,16 @@ export class AccountStore {
   profile(accountId: string): { gold: number; trophies: number } | null {
     const row = this.db.prepare('SELECT gold, trophies FROM accounts WHERE id = ?').get(accountId) as { gold: number; trophies: number } | undefined
     return row ?? null
+  }
+
+  // Héros choisi par le joueur ; l'épéiste si la valeur enregistrée n'est plus connue.
+  hero(accountId: string): HeroId {
+    const row = this.db.prepare('SELECT hero FROM accounts WHERE id = ?').get(accountId) as { hero: string } | undefined
+    return row && isHeroId(row.hero) ? row.hero : DEFAULT_HERO
+  }
+
+  setHero(accountId: string, hero: HeroId): void {
+    this.db.prepare('UPDATE accounts SET hero = ? WHERE id = ?').run(hero, accountId)
   }
 
   createSession(accountId: string): { token: string; expiresAt: string } {

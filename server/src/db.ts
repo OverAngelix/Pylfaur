@@ -83,6 +83,11 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     name: 'add-raid-hero',
     sql: "ALTER TABLE raids ADD COLUMN hero TEXT NOT NULL DEFAULT 'sword';",
   },
+  {
+    // Héros choisi dans le menu, valable pour tous les raids suivants.
+    name: 'add-account-hero',
+    sql: "ALTER TABLE accounts ADD COLUMN hero TEXT NOT NULL DEFAULT 'sword';",
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).
