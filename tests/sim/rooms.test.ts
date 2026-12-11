@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   CASTLE_BUDGET, CASTLE_VERSION, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, FREE_CASTLE_VERSION, HERO_IDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_H,
   ROOM_SLOTS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, castleCost, emptyCastle, emptyRoomCastle, emptyRoomRows,
-  isRoomTemplateId, planCost, playBot, roomLayout, runRaid, slotOrigin, validateCastle,
+  freeCellsPerRoom, isRoomTemplateId, planCost, playBot, roomFloorCells, roomLayout, runRaid, slotOrigin, validateCastle,
 } from '@castle-raid/sim'
 import type { CastlePlan, RoomTemplateId } from '@castle-raid/sim'
 
@@ -29,7 +29,7 @@ describe('modèles de salle', () => {
     expect(isRoomTemplateId('donjon')).toBe(false)
   })
 
-  test.each(ROOM_TEMPLATE_IDS)('%s : le milieu des quatre côtés est un sol, tous reliés, avec 6 à 9 emplacements', (id) => {
+  test.each(ROOM_TEMPLATE_IDS)('%s : le milieu des quatre côtés est un sol, tous reliés, sans repère d’emplacement', (id) => {
     const rows = ROOM_TEMPLATES[id].rows
     const mids: [number, number][] = [[3, 0], [3, ROOM_H - 1], [0, 2], [ROOM_W - 1, 2]]
     for (const [x, y] of mids) expect(rows[y]![x], `${x},${y}`).not.toBe('#')
@@ -46,9 +46,8 @@ describe('modèles de salle', () => {
       }
     }
     for (const [x, y] of mids) expect(seen.has(`${x},${y}`), `${id} ${x},${y}`).toBe(true)
-    const slots = rows.join('').split('o').length - 1
-    expect(slots).toBeGreaterThanOrEqual(6)
-    expect(slots).toBeLessThanOrEqual(9)
+    expect(rows.join('')).toMatch(/^[#.]+$/)
+    expect(roomFloorCells(id)).toBeGreaterThanOrEqual(20)
   })
 })
 
@@ -78,10 +77,12 @@ describe('disposition du château', () => {
     expect(layout[DEFAULT_TREASURE_CELL.y]![DEFAULT_TREASURE_CELL.x]).toEqual({ kind: 'floor', slot: 3 })
   })
 
-  test('les emplacements viennent du modèle de chaque salle', () => {
-    const mixed = roomLayout(['pillars', 'cross', 'alcoves', 'arena'])
-    const count = (slot: number) => mixed.flat().filter((c) => c.slot === slot && c.kind === 'slot').length
-    expect([0, 1, 2, 3].map(count)).toEqual([8, 7, 9, 8])
+  test('les cases de sol viennent du modèle de chaque salle', () => {
+    const ids = ['pillars', 'cross', 'alcoves', 'arena'] as const
+    const mixed = roomLayout(ids)
+    const count = (slot: number) => mixed.flat().filter((c) => c.slot === slot && c.kind === 'floor').length
+    expect([0, 1, 2, 3].map(count)).toEqual(ids.map((id) => roomFloorCells(id)))
+    expect(new Set(ids.map((id) => roomFloorCells(id))).size).toBeGreaterThan(1) // les modèles diffèrent
     expect(mixed[2]![2]!.kind).toBe('wall') // un pilier de la première salle
   })
 })
@@ -120,7 +121,7 @@ describe('château neuf de la version 4', () => {
 
 describe('validation des salles', () => {
   const base = emptyRoomCastle()
-  // Salle carrée, première salle : (1,1) est un emplacement, (3,2) un simple sol.
+  // Salle carrée, première salle : tout sol reçoit un contenu ; (8,3) est une porte.
   const floorCell = { x: 3, y: 2 }
 
   test('le modèle de chaque salle doit exister : quatre salles, des identifiants connus', () => {
@@ -134,12 +135,20 @@ describe('validation des salles', () => {
     expect(codes({ ...base, rows: emptyCastle().rows })).toEqual(['size'])
   })
 
-  test('pièges, gardiens et barricades se posent sur les emplacements, pas ailleurs', () => {
+  test('pièges, gardiens et barricades se posent sur n’importe quel sol, pas sur une porte', () => {
     for (const tile of ['B', '^', 'F', 'X', '2', '5']) {
-      expect(validateCastle(put(base, [[1, 1, tile]])).errors.map((e) => e.code), tile).not.toContain('slot')
+      for (const cell of [{ x: 1, y: 1 }, floorCell, { x: 12, y: 8 }]) {
+        expect(validateCastle(put(base, [[cell.x, cell.y, tile]])).errors.map((e) => e.code), `${tile} ${cell.x},${cell.y}`).not.toContain('floor')
+      }
     }
-    expect(validateCastle(put(base, [[floorCell.x, floorCell.y, '^']])).errors.map((e) => e.code)).toContain('slot')
-    expect(codes(put(base, [[8, 3, 'B']]))).toContain('slot') // sur une porte
+    expect(codes(put(base, [[8, 3, 'B']]))).toContain('floor') // sur une porte
+    expect(codes(put(base, [[8, 5, '^']]))).toContain('layout') // un mur de séparation ne se remplace pas
+  })
+
+  test('cases libres par salle : le sol vide, sans contenu, mur ajouté, départ ni trésor', () => {
+    const free = (rows: readonly string[]) => freeCellsPerRoom(base.rooms as never, rows)
+    expect(free(base.rows)).toEqual([34, 35, 35, 34]) // départ dans la première, trésor dans la dernière
+    expect(free(put(base, [[3, 2, '^'], [4, 2, '#'], [12, 3, '1']]).rows)).toEqual([32, 34, 35, 34])
   })
 
   test('les murs du modèle, le contour et les séparations ne se modifient pas', () => {
@@ -171,7 +180,7 @@ describe('coût des murs et des portes', () => {
     expect(validateCastle(plan).cost).toBe(6)
   })
 
-  test('un mur sur un emplacement vaut aussi 3 points (il prend la place du contenu)', () => {
+  test('un mur sur un sol vaut 3 points, comme ailleurs dans la salle', () => {
     expect(planCost(put(base, [[1, 1, '#']]))).toBe(WALL_COST)
   })
 
@@ -211,7 +220,7 @@ describe('coût des murs et des portes', () => {
 
 describe('gardiens et départ en version 4', () => {
   test('aucun gardien à moins de 3 cases du départ fixe', () => {
-    const near = put(emptyRoomCastle(), [[1, 1, '1']]) // emplacement à 2 cases du départ
+    const near = put(emptyRoomCastle(), [[1, 1, '1']]) // à 2 cases du départ
     expect(codes(near)).toEqual(['guardian-near-start'])
     expect(validateCastle(put(emptyRoomCastle(), [[9, 1, '1']])).ok).toBe(true) // salle voisine, loin du départ
   })

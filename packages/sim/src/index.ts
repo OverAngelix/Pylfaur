@@ -26,6 +26,6 @@ export { IDLE_INPUT, bladeCenter, createRaid, isTrapActive, normalizeInput, step
 export type { Barricade, Cell, Guardian, Hero, Projectile, RaidInput, RaidState, RaidStatus, Room, RoomGuardian, RoomTrap, Trap } from './types.ts'
 export {
   DEFAULT_ROOMS, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_COLS, ROOM_H, ROOM_ROWS, ROOM_SLOTS, ROOM_TEMPLATES,
-  ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, emptyRoomRows, isRoomTemplateId, roomLayout, slotOrigin,
+  ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, emptyRoomRows, freeCellsPerRoom, isRoomTemplateId, roomFloorCells, roomLayout, slotOrigin,
 } from './rooms.ts'
 export type { CellInfo, CellKind, RoomTemplate, RoomTemplateId } from './rooms.ts'

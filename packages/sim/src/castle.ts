@@ -29,7 +29,7 @@ export interface CastlePlan {
 
 export type CastleErrorCode =
   | 'invalid-format' | 'version' | 'size' | 'border' | 'unknown-tile'
-  | 'start' | 'treasure' | 'budget' | 'no-path' | 'guardian-near-start' | 'rooms' | 'layout' | 'slot'
+  | 'start' | 'treasure' | 'budget' | 'no-path' | 'guardian-near-start' | 'rooms' | 'layout' | 'floor'
 
 export interface CastleError {
   code: CastleErrorCode
@@ -76,15 +76,15 @@ export function planCost(plan: CastlePlan): number {
     [...row].forEach((tile, x) => {
       const kind = layout[y]?.[x]?.kind
       if (tile === '#' && kind === 'door') cost += DOOR_CLOSE_COST
-      else if (tile === '#' && (kind === 'floor' || kind === 'slot')) cost += WALL_COST
+      else if (tile === '#' && kind === 'floor') cost += WALL_COST
     }),
   )
   return cost
 }
 
 // Coût d'une pose sur une case, selon la nature de la case (version 4).
-export function tileCostAt(tile: string, kind: 'border' | 'wall' | 'floor' | 'slot' | 'door'): number {
-  if (tile === '#') return kind === 'door' ? DOOR_CLOSE_COST : kind === 'floor' || kind === 'slot' ? WALL_COST : 0
+export function tileCostAt(tile: string, kind: 'border' | 'wall' | 'floor' | 'door'): number {
+  if (tile === '#') return kind === 'door' ? DOOR_CLOSE_COST : kind === 'floor' ? WALL_COST : 0
   return TILE_COSTS[tile] ?? 0
 }
 
@@ -166,12 +166,12 @@ function layoutErrors(lines: readonly string[], rooms: readonly RoomTemplateId[]
       } else if (tile === 'T') {
         if (cell.kind === 'door' || cell.slot === 0) treasureOutside = true
       } else if (CONTENT_TILES.has(tile)) {
-        if (cell.kind !== 'slot') misplaced = true
+        if (cell.kind !== 'floor') misplaced = true
       }
     }),
   )
   if (fixed) errors.push({ code: 'layout', message: 'Les murs des salles et le départ ne se déplacent pas.' })
-  if (misplaced) errors.push({ code: 'slot', message: 'Les pièges, gardiens et barricades se posent sur des emplacements.' })
+  if (misplaced) errors.push({ code: 'floor', message: 'Les pièges, gardiens et barricades se posent sur le sol d’une salle, pas sur une porte.' })
   if (treasureOutside) errors.push({ code: 'layout', message: 'Le trésor se pose dans l’une des trois dernières salles, pas sur une porte.' })
   return errors
 }
