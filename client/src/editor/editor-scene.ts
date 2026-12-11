@@ -46,7 +46,7 @@ export class EditorScene {
     const treasureMaterial = new MeshLambertMaterial({ color: COLORS.treasure, emissive: COLORS.treasure, emissiveIntensity: 0.35 })
     const treasureGeometry = new BoxGeometry(0.6, 0.5, 0.6)
     this.treasureMarker = new Mesh(treasureGeometry, treasureMaterial)
-    const heroMaterial = new MeshLambertMaterial({ color: COLORS.hero })
+    const heroMaterial = new MeshLambertMaterial({ color: COLORS.hero.sword })
     const heroGeometry = new CylinderGeometry(0.3, 0.3, 0.7, 20)
     this.startMarker = new Mesh(heroGeometry, heroMaterial)
     this.disposables.push(treasureMaterial, treasureGeometry, heroMaterial, heroGeometry)

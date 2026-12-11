@@ -6,9 +6,9 @@ import MenuScreen from '../../client/src/screens/MenuScreen.vue'
 const buttons = (props: { canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }) => mount(MenuScreen, { props })
 
 describe('MenuScreen', () => {
-  test('propose les quatre entrées', () => {
+  test('propose les cinq entrées', () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
-    expect(wrapper.findAll('.menu-button').map((b) => b.text())).toEqual(['Jouer la démo', 'Éditer mon château', 'Piller un château', 'Journal des raids'])
+    expect(wrapper.findAll('.menu-button').map((b) => b.text())).toEqual(['Jouer la démo', 'Éditer mon château', 'Piller un château', 'Mon héros', 'Journal des raids'])
   })
 
   test('chaque bouton envoie son événement', async () => {
@@ -55,7 +55,7 @@ describe('MenuScreen', () => {
 
   describe('profil', () => {
     const now = new Date('2026-12-08T12:00:00.000Z')
-    const base = { username: 'Alice', gold: 340, trophies: 125 }
+    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, trophies: 125 }
     const show = (profile: Profile | null) => buttons({ canEdit: true, canRaidOthers: true, username: 'Alice', profile, now })
 
     test('trophées et or affichés', () => {
@@ -88,7 +88,32 @@ describe('MenuScreen', () => {
     test('profil pas encore chargé : rien d’affiché, le menu reste utilisable', () => {
       const wrapper = show(null)
       expect(wrapper.find('.menu-profile').exists()).toBe(false)
-      expect(wrapper.findAll('.menu-button')).toHaveLength(4)
+      expect(wrapper.findAll('.menu-button')).toHaveLength(5)
+    })
+  })
+
+  describe('Mon héros', () => {
+    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, trophies: 100, castle: null })
+
+    test('le bouton affiche le héros choisi et ouvre l’écran de choix', async () => {
+      const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: profile('mage') })
+      const button = wrapper.get('[data-action="hero"]')
+      expect(button.text()).toBe('Mon héros : Mage')
+      await button.trigger('click')
+      expect(wrapper.emitted('hero')).toHaveLength(1)
+    })
+
+    test.each([['sword', 'Épéiste'], ['archer', 'Archer']] as const)('héros %s : « %s »', (hero, name) => {
+      expect(buttons({ canEdit: true, canRaidOthers: true, profile: profile(hero) }).get('[data-action="hero"]').text()).toBe(`Mon héros : ${name}`)
+    })
+
+    test('tant que le profil n’est pas chargé, le bouton est grisé et n’envoie rien', async () => {
+      const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: null })
+      const button = wrapper.get('[data-action="hero"]')
+      expect(button.text()).toBe('Mon héros')
+      expect(button.attributes('disabled')).toBeDefined()
+      await button.trigger('click')
+      expect(wrapper.emitted('hero')).toBeUndefined()
     })
   })
 })

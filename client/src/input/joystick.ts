@@ -15,10 +15,11 @@ export function joystickAxes(dx: number, dy: number, radius: number, deadzone = 
   }
 }
 
-// Mélange deux sources (clavier et tactile) : l'axe le plus fort gagne, l'attaque est un « ou ».
+// Mélange deux sources (clavier et tactile) : l'axe le plus fort gagne, l'attaque est un « ou »,
+// et une compétence demandée par le tactile prime sur celle du clavier.
 export function combineInputs(a: RaidInput, b: RaidInput): RaidInput {
   const stronger = Math.abs(a.mx) + Math.abs(a.my) >= Math.abs(b.mx) + Math.abs(b.my) ? a : b
-  return { mx: stronger.mx, my: stronger.my, attack: a.attack || b.attack }
+  return { mx: stronger.mx, my: stronger.my, attack: a.attack || b.attack, skill: b.skill || a.skill || 0 }
 }
 
 export class TouchControls {
@@ -56,7 +57,7 @@ export class TouchControls {
   }
 
   read(): RaidInput {
-    return { ...this.axes, attack: this.attackPointers.size > 0 }
+    return { ...this.axes, attack: this.attackPointers.size > 0, skill: 0 }
   }
 
   dispose(): void {

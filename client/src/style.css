@@ -71,6 +71,32 @@ body.force-touch .touch-controls { display: flex; }
   font-size: 15px; font-weight: 700; pointer-events: auto; touch-action: none;
 }
 
+.skills {
+  position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; gap: 8px; z-index: 5;
+}
+.skill-button {
+  position: relative; width: 64px; height: 64px; padding: 4px; border-radius: 12px; border: 2px solid #ffffff66; background: #000a; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden;
+  font-size: 11px; font-weight: 600; touch-action: none; cursor: pointer;
+}
+.skill-button[data-ready='true'] { border-color: #7fe8ff; background: #123a4acc; }
+.skill-key { position: absolute; top: 2px; left: 5px; font-size: 11px; opacity: 0.7; }
+.skill-name { margin-top: 10px; text-align: center; line-height: 1.1; }
+.skill-timer { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Voile de recharge : se vide de haut en bas à mesure que la compétence revient. */
+.skill-button::after {
+  content: ''; position: absolute; inset: 0; background: #000c; transform-origin: top; transform: scaleY(var(--cooldown, 0)); pointer-events: none;
+}
+.skill-timer { position: relative; z-index: 1; }
+/* Sur écran tactile, les compétences passent au-dessus du bouton d'attaque, à droite. */
+@media (pointer: coarse) {
+  .skills { left: auto; right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 108px); transform: none; }
+  .skill-button { width: 54px; height: 54px; font-size: 10px; }
+}
+body.force-touch .skills { left: auto; right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 108px); transform: none; }
+body.force-touch .skill-button { width: 54px; height: 54px; font-size: 10px; }
+
 .screen-error { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; font-size: 18px; }
 .quit-button {
   position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(50px, calc(env(safe-area-inset-top) + 40px));
@@ -207,6 +233,23 @@ body.force-touch .touch-controls { display: flex; }
 .list-item-name { font-size: 17px; font-weight: 600; }
 .list-item-info { font-size: 13px; opacity: 0.7; }
 .list-screen .auth-tabs { justify-content: center; margin-bottom: 8px; }
+.hero-screen { overflow-y: auto; }
+.hero-note { margin: 0 0 8px; }
+.hero-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 14px 16px; border-radius: 12px;
+  border: 2px solid #3a3e49; background: #2a2e3a; color: #eee; text-align: left; font-size: 14px; cursor: pointer; touch-action: manipulation;
+}
+.hero-card-chosen { border-color: #7fe8ff; background: #1d3946; }
+.hero-card:disabled { opacity: 0.6; cursor: default; }
+.hero-card-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; font-weight: 700; }
+.hero-role { font-size: 13px; font-weight: 400; opacity: 0.75; }
+.hero-chosen-mark { margin-left: auto; font-size: 13px; color: #7fe8ff; }
+.hero-swatch { width: 14px; height: 14px; border-radius: 50%; background: #3a7bff; }
+.hero-swatch[data-hero='archer'] { background: #3fbf6a; }
+.hero-swatch[data-hero='mage'] { background: #a55bff; }
+.hero-stats { opacity: 0.85; }
+.hero-skill { opacity: 0.9; }
+.hero-triangle { margin-top: 4px; font-size: 12px; opacity: 0.6; }
 .journal-line { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 12px; background: #2a2e3a; border-left: 4px solid #555; }
 .journal-line[data-tone='good'] { border-left-color: #4caf6a; }
 .journal-line[data-tone='bad'] { border-left-color: #d9485a; }

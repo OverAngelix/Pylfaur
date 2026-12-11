@@ -1,5 +1,5 @@
 import { WebGLRenderer } from 'three'
-import { TICK_RATE } from '@castle-raid/sim'
+import { DEFAULT_HERO, TICK_RATE } from '@castle-raid/sim'
 import type { HeroId, RaidResult, Replay, Room } from '@castle-raid/sim'
 import { ApiError } from '../api.ts'
 import type { VerifyResponse } from '../api.ts'
@@ -10,6 +10,7 @@ import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
 import { Hud, settlementText } from '../ui/hud.ts'
+import { SkillBar } from '../ui/skill-bar.ts'
 import { FixedStepClock } from './loop.ts'
 import { RaidSession } from './session.ts'
 
@@ -43,6 +44,7 @@ export class RaidGame {
   private readonly refs
   private readonly camera
   private readonly hud: Hud
+  private readonly skills: SkillBar
   private readonly fps: FpsCounter
   private readonly keyboard = new KeyboardInput()
   private readonly touch: TouchControls
@@ -64,11 +66,12 @@ export class RaidGame {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     container.append(this.renderer.domElement)
 
-    this.refs = buildRoomScene(options.room)
+    this.refs = buildRoomScene(options.room, options.hero ?? DEFAULT_HERO)
     this.camera = createCamera(options.room, this.aspect())
     this.hud = new Hud(container, options.exitLabel)
     this.hud.setReplayVisible(options.replayable !== false)
     this.fps = new FpsCounter(container)
+    this.skills = new SkillBar(container, options.hero ?? DEFAULT_HERO)
     this.touch = new TouchControls(container)
     this.session = new RaidSession(options.room, options.seed(), options.hero)
 
@@ -91,6 +94,7 @@ export class RaidGame {
     this.unsubscribeSettings()
     this.keyboard.dispose()
     this.touch.dispose()
+    this.skills.dispose()
     this.hud.dispose()
     this.fps.dispose()
     this.renderer.dispose()
@@ -108,7 +112,7 @@ export class RaidGame {
   }
 
   private startNewRaid(): void {
-    this.session = new RaidSession(this.options.room, this.options.seed())
+    this.session = new RaidSession(this.options.room, this.options.seed(), this.options.hero)
     this.started = false
     this.verdictShown = false
     this.clock.reset()
@@ -163,10 +167,10 @@ export class RaidGame {
     if (this.disposed) return
     const delta = now - this.last
     this.last = now
-    const input = combineInputs(this.keyboard.read(), this.touch.read())
+    const input = combineInputs(this.keyboard.read(), { ...this.touch.read(), skill: this.skills.read() })
 
     // Le raid ne démarre qu'au premier geste : la simulation compte en ticks, pas en temps réel.
-    if (!this.started && (input.mx !== 0 || input.my !== 0 || input.attack)) {
+    if (!this.started && (input.mx !== 0 || input.my !== 0 || input.attack || input.skill)) {
       this.started = true
       this.clock.reset()
       this.hud.setHint(null)
@@ -176,11 +180,17 @@ export class RaidGame {
     if (this.started && !this.session.finished) {
       const advance = this.clock.advance(delta)
       for (let i = 0; i < advance.steps; i++) this.session.tick(input)
+      // Un appui trop bref pour avoir croisé un tick de simulation est gardé jusqu'au prochain : il compte une fois.
+      if (advance.steps > 0) {
+        this.keyboard.acknowledge()
+        this.skills.acknowledge()
+      }
       alpha = this.session.finished ? 1 : advance.alpha
     }
 
     updateRoomScene(this.refs, this.session.state, this.session.prevHero, alpha)
     this.hud.update(this.session.state)
+    this.skills.update(this.session.state)
     this.fps.frame(now, this.clock.slowFrames)
     this.renderer.render(this.refs.scene, this.camera)
 

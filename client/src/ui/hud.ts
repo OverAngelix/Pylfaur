@@ -1,4 +1,4 @@
-import { HERO_MAX_HP, RAID_MAX_TICKS, TICK_RATE } from '@castle-raid/sim'
+import { HEROES, RAID_MAX_TICKS, TICK_RATE } from '@castle-raid/sim'
 import type { RaidState, RaidStatus } from '@castle-raid/sim'
 import type { Settlement } from '../api.ts'
 import { signed } from '../format.ts'
@@ -82,8 +82,9 @@ export class Hud {
 
   update(state: RaidState): void {
     const hp = state.hero.hp
-    this.hpFill.style.width = `${(hp / HERO_MAX_HP) * 100}%`
-    this.hpText.textContent = `${hp} / ${HERO_MAX_HP}`
+    const max = HEROES[state.heroId].maxHp
+    this.hpFill.style.width = `${(hp / max) * 100}%`
+    this.hpText.textContent = `${hp} / ${max}`
     this.time.textContent = formatTime(state.tick)
   }
 
@@ -96,7 +97,7 @@ export class Hud {
     this.title.textContent = TITLES[status]
     this.title.dataset.status = status
     const seconds = (state.tick / TICK_RATE).toFixed(1).replace('.', ',')
-    this.stats.textContent = `Durée : ${seconds} s · Points de vie : ${state.hero.hp} / ${HERO_MAX_HP}`
+    this.stats.textContent = `Durée : ${seconds} s · Points de vie : ${state.hero.hp} / ${HEROES[state.heroId].maxHp}`
     // Pas de message de vérification tant qu'on n'en a pas : celui d'un raid précédent ne doit pas rester.
     this.verification.textContent = ''
     delete this.verification.dataset.kind

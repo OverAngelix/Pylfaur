@@ -1,12 +1,12 @@
 import {
-  AmbientLight, BoxGeometry, Color, CylinderGeometry, DirectionalLight, InstancedMesh, Matrix4, Mesh,
-  MeshLambertMaterial, Scene,
+  AmbientLight, BoxGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, InstancedMesh, Matrix4, Mesh,
+  MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Scene,
 } from 'three'
-import { ATTACK_COOLDOWN, TRAP_ACTIVE_TICKS, TRAP_PERIOD, UNIT } from '@castle-raid/sim'
-import type { RaidState, Room, Trap } from '@castle-raid/sim'
+import { HEROES, TRAP_ACTIVE_TICKS, TRAP_PERIOD, UNIT } from '@castle-raid/sim'
+import type { HeroId, RaidState, Room, Trap } from '@castle-raid/sim'
 
 // Monde du rendu : 1 case = 1 unité Three.js, x vers la droite, z vers le bas de l'écran (y de la simulation).
-export type TrapLook = 'inactive' | 'warning' | 'active'
+export type TrapLook = 'inactive' | 'warning' | 'active' | 'disarmed'
 
 export const COLORS = {
   background: 0x14161c,
@@ -17,16 +17,25 @@ export const COLORS = {
   barricade: 0x8b5a2b,
   barricadeDamaged: 0x5e3b1c,
   treasure: 0xffcc33,
-  hero: 0x3a7bff,
+  // Une couleur par classe : épéiste bleu, archer vert, mage violet.
+  hero: { sword: 0x3a7bff, archer: 0x3fbf6a, mage: 0xa55bff } satisfies Record<HeroId, number>,
   heroAttack: 0xffffff,
   heroHurt: 0xff7777,
-  trap: { inactive: 0x5a2a2a, warning: 0xe08a2e, active: 0xff2a2a } satisfies Record<TrapLook, number>,
+  // Invulnérable grâce à une compétence (garde, roulade).
+  heroGuard: 0x7fe8ff,
+  barrier: 0x66ccff,
+  skillFlash: 0xffffff,
+  trap: { inactive: 0x5a2a2a, warning: 0xe08a2e, active: 0xff2a2a, disarmed: 0x3d5f7a } satisfies Record<TrapLook, number>,
 }
+
+// Durée d'affichage de l'éclat d'une compétence, en ticks.
+export const SKILL_FLASH_TICKS = 10
 
 // Le piège s'orange quelques ticks avant de s'activer : le joueur doit pouvoir anticiper (pilier de lisibilité).
 const TRAP_WARNING_TICKS = 8
 
 export function trapLook(trap: Trap, tick: number): TrapLook {
+  if (trap.disabledTicks > 0) return 'disarmed'
   const phase = (tick + trap.phase) % TRAP_PERIOD
   if (phase < TRAP_ACTIVE_TICKS) return 'active'
   return phase >= TRAP_PERIOD - TRAP_WARNING_TICKS ? 'warning' : 'inactive'
@@ -38,6 +47,9 @@ export interface SceneRefs {
   treasure: Mesh
   barricades: Mesh[]
   traps: Mesh<BoxGeometry, MeshLambertMaterial>[]
+  // Anneau de la barrière d'énergie et éclat de la dernière compétence (rendu seulement).
+  barrier: Mesh<RingGeometry, MeshBasicMaterial>
+  flash: Mesh<RingGeometry, MeshBasicMaterial>
   walls: InstancedMesh
   floor: InstancedMesh
 }
@@ -46,7 +58,7 @@ export function toWorld(units: number): number {
   return units / UNIT
 }
 
-export function buildRoomScene(room: Room): SceneRefs {
+export function buildRoomScene(room: Room, heroId: HeroId = 'sword'): SceneRefs {
   const scene = new Scene()
   scene.background = new Color(COLORS.background)
   scene.add(new AmbientLight(0xffffff, 1.4))
@@ -96,11 +108,23 @@ export function buildRoomScene(room: Room): SceneRefs {
     return mesh
   })
 
-  const hero = new Mesh(new CylinderGeometry(0.3, 0.3, 0.7, 20), new MeshLambertMaterial({ color: COLORS.hero }))
+  const hero = new Mesh(new CylinderGeometry(0.3, 0.3, 0.7, 20), new MeshLambertMaterial({ color: COLORS.hero[heroId] }))
   hero.position.y = 0.35
   scene.add(hero)
 
-  const refs: SceneRefs = { scene, hero, treasure, barricades, traps, walls, floor }
+  // Anneaux posés à plat au-dessus du sol : rayon extérieur 1 case, mis à l'échelle selon l'effet.
+  const ring = (color: number, inner: number) => {
+    const mesh = new Mesh(new RingGeometry(inner, 1, 32), new MeshBasicMaterial({ color, transparent: true, opacity: 0.6, side: DoubleSide, depthWrite: false }))
+    mesh.rotation.x = -Math.PI / 2
+    mesh.position.y = 0.08
+    mesh.visible = false
+    scene.add(mesh)
+    return mesh
+  }
+  const barrier = ring(COLORS.barrier, 0.8)
+  const flash = ring(COLORS.skillFlash, 0.0)
+
+  const refs: SceneRefs = { scene, hero, treasure, barricades, traps, barrier, flash, walls, floor }
   return refs
 }
 
@@ -110,9 +134,29 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
   refs.hero.position.x = toWorld(prev.x + (hero.x - prev.x) * alpha)
   refs.hero.position.z = toWorld(prev.y + (hero.y - prev.y) * alpha)
 
-  const attacking = hero.attackCooldown > ATTACK_COOLDOWN - 4
-  const hurt = hero.invulnTicks > 0 && state.tick % 4 < 2
-  refs.hero.material.color.setHex(attacking ? COLORS.heroAttack : hurt ? COLORS.heroHurt : COLORS.hero)
+  const def = HEROES[state.heroId]
+  const attacking = hero.attackCooldown > def.attack.cooldown - 4
+  const guarded = hero.invulnTicks > 0 && hero.invulnFromSkill
+  const hurt = hero.invulnTicks > 0 && !hero.invulnFromSkill && state.tick % 4 < 2
+  const color = attacking ? COLORS.heroAttack : guarded ? COLORS.heroGuard : hurt ? COLORS.heroHurt : COLORS.hero[state.heroId]
+  refs.hero.material.color.setHex(color)
+
+  // Barrière d'énergie : un anneau autour du héros tant qu'elle tient.
+  refs.barrier.visible = hero.barrier > 0
+  refs.barrier.position.x = refs.hero.position.x
+  refs.barrier.position.z = refs.hero.position.z
+  refs.barrier.scale.setScalar(0.65)
+
+  // Éclat de la dernière compétence : un disque qui s'estompe, au rayon de l'effet.
+  const age = state.tick - hero.fxTick
+  const skill = hero.fxSkill > 0 ? def.skills[hero.fxSkill - 1] : undefined
+  refs.flash.visible = !!skill && hero.fxTick >= 0 && age >= 0 && age < SKILL_FLASH_TICKS
+  if (skill && refs.flash.visible) {
+    refs.flash.position.x = toWorld(hero.fxX)
+    refs.flash.position.z = toWorld(hero.fxY)
+    refs.flash.scale.setScalar(Math.max(0.3, toWorld(skill.fxRadius)))
+    refs.flash.material.opacity = 0.5 * (1 - age / SKILL_FLASH_TICKS)
+  }
 
   state.barricades.forEach((b, i) => {
     const mesh = refs.barricades[i]

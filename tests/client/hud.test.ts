@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { HERO_MAX_HP, RAID_MAX_TICKS, createRaid, demoRoom } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, RAID_MAX_TICKS, createRaid, demoRoom } from '@castle-raid/sim'
 import { Hud, formatTime, settlementText, verificationText } from '../../client/src/ui/hud.ts'
 
 describe('formatTime', () => {
@@ -52,12 +52,13 @@ describe('Hud (jsdom)', () => {
   test('la barre de vie et le temps suivent l’état', () => {
     const state = createRaid(demoRoom(), 1)
     hud.update(state)
-    expect(q('.hp-text').textContent).toBe(`${HERO_MAX_HP} / ${HERO_MAX_HP}`)
+    const max = HEROES[state.heroId].maxHp
+    expect(q('.hp-text').textContent).toBe(`${max} / ${max}`)
     expect(q('.hp-fill').style.width).toBe('100%')
     state.hero.hp = 40
     state.tick = 300
     hud.update(state)
-    expect(q('.hp-fill').style.width).toBe('40%')
+    expect(parseFloat(q('.hp-fill').style.width)).toBeCloseTo((40 / max) * 100, 2)
     expect(q('.time').textContent).toBe('0:50')
   })
 
@@ -181,5 +182,17 @@ describe('Hud (jsdom)', () => {
     expect(q('.replay-button').hidden).toBe(true)
     hud.setReplayVisible(true)
     expect(q('.replay-button').hidden).toBe(false)
+  })
+
+  test.each(HERO_IDS)('la barre de vie suit les points de vie maximum de la classe (%s)', (hero) => {
+    const state = createRaid(demoRoom(), 1, hero)
+    const max = HEROES[hero].maxHp
+    hud.update(state)
+    expect(q('.hp-text').textContent).toBe(`${max} / ${max}`)
+    state.hero.hp = max / 2
+    hud.update(state)
+    expect(q('.hp-fill').style.width).toBe('50%')
+    hud.showVerdict('dead', state)
+    expect(q('.verdict-stats').textContent).toContain(`${max / 2} / ${max}`)
   })
 })

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { HERO_SPEED, demoRoom, parseRoom, runRaid } from '@castle-raid/sim'
+import { HEROES, demoRoom, parseRoom, runRaid } from '@castle-raid/sim'
+
+const HERO_SPEED = HEROES.sword.speed
 import type { RaidInput } from '@castle-raid/sim'
 import { RaidSession } from '../../client/src/game/session.ts'
 import { scriptedWin } from '../sim/scripts.ts'

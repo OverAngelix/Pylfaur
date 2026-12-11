@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { HEROES, demoRoom } from '@castle-raid/sim'
+import type { HeroId } from '@castle-raid/sim'
+
+// Pas de WebGL en jsdom : on remplace seulement le moteur de rendu, tout le reste (scène, HUD, commandes) est réel.
+vi.mock('three', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('three')>()
+  class FakeRenderer {
+    domElement = document.createElement('canvas')
+    setPixelRatio() {}
+    setSize() {}
+    render() {}
+    dispose() {}
+    forceContextLoss() {}
+  }
+  return { ...actual, WebGLRenderer: FakeRenderer }
+})
+
+const { RaidGame } = await import('../../client/src/game/raid-game.ts')
+const { SettingsStore } = await import('../../client/src/settings.ts')
+
+type Game = InstanceType<typeof RaidGame>
+// Accès aux détails internes utiles pour vérifier ce que le jeu fait réellement.
+const inner = (game: Game) => game as unknown as { session: import('../../client/src/game/session.ts').RaidSession; frame: (now: number) => void; last: number }
+
+let container: HTMLElement
+let game: Game | undefined
+
+function start(hero?: HeroId): Game {
+  const settings = new SettingsStore(null)
+  game = new RaidGame(container, { room: demoRoom(), hero, settings, seed: () => 5, exitLabel: 'Retour', onExit: () => {} })
+  return game
+}
+
+beforeEach(() => {
+  vi.stubGlobal('requestAnimationFrame', () => 1)
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+  container = document.createElement('div')
+  document.body.append(container)
+})
+afterEach(() => {
+  game?.dispose()
+  game = undefined
+  container.remove()
+  vi.unstubAllGlobals()
+})
+
+const text = (selector: string) => container.querySelector(selector)?.textContent
+
+describe('RaidGame : héros', () => {
+  test('sans héros demandé, l’épéiste', () => {
+    expect(inner(start()).session.state.heroId).toBe('sword')
+    expect(inner(game!).session.replay().hero).toBe('sword')
+  })
+
+  test.each(['sword', 'archer', 'mage'] as const)('le raid se joue avec %s : simulation, barre de vie, replay et compétences', (hero) => {
+    const g = start(hero)
+    expect(inner(g).session.state.heroId).toBe(hero)
+    expect(inner(g).session.state.hero.hp).toBe(HEROES[hero].maxHp)
+    expect(inner(g).session.replay().hero).toBe(hero)
+    // la barre de vie est réglée sur la classe jouée : on la rafraîchit par une image
+    inner(g).frame(inner(g).last + 16)
+    expect(text('.hp-text')).toBe(`${HEROES[hero].maxHp} / ${HEROES[hero].maxHp}`)
+  })
+
+  test('« Rejouer » garde le héros (le serveur refuserait un replay d’une autre classe)', () => {
+    const g = start('mage')
+    const before = inner(g).session
+    ;(container.querySelector('.replay-button') as HTMLButtonElement).click()
+    expect(inner(g).session).not.toBe(before)
+    expect(inner(g).session.state.heroId).toBe('mage')
+    expect(inner(g).session.replay().hero).toBe('mage')
+  })
+})
+
+describe('RaidGame : compétences', () => {
+  const frameAfter = (g: Game, ms: number) => inner(g).frame(inner(g).last + ms)
+  const tapKey = (code: string) => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+  }
+
+  test('un appui de touche plus court qu’une image est quand même pris en compte, une seule fois', () => {
+    const g = start('sword')
+    tapKey('Digit2') // garde : jamais maintenue le temps d'une image
+    frameAfter(g, 100)
+    const guard = HEROES.sword.skills[1]
+    expect(inner(g).session.state.hero.skillCooldowns[1]).toBeGreaterThan(0)
+    expect(inner(g).session.state.hero.skillCooldowns[1]).toBeLessThanOrEqual(guard.cooldown)
+    expect(inner(g).session.state.hero.fxTick).toBeGreaterThanOrEqual(0)
+    // pas relancée par la suite : l'appui a été consommé
+    const cooldown = inner(g).session.state.hero.skillCooldowns[1]!
+    frameAfter(g, 100)
+    expect(inner(g).session.state.hero.skillCooldowns[1]).toBeLessThan(cooldown)
+  })
+
+  test('un toucher bref sur le bouton d’une compétence est pris en compte', () => {
+    const g = start('sword')
+    const button = container.querySelector('.skill-button[data-skill="2"]') as HTMLElement
+    for (const type of ['pointerdown', 'pointerup']) {
+      const event = new Event(type, { bubbles: true, cancelable: true }) as Event & { pointerId: number }
+      event.pointerId = 1
+      button.dispatchEvent(event)
+    }
+    frameAfter(g, 100)
+    expect(inner(g).session.state.hero.skillCooldowns[1]).toBeGreaterThan(0)
+  })
+
+  test('une compétence suffit à démarrer le raid (premier geste), et elle est rejouée dans le replay', () => {
+    const g = start('sword')
+    expect(inner(g).session.state.tick).toBe(0)
+    tapKey('Digit2')
+    frameAfter(g, 100)
+    expect(inner(g).session.state.tick).toBeGreaterThan(0)
+    expect(inner(g).session.replay().inputs.some((c) => c.skill === 2)).toBe(true)
+  })
+
+  test('sans geste, rien ne démarre', () => {
+    const g = start('sword')
+    frameAfter(g, 500)
+    expect(inner(g).session.state.tick).toBe(0)
+  })
+
+  test('la barre des compétences est montée, suit les recharges et disparaît avec le jeu', () => {
+    const g = start('mage')
+    expect(container.querySelectorAll('.skill-button')).toHaveLength(3)
+    g.dispose()
+    expect(container.querySelector('.skills')).toBeNull()
+    game = undefined
+  })
+})

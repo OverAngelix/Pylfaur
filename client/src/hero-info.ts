@@ -1,0 +1,65 @@
+import { HEROES, TICK_RATE, UNIT } from '@castle-raid/sim'
+import type { HeroId } from '@castle-raid/sim'
+
+// Textes d'interface des héros. Les chiffres (points de vie, vitesse, recharges) viennent des définitions de la simulation.
+export interface SkillInfo {
+  name: string
+  description: string
+}
+
+export interface HeroInfo {
+  name: string
+  role: string
+  attack: string
+  skills: readonly [SkillInfo, SkillInfo, SkillInfo]
+  // Classe que ce héros bat dans le triangle (l'effet s'ajoute avec les gardiens).
+  strongAgainst: HeroId
+}
+
+export const HERO_INFO: Record<HeroId, HeroInfo> = {
+  sword: {
+    name: 'Épéiste',
+    role: 'Solide et lent',
+    attack: 'Frappe au contact toutes les barricades autour de lui.',
+    skills: [
+      { name: 'Tourbillon', description: '2 dégâts aux barricades à 1,5 case.' },
+      { name: 'Garde', description: 'Invulnérable pendant 1,5 s.' },
+      { name: 'Charge', description: 'Fonce de 3 cases devant lui.' },
+    ],
+    strongAgainst: 'mage',
+  },
+  archer: {
+    name: 'Archer',
+    role: 'Rapide et fragile',
+    attack: 'Tire de loin (4 cases) sur la barricade la plus proche.',
+    skills: [
+      { name: 'Roulade', description: 'Bond de 2 cases, invulnérable 0,5 s.' },
+      { name: 'Salve', description: '1 dégât à toutes les barricades à 5 cases.' },
+      { name: 'Désamorçage', description: 'Désactive les pièges à 3 cases pendant 3 s.' },
+    ],
+    strongAgainst: 'sword',
+  },
+  mage: {
+    name: 'Mage',
+    role: 'Polyvalent, dégâts de zone',
+    attack: 'Lance un éclat (3 cases) qui touche aussi les barricades voisines.',
+    skills: [
+      { name: 'Boule de feu', description: '3 dégâts en zone sur la barricade la plus proche.' },
+      { name: 'Éclair', description: 'Se téléporte de 4 cases devant lui.' },
+      { name: 'Barrière', description: 'Absorbe 30 dégâts pendant 5 s.' },
+    ],
+    strongAgainst: 'archer',
+  },
+}
+
+const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
+
+// Vitesse en cases par seconde.
+export function speedInTiles(hero: HeroId): string {
+  return oneDecimal((HEROES[hero].speed * TICK_RATE) / UNIT)
+}
+
+// Recharge d'une compétence en secondes.
+export function cooldownSeconds(hero: HeroId, skillIndex: number): number {
+  return Math.round(((HEROES[hero].skills[skillIndex]?.cooldown ?? 0) / TICK_RATE) * 10) / 10
+}

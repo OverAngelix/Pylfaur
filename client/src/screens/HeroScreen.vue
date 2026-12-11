@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { HERO_IDS, HEROES } from '@castle-raid/sim'
+import type { HeroId } from '@castle-raid/sim'
+import { HERO_INFO, cooldownSeconds, speedInTiles } from '../hero-info.ts'
+
+// `hero` : héros actuellement choisi. Choisir un autre l'enregistre tout de suite (le parent s'en charge).
+defineProps<{ hero: HeroId; busy?: boolean; error?: string }>()
+defineEmits<{ select: [hero: HeroId]; back: [] }>()
+</script>
+
+<template>
+  <main class="screen list-screen hero-screen">
+    <header class="list-header">
+      <button type="button" class="panel-back" data-action="back" @click="$emit('back')">← Menu</button>
+      <h2 class="panel-title">Mon héros</h2>
+      <span></span>
+    </header>
+
+    <p class="list-note hero-note">Le héros choisi sert pour tous tes prochains raids. Tu peux en changer à tout moment.</p>
+    <p v-if="error" class="list-error" role="alert">{{ error }}</p>
+
+    <ul class="list-items hero-cards">
+      <li v-for="id in HERO_IDS" :key="id">
+        <button
+          type="button"
+          class="hero-card"
+          :class="{ 'hero-card-chosen': id === hero }"
+          :data-hero="id"
+          :data-chosen="id === hero"
+          :disabled="busy"
+          @click="$emit('select', id)"
+        >
+          <span class="hero-card-title">
+            <span class="hero-swatch" :data-hero="id" aria-hidden="true"></span>
+            {{ HERO_INFO[id].name }}
+            <span class="hero-role">{{ HERO_INFO[id].role }}</span>
+            <span v-if="id === hero" class="hero-chosen-mark">✔ choisi</span>
+          </span>
+          <span class="hero-stats">❤ {{ HEROES[id].maxHp }} PV · 👟 {{ speedInTiles(id) }} cases/s</span>
+          <span class="hero-attack">⚔ {{ HERO_INFO[id].attack }}</span>
+          <span v-for="(skill, i) in HERO_INFO[id].skills" :key="skill.name" class="hero-skill">
+            <strong>{{ i + 1 }} · {{ skill.name }}</strong> ({{ cooldownSeconds(id, i) }} s) : {{ skill.description }}
+          </span>
+          <span class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }} (effet à venir avec les gardiens)</span>
+        </button>
+      </li>
+    </ul>
+  </main>
+</template>

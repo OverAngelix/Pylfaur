@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { ATTACK_COOLDOWN, TRAP_PERIOD, UNIT, createRaid, demoRoom, parseRoom, step } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, TRAP_PERIOD, UNIT, createRaid, demoRoom, parseRoom, step } from '@castle-raid/sim'
 import { fitCamera } from '../../client/src/scene/camera.ts'
-import { buildRoomScene, trapLook, updateRoomScene } from '../../client/src/scene/room-scene.ts'
+import { COLORS, SKILL_FLASH_TICKS, buildRoomScene, trapLook, updateRoomScene } from '../../client/src/scene/room-scene.ts'
 
 const room = demoRoom()
 
@@ -85,7 +85,7 @@ describe('updateRoomScene', () => {
     updateRoomScene(refs, state, prev, 1)
     const normal = refs.hero.material.color.getHex()
     step(room, state, { mx: 0, my: 0, attack: true })
-    expect(state.hero.attackCooldown).toBe(ATTACK_COOLDOWN)
+    expect(state.hero.attackCooldown).toBe(HEROES.sword.attack.cooldown)
     updateRoomScene(refs, state, prev, 1)
     expect(refs.hero.material.color.getHex()).not.toBe(normal)
   })
@@ -93,11 +93,102 @@ describe('updateRoomScene', () => {
 
 describe('trapLook', () => {
   test('actif, avertissement juste avant, inactif entre les deux', () => {
-    const trap = { x: 0, y: 0, phase: 0 }
+    const trap = { x: 0, y: 0, phase: 0, disabledTicks: 0 }
     expect(trapLook(trap, 10)).toBe('active')
     expect(trapLook(trap, 40)).toBe('inactive')
     expect(trapLook(trap, 55)).toBe('warning')
     expect(trapLook(trap, 60)).toBe('active')
+  })
+})
+
+describe('trapLook : piège désarmé', () => {
+  test('un piège désarmé a son propre aspect, quelle que soit sa phase', () => {
+    for (const tick of [10, 40, 55]) expect(trapLook({ x: 0, y: 0, phase: 0, disabledTicks: 5 }, tick)).toBe('disarmed')
+  })
+})
+
+describe('rendu des héros et des compétences', () => {
+  const open = ['##########', '#S......T#', '##########']
+
+  test.each(HERO_IDS)('le héros %s a sa couleur', (hero) => {
+    const r = parseRoom(open)
+    const state = createRaid(r, 1, hero)
+    const refs = buildRoomScene(r, hero)
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.hero.material.color.getHex()).toBe(COLORS.hero[hero])
+  })
+
+  test('les trois classes ont trois couleurs différentes', () => {
+    expect(new Set(HERO_IDS.map((h) => COLORS.hero[h])).size).toBe(3)
+  })
+
+  test('la barrière d’énergie est visible tant qu’elle tient, autour du héros', () => {
+    const r = parseRoom(open)
+    const state = createRaid(r, 1, 'mage')
+    const refs = buildRoomScene(r, 'mage')
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.barrier.visible).toBe(false)
+    step(r, state, { mx: 0, my: 0, attack: false, skill: 3 })
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.barrier.visible).toBe(true)
+    expect(refs.barrier.position.x).toBeCloseTo(refs.hero.position.x)
+    state.hero.barrier = 0
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.barrier.visible).toBe(false)
+  })
+
+  test('l’éclat d’une compétence apparaît au déclenchement, au rayon de l’effet, puis s’estompe et disparaît', () => {
+    const r = parseRoom(['#SBB..T#'])
+    const state = createRaid(r, 1, 'sword')
+    const refs = buildRoomScene(r, 'sword')
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.flash.visible).toBe(false)
+    step(r, state, { mx: 0, my: 0, attack: false, skill: 1 })
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.flash.visible).toBe(true)
+    expect(refs.flash.scale.x).toBeCloseTo(HEROES.sword.skills[0].fxRadius / UNIT)
+    const first = refs.flash.material.opacity
+    for (let i = 0; i < 5; i++) step(r, state, { mx: 0, my: 0, attack: false })
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.flash.material.opacity).toBeLessThan(first)
+    for (let i = 0; i < SKILL_FLASH_TICKS; i++) step(r, state, { mx: 0, my: 0, attack: false })
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.flash.visible).toBe(false)
+  })
+
+  test('l’éclat de la boule de feu est dessiné sur la barricade visée, pas sur le héros', () => {
+    const r = parseRoom(['############', '#S..B.....T#', '############'])
+    const state = createRaid(r, 1, 'mage')
+    const refs = buildRoomScene(r, 'mage')
+    step(r, state, { mx: 0, my: 0, attack: false, skill: 1 })
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.flash.visible).toBe(true)
+    expect(refs.flash.position.x).toBeCloseTo(4.5)
+    expect(refs.flash.position.z).toBeCloseTo(1.5)
+    expect(refs.hero.position.x).toBeCloseTo(1.5)
+  })
+
+  test('invulnérable grâce à une compétence : teinte de garde ; invulnérable après un coup : clignotement rouge', () => {
+    const r = parseRoom(open)
+    const state = createRaid(r, 1, 'sword')
+    const refs = buildRoomScene(r, 'sword')
+    step(r, state, { mx: 0, my: 0, attack: false, skill: 2 })
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.hero.material.color.getHex()).toBe(COLORS.heroGuard)
+    state.hero.invulnFromSkill = false
+    state.tick = 0
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.hero.material.color.getHex()).toBe(COLORS.heroHurt)
+  })
+
+  test('le piège désarmé change de couleur', () => {
+    const r = parseRoom(['######', '#S^.T#', '######'])
+    const state = createRaid(r, 1, 'archer')
+    const refs = buildRoomScene(r, 'archer')
+    state.hero.x = 2500
+    step(r, state, { mx: 0, my: 0, attack: false, skill: 3 })
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.traps[0]?.material.color.getHex()).toBe(COLORS.trap.disarmed)
   })
 })
 

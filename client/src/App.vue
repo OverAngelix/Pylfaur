@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { demoRoom, emptyCastle, validateCastle } from '@castle-raid/sim'
+import { computed, onMounted, ref, watch } from 'vue'
+import { DEFAULT_HERO, demoRoom, emptyCastle, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, HeroId, Room } from '@castle-raid/sim'
 import { ApiError, verifyRaid } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
@@ -8,7 +8,7 @@ import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts
 import type { CastleSummary } from './castles-api.ts'
 import { fetchReceivedRaids, fetchSentRaids } from './journal-api.ts'
 import type { ReceivedRaid, SentRaid } from './journal-api.ts'
-import { fetchProfile } from './profile-api.ts'
+import { fetchProfile, setHero } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
 import { CastleEditor } from './editor/castle-editor.ts'
@@ -16,13 +16,14 @@ import { clearSession, loadSession, saveSession } from './session.ts'
 import type { Session } from './session.ts'
 import type { RaidAction } from './game/raid-game.ts'
 import AuthScreen from './screens/AuthScreen.vue'
+import HeroScreen from './screens/HeroScreen.vue'
 import JournalScreen from './screens/JournalScreen.vue'
 import EditorScreen from './screens/EditorScreen.vue'
 import MenuScreen from './screens/MenuScreen.vue'
 import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 
-type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal'
+type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'hero'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
@@ -186,6 +187,33 @@ async function openList(): Promise<void> {
   }
 }
 
+// Héros choisi (celui du profil) : pour la démo et le test de son château. Les raids sur un château prennent celui du serveur.
+const chosenHero = computed<HeroId>(() => profile.value?.hero ?? DEFAULT_HERO)
+const heroBusy = ref(false)
+const heroError = ref<string | undefined>(undefined)
+
+async function openHero(): Promise<void> {
+  if (!profile.value) return
+  heroError.value = undefined
+  screen.value = 'hero'
+  await refreshProfile()
+}
+
+async function chooseHero(hero: HeroId): Promise<void> {
+  const current = profile.value
+  if (!current || hero === current.hero || heroBusy.value) return
+  heroBusy.value = true
+  heroError.value = undefined
+  try {
+    const saved = await withToken((token) => setHero(token, hero))
+    profile.value = { ...current, hero: saved }
+  } catch (error) {
+    heroError.value = errorText(error)
+  } finally {
+    heroBusy.value = false
+  }
+}
+
 async function openJournal(): Promise<void> {
   screen.value = 'journal'
   received.value = null
@@ -236,18 +264,21 @@ async function raidCastle(id: string): Promise<void> {
     @edit="openEditor"
     @raid-others="openList"
     @journal="openJournal"
+    @hero="openHero"
     @logout="signOut"
   />
   <RaidScreen
     v-else-if="screen === 'demo'"
     key="demo"
     :room="demo"
+    :hero="chosenHero"
     :seed="pickSeed"
     exit-label="Retour au menu"
     :verify="(replay, claimed) => verifyRaid(replay, claimed)"
     @exit="screen = 'menu'"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" @test="startTest" @back="screen = 'menu'" />
+  <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :busy="heroBusy" :error="heroError" @select="chooseHero" @back="screen = 'menu'" />
   <JournalScreen
     v-else-if="screen === 'journal'"
     :received="received"
@@ -280,6 +311,7 @@ async function raidCastle(id: string): Promise<void> {
     v-else-if="testRoom"
     key="test"
     :room="testRoom"
+    :hero="chosenHero"
     :seed="pickSeed"
     exit-label="Retour à l'éditeur"
     :action="publishAction"

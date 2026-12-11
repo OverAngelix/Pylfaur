@@ -1,0 +1,41 @@
+import { describe, expect, test } from 'vitest'
+import { HERO_IDS, HEROES, TICK_RATE } from '@castle-raid/sim'
+import { HERO_INFO, cooldownSeconds, speedInTiles } from '../../client/src/hero-info.ts'
+
+describe('textes des héros', () => {
+  test.each(HERO_IDS)('%s : un nom, un rôle, une attaque et trois compétences décrites', (id) => {
+    const info = HERO_INFO[id]
+    for (const text of [info.name, info.role, info.attack]) expect(text.length).toBeGreaterThan(2)
+    expect(info.skills).toHaveLength(3)
+    for (const skill of info.skills) {
+      expect(skill.name.length).toBeGreaterThan(2)
+      expect(skill.description.length).toBeGreaterThan(5)
+    }
+    expect(new Set(info.skills.map((s) => s.name)).size).toBe(3)
+  })
+
+  test('noms uniques', () => {
+    expect(new Set(HERO_IDS.map((id) => HERO_INFO[id].name)).size).toBe(HERO_IDS.length)
+  })
+
+  test('le triangle : archer > épéiste > mage > archer, chacun bat exactement une classe et est battu par une autre', () => {
+    expect(HERO_INFO.archer.strongAgainst).toBe('sword')
+    expect(HERO_INFO.sword.strongAgainst).toBe('mage')
+    expect(HERO_INFO.mage.strongAgainst).toBe('archer')
+    expect(new Set(HERO_IDS.map((id) => HERO_INFO[id].strongAgainst)).size).toBe(3)
+  })
+
+  test('les recharges affichées viennent de la simulation', () => {
+    for (const id of HERO_IDS) {
+      for (let i = 0; i < 3; i++) expect(cooldownSeconds(id, i)).toBeCloseTo(HEROES[id].skills[i]!.cooldown / TICK_RATE, 1)
+    }
+    expect(cooldownSeconds('sword', 0)).toBe(5)
+    expect(cooldownSeconds('mage', 2)).toBe(15)
+  })
+
+  test('vitesse en cases par seconde, virgule française', () => {
+    expect(speedInTiles('sword')).toBe('3,5')
+    expect(speedInTiles('archer')).toBe('4,5')
+    expect(speedInTiles('mage')).toBe('3,9')
+  })
+})

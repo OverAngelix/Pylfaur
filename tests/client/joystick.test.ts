@@ -30,8 +30,15 @@ describe('joystickAxes', () => {
 
 describe('combineInputs', () => {
   test('l’axe le plus fort gagne et l’attaque est un « ou »', () => {
-    expect(combineInputs({ mx: 127, my: 0, attack: false }, { mx: 10, my: 0, attack: true })).toEqual({ mx: 127, my: 0, attack: true })
-    expect(combineInputs({ mx: 0, my: 0, attack: false }, { mx: 0, my: -90, attack: false })).toEqual({ mx: 0, my: -90, attack: false })
+    expect(combineInputs({ mx: 127, my: 0, attack: false }, { mx: 10, my: 0, attack: true })).toEqual({ mx: 127, my: 0, attack: true, skill: 0 })
+    expect(combineInputs({ mx: 0, my: 0, attack: false }, { mx: 0, my: -90, attack: false })).toEqual({ mx: 0, my: -90, attack: false, skill: 0 })
+  })
+
+  test('une compétence tactile prime sur celle du clavier, sinon on garde celle du clavier', () => {
+    const idle = { mx: 0, my: 0, attack: false }
+    expect(combineInputs({ ...idle, skill: 1 }, { ...idle, skill: 3 }).skill).toBe(3)
+    expect(combineInputs({ ...idle, skill: 2 }, { ...idle, skill: 0 }).skill).toBe(2)
+    expect(combineInputs(idle, idle).skill).toBe(0)
   })
 })
 
@@ -48,7 +55,7 @@ describe('TouchControls (jsdom)', () => {
     (document.querySelector(selector) as HTMLElement).dispatchEvent(new PointerEvent(type, { bubbles: true, ...init }))
 
   test('repos par défaut', () => {
-    expect(controls.read()).toEqual({ mx: 0, my: 0, attack: false })
+    expect(controls.read()).toEqual({ mx: 0, my: 0, attack: false, skill: 0 })
   })
 
   test('glisser le joystick vers la droite puis le relâcher', () => {
@@ -56,7 +63,7 @@ describe('TouchControls (jsdom)', () => {
     fire('.joystick', 'pointermove', { pointerId: 1, clientX: 100, clientY: 50 })
     expect(controls.read()).toMatchObject({ mx: 127, my: 0 })
     fire('.joystick', 'pointerup', { pointerId: 1 })
-    expect(controls.read()).toEqual({ mx: 0, my: 0, attack: false })
+    expect(controls.read()).toEqual({ mx: 0, my: 0, attack: false, skill: 0 })
   })
 
   test('un second doigt ne perturbe pas le joystick', () => {
