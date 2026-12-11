@@ -25,7 +25,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 
 ## Chantier transverse · Habillage de l'interface (menus)
 
-En parallèle de l'étape 4, hors feuille de route du GDD. Plan validé par l'utilisateur ; reste à valider la version faite.
+En parallèle de l'étape 4, hors feuille de route du GDD. Plans validés par l'utilisateur ; reste à valider les versions faites.
 
 - [x] Décor 3D animé « fantasy clair » (`client/src/scene/menu-backdrop.ts`) : île flottante, château en blocs, nuages, oiseaux, pollen ; caméra en orbite lente avec léger décalage au pointeur
 - [x] Décor net derrière la connexion et le menu, **flou** derrière héros, liste et journal ; absent pendant un raid ou dans l'éditeur (`client/src/backdrop-mode.ts`)
@@ -35,6 +35,8 @@ En parallèle de l'étape 4, hors feuille de route du GDD. Plan validé par l'ut
 - [x] Thème partagé (`theme.css`, `menu.css`, `screens.css`) appliqué à la connexion, au menu, aux écrans héros, liste et journal ; raid et éditeur gardent leur style sombre
 - [x] Accessibilité : focus clavier visible, `prefers-reduced-motion` (décor figé, animations coupées), sans WebGL le ciel CSS reste
 - [x] Tests : scène du décor, caméra, cadrage, cycle de vie du rendu, icônes, choix du décor par écran, écrans adaptés
+- [x] Habillage du raid (`client/src/raid.css`) : HUD en parchemin translucide (vie avec alerte sous 30 %, chrono avec alerte aux 10 dernières secondes), tuiles de compétences avec une icône par compétence et balayage de recharge circulaire, joystick et bouton d'attaque redessinés, verdict en carte avec emblème (victoire, défaite, temps écoulé), pastilles de durée, PV, vérification et butin
+- [ ] Écran Réglages (FPS, animations réduites, décor 3D) avec engrenage dans la carte joueur du menu : à faire après validation de l'habillage du raid
 - [ ] Les assets Synty remplaceront les blocs (chaque `build…` du décor est isolé pour ça) ; les emojis restants dans les textes du journal (trophée) viennent de `journal.ts`
 
 ## Décisions actées
