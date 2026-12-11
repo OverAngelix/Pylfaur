@@ -67,7 +67,7 @@ Chaque étape alimente la suivante : le butin finance l'amélioration, et le pla
 
 ### Construction du château
 
-- Un château est une grille de salles reliées, avec une entrée et une salle au trésor. Chaque salle est un modèle prédéfini (murs fixes, emplacements marqués) ; seuls les emplacements reçoivent pièges, gardiens et barricades, et tout mur ajouté coûte des points, pour éviter les labyrinthes.
+- Un château est une grille de salles reliées, avec une entrée et une salle au trésor. Chaque salle est un modèle prédéfini (murs fixes) ; pièges, gardiens et barricades se posent sur n'importe quel sol, limités par le budget, et tout mur ajouté coûte des points, pour éviter les labyrinthes.
 - Un budget de défense (points) limite ce qu'on place ; il augmente avec le niveau du château.
 - Chaque salle reçoit des pièges, des gardiens et des obstacles débloqués par la progression.
 - Règle de validité : un chemin doit exister de l'entrée au trésor, et le propriétaire doit réussir son propre château avant de le publier. Cela évite les donjons impossibles.
@@ -95,7 +95,7 @@ Chaque étape alimente la suivante : le butin finance l'amélioration, et le pla
 | Pièges | 6 | Dégâts de zone, ralentissement, blocage, mur mobile |
 | Gardiens | 5 | Mêlée, distance, soigneur, bloqueur, mini-boss |
 | Salles | 8 modèles | Tailles et formes variées |
-| Niveaux de château | 10 | Budget et emplacements croissants |
+| Niveaux de château | 10 | Budget et salles croissants |
 | Ressources | 2 | Or et matériaux |
 
 ### Direction artistique, plateformes et interface

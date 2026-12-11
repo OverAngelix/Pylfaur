@@ -11,7 +11,7 @@ Critère de passage (GDD) : aucune classe ne domine dans les tests.
 - **Choix du héros depuis le menu**, valable pour tous les prochains raids tant qu'on n'en change pas. Plus tard, chaque héros évoluera et aura ses équipements ; dans le futur monde 3D, on choisira le héros sur la route vers les châteaux ennemis.
 - **Compétences : temps de recharge uniquement**, pas de mana.
 - **Gardiens : dès qu'ils ont vu le joueur, ils le poursuivent jusqu'à sa mort** (pas d'abandon de la poursuite).
-- **Salles** : formes de salle prédéfinies, avec leurs cases d'emplacement pour pièges, gardiens et autres. On ne dessine pas le contour d'une salle. Le joueur place les salles de son château, puis les adapte avec ses pièges et peut ajouter des murs, **à un petit coût** (pour éviter les labyrinthes sans que ce soit gratuit).
+- **Salles** : formes de salle prédéfinies, où le joueur pose pièges, gardiens et autres sur n'importe quelle case de sol (pas d'emplacements imposés). On ne dessine pas le contour d'une salle. Le joueur place les salles de son château, puis les adapte avec ses pièges et peut ajouter des murs, **à un petit coût** (pour éviter les labyrinthes sans que ce soit gratuit).
 - **Matériaux** : butin de raid et petit revenu lié au niveau du château, pour commencer.
 - **Ressources et ateliers plus tard** : mini-jeux pour les matériaux et les ateliers, puis une interface 3D où l'on clique sur son château pour l'éditer, avec les ressources d'un côté, un atelier d'améliorations de l'autre, et une route vers les châteaux ennemis. Pour l'instant, de simples boutons dans le menu.
 - **Comptes de test** : un script de génération de faux comptes avec leur propre château, pour tester aussi du côté de l'utilisateur. La base de développement est remise à zéro avec ces comptes, plus le compte OverAngelix **sans château** (il garde son mot de passe).
@@ -152,30 +152,38 @@ Les points de vie sont stockés en dixièmes (un coup de base vaut 10) pour que 
 - **Tir à distance en rendu seulement** : la flèche et le trait du héros volent quelques ticks après le coup ; la cible a déjà reçu les dégâts.
 - Les valeurs (PV, vitesses, dégâts, ±50 %) sont à régler en 4g. Un mage face à un bouclier qui barre un couloir perd en combat rapproché ; il doit le tuer à distance en reculant (le robot ne le fait pas).
 
-### 4e · Salles (faite, à valider)
+### 4e · Salles (validée)
 
-- [x] Huit modèles de salle de 7 × 5 cases (`ROOM_TEMPLATES` dans `rooms.ts`) : carrée, piliers, croix, chicane, couloirs, arène, nef, alcôves ; murs fixes, 7 à 9 emplacements, milieu des quatre côtés toujours praticable et relié
+- [x] Huit modèles de salle de 7 × 5 cases (`ROOM_TEMPLATES` dans `rooms.ts`) : carrée, piliers, croix, chicane, couloirs, arène, nef, alcôves ; murs fixes, 23 à 35 cases de sol libres, milieu des quatre côtés toujours praticable et relié
 - [x] Un château = un carré de 2 × 2 salles (grille de 17 × 13), portes d'une case au milieu de chaque mur commun
-- [x] Format de château en **version 4** (`rooms` + `rows`) ; les versions 1 à 3 (grilles libres de 15 × 9) restent valides et jouables ; le validateur partagé vérifie tuile par tuile (murs fixes, départ fixe, contenus sur les emplacements, trésor dans l'une des trois dernières salles) et refuse les plans truqués
+- [x] Format de château en **version 4** (`rooms` + `rows`) ; les versions 1 à 3 (grilles libres de 15 × 9) restent valides et jouables ; le validateur partagé vérifie tuile par tuile (murs fixes, départ fixe, contenus sur le sol d'une salle (pas sur une porte), trésor dans l'une des trois dernières salles) et refuse les plans truqués
 - [x] Coûts : mur ajouté 3 points, porte fermée 10 points ; budget de 60 partagé avec pièges, gardiens et barricades ; le chemin du départ au trésor reste obligatoire
-- [x] Éditeur réécrit : outil « Salle » (ou boutons des quatre salles) pour changer le modèle, murs payants, pose limitée aux emplacements, trésor mobile, départ fixe, refus expliqués ; repères d'emplacements au sol, murs ajoutés en teinte différente, une teinte par salle ; panneau compact sur téléphone
+- [x] Éditeur réécrit : outil « Salle » (ou boutons des quatre salles) pour changer le modèle, murs payants, pose libre sur tout le sol, trésor mobile, départ fixe, refus expliqués ; murs ajoutés en teinte différente, une teinte par salle ; panneau compact sur téléphone
 - [x] **Caméra de raid rapprochée** : elle suit le héros et ne montre qu'une fenêtre de 7 cases de profondeur (6 à 11 de large selon l'écran), avec un voile sombre sur les bords ; le château et le trésor se découvrent en avançant
 - [x] Comptes de test : deux châteaux en salles (Odile_Marne ; Thibault_Rivage, porte du haut fermée) à côté des grilles libres d'avant
 - [x] Tests : modèles, disposition, validation et triche, coûts, robot gagnant avec chaque héros sur chaque modèle, publication et raids en version 4, éditeur réécrit, scène, caméra
 - [x] Vérifié dans de vrais navigateurs : éditeur (choix des modèles, murs, porte fermée, refus), test du château, raids sur les châteaux en salles et sur une ancienne grille libre, téléphone
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur, avec un ajustement (4e bis ci-dessous)
 
 #### Les huit modèles
-| Modèle | Emplacements | Idée |
+| Modèle | Cases de sol | Idée |
 |---|---|---|
-| Carrée | 9 | Salle ouverte |
-| Piliers | 8 | Quatre piliers, des angles à couvert |
-| Croix | 7 | Quatre coins condamnés |
-| Chicane | 7 | Deux demi-murs en quinconce : un long détour |
-| Couloirs | 7 | Deux couloirs parallèles autour d'une travée centrale |
-| Arène | 8 | Coins coupés |
-| Nef | 8 | Un mur central qui fend la salle |
-| Alcôves | 9 | Niches sur les côtés |
+| Carrée | 35 | Salle ouverte |
+| Piliers | 31 | Quatre piliers, des angles à couvert |
+| Croix | 23 | Quatre coins condamnés |
+| Chicane | 23 | Deux demi-murs en quinconce : un long détour |
+| Couloirs | 25 | Deux couloirs parallèles autour d'une travée centrale |
+| Arène | 31 | Coins coupés |
+| Nef | 33 | Un mur central qui fend la salle |
+| Alcôves | 29 | Niches sur les côtés |
+
+#### 4e bis · Pose libre (faite)
+Demande de l'utilisateur : pas de repères d'emplacement imposés, le joueur place ses pièges, gardiens et barricades où il veut pour personnaliser son château.
+- [x] Plus d'emplacements : contenu sur n'importe quelle case de sol d'une salle ; seuls restent interdits les murs, les portes, le départ et le trésor ; le budget (60 points) et le chemin obligatoire limitent seuls
+- [x] Code d'erreur `floor` à la place de `slot` ; pas de nouvelle version de plan (un plan v4 existant reste valide)
+- [x] Éditeur : repères jaunes retirés ; chaque salle affiche ses **cases libres** (sol encore vide) et chaque modèle son nombre de cases de sol (`freeCellsPerRoom`, `roomFloorCells` dans `rooms.ts`)
+- [x] Tests adaptés (sim, serveur, éditeur, scène, panneau)
+- [ ] Validation de l'utilisateur
 
 #### Choix faits dans cette sous-étape
 - **Le départ est fixe** (milieu du côté gauche de la première salle) ; **le trésor se déplace** sur n'importe quel sol des trois autres salles (pas sur une porte).
