@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { BARRICADE_COST, CASTLE_BUDGET, TRAP_COST, emptyCastle } from '@castle-raid/sim'
+import { BARRICADE_COST, CASTLE_BUDGET, TRAPS, TRAP_COST, emptyCastle } from '@castle-raid/sim'
 import { CastleEditor, cellsOnLine } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 
@@ -40,7 +40,7 @@ describe('outils', () => {
   test('mur, piège, barricade et gomme', () => {
     expect(paint('wall', 5, 4)).toBe('changed')
     expect(tile(5, 4)).toBe('#')
-    expect(paint('trap', 6, 4)).toBe('changed')
+    expect(paint('spikes', 6, 4)).toBe('changed')
     expect(paint('barricade', 7, 4)).toBe('changed')
     expect(tile(6, 4)).toBe('^')
     expect(tile(7, 4)).toBe('B')
@@ -58,7 +58,7 @@ describe('outils', () => {
   test('le contour est intouchable', () => {
     for (const [x, y] of [[0, 4], [14, 4], [7, 0], [7, 8]] as const) {
       expect(paint('erase', x, y)).toBe('border')
-      expect(paint('trap', x, y)).toBe('border')
+      expect(paint('spikes', x, y)).toBe('border')
     }
     expect(tile(0, 4)).toBe('#')
     expect(editor.lastRefusal).toBe('border')
@@ -70,7 +70,7 @@ describe('outils', () => {
   })
 
   test('le départ et le trésor ne s’écrasent pas avec les autres outils', () => {
-    for (const tool of ['wall', 'trap', 'barricade', 'erase'] as const) {
+    for (const tool of ['wall', 'spikes', 'barricade', 'erase'] as const) {
       expect(paint(tool, 1, 1)).toBe('protected')
       expect(paint(tool, 13, 7)).toBe('protected')
     }
@@ -96,7 +96,7 @@ describe('outils', () => {
   test('départ et trésor peuvent remplacer un mur ou un piège', () => {
     paint('wall', 4, 4)
     expect(paint('start', 4, 4)).toBe('changed')
-    paint('trap', 6, 6)
+    paint('spikes', 6, 6)
     expect(paint('treasure', 6, 6)).toBe('changed')
     expect(editor.validation.ok).toBe(true)
   })
@@ -104,7 +104,7 @@ describe('outils', () => {
 
 describe('budget en direct', () => {
   test('le coût et le reste suivent chaque pose', () => {
-    paint('trap', 4, 4)
+    paint('spikes', 4, 4)
     expect(editor.cost).toBe(TRAP_COST)
     paint('barricade', 5, 4)
     expect(editor.cost).toBe(TRAP_COST + BARRICADE_COST)
@@ -113,7 +113,7 @@ describe('budget en direct', () => {
   })
 
   test('effacer rembourse, remplacer ne compte que la différence', () => {
-    paint('trap', 4, 4)
+    paint('spikes', 4, 4)
     paint('barricade', 4, 4)
     expect(editor.cost).toBe(BARRICADE_COST)
     paint('erase', 4, 4)
@@ -122,26 +122,26 @@ describe('budget en direct', () => {
 
   test('le budget n’est jamais dépassé : la pose en trop est refusée', () => {
     const placed: number[] = []
-    for (let x = 1; x <= 13; x++) if (paint('trap', x, 3) === 'changed') placed.push(x)
+    for (let x = 1; x <= 13; x++) if (paint('spikes', x, 3) === 'changed') placed.push(x)
     expect(placed).toHaveLength(CASTLE_BUDGET / TRAP_COST)
     expect(editor.cost).toBe(CASTLE_BUDGET)
     expect(editor.remaining).toBe(0)
-    expect(paint('trap', 10, 5)).toBe('budget')
+    expect(paint('spikes', 10, 5)).toBe('budget')
     expect(editor.lastRefusal).toBe('budget')
     expect(tile(10, 5)).toBe('.')
     expect(editor.validation.ok).toBe(true)
   })
 
   test('on peut échanger un élément contre un moins cher ou un mur quand le budget est plein', () => {
-    for (let x = 1; x <= 6; x++) paint('trap', x, 3)
+    for (let x = 1; x <= 6; x++) paint('spikes', x, 3)
     expect(paint('barricade', 3, 3)).toBe('changed')
     expect(editor.remaining).toBe(TRAP_COST - BARRICADE_COST)
-    expect(paint('trap', 3, 3)).toBe('changed')
+    expect(paint('spikes', 3, 3)).toBe('changed')
     expect(paint('wall', 8, 3)).toBe('changed')
   })
 
   test('barricade à 5 points possible quand il reste exactement 5 points', () => {
-    for (let x = 1; x <= 5; x++) paint('trap', x, 3)
+    for (let x = 1; x <= 5; x++) paint('spikes', x, 3)
     paint('barricade', 1, 5)
     expect(editor.remaining).toBe(BARRICADE_COST)
     expect(paint('barricade', 2, 5)).toBe('changed')
@@ -204,7 +204,7 @@ describe('gestes et historique', () => {
   })
 
   test('annuler rend aussi le budget', () => {
-    paint('trap', 4, 4)
+    paint('spikes', 4, 4)
     editor.undo()
     expect(editor.cost).toBe(0)
   })
@@ -295,8 +295,8 @@ describe('gestes et historique', () => {
   })
 
   test('un geste partiellement refusé par le budget garde ce qui a pu être posé, en un seul pas', () => {
-    for (let x = 1; x <= 4; x++) paint('trap', x, 3)
-    editor.setTool('trap')
+    for (let x = 1; x <= 4; x++) paint('spikes', x, 3)
+    editor.setTool('spikes')
     editor.beginStroke()
     for (let x = 1; x <= 6; x++) editor.paintTo(x, 5)
     editor.endStroke()
@@ -383,15 +383,15 @@ describe('abonnements, chargement', () => {
   test('changer d’outil prévient, garder le même non', () => {
     let calls = 0
     editor.subscribe(() => calls++)
-    editor.setTool('trap')
-    editor.setTool('trap')
+    editor.setTool('spikes')
+    editor.setTool('spikes')
     expect(calls).toBe(1)
-    expect(editor.tool).toBe('trap')
+    expect(editor.tool).toBe('spikes')
   })
 
   test('clear efface tout en un seul pas d’annulation', () => {
     paint('wall', 5, 5)
-    paint('trap', 6, 6)
+    paint('spikes', 6, 6)
     paint('start', 3, 3)
     expect(editor.clear()).toBe(true)
     expect(editor.plan).toEqual(emptyCastle())
@@ -418,7 +418,7 @@ describe('abonnements, chargement', () => {
   test('load remplace le plan et vide l’historique', () => {
     paint('wall', 5, 5)
     const other = new CastleEditor()
-    other.setTool('trap')
+    other.setTool('spikes')
     other.paintOnce(4, 4)
     editor.load(other.plan)
     expect(tile(4, 4)).toBe('^')
@@ -428,7 +428,7 @@ describe('abonnements, chargement', () => {
   })
 
   test('reset revient au château vide', () => {
-    paint('trap', 4, 4)
+    paint('spikes', 4, 4)
     editor.reset()
     expect(editor.plan).toEqual(emptyCastle())
     expect(editor.cost).toBe(0)
@@ -446,9 +446,100 @@ describe('abonnements, chargement', () => {
   test('une autre taille de grille est gérée', () => {
     const limits = { width: 7, height: 5, budget: 10 }
     const small = new CastleEditor(emptyCastle(limits), limits)
-    small.setTool('trap')
+    small.setTool('spikes')
     expect(small.paintOnce(3, 2)).toBe('changed')
     expect(small.paintOnce(2, 2)).toBe('budget')
     expect(small.paintOnce(6, 2)).toBe('border')
+  })
+})
+
+describe('les sept pièges de l’éditeur', () => {
+  const kinds = ['spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine'] as const
+  const chars = ['^', 'F', 'G', 'H', 'W', 'V', 'X']
+
+  test.each(kinds.map((k, i) => [k, chars[i]!, TRAPS[k].cost] as const))('%s : pose le caractère « %s » et consomme %i points', (kind, char, cost) => {
+    const e = new CastleEditor()
+    e.setTool(kind)
+    expect(e.paintOnce(5, 3)).toBe('changed')
+    expect(e.tileAt(5, 3)).toBe(char)
+    expect(e.cost).toBe(cost)
+    expect(e.remaining).toBe(CASTLE_BUDGET - cost)
+  })
+
+  test('le plan produit est en version 2 et valide', () => {
+    const e = new CastleEditor()
+    e.setTool('fire')
+    e.paintOnce(4, 3)
+    expect(e.plan.version).toBe(2)
+    expect(e.validation.ok).toBe(true)
+  })
+
+  test('le budget de 60 s’applique à tous les types : quatre brasiers (60) passent, le cinquième est refusé', () => {
+    const e = new CastleEditor()
+    e.setTool('fire')
+    const results = [3, 4, 5, 6, 7].map((x) => e.paintOnce(x, 3))
+    expect(results).toEqual(['changed', 'changed', 'changed', 'changed', 'budget'])
+    expect(e.cost).toBe(60)
+  })
+
+  test('un type remplace l’autre sur une case, et le coût suit', () => {
+    const e = new CastleEditor()
+    e.setTool('fire')
+    e.paintOnce(5, 3)
+    e.setTool('glue')
+    e.paintOnce(5, 3)
+    expect(e.tileAt(5, 3)).toBe('G')
+    expect(e.cost).toBe(TRAPS.glue.cost)
+  })
+
+  test('on peut remplacer un piège cher par un moins cher même quand le budget est plein', () => {
+    const e = new CastleEditor()
+    e.setTool('fire')
+    for (const x of [3, 4, 5, 6]) e.paintOnce(x, 3)
+    expect(e.cost).toBe(60)
+    e.setTool('glue')
+    expect(e.paintOnce(3, 3)).toBe('changed')
+    expect(e.cost).toBe(50)
+  })
+
+  test('chaque outil de piège s’efface à la gomme', () => {
+    const e = new CastleEditor()
+    for (const kind of kinds) {
+      e.setTool(kind)
+      e.paintOnce(5, 3)
+      e.setTool('erase')
+      e.paintOnce(5, 3)
+      expect(e.tileAt(5, 3), kind).toBe('.')
+    }
+    expect(e.cost).toBe(0)
+  })
+
+  test('annuler et refaire un piège', () => {
+    const e = new CastleEditor()
+    e.setTool('mine')
+    e.paintOnce(5, 3)
+    e.undo()
+    expect(e.tileAt(5, 3)).toBe('.')
+    e.redo()
+    expect(e.tileAt(5, 3)).toBe('X')
+  })
+
+  test('un château de la version 1 se charge tel quel et se réenregistre en version 2', () => {
+    const v1 = { version: 1, rows: emptyCastle().rows.map((r, y) => (y === 3 ? r.slice(0, 5) + '^' + r.slice(6) : r)) }
+    const e = new CastleEditor()
+    e.load(v1)
+    expect(e.tileAt(5, 3)).toBe('^')
+    expect(e.cost).toBe(10)
+    expect(e.plan.version).toBe(2)
+    expect(e.plan.rows).toEqual(v1.rows)
+  })
+
+  test('une colonne de herses n’empêche pas le château d’être valide : seuls les murs coupent le chemin', () => {
+    const e = new CastleEditor()
+    e.setTool('gate')
+    const results = [1, 2, 3, 4, 5, 6, 7].map((y) => e.paintOnce(7, y))
+    expect(results.slice(0, 6)).toEqual(Array(6).fill('changed'))
+    expect(results[6]).toBe('budget')
+    expect(e.validation.ok).toBe(true)
   })
 })

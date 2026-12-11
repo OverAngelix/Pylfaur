@@ -1,4 +1,5 @@
-import { TILE_COSTS } from '@castle-raid/sim'
+import { TILE_COSTS, TRAPS, TRAP_KINDS } from '@castle-raid/sim'
+import { TRAP_LABEL } from '../scene/trap-style.ts'
 import type { CastleEditor, PaintResult, Tool } from './castle-editor.ts'
 
 export interface ToolInfo {
@@ -7,15 +8,17 @@ export interface ToolInfo {
   hint: string
   // Points de défense consommés par case (0 : gratuit).
   cost: number
+  // Les pièges ont leur propre rangée dans le panneau.
+  group: 'base' | 'trap'
 }
 
 export const TOOL_LIST: readonly ToolInfo[] = [
-  { tool: 'wall', label: 'Mur', hint: 'Bloque le passage', cost: 0 },
-  { tool: 'trap', label: 'Piège', hint: 'Blesse le héros qui marche dessus', cost: TILE_COSTS['^'] ?? 0 },
-  { tool: 'barricade', label: 'Barricade', hint: 'Se détruit en deux coups', cost: TILE_COSTS.B ?? 0 },
-  { tool: 'start', label: 'Départ', hint: 'Où le pilleur entre', cost: 0 },
-  { tool: 'treasure', label: 'Trésor', hint: 'Ce qu’il vient chercher', cost: 0 },
-  { tool: 'erase', label: 'Gomme', hint: 'Efface une case', cost: 0 },
+  { tool: 'wall', label: 'Mur', hint: 'Bloque le passage', cost: 0, group: 'base' },
+  { tool: 'barricade', label: 'Barricade', hint: 'Se détruit en deux coups', cost: TILE_COSTS.B ?? 0, group: 'base' },
+  { tool: 'start', label: 'Départ', hint: 'Où le pilleur entre', cost: 0, group: 'base' },
+  { tool: 'treasure', label: 'Trésor', hint: 'Ce qu’il vient chercher', cost: 0, group: 'base' },
+  { tool: 'erase', label: 'Gomme', hint: 'Efface une case', cost: 0, group: 'base' },
+  ...TRAP_KINDS.map((kind): ToolInfo => ({ tool: kind, label: TRAP_LABEL[kind].label, hint: TRAP_LABEL[kind].hint, cost: TRAPS[kind].cost, group: 'trap' })),
 ]
 
 type Refusal = Exclude<PaintResult, 'changed' | 'unchanged' | 'outside'>

@@ -165,6 +165,9 @@ body.force-touch .skill-button { width: 54px; height: 54px; font-size: 10px; }
 .tool-label { font-weight: 600; }
 .tool-cost { font-size: 11px; opacity: 0.7; }
 
+.panel-subtitle { margin: 0 0 6px; font-size: 13px; font-weight: 600; opacity: 0.75; }
+.panel-traps .panel-tools { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tool-trap { min-height: 48px; padding: 4px 2px; font-size: 12px; }
 .panel-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .panel-actions button {
   min-height: 40px; border: 0; border-radius: 8px; background: #2a2e3a; color: #eee; font-size: 13px; cursor: pointer; touch-action: manipulation;
@@ -188,6 +191,10 @@ body.force-touch .skill-button { width: 54px; height: 54px; font-size: 10px; }
   .editor-layout { flex-direction: column; }
   .panel { width: auto; max-height: 48%; border-left: 0; border-top: 1px solid #ffffff1a; gap: 8px; padding: 10px 12px; }
   .panel-help { display: none; }
+  /* Les cinq outils de base sur une rangée, les sept pièges sur deux : le panneau reste bas. */
+  .panel > .panel-tools { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .panel > .panel-tools .tool { min-height: 46px; padding: 4px 2px; font-size: 12px; }
+  .panel-subtitle { margin-bottom: 4px; }
 }
 
 /* Écran peu haut (téléphone en paysage) : panneau compact, le bouton Tester reste visible. */

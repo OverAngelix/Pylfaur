@@ -93,7 +93,7 @@ describe('updateRoomScene', () => {
 
 describe('trapLook', () => {
   test('actif, avertissement juste avant, inactif entre les deux', () => {
-    const trap = { x: 0, y: 0, phase: 0, disabledTicks: 0 }
+    const trap = { x: 0, y: 0, kind: 'spikes' as const, phase: 0, disabledTicks: 0, spent: false }
     expect(trapLook(trap, 10)).toBe('active')
     expect(trapLook(trap, 40)).toBe('inactive')
     expect(trapLook(trap, 55)).toBe('warning')
@@ -103,7 +103,7 @@ describe('trapLook', () => {
 
 describe('trapLook : piège désarmé', () => {
   test('un piège désarmé a son propre aspect, quelle que soit sa phase', () => {
-    for (const tick of [10, 40, 55]) expect(trapLook({ x: 0, y: 0, phase: 0, disabledTicks: 5 }, tick)).toBe('disarmed')
+    for (const tick of [10, 40, 55]) expect(trapLook({ x: 0, y: 0, kind: 'spikes' as const, phase: 0, disabledTicks: 5, spent: false }, tick)).toBe('disarmed')
   })
 })
 
@@ -228,5 +228,100 @@ describe('fitCamera', () => {
     const center = new Vector3(room.width / 2, 0, room.height / 2).project(camera)
     expect(Math.abs(center.x)).toBeLessThan(0.01)
     expect(Math.abs(center.y)).toBeLessThan(0.01)
+  })
+})
+
+describe('rendu de chaque piège en jeu', () => {
+  const sec = (s: number) => s * 30
+  function raid(rows: string[], hero: 'sword' | 'archer' | 'mage' = 'sword') {
+    const r = parseRoom(rows)
+    const state = createRaid(r, 1, hero)
+    for (const t of state.traps) t.phase = 0
+    return { r, state, refs: buildRoomScene(r, hero) }
+  }
+
+  test('un objet par piège, de la forme de son type', () => {
+    const { refs } = raid(['#############', '#S^FGHWVXT###'.padEnd(13, '#'), '#############'])
+    expect(refs.traps).toHaveLength(7)
+    expect(refs.trapZones.map((z) => z !== null)).toEqual([false, true, false, false, false, false, false])
+    const sizes = refs.traps.map((m) => `${m.geometry.parameters.width}x${m.geometry.parameters.height}x${m.geometry.parameters.depth}`)
+    expect(new Set(sizes).size).toBeGreaterThanOrEqual(5)
+  })
+
+  test('brasier : sa zone 3 × 3 s’annonce, s’allume, puis disparaît', () => {
+    const { r, state, refs } = raid(['#########', '#S.F...T#', '#########'])
+    const zone = refs.trapZones[0]!
+    updateRoomScene(refs, state, state.hero, 1) // tick 0 : actif
+    expect(zone.visible).toBe(true)
+    expect(zone.material.opacity).toBeGreaterThan(0.3)
+    expect(zone.geometry.parameters.width).toBe(3)
+    state.tick = sec(1) + 3 // repos
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(zone.visible).toBe(false)
+    state.tick = sec(3) - 4 // avertissement
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(zone.visible).toBe(true)
+    expect(zone.material.opacity).toBeLessThan(0.3)
+    expect(r.traps[0]?.kind).toBe('fire')
+  })
+
+  test('herse : dressée quand elle est fermée, basse quand elle est ouverte', () => {
+    const { state, refs } = raid(['#########', '#S.H...T#', '#########'])
+    updateRoomScene(refs, state, state.hero, 1)
+    const closed = refs.traps[0]!.scale.y
+    state.tick = sec(2)
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.traps[0]!.scale.y).toBeLessThan(closed)
+    expect(refs.traps[0]!.material.color.getHex()).toBe(COLORS.gateOpen)
+  })
+
+  test('lame : suit sa course d’un côté à l’autre de sa case', () => {
+    const { state, refs } = raid(['############', '#S...W....T#', '############'])
+    updateRoomScene(refs, state, state.hero, 1)
+    const left = refs.traps[0]!.position.x
+    state.tick = sec(2)
+    updateRoomScene(refs, state, state.hero, 1)
+    const right = refs.traps[0]!.position.x
+    expect(left).toBeCloseTo(4.5)
+    expect(right).toBeCloseTo(6.5)
+    expect(refs.traps[0]!.position.z).toBeCloseTo(1.5)
+  })
+
+  test('lame verticale : se déplace en profondeur', () => {
+    const { state, refs } = raid(['#######', '#.....#', '#..V..#', '#.....#', '#S...T#', '#######'])
+    updateRoomScene(refs, state, state.hero, 1)
+    const a = refs.traps[0]!.position.z
+    state.tick = sec(2)
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.traps[0]!.position.z).toBeCloseTo(a + 2)
+    expect(refs.traps[0]!.position.x).toBeCloseTo(3.5)
+  })
+
+  test('mine : visible tant qu’elle n’a pas explosé', () => {
+    const { state, refs } = raid(['#########', '#S.X...T#', '#########'])
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.traps[0]!.visible).toBe(true)
+    state.traps[0]!.spent = true
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.traps[0]!.visible).toBe(false)
+  })
+
+  test('piège désarmé : même teinte pour tous les types', () => {
+    const { state, refs } = raid(['#############', '#S^FGHWVXT###'.padEnd(13, '#'), '#############'])
+    for (const t of state.traps) t.disabledTicks = 30
+    updateRoomScene(refs, state, state.hero, 1)
+    for (const mesh of refs.traps) expect(mesh.material.color.getHex()).toBe(COLORS.trap.disarmed)
+    expect(refs.trapZones[1]!.visible).toBe(false)
+  })
+
+  test('toile : même couleur en toute circonstance (toujours active)', () => {
+    const { state, refs } = raid(['#########', '#S.G...T#', '#########'])
+    const colors = new Set<number>()
+    for (const tick of [0, 20, 50, 80]) {
+      state.tick = tick
+      updateRoomScene(refs, state, state.hero, 1)
+      colors.add(refs.traps[0]!.material.color.getHex())
+    }
+    expect(colors.size).toBe(1)
   })
 })

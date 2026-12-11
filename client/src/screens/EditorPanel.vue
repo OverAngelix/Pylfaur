@@ -35,7 +35,7 @@ defineEmits<{
 
     <section class="panel-tools" aria-label="Outils">
       <button
-        v-for="info in TOOL_LIST"
+        v-for="info in TOOL_LIST.filter((t) => t.group === 'base')"
         :key="info.tool"
         type="button"
         class="tool"
@@ -48,6 +48,26 @@ defineEmits<{
         <span class="tool-label">{{ info.label }}</span>
         <span v-if="info.cost > 0" class="tool-cost">{{ info.cost }} pts</span>
       </button>
+    </section>
+
+    <section class="panel-traps" aria-label="Pièges">
+      <h3 class="panel-subtitle">Pièges</h3>
+      <div class="panel-tools">
+        <button
+          v-for="info in TOOL_LIST.filter((t) => t.group === 'trap')"
+          :key="info.tool"
+          type="button"
+          class="tool tool-trap"
+          :class="{ 'tool-active': state.tool === info.tool }"
+          :aria-pressed="state.tool === info.tool"
+          :title="info.hint"
+          :data-tool="info.tool"
+          @click="$emit('selectTool', info.tool)"
+        >
+          <span class="tool-label">{{ info.label }}</span>
+          <span class="tool-cost">{{ info.cost }} pts</span>
+        </button>
+      </div>
     </section>
 
     <section class="panel-actions">

@@ -10,12 +10,12 @@ function panel(editor = new CastleEditor(), props: { handMode?: boolean; notice?
 }
 
 describe('EditorPanel : contenu', () => {
-  test('montre le budget, les six outils et leurs coûts', () => {
+  test('montre le budget, les douze outils (cinq de base, sept pièges) et leurs coûts', () => {
     const wrapper = panel()
     expect(wrapper.get('[data-test="budget"]').text()).toBe(`0 / ${CASTLE_BUDGET}`)
     const tools = wrapper.findAll('.tool')
-    expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['wall', 'trap', 'barricade', 'start', 'treasure', 'erase'])
-    expect(wrapper.get('[data-tool="trap"]').text()).toContain(`${TRAP_COST} pts`)
+    expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['wall', 'barricade', 'start', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine'])
+    expect(wrapper.get('[data-tool="spikes"]').text()).toContain(`${TRAP_COST} pts`)
     expect(wrapper.get('[data-tool="wall"]').text()).not.toContain('pts')
   })
 
@@ -30,7 +30,7 @@ describe('EditorPanel : contenu', () => {
 
   test('le budget se remplit avec le coût et passe en « plein » à zéro restant', () => {
     const editor = new CastleEditor()
-    editor.setTool('trap')
+    editor.setTool('spikes')
     for (let x = 1; x <= 3; x++) editor.paintOnce(x, 3)
     let wrapper = panel(editor)
     expect(wrapper.get('[data-test="budget"]').text()).toBe(`${3 * TRAP_COST} / ${CASTLE_BUDGET}`)
@@ -95,14 +95,14 @@ describe('EditorPanel : actions', () => {
     editor.paintOnce(5, 5)
     editor.undo()
     const wrapper = panel(editor)
-    await wrapper.get('[data-tool="trap"]').trigger('click')
+    await wrapper.get('[data-tool="spikes"]').trigger('click')
     await wrapper.get('[data-action="redo"]').trigger('click')
     await wrapper.get('[data-action="hand"]').trigger('click')
     await wrapper.get('[data-action="fit"]').trigger('click')
     await wrapper.get('[data-action="clear"]').trigger('click')
     await wrapper.get('[data-action="test"]').trigger('click')
     await wrapper.get('.panel-back').trigger('click')
-    expect(wrapper.emitted('selectTool')).toEqual([['trap']])
+    expect(wrapper.emitted('selectTool')).toEqual([['spikes']])
     for (const name of ['redo', 'toggleHand', 'fit', 'clear', 'test', 'back']) expect(wrapper.emitted(name), name).toHaveLength(1)
   })
 

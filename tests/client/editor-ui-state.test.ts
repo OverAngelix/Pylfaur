@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { BARRICADE_COST, CASTLE_BUDGET, TRAP_COST } from '@castle-raid/sim'
+import { BARRICADE_COST, CASTLE_BUDGET, TRAPS, TRAP_COST, TRAP_KINDS } from '@castle-raid/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 import { REFUSAL_MESSAGES, TOOL_LIST, readEditorState } from '../../client/src/editor/editor-ui-state.ts'
@@ -10,11 +10,14 @@ beforeEach(() => {
 })
 
 describe('TOOL_LIST', () => {
-  test('propose les six outils, une fois chacun, avec leurs coûts réels', () => {
+  test('propose les douze outils (cinq de base, sept pièges), une fois chacun, avec leurs coûts réels', () => {
     const tools = TOOL_LIST.map((t) => t.tool)
-    expect(new Set(tools)).toEqual(new Set<Tool>(['wall', 'trap', 'barricade', 'start', 'treasure', 'erase']))
-    expect(tools).toHaveLength(6)
-    expect(TOOL_LIST.find((t) => t.tool === 'trap')?.cost).toBe(TRAP_COST)
+    expect(new Set(tools)).toEqual(new Set<Tool>(['wall', 'barricade', 'start', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine']))
+    expect(tools).toHaveLength(12)
+    expect(TOOL_LIST.find((t) => t.tool === 'spikes')?.cost).toBe(TRAP_COST)
+    for (const kind of TRAP_KINDS) expect(TOOL_LIST.find((t) => t.tool === kind)?.cost, kind).toBe(TRAPS[kind].cost)
+    expect(TOOL_LIST.filter((t) => t.group === 'trap').map((t) => t.tool)).toEqual([...TRAP_KINDS])
+    expect(TOOL_LIST.filter((t) => t.group === 'base')).toHaveLength(5)
     expect(TOOL_LIST.find((t) => t.tool === 'barricade')?.cost).toBe(BARRICADE_COST)
     expect(TOOL_LIST.find((t) => t.tool === 'wall')?.cost).toBe(0)
   })
@@ -36,11 +39,11 @@ describe('readEditorState', () => {
   })
 
   test('suit l’outil, le coût et l’historique', () => {
-    editor.setTool('trap')
+    editor.setTool('spikes')
     editor.paintOnce(4, 4)
     editor.undo()
     const state = readEditorState(editor)
-    expect(state.tool).toBe('trap')
+    expect(state.tool).toBe('spikes')
     expect(state.cost).toBe(0)
     expect(state.canUndo).toBe(false)
     expect(state.canRedo).toBe(true)
@@ -59,7 +62,7 @@ describe('readEditorState', () => {
   test.each([
     ['border', (e: CastleEditor) => { e.setTool('wall'); e.paintOnce(0, 4) }],
     ['protected', (e: CastleEditor) => { e.setTool('wall'); e.paintOnce(1, 1) }],
-    ['budget', (e: CastleEditor) => { e.setTool('trap'); for (let x = 1; x <= 7; x++) e.paintOnce(x, 3) }],
+    ['budget', (e: CastleEditor) => { e.setTool('spikes'); for (let x = 1; x <= 7; x++) e.paintOnce(x, 3) }],
   ] as const)('message de refus : %s', (code, act) => {
     act(editor)
     expect(readEditorState(editor).refusal).toBe(REFUSAL_MESSAGES[code])

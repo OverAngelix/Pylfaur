@@ -277,7 +277,7 @@ describe('outils pilotés par les gestes', () => {
   })
 
   test('un glisser de pièges s’arrête au budget et prévient', () => {
-    editor.setTool('trap')
+    editor.setTool('spikes')
     down(1, 1, 3)
     move(1, 13, 3)
     gestures.pointerUp(1)

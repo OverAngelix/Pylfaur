@@ -1,9 +1,10 @@
 import {
   AmbientLight, BoxGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Scene,
+  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RingGeometry, Scene,
 } from 'three'
-import { HEROES, TRAP_ACTIVE_TICKS, TRAP_PERIOD, UNIT } from '@castle-raid/sim'
+import { HEROES, TRAPS, UNIT, bladeCenter } from '@castle-raid/sim'
 import type { HeroId, RaidState, Room, Trap } from '@castle-raid/sim'
+import { TRAP_STYLE } from './trap-style.ts'
 
 // Monde du rendu : 1 case = 1 unité Three.js, x vers la droite, z vers le bas de l'écran (y de la simulation).
 export type TrapLook = 'inactive' | 'warning' | 'active' | 'disarmed'
@@ -26,6 +27,10 @@ export const COLORS = {
   barrier: 0x66ccff,
   skillFlash: 0xffffff,
   trap: { inactive: 0x5a2a2a, warning: 0xe08a2e, active: 0xff2a2a, disarmed: 0x3d5f7a } satisfies Record<TrapLook, number>,
+  fire: { inactive: 0x5a3416, warning: 0xffc15a, active: 0xff8a1f, disarmed: 0x3d5f7a } satisfies Record<TrapLook, number>,
+  // La herse ouverte est un simple seuil sombre ; la zone du brasier est un voile orangé.
+  gateOpen: 0x3a3d45,
+  fireZone: 0xff6a00,
 }
 
 // Durée d'affichage de l'éclat d'une compétence, en ticks.
@@ -36,9 +41,30 @@ const TRAP_WARNING_TICKS = 8
 
 export function trapLook(trap: Trap, tick: number): TrapLook {
   if (trap.disabledTicks > 0) return 'disarmed'
-  const phase = (tick + trap.phase) % TRAP_PERIOD
-  if (phase < TRAP_ACTIVE_TICKS) return 'active'
-  return phase >= TRAP_PERIOD - TRAP_WARNING_TICKS ? 'warning' : 'inactive'
+  const def = TRAPS[trap.kind]
+  if (def.behavior === 'cycle' || def.behavior === 'gate') {
+    const phase = (tick + trap.phase) % def.period
+    if (phase < def.active) return 'active'
+    return phase >= def.period - TRAP_WARNING_TICKS ? 'warning' : 'inactive'
+  }
+  if (def.behavior === 'mine' && trap.spent) return 'inactive'
+  return 'active'
+}
+
+// Couleur d'un piège selon son type et son état.
+export function trapColor(trap: Trap, tick: number): number {
+  const look = trapLook(trap, tick)
+  if (look === 'disarmed') return COLORS.trap.disarmed
+  switch (trap.kind) {
+    case 'spikes':
+      return COLORS.trap[look]
+    case 'fire':
+      return COLORS.fire[look]
+    case 'gate':
+      return look === 'active' ? TRAP_STYLE.gate.color : COLORS.gateOpen
+    default:
+      return TRAP_STYLE[trap.kind].color
+  }
 }
 
 export interface SceneRefs {
@@ -47,6 +73,9 @@ export interface SceneRefs {
   treasure: Mesh
   barricades: Mesh[]
   traps: Mesh<BoxGeometry, MeshLambertMaterial>[]
+  // Voile de la zone du brasier (null pour les autres pièges).
+  trapZones: (Mesh<PlaneGeometry, MeshBasicMaterial> | null)[]
+  room: Room
   // Anneau de la barrière d'énergie et éclat de la dernière compétence (rendu seulement).
   barrier: Mesh<RingGeometry, MeshBasicMaterial>
   flash: Mesh<RingGeometry, MeshBasicMaterial>
@@ -100,11 +129,23 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword'): SceneRefs 
     return mesh
   })
 
-  const trapGeometry = new BoxGeometry(0.9, 0.06, 0.9)
+  const trapZones: SceneRefs['trapZones'] = []
   const traps = room.traps.map((t) => {
-    const mesh = new Mesh(trapGeometry, new MeshLambertMaterial({ color: COLORS.trap.inactive }))
-    mesh.position.set(t.x + 0.5, 0.03, t.y + 0.5)
+    const style = TRAP_STYLE[t.kind]
+    const mesh = new Mesh(new BoxGeometry(...style.size), new MeshLambertMaterial({ color: style.color }))
+    mesh.position.set(t.x + 0.5, style.size[1] / 2, t.y + 0.5)
     scene.add(mesh)
+    if (t.kind === 'fire') {
+      const zone = new Mesh(
+        new PlaneGeometry(2 * TRAPS.fire.area + 1, 2 * TRAPS.fire.area + 1),
+        new MeshBasicMaterial({ color: COLORS.fireZone, transparent: true, opacity: 0, side: DoubleSide, depthWrite: false }),
+      )
+      zone.rotation.x = -Math.PI / 2
+      zone.position.set(t.x + 0.5, 0.07, t.y + 0.5)
+      zone.visible = false
+      scene.add(zone)
+      trapZones.push(zone)
+    } else trapZones.push(null)
     return mesh
   })
 
@@ -124,7 +165,7 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword'): SceneRefs 
   const barrier = ring(COLORS.barrier, 0.8)
   const flash = ring(COLORS.skillFlash, 0.0)
 
-  const refs: SceneRefs = { scene, hero, treasure, barricades, traps, barrier, flash, walls, floor }
+  const refs: SceneRefs = { scene, hero, treasure, barricades, traps, trapZones, room, barrier, flash, walls, floor }
   return refs
 }
 
@@ -166,5 +207,25 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
     ;(mesh.material as MeshLambertMaterial).color.setHex(b.hp === 1 ? COLORS.barricadeDamaged : COLORS.barricade)
   })
 
-  state.traps.forEach((t, i) => refs.traps[i]?.material.color.setHex(COLORS.trap[trapLook(t, state.tick)]))
+  state.traps.forEach((t, i) => {
+    const mesh = refs.traps[i]
+    if (!mesh) return
+    const look = trapLook(t, state.tick)
+    mesh.material.color.setHex(trapColor(t, state.tick))
+    // La herse se dresse en se fermant et s'abaisse en s'ouvrant ; la lame suit sa course ; la mine explosée disparaît.
+    if (t.kind === 'gate') {
+      mesh.scale.y = look === 'active' ? 1 : 0.12
+      mesh.position.y = (TRAP_STYLE.gate.size[1] * mesh.scale.y) / 2
+    } else if (t.kind === 'blade-h' || t.kind === 'blade-v') {
+      const c = bladeCenter(refs.room, t, state.tick)
+      mesh.position.x = toWorld(c.x)
+      mesh.position.z = toWorld(c.y)
+    } else if (t.kind === 'mine') mesh.visible = !t.spent
+    // Le brasier annonce sa zone avant de s'allumer, puis la remplit.
+    const zone = refs.trapZones[i]
+    if (zone) {
+      zone.visible = look === 'warning' || look === 'active'
+      zone.material.opacity = look === 'active' ? 0.4 : 0.15
+    }
+  })
 }
