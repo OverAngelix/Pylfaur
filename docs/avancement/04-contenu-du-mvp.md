@@ -1,6 +1,6 @@
 # 04 · Contenu du MVP
 
-Statut : En cours (4a validée, 4b faite et à valider)
+Statut : En cours (4a et 4b validées, 4c faite et à valider)
 
 Critère de passage (GDD) : aucune classe ne domine dans les tests.
 
@@ -52,7 +52,7 @@ Mot de passe de tous les faux joueurs : `castle-test-1234` (variable `SEED_PASSW
 
 Commandes : `npm run seed` (rafraîchit les châteaux des faux joueurs sans toucher à leur progression ni au compte OverAngelix) et `npm run seed:reset` (sauvegarde `castle-raid.db.sauvegarde-<date>`, vide tout, recrée OverAngelix et les faux joueurs). À relancer au fil des sous-étapes pour que les faux châteaux utilisent les nouveaux contenus.
 
-### 4b · Héros (faite, à valider)
+### 4b · Héros (validée)
 
 - [x] Trois héros décrits par des données (`content.ts`) : épéiste, archer, mage, avec leurs points de vie, leur vitesse, leur attaque et leurs trois compétences à temps de recharge
 - [x] Moteur : attaques de mêlée, à distance sur la cible la plus proche (visée automatique) ou en zone ; compétences (tourbillon, garde, charge, roulade, salve, désamorçage, boule de feu, éclair, barrière) ; bonds, invulnérabilité, barrière d'énergie, pièges désarmés ; toutes en entiers
@@ -62,7 +62,7 @@ Commandes : `npm run seed` (rafraîchit les châteaux des faux joueurs sans touc
 - [x] Rendu brut : une couleur par classe, anneau de barrière, éclat de compétence (sur la barricade visée pour la boule de feu), pièges désarmés, garde en bleu clair, barre de vie réglée sur la classe
 - [x] Tests : un test par compétence et par héros, déterminisme (mage = anciennes valeurs de base, résultats figés identiques à ceux d'avant), rejeu croisé de 30 raids au hasard par héros, API du choix, cartes du menu, barre de compétences, clavier, rendu, `RaidGame`
 - [x] Vérifié dans de vrais navigateurs (ordinateur et téléphone émulé) : choix conservé après rechargement, barres de vie 130 / 80 / 100, recharges affichées, boutons de compétence sans chevauchement avec le joystick et l'attaque, toucher bref pris en compte
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Les trois héros
 | | Épéiste | Archer | Mage |
@@ -82,8 +82,37 @@ Le triangle archer > épéiste > mage > archer est affiché sur les cartes mais 
 - Un héros ne peut pas être changé en cours de raid : le serveur fige celui du lancement.
 - Le test de son propre château et la démo se jouent avec le héros choisi ; la preuve de publication reste valable avec n'importe quel héros.
 
-### 4c · Pièges
-6 pièges (dégâts de zone, ralentissement, blocage, mur mobile…), palette de l'éditeur, coûts.
+### 4c · Pièges (faite, à valider)
+
+- [x] Six types de pièges décrits par des données (`TRAPS` dans `content.ts`) : caractère du plan, coût, comportement, dégâts, zone
+- [x] Moteur : pointes, brasier (zone 3 × 3), toile (ralentissement), herse (blocage périodique), lame coulissante (horizontale ou verticale), mine (usage unique) ; phases tirées de la graine ; tout en entiers
+- [x] Format de château en **version 2** ; la version 1 reste acceptée telle quelle (ses caractères n'ont pas changé de sens), les nouveaux plans s'enregistrent en v2
+- [x] Éditeur : douze outils (cinq de base, sept pour les pièges), coûts affichés, budget respecté ; panneau compacté sur téléphone
+- [x] Rendu brut : une forme et une couleur par type, zone du brasier annoncée puis allumée, herse qui se dresse, lame qui coulisse, mine qui disparaît, pièges désarmés teintés
+- [x] Interactions avec les héros : Désamorçage, Barrière, Garde, Roulade, Éclair, Charge
+- [x] Robot joueur : coût de traversée par type, gagne chaque piège placé sur l'unique passage avec les trois héros
+- [x] Comptes de test : quatre faux châteaux utilisent les nouveaux pièges (`npm run seed` les a rafraîchis dans ta base, sans toucher à OverAngelix)
+- [x] Tests : un test par piège et par interaction, format v2 (coûts, budget, v1 acceptée, v3 refusée), éditeur, scène de l'éditeur, rendu en jeu, publication et raids avec les nouveaux pièges (replays croisés avec chaque héros, 30 raids au hasard dans une salle de tous les pièges)
+- [x] Vérifié dans de vrais navigateurs : douze outils, budget 55 / 60 avec cinq pièges, refus au-delà, test du château, raids sur les faux châteaux, éditeur sur téléphone
+- [ ] Validation de l'utilisateur
+
+#### Les six pièges
+| Piège | Caractère | Coût | Comportement |
+|---|---|---|---|
+| Pointes | `^` | 10 | Se hérissent 0,5 s sur 1 s : 10 dégâts (inchangé) |
+| Brasier | `F` | 15 | Jet de flammes sur la case et ses 8 voisines (3×3), 1 s sur 3 s, 15 dégâts |
+| Toile collante | `G` | 5 | Vitesse divisée par deux tant qu'on est dessus, aucun dégât |
+| Herse | `H` | 10 | Fermée 1,5 s sur 3 s : bloque comme un mur ; un héros déjà dessus peut en sortir |
+| Lame coulissante | `W` horizontale, `V` verticale | 15 | Va et vient sur 3 cases (période 4 s), 20 dégâts au contact, **ne bloque pas** ; un mur l'arrête de son côté |
+| Mine | `X` | 10 | Explose au premier contact : 25 dégâts, puis disparaît |
+
+#### Choix faits dans cette sous-étape
+- **Désarmé = inoffensif** : plus de dégâts, plus de ralentissement, herse ouverte, lame inoffensive (elle continue de bouger), mine intacte (elle se déclenche à la fin du désamorçage si on est encore dessus).
+- **Mine et invulnérabilité** : une mine explose au contact même si le héros est invulnérable (Garde, Roulade) : elle est alors gaspillée.
+- **L'Éclair** saute par-dessus les pièges sans les déclencher mais s'arrête contre une herse fermée.
+- **Un coup de piège à la fois** : après un coup, 0,5 s d'invulnérabilité, comme avant.
+- **Défaut corrigé en route** : un héros déjà dans une herse qui se fermait était rejeté de l'autre côté de la case ; la herse ne bloque plus un héros qui la chevauche.
+- Les valeurs sont à régler en 4g.
 
 ### 4d · Gardiens
 5 gardiens (mêlée, distance, soigneur, bloqueur, mini-boss), poursuite jusqu'à la mort, système d'entités.
