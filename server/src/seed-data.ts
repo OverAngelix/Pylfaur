@@ -1,5 +1,5 @@
-import { FREE_CASTLE_VERSION, emptyRoomCastle } from '@castle-raid/sim'
-import type { CastlePlan, RoomTemplateId } from '@castle-raid/sim'
+import { FREE_CASTLE_VERSION, emptyModularCastle, emptyRoomCastle } from '@castle-raid/sim'
+import type { CastlePlan, RoomSlot, RoomTemplateId } from '@castle-raid/sim'
 
 // Compte du propriétaire du projet : recréé à chaque remise à zéro, sans château, avec son mot de passe conservé.
 export const OWNER_USERNAME = 'OverAngelix'
@@ -26,6 +26,16 @@ const roomPlan = (rooms: RoomTemplateId[], cells: [number, number, string][]): C
   for (const [x, y, tile] of cells) (rows[y] as string[])[x] = tile
   return { ...base, rows: rows.map((row) => row.join('')) }
 }
+
+// Château modulable (version 5) : salles posées sur la grille de 4 × 3 (null = case vide), puis les ajouts en coordonnées du château.
+const modularPlan = (rooms: RoomSlot[], cells: [number, number, string][]): CastlePlan => {
+  const base = emptyModularCastle(rooms)
+  const rows = base.rows.map((row) => row.split(''))
+  for (const [x, y, tile] of cells) (rows[y] as string[])[x] = tile
+  return { ...base, rows: rows.map((row) => row.join('')) }
+}
+
+const N = null
 
 // Faux joueurs avec chacun son château, pour tester sans avoir besoin d'un second appareil.
 // Les châteaux restent dans le budget du niveau 1 (60 points) et sont gagnables par le robot.
@@ -174,6 +184,28 @@ export const TESTERS: readonly Tester[] = [
     plan: roomPlan(
       ['cross', 'corridors', 'square', 'arena'],
       [[8, 3, '#'], [4, 5, 'G'], [4, 9, '4'], [11, 9, 'H'], [12, 5, 'B'], [10, 3, '#'], [15, 9, '.'], [12, 3, 'T']],
+    ),
+  },
+  {
+    username: 'Aelis_Vent',
+    trophies: 170,
+    gold: 800,
+    treasure: 1000,
+    note: 'Version 5 : croix de cinq salles (piliers au départ). Le trésor est dans le bras droit (nef) ; les bras gauche et bas sont des leurres. Pointe, soldat, mine, archer.',
+    plan: modularPlan(
+      [N, 'pillars', N, N, 'chicane', 'cross', 'nave', N, N, 'alcoves', N, N],
+      [[12, 5, '^'], [12, 9, '1'], [18, 9, 'X'], [22, 7, '2'], [15, 9, '.'], [20, 9, 'T'], [15, 15, '.']],
+    ),
+  },
+  {
+    username: 'Corentin_Lac',
+    trophies: 210,
+    gold: 1500,
+    treasure: 1000,
+    note: 'Version 5 : serpent de sept salles. Le trésor est au bout, dans la dernière salle ; prêtre, soldat, archer et pointe sur le chemin.',
+    plan: modularPlan(
+      ['corridors', 'chicane', 'arena', 'square', N, N, N, 'pillars', N, N, 'alcoves', 'nave'],
+      [[12, 3, '1'], [20, 3, '2'], [28, 3, '3'], [29, 9, '^'], [31, 15, '.'], [20, 15, 'T']],
     ),
   },
 ]

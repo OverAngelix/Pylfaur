@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CASTLE_BUDGET, CASTLE_VERSION, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { CASTLE_BUDGET, CASTLE_VERSION, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, occupiedSlots, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { AccountStore } from '../../server/src/accounts.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -51,6 +51,16 @@ describe('données des faux joueurs', () => {
     expect(TESTERS.some((t) => t.plan.version < CASTLE_VERSION)).toBe(true)
     expect(rooms.some((t) => planCost(t.plan) > castleCost(t.plan.rows) + DOOR_CLOSE_COST - 1)).toBe(true)
     for (const t of rooms) expect(t.plan.rooms).toHaveLength(4)
+  })
+
+  test('deux châteaux modulables (version 5) de formes différentes : une croix et un serpent', () => {
+    const modular = TESTERS.filter((t) => t.plan.version === MODULAR_CASTLE_VERSION)
+    expect(modular.length).toBeGreaterThanOrEqual(2)
+    for (const t of modular) {
+      expect(t.plan.rooms, t.username).toHaveLength(MODULAR_SLOTS)
+      expect(t.plan.rooms!.some((room) => room === null), t.username).toBe(true)
+    }
+    expect(new Set(modular.map((t) => occupiedSlots(t.plan.rooms as never).length)).size).toBe(modular.length)
   })
 
   test('et tous les types de gardiens', () => {

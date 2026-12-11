@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_VERSION, HERO_IDS, emptyRoomCastle, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { CASTLE_VERSION, HERO_IDS, MODULAR_CASTLE_VERSION, emptyModularCastle, emptyRoomCastle, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, HeroId } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -88,5 +88,63 @@ describe('raids sur un château en salles', () => {
     expect(done.statusCode).toBe(200)
     expect(json(done).match).toBe(true)
     expect(json(done).result).toEqual(runRaid(roomOf(started.plan), bot.replay))
+  })
+})
+
+// Château modulable (version 5) : croix de cinq salles, trésor dans le bras droit.
+const N = null
+const CROSS = [N, 'pillars', N, N, 'chicane', 'cross', 'nave', N, N, 'alcoves', N, N] as const
+function modular(cells: [number, number, string][], rooms: readonly (string | null)[] = CROSS): CastlePlan {
+  const base = emptyModularCastle(rooms as never)
+  const rows = base.rows.map((r) => r.split(''))
+  for (const [x, y, t] of cells) (rows[y] as string[])[x] = t
+  return { ...base, rows: rows.map((r) => r.join('')) }
+}
+const crossCastle = () => modular([[15, 15, '.'], [20, 9, 'T'], [12, 5, '^'], [12, 9, '1']])
+
+describe('château modulable (version 5)', () => {
+  test('publié avec ses salles vides, son plan et son coût', async () => {
+    const plan = crossCastle()
+    const v = validateCastle(plan)
+    if (!v.ok) throw new Error(JSON.stringify(v.errors))
+    const res = await call(ALICE, 'POST', '/api/castles', { plan, proof: playBot(v.room, 1).replay })
+    expect(res.statusCode).toBe(201)
+    expect(json(res).cost).toBe(25)
+    const stored = json(await call(ALICE, 'GET', '/api/castles/mine'))
+    expect(stored.plan.version).toBe(MODULAR_CASTLE_VERSION)
+    expect(stored.plan.rooms).toEqual([...CROSS])
+    expect(stored.plan.rows).toEqual(plan.rows)
+  })
+
+  test('un plan qui triche est refusé avec son motif', async () => {
+    const proof = diagonalProof()
+    const post = async (plan: unknown) => json(await call(ALICE, 'POST', '/api/castles', { plan, proof })).errors.map((e: { code: string }) => e.code)
+    expect(await post({ ...crossCastle(), rooms: [...CROSS].slice(0, 11) })).toEqual(['rooms'])
+    expect(await post({ ...crossCastle(), rooms: ['square', N, N, 'square', ...Array(8).fill(N)] })).toEqual(['rooms']) // salles séparées
+    expect(await post({ ...crossCastle(), rooms: [N, N, N, N, ...Array(8).fill(N)] })).toEqual(['rooms']) // aucune salle
+    expect(await post(modular([[20, 3, '^']]))).toContain('layout') // un piège dans une case de salle vide
+    expect(await post(modular([[12, 6, 'B']]))).toContain('floor') // une barricade sur une porte
+    expect((await call(ALICE, 'GET', '/api/castles/mine')).statusCode).toBe(404)
+  })
+})
+
+describe('raids sur un château modulable', () => {
+  test.each(HERO_IDS)('avec %s : le serveur rejoue exactement le raid et le règle', async (hero: HeroId) => {
+    const plan = crossCastle()
+    const v = validateCastle(plan)
+    if (!v.ok) throw new Error('plan invalide')
+    expect((await call(ALICE, 'POST', '/api/castles', { plan, proof: playBot(v.room, 1).replay })).statusCode).toBe(201)
+
+    await call(BOB, 'PUT', '/api/profile/hero', { hero })
+    const castleId = json(await call(BOB, 'GET', '/api/castles')).castles[0].id
+    const started = json(await call(BOB, 'POST', '/api/raids/start', { castleId }))
+    expect(started.plan.version).toBe(MODULAR_CASTLE_VERSION)
+    const room = roomOf(started.plan)
+    expect([room.width, room.height]).toEqual([33, 19])
+    const bot = playBot(room, started.seed, hero)
+    const done = await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: bot.replay, claimed: bot.result })
+    expect(done.statusCode).toBe(200)
+    expect(json(done).match).toBe(true)
+    expect(json(done).result).toEqual(runRaid(room, bot.replay))
   })
 })

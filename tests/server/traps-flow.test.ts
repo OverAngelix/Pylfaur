@@ -67,7 +67,7 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
   })
 
   test('une version inconnue, un caractère inconnu et un budget dépassé sont refusés avec leur motif', async () => {
-    const version = await call(ALICE, 'POST', '/api/castles', { plan: { ...withTrap('F'), version: 5 }, proof: diagonalProof() })
+    const version = await call(ALICE, 'POST', '/api/castles', { plan: { ...withTrap('F'), version: 6 }, proof: diagonalProof() })
     expect(version.statusCode).toBe(400)
     expect(json(version).errors[0].code).toBe('version')
     const unknown = await call(ALICE, 'POST', '/api/castles', { plan: withTrap('Z'), proof: diagonalProof() })
