@@ -54,6 +54,12 @@ describe('TouchControls (jsdom)', () => {
   const fire = (selector: string, type: string, init: PointerEventInit) =>
     (document.querySelector(selector) as HTMLElement).dispatchEvent(new PointerEvent(type, { bubbles: true, ...init }))
 
+  test('le bouton d’attaque est une icône d’épées, nommée pour les lecteurs d’écran', () => {
+    const button = document.querySelector('.attack-button') as HTMLElement
+    expect(button.querySelector('svg[data-icon="swords"]')).not.toBeNull()
+    expect(button.getAttribute('aria-label')).toBe('Attaque')
+  })
+
   test('repos par défaut', () => {
     expect(controls.read()).toEqual({ mx: 0, my: 0, attack: false, skill: 0 })
   })

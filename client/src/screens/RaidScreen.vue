@@ -6,6 +6,7 @@ import { RaidGame } from '../game/raid-game.ts'
 import type { RaidAction } from '../game/raid-game.ts'
 import type { RaidSession } from '../game/session.ts'
 import { getSettings } from '../settings.ts'
+import Icon from '../ui/Icon.vue'
 
 // Une prop booléenne absente vaut `false` en Vue : la valeur par défaut doit être explicite.
 const props = withDefaults(defineProps<{
@@ -51,6 +52,6 @@ onBeforeUnmount(() => game?.dispose())
   <div class="screen">
     <div ref="container" class="screen-canvas"></div>
     <p v-if="error" class="screen-error">{{ error }}</p>
-    <button type="button" class="quit-button" @click="emit('exit')">{{ exitLabel }}</button>
+    <button type="button" class="quit-button btn btn-ghost btn-small" @click="emit('exit')"><Icon name="back" />{{ exitLabel }}</button>
   </div>
 </template>

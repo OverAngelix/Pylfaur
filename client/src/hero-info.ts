@@ -1,9 +1,11 @@
 import { HEROES, TICK_RATE, UNIT } from '@castle-raid/sim'
 import type { HeroId } from '@castle-raid/sim'
+import type { IconName } from './ui/icons.ts'
 
 // Textes d'interface des héros. Les chiffres (points de vie, vitesse, recharges) viennent des définitions de la simulation.
 export interface SkillInfo {
   name: string
+  icon: IconName
   description: string
 }
 
@@ -22,9 +24,9 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
     role: 'Solide et lent',
     attack: 'Frappe au contact toutes les barricades autour de lui.',
     skills: [
-      { name: 'Tourbillon', description: '2 dégâts aux barricades à 1,5 case.' },
-      { name: 'Garde', description: 'Invulnérable pendant 1,5 s.' },
-      { name: 'Charge', description: 'Fonce de 3 cases devant lui.' },
+      { name: 'Tourbillon', icon: 'whirl', description: '2 dégâts aux barricades à 1,5 case.' },
+      { name: 'Garde', icon: 'shield', description: 'Invulnérable pendant 1,5 s.' },
+      { name: 'Charge', icon: 'dash', description: 'Fonce de 3 cases devant lui.' },
     ],
     strongAgainst: 'mage',
   },
@@ -33,9 +35,9 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
     role: 'Rapide et fragile',
     attack: 'Tire de loin (4 cases) sur la barricade la plus proche.',
     skills: [
-      { name: 'Roulade', description: 'Bond de 2 cases, invulnérable 0,5 s.' },
-      { name: 'Salve', description: '1 dégât à toutes les barricades à 5 cases.' },
-      { name: 'Désamorçage', description: 'Désactive les pièges à 3 cases pendant 3 s.' },
+      { name: 'Roulade', icon: 'roll', description: 'Bond de 2 cases, invulnérable 0,5 s.' },
+      { name: 'Salve', icon: 'volley', description: '1 dégât à toutes les barricades à 5 cases.' },
+      { name: 'Désamorçage', icon: 'disarm', description: 'Désactive les pièges à 3 cases pendant 3 s.' },
     ],
     strongAgainst: 'sword',
   },
@@ -44,9 +46,9 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
     role: 'Polyvalent, dégâts de zone',
     attack: 'Lance un éclat (3 cases) qui touche aussi les barricades voisines.',
     skills: [
-      { name: 'Boule de feu', description: '3 dégâts en zone sur la barricade la plus proche.' },
-      { name: 'Éclair', description: 'Se téléporte de 4 cases devant lui.' },
-      { name: 'Barrière', description: 'Absorbe 30 dégâts pendant 5 s.' },
+      { name: 'Boule de feu', icon: 'flame', description: '3 dégâts en zone sur la barricade la plus proche.' },
+      { name: 'Éclair', icon: 'bolt', description: 'Se téléporte de 4 cases devant lui.' },
+      { name: 'Barrière', icon: 'barrier', description: 'Absorbe 30 dégâts pendant 5 s.' },
     ],
     strongAgainst: 'archer',
   },

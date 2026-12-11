@@ -1,6 +1,7 @@
 import { HEROES, SKILL_COUNT, TICK_RATE } from '@castle-raid/sim'
 import type { HeroId, RaidState } from '@castle-raid/sim'
 import { HERO_INFO } from '../hero-info.ts'
+import { iconSvg } from './icon-dom.ts'
 
 // Barre des trois compétences : touches 1, 2, 3 au clavier, boutons au doigt ou à la souris.
 // Elle montre aussi la recharge de chacune. Quand plusieurs boutons sont tenus, le dernier appuyé l'emporte.
@@ -25,12 +26,16 @@ export class SkillBar {
       const key = document.createElement('span')
       key.className = 'skill-key'
       key.textContent = String(i + 1)
+      const info = HERO_INFO[hero].skills[i]
+      const icon = document.createElement('span')
+      icon.className = 'skill-icon'
+      if (info) icon.append(iconSvg(info.icon))
       const name = document.createElement('span')
       name.className = 'skill-name'
-      name.textContent = HERO_INFO[hero].skills[i]?.name ?? ''
+      name.textContent = info?.name ?? ''
       const timer = document.createElement('span')
       timer.className = 'skill-timer'
-      button.append(key, name, timer)
+      button.append(key, icon, name, timer)
       button.addEventListener('pointerdown', (e) => this.press(e, i + 1, button))
       for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
         button.addEventListener(type, (e) => this.held.delete(e.pointerId))

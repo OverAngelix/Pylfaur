@@ -54,6 +54,16 @@ export const ICONS = {
   bow: { stroke: ['M7 3.5c8.5 2 12 7 12 8.5s-3.5 6.5-12 8.5', 'M7 3.5v17', 'M4 12h14.5', 'M15.5 9l3 3-3 3'] },
   staff: { stroke: ['M5 19.5 15 9.5'], discs: [[17, 7.2, 3.4], [6.3, 5, 1.1], [20, 13, 1.1]] },
   sparkle: { fill: ['M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'] },
+  // Compétences des héros.
+  whirl: { stroke: ['M5 12a7 7 0 0 1 7-7h3', 'M13 2l3 3-3 3', 'M19 12a7 7 0 0 1-7 7H9', 'M11 22l-3-3 3-3'] },
+  dash: { stroke: ['M10 12h11', 'M16 6.5l5.5 5.5-5.5 5.5', 'M3 7.5h5', 'M3 16.5h5'] },
+  roll: { stroke: ['M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0z', 'M2 8.5h3', 'M1 12.5h3.5', 'M2 16.5h3'], discs: [[12, 12, 1.6]] },
+  volley: { stroke: ['M6 20V6', 'M3.5 8.5 6 6l2.5 2.5', 'M12 21V4', 'M9.5 6.5 12 4l2.5 2.5', 'M18 20V6', 'M15.5 8.5 18 6l2.5 2.5'] },
+  disarm: { fill: ['M3 20l3-9 3 9zM9 20l3-9 3 9zM15 20l3-9 3 9z'], stroke: ['M4 4l16 16'] },
+  flame: {
+    fill: ['M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4.5 3-7 .7 1.5 1.2 2 2 2.5C11 7 11 4 12 2zM12 21a3 3 0 0 0 3-3c0-1.6-1.4-2.4-3-4.5-1.6 2.1-3 2.9-3 4.5a3 3 0 0 0 3 3z'],
+  },
+  barrier: { fill: ['M12 7l1.2 3.8L17 12l-3.8 1.2L12 17l-1.2-3.8L7 12l3.8-1.2z'], stroke: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z'] },
 } as const satisfies Record<string, IconShape>
 
 export type IconName = keyof typeof ICONS

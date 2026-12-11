@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { HERO_IDS, HEROES, RAID_MAX_TICKS, createRaid, demoRoom } from '@castle-raid/sim'
-import { Hud, formatTime, settlementText, verificationText } from '../../client/src/ui/hud.ts'
+import { HERO_IDS, HEROES, RAID_MAX_TICKS, TICK_RATE, createRaid, demoRoom } from '@castle-raid/sim'
+import { Hud, LOW_HP_RATIO, URGENT_SECONDS, formatTime, secondsLeft, settlementText, verificationText } from '../../client/src/ui/hud.ts'
 
 describe('formatTime', () => {
   test('affiche le temps restant en m:ss', () => {
@@ -12,12 +12,26 @@ describe('formatTime', () => {
   })
 })
 
+describe('secondsLeft', () => {
+  test('secondes restantes, arrondies au-dessus, jamais négatives', () => {
+    expect(secondsLeft(0)).toBe(60)
+    expect(secondsLeft(RAID_MAX_TICKS - 1)).toBe(1)
+    expect(secondsLeft(RAID_MAX_TICKS + 100)).toBe(0)
+  })
+})
+
 describe('verificationText', () => {
   test('un message par cas', () => {
     expect(verificationText({ kind: 'pending' })).toContain('Vérification')
     expect(verificationText({ kind: 'match' })).toContain('identique')
     expect(verificationText({ kind: 'mismatch' })).toContain('différent')
     expect(verificationText({ kind: 'error', message: 'Serveur injoignable' })).toContain('Serveur injoignable')
+  })
+
+  test('pas de pictogramme dans le texte : l’icône est un SVG à part', () => {
+    for (const v of [{ kind: 'pending' }, { kind: 'match' }, { kind: 'mismatch' }, { kind: 'error', message: 'x' }] as const) {
+      expect(verificationText(v)).not.toMatch(/[✔✖⚠]/u)
+    }
   })
 })
 
@@ -60,6 +74,59 @@ describe('Hud (jsdom)', () => {
     hud.update(state)
     expect(parseFloat(q('.hp-fill').style.width)).toBeCloseTo((40 / max) * 100, 2)
     expect(q('.time').textContent).toBe('0:50')
+  })
+
+  test('barre de vie et chrono ont une icône SVG et passent en alerte', () => {
+    expect(q('.hp svg[data-icon="heart"]')).not.toBeNull()
+    expect(q('.time svg[data-icon="hourglass"]')).not.toBeNull()
+    const state = createRaid(demoRoom(), 1)
+    const max = HEROES[state.heroId].maxHp
+    hud.update(state)
+    expect(q('.hp').dataset.low).toBe('false')
+    expect(q('.time').dataset.urgent).toBe('false')
+    state.hero.hp = Math.floor(max * LOW_HP_RATIO) - 1
+    state.tick = RAID_MAX_TICKS - URGENT_SECONDS * TICK_RATE
+    hud.update(state)
+    expect(q('.hp').dataset.low).toBe('true')
+    expect(q('.time').dataset.urgent).toBe('true')
+    expect(q('.time').textContent).toBe('0:10')
+  })
+
+  test('le verdict a un emblème, un titre et des pastilles par issue', () => {
+    const state = createRaid(demoRoom(), 1)
+    const icons = { won: 'trophy', dead: 'cross', timeout: 'hourglass' } as const
+    for (const status of ['won', 'dead', 'timeout'] as const) {
+      hud.showVerdict(status, state)
+      expect(q('.verdict-emblem svg').getAttribute('data-icon')).toBe(icons[status])
+      expect(q('.verdict-emblem').dataset.status).toBe(status)
+      expect(q('.verdict-card').dataset.status).toBe(status)
+      expect(root.querySelectorAll('.verdict-stats .chip svg')).toHaveLength(2)
+    }
+  })
+
+  test('la vérification prend l’icône de son état et reste cachée tant qu’elle est vide', () => {
+    const state = createRaid(demoRoom(), 1)
+    hud.showVerdict('won', state)
+    expect(q('.verdict-verification').dataset.kind).toBeUndefined()
+    const expected = { pending: 'hourglass', match: 'check', mismatch: 'cross', error: 'alert' } as const
+    for (const kind of ['pending', 'match', 'mismatch'] as const) {
+      hud.setVerification({ kind })
+      expect(q('.verdict-verification svg').getAttribute('data-icon')).toBe(expected[kind])
+    }
+    hud.setVerification({ kind: 'error', message: 'oups' })
+    expect(q('.verdict-verification svg').getAttribute('data-icon')).toBe('alert')
+    expect(q('.verdict-verification-text').textContent).toContain('oups')
+  })
+
+  test('le butin n’apparaît que s’il est renseigné', () => {
+    const state = createRaid(demoRoom(), 1)
+    hud.showVerdict('won', state)
+    expect(q('.verdict-settlement').hidden).toBe(true)
+    hud.setSettlement('Butin : +200 or')
+    expect(q('.verdict-settlement').hidden).toBe(false)
+    expect(q('.verdict-settlement').textContent).toBe('Butin : +200 or')
+    hud.setSettlement(null)
+    expect(q('.verdict-settlement').hidden).toBe(true)
   })
 
   test('le verdict est caché au départ, puis affiché avec le résultat', () => {

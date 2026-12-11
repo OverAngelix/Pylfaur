@@ -24,6 +24,12 @@ afterEach(() => {
 })
 
 describe('SkillBar', () => {
+  test('chaque bouton porte l’icône SVG de sa compétence', () => {
+    new SkillBar(root, 'mage')
+    const icons = [...root.querySelectorAll('.skill-button .skill-icon svg')].map((n) => n.getAttribute('data-icon'))
+    expect(icons.slice(-3)).toEqual(HERO_INFO.mage.skills.map((s) => s.icon))
+  })
+
   test('trois boutons numérotés avec le nom des compétences du héros', () => {
     expect(buttons()).toHaveLength(3)
     expect(buttons().map((b) => b.querySelector('.skill-key')?.textContent)).toEqual(['1', '2', '3'])

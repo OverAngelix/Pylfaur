@@ -2,6 +2,8 @@ import { HEROES, RAID_MAX_TICKS, TICK_RATE } from '@castle-raid/sim'
 import type { RaidState, RaidStatus } from '@castle-raid/sim'
 import type { Settlement } from '../api.ts'
 import { signed } from '../format.ts'
+import { iconSvg } from './icon-dom.ts'
+import type { IconName } from './icons.ts'
 
 export type ActionResult = { kind: 'pending' | 'ok' | 'error'; text: string }
 
@@ -13,18 +15,30 @@ const TITLES: Record<Exclude<RaidStatus, 'running'>, string> = {
   timeout: 'Temps écoulé',
 }
 
+// Il reste ce nombre de secondes ou moins : le chrono passe en alerte.
+export const URGENT_SECONDS = 10
+// Sous cette part des points de vie, la barre de vie passe en alerte.
+export const LOW_HP_RATIO = 0.3
+
+export function secondsLeft(tick: number): number {
+  return Math.max(0, Math.ceil((RAID_MAX_TICKS - tick) / TICK_RATE))
+}
+
 // Temps restant affiché en m:ss, arrondi à la seconde supérieure.
 export function formatTime(tick: number): string {
-  const seconds = Math.max(0, Math.ceil((RAID_MAX_TICKS - tick) / TICK_RATE))
+  const seconds = secondsLeft(tick)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
+
+const VERIFICATION_ICON: Record<Verification['kind'], IconName> = { pending: 'hourglass', match: 'check', mismatch: 'cross', error: 'alert' }
+const VERDICT_ICON: Record<Exclude<RaidStatus, 'running'>, IconName> = { won: 'trophy', dead: 'cross', timeout: 'hourglass' }
 
 export function verificationText(v: Verification): string {
   switch (v.kind) {
     case 'pending': return 'Vérification par le serveur…'
-    case 'match': return '✔ Le serveur a rejoué le raid : résultat identique'
-    case 'mismatch': return '✖ Le serveur trouve un résultat différent'
-    case 'error': return `⚠ Vérification impossible : ${v.message}`
+    case 'match': return 'Le serveur a rejoué le raid : résultat identique'
+    case 'mismatch': return 'Le serveur trouve un résultat différent'
+    case 'error': return `Vérification impossible : ${v.message}`
   }
 }
 
@@ -42,33 +56,56 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return node
 }
 
+// Pastille « icône + texte » : le texte est dans un <span> à part pour pouvoir changer sans effacer l'icône.
+function labelled(tag: 'div' | 'p' | 'span', className: string, icon: IconName): { root: HTMLElementTagNameMap[typeof tag]; icon: HTMLElement; text: HTMLElement } {
+  const root = el(tag, className)
+  const iconBox = el('span', `${className}-icon`)
+  iconBox.append(iconSvg(icon))
+  const text = el('span', `${className}-text`)
+  root.append(iconBox, text)
+  return { root, icon: iconBox, text }
+}
+
 export class Hud {
+  private readonly hp = el('div', 'hp')
   private readonly hpFill = el('div', 'hp-fill')
   private readonly hpText = el('span', 'hp-text')
-  private readonly time = el('div', 'time')
+  private readonly timeBox = labelled('div', 'time', 'hourglass')
+  private readonly time = this.timeBox.root
   private readonly hint = el('div', 'hint')
   private readonly verdict = el('div', 'verdict')
+  private readonly card = el('div', 'verdict-card')
+  private readonly emblem = el('div', 'verdict-emblem')
   private readonly title = el('h1', 'verdict-title')
-  private readonly stats = el('p', 'verdict-stats')
-  private readonly verification = el('p', 'verdict-verification')
-  private readonly settlement = el('p', 'verdict-settlement')
-  private readonly actionButton = el('button', 'action-button')
+  private readonly stats = el('div', 'verdict-stats')
+  private readonly verificationBox = labelled('p', 'verdict-verification', 'hourglass')
+  private readonly verification = this.verificationBox.root
+  private readonly settlementBox = labelled('p', 'verdict-settlement', 'coin')
+  private readonly settlement = this.settlementBox.root
+  private readonly actionButton = el('button', 'action-button btn btn-primary')
   private readonly actionResult = el('p', 'verdict-action-result')
-  private readonly replayButton = el('button', 'replay-button', 'Rejouer')
-  private readonly exitButton = el('button', 'exit-button')
+  private readonly replayButton = el('button', 'replay-button btn btn-primary', 'Rejouer')
+  private readonly exitButton = el('button', 'exit-button btn btn-ghost')
   private readonly top = el('div', 'hud')
 
   // `exitLabel` : texte du bouton qui quitte l'écran du raid (« Retour au menu », « Retour à l'éditeur »…).
   constructor(parent: HTMLElement, exitLabel = 'Retour au menu') {
-    const bar = el('div', 'hp')
-    bar.append(this.hpFill, this.hpText)
-    this.top.append(bar, this.time)
+    const heart = el('span', 'hp-icon')
+    heart.append(iconSvg('heart'))
+    const track = el('div', 'hp-track')
+    track.append(this.hpFill, this.hpText)
+    this.hp.append(heart, track)
+    this.top.append(this.hp, this.time)
     this.replayButton.type = 'button'
     this.exitButton.type = 'button'
     this.exitButton.textContent = exitLabel
     this.actionButton.type = 'button'
     this.actionButton.hidden = true
-    this.verdict.append(this.title, this.stats, this.verification, this.settlement, this.actionButton, this.actionResult, this.replayButton, this.exitButton)
+    this.settlement.hidden = true
+    const buttons = el('div', 'verdict-buttons')
+    buttons.append(this.replayButton, this.exitButton)
+    this.card.append(this.emblem, this.title, this.stats, this.verification, this.settlement, this.actionButton, this.actionResult, buttons)
+    this.verdict.append(this.card)
     this.verdict.hidden = true
     this.hint.hidden = true
     parent.append(this.top, this.hint, this.verdict)
@@ -85,7 +122,9 @@ export class Hud {
     const max = HEROES[state.heroId].maxHp
     this.hpFill.style.width = `${(hp / max) * 100}%`
     this.hpText.textContent = `${hp} / ${max}`
-    this.time.textContent = formatTime(state.tick)
+    this.hp.dataset.low = String(hp / max < LOW_HP_RATIO)
+    this.timeBox.text.textContent = formatTime(state.tick)
+    this.time.dataset.urgent = String(secondsLeft(state.tick) <= URGENT_SECONDS)
   }
 
   setHint(text: string | null): void {
@@ -93,27 +132,36 @@ export class Hud {
     this.hint.textContent = text ?? ''
   }
 
+  private stat(icon: IconName, text: string): HTMLElement {
+    const chip = el('span', 'chip')
+    chip.append(iconSvg(icon), document.createTextNode(text))
+    return chip
+  }
+
   showVerdict(status: Exclude<RaidStatus, 'running'>, state: RaidState): void {
     this.title.textContent = TITLES[status]
-    this.title.dataset.status = status
+    for (const node of [this.card, this.title, this.emblem]) node.dataset.status = status
+    this.emblem.replaceChildren(iconSvg(VERDICT_ICON[status]))
     const seconds = (state.tick / TICK_RATE).toFixed(1).replace('.', ',')
-    this.stats.textContent = `Durée : ${seconds} s · Points de vie : ${state.hero.hp} / ${HEROES[state.heroId].maxHp}`
+    this.stats.replaceChildren(this.stat('hourglass', `Durée : ${seconds} s`), this.stat('heart', `${state.hero.hp} / ${HEROES[state.heroId].maxHp} PV`))
     // Pas de message de vérification tant qu'on n'en a pas : celui d'un raid précédent ne doit pas rester.
-    this.verification.textContent = ''
+    this.verificationBox.text.textContent = ''
     delete this.verification.dataset.kind
-    this.settlement.textContent = ''
+    this.setSettlement(null)
     this.setActionResult(null)
     this.setAction(null)
     this.verdict.hidden = false
   }
 
   setVerification(v: Verification): void {
-    this.verification.textContent = verificationText(v)
+    this.verificationBox.text.textContent = verificationText(v)
+    this.verificationBox.icon.replaceChildren(iconSvg(VERIFICATION_ICON[v.kind]))
     this.verification.dataset.kind = v.kind
   }
 
   setSettlement(text: string | null): void {
-    this.settlement.textContent = text ?? ''
+    this.settlementBox.text.textContent = text ?? ''
+    this.settlement.hidden = !text
   }
 
   // Un raid lancé par le serveur ne se rejoue pas (sa graine est à usage unique) : il faut en lancer un nouveau.

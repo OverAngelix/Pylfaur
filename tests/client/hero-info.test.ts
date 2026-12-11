@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { HERO_IDS, HEROES, TICK_RATE } from '@castle-raid/sim'
+import { ICONS } from '../../client/src/ui/icons.ts'
 import { HERO_INFO, cooldownSeconds, speedInTiles } from '../../client/src/hero-info.ts'
 
 describe('textes des héros', () => {
@@ -12,6 +13,12 @@ describe('textes des héros', () => {
       expect(skill.description.length).toBeGreaterThan(5)
     }
     expect(new Set(info.skills.map((s) => s.name)).size).toBe(3)
+  })
+
+  test.each(HERO_IDS)('%s : chaque compétence a une icône qui existe, différente de celles de ses autres compétences', (id) => {
+    const icons = HERO_INFO[id].skills.map((s) => s.icon)
+    for (const icon of icons) expect(Object.keys(ICONS)).toContain(icon)
+    expect(new Set(icons).size).toBe(3)
   })
 
   test('noms uniques', () => {

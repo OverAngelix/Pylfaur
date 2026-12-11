@@ -1,5 +1,6 @@
 import { INPUT_AXIS_MAX } from '@castle-raid/sim'
 import type { RaidInput } from '@castle-raid/sim'
+import { iconSvg } from '../ui/icon-dom.ts'
 
 // Convertit un déplacement du doigt (en pixels, depuis le centre) en axes entiers.
 // Une zone morte évite que le joystick dérive quand on le touche à peine.
@@ -42,7 +43,8 @@ export class TouchControls {
     this.button = document.createElement('button')
     this.button.className = 'attack-button'
     this.button.type = 'button'
-    this.button.textContent = 'Attaque'
+    this.button.setAttribute('aria-label', 'Attaque')
+    this.button.append(iconSvg('swords'))
     this.element.append(this.joy, this.button)
     parent.append(this.element)
 
