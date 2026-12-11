@@ -128,7 +128,7 @@ describe('EditorPanel : salles', () => {
     editor.setRoom(1, 'chicane')
     let wrapper = panel(editor)
     expect(wrapper.findAll('[data-slot]').map((b) => b.text())).toEqual([
-      'Haut gaucheCarrée', 'Haut droiteChicane', 'Bas gaucheCarrée', 'Bas droiteCarrée',
+      'Haut gaucheCarrée34 cases libres', 'Haut droiteChicane23 cases libres', 'Bas gaucheCarrée35 cases libres', 'Bas droiteCarrée34 cases libres',
     ])
     expect(wrapper.find('[data-model]').exists()).toBe(false)
     editor.focus(1)

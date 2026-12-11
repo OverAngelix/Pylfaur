@@ -39,7 +39,7 @@ describe('readEditorState', () => {
     expect(readEditorState(editor)).toEqual({
       tool: 'wall', cost: 0, budget: CASTLE_BUDGET, remaining: CASTLE_BUDGET,
       valid: true, errors: [], canUndo: false, canRedo: false, refusal: null,
-      rooms: ['square', 'square', 'square', 'square'], focusSlot: null,
+      rooms: ['square', 'square', 'square', 'square'], freeCells: [34, 35, 35, 34], focusSlot: null,
     })
   })
 
@@ -68,7 +68,7 @@ describe('readEditorState', () => {
     ['protected', (e: CastleEditor) => { e.setTool('wall'); e.paintOnce(1, 3) }],
     ['budget', (e: CastleEditor) => { e.setTool('chief'); e.paintOnce(12, 3); e.setTool('shield'); e.paintOnce(9, 1); e.setTool('wall'); e.paintOnce(3, 2) }],
     ['fixed', (e: CastleEditor) => { e.setTool('erase'); e.paintOnce(8, 5) }],
-    ['slot', (e: CastleEditor) => { e.setTool('spikes'); e.paintOnce(3, 2) }],
+    ['floor', (e: CastleEditor) => { e.setTool('spikes'); e.paintOnce(8, 3) }],
     ['zone', (e: CastleEditor) => { e.setTool('treasure'); e.paintOnce(3, 3) }],
   ] as const)('message de refus : %s', (code, act) => {
     act(editor)
@@ -94,9 +94,9 @@ describe('salles dans l’état', () => {
     expect(state.focusSlot).toBe(2)
   })
 
-  test('huit modèles proposés, avec nom et nombre d’emplacements ; quatre salles nommées', () => {
+  test('huit modèles proposés, avec nom et nombre de cases de sol ; quatre salles nommées', () => {
     expect(ROOM_CHOICES.map((c) => c.id)).toEqual([...ROOM_TEMPLATE_IDS])
-    expect(ROOM_CHOICES.every((c) => c.label.length > 2 && c.slots >= 6 && c.slots <= 9)).toBe(true)
+    expect(ROOM_CHOICES.every((c) => c.label.length > 2 && c.cells >= 20)).toBe(true)
     expect(SLOT_NAMES).toHaveLength(4)
   })
 })

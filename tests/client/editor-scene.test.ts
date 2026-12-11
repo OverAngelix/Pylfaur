@@ -139,15 +139,6 @@ describe('EditorScene.sync : salles', () => {
     return rows.map((r) => r.join(''))
   }
 
-  test('un repère par emplacement libre : neuf par salle carrée, un de moins dès qu’on y pose quelque chose', () => {
-    const scene = roomScene()
-    const plan = emptyRoomCastle()
-    scene.sync(plan.rows, plan.rooms as never)
-    expect(scene.slotMarkers.count).toBe(36)
-    scene.sync(withCells([[1, 1, '^'], [12, 3, '1']]), plan.rooms as never)
-    expect(scene.slotMarkers.count).toBe(34)
-  })
-
   test('les murs ajoutés se distinguent de ceux des salles et des séparations', () => {
     const scene = roomScene()
     const plan = emptyRoomCastle()
@@ -159,10 +150,9 @@ describe('EditorScene.sync : salles', () => {
     expect(scene.walls.count).toBe(fixed) // les murs fixes ne changent pas
   })
 
-  test('sans les salles (ancien plan), aucun repère ni mur ajouté', () => {
+  test('sans les salles (ancien plan), aucun mur ajouté', () => {
     const scene = new EditorScene(CASTLE_WIDTH, CASTLE_HEIGHT)
     scene.sync(emptyCastle().rows)
-    expect(scene.slotMarkers.count).toBe(0)
     expect(scene.extraWalls.count).toBe(0)
   })
 

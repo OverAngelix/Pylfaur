@@ -51,6 +51,7 @@ defineEmits<{
         >
           <span class="tool-cost">{{ name }}</span>
           <span class="tool-label">{{ ROOM_CHOICES.find((c) => c.id === state.rooms[slot])?.label }}</span>
+          <span class="tool-cost room-free">{{ state.freeCells[slot] }} cases libres</span>
         </button>
       </div>
       <div v-if="state.focusSlot !== null" class="panel-tools panel-room-models" aria-label="Modèles de salle">
@@ -65,7 +66,7 @@ defineEmits<{
           @click="$emit('chooseRoom', state.focusSlot, choice.id)"
         >
           <span class="tool-label">{{ choice.label }}</span>
-          <span class="tool-cost">{{ choice.slots }} empl.</span>
+          <span class="tool-cost">{{ choice.cells }} cases</span>
         </button>
       </div>
     </section>

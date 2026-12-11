@@ -1,4 +1,4 @@
-import { DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, TILE_COSTS, TRAPS, TRAP_KINDS, WALL_COST } from '@castle-raid/sim'
+import { DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, TILE_COSTS, TRAPS, TRAP_KINDS, WALL_COST, freeCellsPerRoom, roomFloorCells } from '@castle-raid/sim'
 import type { RoomTemplateId } from '@castle-raid/sim'
 import { GUARDIAN_LABEL } from '../scene/guardian-style.ts'
 import { TRAP_LABEL } from '../scene/trap-style.ts'
@@ -30,7 +30,7 @@ export const REFUSAL_MESSAGES: Readonly<Record<Refusal, string>> = {
   border: 'Le contour du château ne se modifie pas.',
   protected: 'Le départ est fixe. Pour déplacer le trésor, utilise l’outil Trésor.',
   fixed: 'Ce mur fait partie de la salle : il ne se retire pas.',
-  slot: 'Pose ça sur un emplacement (les cases marquées).',
+  floor: 'Pose ça sur le sol d’une salle, pas sur une porte.',
   zone: 'Le trésor se pose dans l’une des trois dernières salles, pas sur une porte.',
   budget: 'Budget de défense épuisé : efface un mur, un piège, un gardien ou une barricade pour en poser un autre.',
 }
@@ -48,6 +48,8 @@ export interface EditorUiState {
   refusal: string | null
   // Les modèles de chaque salle et la salle désignée (outil « Salle »).
   rooms: RoomTemplateId[]
+  // Cases de sol encore vides dans chaque salle.
+  freeCells: number[]
   focusSlot: number | null
 }
 
@@ -64,15 +66,16 @@ export function readEditorState(editor: CastleEditor): EditorUiState {
     canRedo: editor.canRedo,
     refusal: editor.lastRefusal ? REFUSAL_MESSAGES[editor.lastRefusal] : null,
     rooms: [...editor.roomTemplates],
+    freeCells: freeCellsPerRoom(editor.roomTemplates, editor.plan.rows),
     focusSlot: editor.focusSlot,
   }
 }
 
-// Modèles proposés pour une salle : identifiant, nom et nombre d'emplacements.
+// Modèles proposés pour une salle : identifiant, nom et nombre de cases de sol libres à l'origine.
 export const ROOM_CHOICES = ROOM_TEMPLATE_IDS.map((id) => ({
   id,
   label: ROOM_TEMPLATES[id].label,
-  slots: ROOM_TEMPLATES[id].rows.join('').split('o').length - 1,
+  cells: roomFloorCells(id),
 }))
 
 export const SLOT_NAMES = ['Haut gauche', 'Haut droite', 'Bas gauche', 'Bas droite'] as const

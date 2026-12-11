@@ -6,9 +6,8 @@ import {
 import { CastleEditor, cellsOnLine } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 
-// Quatre salles carrées. Emplacements de la première : (1,1) (2,1) (6,1) (7,1) (4,3) (1,5) (2,5) (6,5) (7,5) ;
-// (3,2) est un simple sol, (8,3) la porte entre la première et la deuxième salle, (8,5) un mur de séparation.
-// Les emplacements de la deuxième : (9,1) (10,1) (14,1) (15,1) (12,3)… ; ceux de la dernière : (9,7) (10,7) (12,9)…
+// Quatre salles carrées : tout le sol reçoit un contenu. (8,3) est la porte entre la première et la deuxième salle,
+// (8,5) un mur de séparation, (1,3) le départ.
 let editor: CastleEditor
 beforeEach(() => {
   editor = new CastleEditor()
@@ -48,8 +47,8 @@ describe('état initial', () => {
     expect(editor.plan).toEqual(emptyRoomCastle())
   })
 
-  test('cellInfo décrit chaque case : emplacement, sol, porte, mur', () => {
-    expect(editor.cellInfo(1, 1)).toEqual({ kind: 'slot', slot: 0 })
+  test('cellInfo décrit chaque case : sol, porte, mur', () => {
+    expect(editor.cellInfo(1, 1)).toEqual({ kind: 'floor', slot: 0 })
     expect(editor.cellInfo(3, 2)).toEqual({ kind: 'floor', slot: 0 })
     expect(editor.cellInfo(8, 3)).toEqual({ kind: 'door', slot: -1 })
     expect(editor.cellInfo(8, 5)).toEqual({ kind: 'wall', slot: -1 })
@@ -77,7 +76,7 @@ describe('murs payants', () => {
     expect(tile(8, 3)).toBe('.')
   })
 
-  test('un mur sur un emplacement vaut 3 points', () => {
+  test('un mur sur un sol vaut 3 points', () => {
     paint('wall', 1, 1)
     expect(editor.cost).toBe(WALL_COST)
   })
@@ -120,23 +119,24 @@ describe('murs payants', () => {
   })
 })
 
-describe('emplacements', () => {
-  test('pièges, gardiens et barricades se posent sur un emplacement', () => {
+describe('pose libre', () => {
+  test('pièges, gardiens et barricades se posent sur n’importe quel sol', () => {
     expect(paint('barricade', 1, 1)).toBe('changed')
     expect(tile(1, 1)).toBe('B')
     expect(paint('spikes', 2, 1)).toBe('changed')
     expect(paint('soldier', 12, 3)).toBe('changed')
+    expect(paint('mine', 3, 2)).toBe('changed') // un sol ordinaire, sans repère
+    expect(tile(3, 2)).toBe('X')
   })
 
-  test.each([['barricade'], ['spikes'], ['mine'], ['soldier'], ['chief']] as const)('%s : refusé sur un sol ordinaire et sur une porte', (tool) => {
-    expect(paint(tool, 3, 2)).toBe('slot')
-    expect(editor.lastRefusal).toBe('slot')
-    expect(tile(3, 2)).toBe('.')
-    expect(paint(tool, 8, 3)).toBe('slot')
+  test.each([['barricade'], ['spikes'], ['mine'], ['soldier'], ['chief']] as const)('%s : refusé sur une porte', (tool) => {
+    expect(paint(tool, 8, 3)).toBe('floor')
+    expect(editor.lastRefusal).toBe('floor')
+    expect(tile(8, 3)).toBe('.')
     expect(editor.cost).toBe(0)
   })
 
-  test('on peut remplacer un mur ajouté par un contenu sur un emplacement : le coût suit', () => {
+  test('on peut remplacer un mur ajouté par un contenu : le coût suit', () => {
     paint('wall', 1, 1)
     expect(editor.cost).toBe(WALL_COST)
     paint('barricade', 1, 1)
@@ -375,14 +375,14 @@ describe('glisser vite : cases intermédiaires', () => {
     expect(editor.cost).toBe(5 * WALL_COST)
   })
 
-  test('une ligne de pièges saute les cases qui ne sont pas des emplacements', () => {
+  test('une ligne de pièges couvre tout le sol traversé', () => {
     editor.setTool('spikes')
     editor.beginStroke()
     editor.paintTo(1, 1)
-    editor.paintTo(7, 1)
+    editor.paintTo(5, 1)
     editor.endStroke()
-    expect([1, 2, 3, 4, 5, 6, 7].map((x) => tile(x, 1))).toEqual(['^', '^', '.', '.', '.', '^', '^'])
-    expect(editor.cost).toBe(40)
+    expect([1, 2, 3, 4, 5, 6].map((x) => tile(x, 1))).toEqual(['^', '^', '^', '^', '^', '.'])
+    expect(editor.cost).toBe(5 * TRAPS.spikes.cost)
   })
 })
 
@@ -477,10 +477,10 @@ describe('abonnements, chargement', () => {
     editor.subscribe(() => seen.push(editor.lastRefusal))
     editor.setTool('spikes')
     editor.beginStroke()
-    editor.paintTo(3, 2)
-    editor.paintTo(4, 2)
+    editor.paintTo(8, 3)
+    editor.paintTo(8, 3)
     editor.endStroke()
-    expect(seen.filter((r) => r === 'slot')).toHaveLength(1)
+    expect(seen.filter((r) => r === 'floor')).toHaveLength(1)
     editor.beginStroke()
     expect(editor.lastRefusal).toBeNull()
     editor.endStroke()

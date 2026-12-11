@@ -19,8 +19,8 @@ export const TOOL_TILE: Readonly<Record<Tool, string>> = {
   room: '',
 }
 
-// 'fixed' : un mur de la salle ; 'slot' : pas sur un emplacement ; 'zone' : trésor hors des trois dernières salles.
-export type PaintResult = 'changed' | 'unchanged' | 'outside' | 'border' | 'protected' | 'budget' | 'fixed' | 'slot' | 'zone'
+// 'fixed' : un mur de la salle ; 'floor' : pas sur le sol d'une salle (porte) ; 'zone' : trésor hors des trois dernières salles.
+export type PaintResult = 'changed' | 'unchanged' | 'outside' | 'border' | 'protected' | 'budget' | 'fixed' | 'floor' | 'zone'
 
 export type Refusal = Exclude<PaintResult, 'changed' | 'unchanged' | 'outside'>
 
@@ -145,7 +145,7 @@ export class CastleEditor {
     return this.rows[y]?.[x] ?? null
   }
 
-  // Nature d'une case : mur, sol, emplacement, porte… et salle d'appartenance.
+  // Nature d'une case : mur, sol, porte… et salle d'appartenance.
   cellInfo(x: number, y: number): CellInfo | null {
     this.layoutCache ??= roomLayout(this.rooms)
     return this.layoutCache[y]?.[x] ?? null
@@ -369,7 +369,7 @@ export class CastleEditor {
     if ((x === START_CELL.x && y === START_CELL.y) || current === 'T') return refuse('protected')
     if (this.tool === 'treasure' && (info.kind === 'door' || info.slot === 0)) return refuse('zone')
     const isContent = this.tool !== 'wall' && this.tool !== 'erase' && this.tool !== 'treasure'
-    if (isContent && info.kind !== 'slot') return refuse('slot')
+    if (isContent && info.kind !== 'floor') return refuse('floor')
 
     const delta = tileCostAt(next, info.kind) - tileCostAt(current, info.kind)
     if (delta > 0 && this.cost + delta > this.limits.budget) return refuse('budget')
