@@ -54,6 +54,8 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       fxTick: -1,
       fxX: room.start.x * UNIT + UNIT / 2,
       fxY: room.start.y * UNIT + UNIT / 2,
+      fxFromX: room.start.x * UNIT + UNIT / 2,
+      fxFromY: room.start.y * UNIT + UNIT / 2,
       invulnFromSkill: false,
       shotTick: -1,
       shotFromX: 0,
@@ -297,6 +299,8 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
       hero.fxTick = state.tick
       hero.fxX = focus.x
       hero.fxY = focus.y
+      hero.fxFromX = hero.x
+      hero.fxFromY = hero.y
     }
   }
 

@@ -156,12 +156,17 @@ describe('rendu des héros et des compétences', () => {
     expect(refs.flash.visible).toBe(false)
   })
 
-  test('l’éclat de la boule de feu est dessiné sur la barricade visée, pas sur le héros', () => {
+  test('la boule de feu part vers la barricade visée, l’éclat n’apparaît qu’à l’arrivée, sur la cible et pas sur le héros', () => {
     const r = parseRoom(['############', '#S..B.....T#', '############'])
     const state = createRaid(r, 1, 'mage')
     const refs = buildRoomScene(r, 'mage')
     step(r, state, { mx: 0, my: 0, attack: false, skill: 1 })
     updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.fireball.visible).toBe(true)
+    expect(refs.flash.visible).toBe(false)
+    for (let i = 0; i < 9; i++) step(r, state, { mx: 0, my: 0, attack: false })
+    updateRoomScene(refs, state, state.hero, 1)
+    expect(refs.fireball.visible).toBe(false)
     expect(refs.flash.visible).toBe(true)
     expect(refs.flash.position.x).toBeCloseTo(4.5)
     expect(refs.flash.position.z).toBeCloseTo(1.5)

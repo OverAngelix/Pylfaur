@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { BARRICADE_COST, CASTLE_BUDGET, TRAPS, TRAP_COST, TRAP_KINDS } from '@castle-raid/sim'
+import { BARRICADE_COST, CASTLE_BUDGET, GUARDIANS, GUARDIAN_KINDS, TRAPS, TRAP_COST, TRAP_KINDS } from '@castle-raid/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 import { REFUSAL_MESSAGES, TOOL_LIST, readEditorState } from '../../client/src/editor/editor-ui-state.ts'
@@ -10,10 +10,12 @@ beforeEach(() => {
 })
 
 describe('TOOL_LIST', () => {
-  test('propose les douze outils (cinq de base, sept pièges), une fois chacun, avec leurs coûts réels', () => {
+  test('propose les dix-sept outils (cinq de base, sept pièges, cinq gardiens), une fois chacun, avec leurs coûts réels', () => {
     const tools = TOOL_LIST.map((t) => t.tool)
-    expect(new Set(tools)).toEqual(new Set<Tool>(['wall', 'barricade', 'start', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine']))
-    expect(tools).toHaveLength(12)
+    expect(new Set(tools)).toEqual(new Set<Tool>(['wall', 'barricade', 'start', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief']))
+    expect(tools).toHaveLength(17)
+    for (const kind of GUARDIAN_KINDS) expect(TOOL_LIST.find((t) => t.tool === kind)?.cost, kind).toBe(GUARDIANS[kind].cost)
+    expect(TOOL_LIST.filter((t) => t.group === 'guardian').map((t) => t.tool)).toEqual([...GUARDIAN_KINDS])
     expect(TOOL_LIST.find((t) => t.tool === 'spikes')?.cost).toBe(TRAP_COST)
     for (const kind of TRAP_KINDS) expect(TOOL_LIST.find((t) => t.tool === kind)?.cost, kind).toBe(TRAPS[kind].cost)
     expect(TOOL_LIST.filter((t) => t.group === 'trap').map((t) => t.tool)).toEqual([...TRAP_KINDS])

@@ -60,6 +60,9 @@ export interface Hero {
   // Où dessiner l'éclat : le héros, ou le point d'impact (boule de feu).
   fxX: number
   fxY: number
+  // D'où part l'éclat (la boule de feu quitte le héros à cet endroit).
+  fxFromX: number
+  fxFromY: number
   // L'invulnérabilité vient d'une compétence (garde, roulade) et non d'un coup reçu : rendu seulement, hors empreinte.
   invulnFromSkill: boolean
   // Dernier tir de l'attaque à distance (rendu seulement, hors empreinte) : tick (-1 si aucun), départ et cible.

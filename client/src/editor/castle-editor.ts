@@ -1,13 +1,14 @@
-import { CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, TRAPS, TRAP_KINDS, TILE_COSTS, castleCost, emptyCastle, validateCastle } from '@castle-raid/sim'
-import type { CastleLimits, CastlePlan, CastleValidation, TrapKind } from '@castle-raid/sim'
+import { CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, GUARDIANS, GUARDIAN_KINDS, TRAPS, TRAP_KINDS, TILE_COSTS, castleCost, emptyCastle, validateCastle } from '@castle-raid/sim'
+import type { CastleLimits, CastlePlan, CastleValidation, GuardianKind, TrapKind } from '@castle-raid/sim'
 
 // Le sol sert aussi de gomme : peindre du sol efface ce qui était là.
-// Un outil par type de piège (même identifiant que le piège), plus les éléments de base.
-export type Tool = 'wall' | TrapKind | 'barricade' | 'start' | 'treasure' | 'erase'
+// Un outil par type de piège et de gardien (même identifiant), plus les éléments de base.
+export type Tool = 'wall' | TrapKind | GuardianKind | 'barricade' | 'start' | 'treasure' | 'erase'
 
 export const TOOL_TILE: Readonly<Record<Tool, string>> = {
   wall: '#',
   ...(Object.fromEntries(TRAP_KINDS.map((kind) => [kind, TRAPS[kind].char])) as Record<TrapKind, string>),
+  ...(Object.fromEntries(GUARDIAN_KINDS.map((kind) => [kind, GUARDIANS[kind].char])) as Record<GuardianKind, string>),
   barricade: 'B',
   start: 'S',
   treasure: 'T',

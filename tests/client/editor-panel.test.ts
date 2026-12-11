@@ -10,11 +10,12 @@ function panel(editor = new CastleEditor(), props: { handMode?: boolean; notice?
 }
 
 describe('EditorPanel : contenu', () => {
-  test('montre le budget, les douze outils (cinq de base, sept pièges) et leurs coûts', () => {
+  test('montre le budget, les dix-sept outils (cinq de base, sept pièges, cinq gardiens) et leurs coûts', () => {
     const wrapper = panel()
     expect(wrapper.get('[data-test="budget"]').text()).toBe(`0 / ${CASTLE_BUDGET}`)
     const tools = wrapper.findAll('.tool')
-    expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['wall', 'barricade', 'start', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine'])
+    expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['wall', 'barricade', 'start', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief'])
+    expect(wrapper.get('[data-tool="chief"]').text()).toContain('40 pts')
     expect(wrapper.get('[data-tool="spikes"]').text()).toContain(`${TRAP_COST} pts`)
     expect(wrapper.get('[data-tool="wall"]').text()).not.toContain('pts')
   })

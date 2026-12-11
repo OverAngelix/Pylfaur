@@ -1,9 +1,10 @@
 import {
-  AmbientLight, BoxGeometry, Color, CylinderGeometry, DirectionalLight, InstancedMesh, Matrix4, Mesh,
+  AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, InstancedMesh, Matrix4, Mesh,
   MeshLambertMaterial, Scene,
 } from 'three'
-import { TRAP_BY_CHAR, TRAP_KINDS } from '@castle-raid/sim'
-import type { TrapKind } from '@castle-raid/sim'
+import { GUARDIAN_BY_CHAR, GUARDIAN_KINDS, TRAP_BY_CHAR, TRAP_KINDS } from '@castle-raid/sim'
+import type { GuardianKind, TrapKind } from '@castle-raid/sim'
+import { GUARDIAN_STYLE, guardianGeometry } from '../scene/guardian-style.ts'
 import { COLORS } from '../scene/room-scene.ts'
 import { TRAP_STYLE } from '../scene/trap-style.ts'
 
@@ -15,6 +16,8 @@ export class EditorScene {
   readonly floor: InstancedMesh
   // Un ensemble d'instances par type de piège.
   readonly trapMeshes: Record<TrapKind, InstancedMesh>
+  // Un ensemble d'instances par type de gardien.
+  readonly guardianMeshes: Record<GuardianKind, InstancedMesh>
   readonly barricades: InstancedMesh
   readonly startMarker: Mesh
   readonly treasureMarker: Mesh
@@ -31,7 +34,7 @@ export class EditorScene {
     sun.position.set(width * 0.3, 12, height * 1.2)
     this.scene.add(sun)
 
-    const instanced = (geometry: BoxGeometry, color: number): InstancedMesh => {
+    const instanced = (geometry: BufferGeometry, color: number): InstancedMesh => {
       const material = new MeshLambertMaterial({ color })
       const mesh = new InstancedMesh(geometry, material, max)
       mesh.count = 0
@@ -47,6 +50,9 @@ export class EditorScene {
     this.trapMeshes = Object.fromEntries(
       TRAP_KINDS.map((kind) => [kind, instanced(new BoxGeometry(...TRAP_STYLE[kind].size), TRAP_STYLE[kind].color)]),
     ) as Record<TrapKind, InstancedMesh>
+    this.guardianMeshes = Object.fromEntries(
+      GUARDIAN_KINDS.map((kind) => [kind, instanced(guardianGeometry(kind), GUARDIAN_STYLE[kind].color)]),
+    ) as Record<GuardianKind, InstancedMesh>
     this.barricades = instanced(new BoxGeometry(0.9, 0.8, 0.9), COLORS.barricade)
 
     const treasureMaterial = new MeshLambertMaterial({ color: COLORS.treasure, emissive: COLORS.treasure, emissiveIntensity: 0.35 })
@@ -61,13 +67,14 @@ export class EditorScene {
     this.scene.add(this.treasureMarker, this.startMarker)
   }
 
-  // Aligne la scène sur les lignes du plan (légende : # mur, . sol, S départ, T trésor, B barricade, un caractère par piège).
+  // Aligne la scène sur les lignes du plan (légende : # mur, . sol, S départ, T trésor, B barricade, un caractère par piège, un chiffre par gardien).
   sync(rows: readonly string[]): void {
     const matrix = new Matrix4()
     const color = new Color()
     let walls = 0
     let floor = 0
     const trapCounts = Object.fromEntries(TRAP_KINDS.map((k) => [k, 0])) as Record<TrapKind, number>
+    const guardianCounts = Object.fromEntries(GUARDIAN_KINDS.map((k) => [k, 0])) as Record<GuardianKind, number>
     let barricades = 0
     this.startMarker.visible = false
     this.treasureMarker.visible = false
@@ -85,7 +92,10 @@ export class EditorScene {
         this.floor.setMatrixAt(floor, matrix.makeTranslation(cx, -0.05, cz))
         this.floor.setColorAt(floor++, color.setHex(tile === 'S' ? COLORS.start : (x + y) % 2 === 0 ? COLORS.floorA : COLORS.floorB))
         const trap = TRAP_BY_CHAR[tile]
-        if (trap) this.trapMeshes[trap].setMatrixAt(trapCounts[trap]++, matrix.makeTranslation(cx, TRAP_STYLE[trap].size[1] / 2, cz))
+        const guardian = GUARDIAN_BY_CHAR[tile]
+        if (guardian) {
+          this.guardianMeshes[guardian].setMatrixAt(guardianCounts[guardian]++, matrix.makeTranslation(cx, GUARDIAN_STYLE[guardian].height / 2, cz))
+        } else if (trap) this.trapMeshes[trap].setMatrixAt(trapCounts[trap]++, matrix.makeTranslation(cx, TRAP_STYLE[trap].size[1] / 2, cz))
         else if (tile === 'B') this.barricades.setMatrixAt(barricades++, matrix.makeTranslation(cx, 0.4, cz))
         else if (tile === 'S') {
           this.startMarker.position.set(cx, 0.35, cz)
@@ -99,6 +109,7 @@ export class EditorScene {
 
     const meshes: [InstancedMesh, number][] = [[this.walls, walls], [this.floor, floor], [this.barricades, barricades]]
     for (const kind of TRAP_KINDS) meshes.push([this.trapMeshes[kind], trapCounts[kind]])
+    for (const kind of GUARDIAN_KINDS) meshes.push([this.guardianMeshes[kind], guardianCounts[kind]])
     for (const [mesh, count] of meshes) {
       mesh.count = count
       mesh.instanceMatrix.needsUpdate = true
@@ -107,7 +118,7 @@ export class EditorScene {
   }
 
   dispose(): void {
-    for (const mesh of [this.walls, this.floor, this.barricades, ...Object.values(this.trapMeshes)]) mesh.dispose()
+    for (const mesh of [this.walls, this.floor, this.barricades, ...Object.values(this.trapMeshes), ...Object.values(this.guardianMeshes)]) mesh.dispose()
     for (const item of this.disposables) item.dispose()
   }
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_HEIGHT, CASTLE_WIDTH, emptyCastle } from '@castle-raid/sim'
+import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, emptyCastle } from '@castle-raid/sim'
 import { EditorScene } from '../../client/src/editor/editor-scene.ts'
 
 let scene: EditorScene
@@ -15,6 +15,21 @@ function withTiles(cells: [number, number, string][]): string[] {
   for (const [x, y, tile] of cells) (rows[y] as string[])[x] = tile
   return rows.map((r) => r.join(''))
 }
+
+describe('EditorScene.sync : gardiens', () => {
+  test('un ensemble d’instances par type de gardien, à la bonne case, posé sur le sol', () => {
+    scene.sync(withTiles([[5, 4, '1'], [6, 4, '1'], [7, 4, '2'], [8, 4, '3'], [9, 4, '4'], [10, 4, '5']]))
+    const counts = Object.fromEntries(GUARDIAN_KINDS.map((k) => [k, scene.guardianMeshes[k].count]))
+    expect(counts).toEqual({ soldier: 2, bowman: 1, priest: 1, shield: 1, chief: 1 })
+    expect(scene.floor.count).toBe(total - borderCells)
+  })
+
+  test('effacer un gardien le retire de la scène', () => {
+    scene.sync(withTiles([[5, 4, '1']]))
+    scene.sync(emptyCastle().rows)
+    expect(scene.guardianMeshes.soldier.count).toBe(0)
+  })
+})
 
 describe('EditorScene.sync', () => {
   test('château vide : murs du contour, sol ailleurs, départ et trésor posés', () => {
@@ -63,7 +78,9 @@ describe('EditorScene.sync', () => {
   })
 
   test('aucun ensemble d’instances n’est écarté par le test de visibilité (sinon un ensemble vide au premier rendu disparaît à jamais)', () => {
-    for (const mesh of [scene.walls, scene.floor, scene.barricades, ...Object.values(scene.trapMeshes)]) expect(mesh.frustumCulled).toBe(false)
+    for (const mesh of [scene.walls, scene.floor, scene.barricades, ...Object.values(scene.trapMeshes), ...Object.values(scene.guardianMeshes)]) {
+      expect(mesh.frustumCulled).toBe(false)
+    }
   })
 
   test('des lignes en trop ou trop courtes ne plantent pas', () => {

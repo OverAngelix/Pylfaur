@@ -1,9 +1,10 @@
 import {
-  AmbientLight, BoxGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RingGeometry, Scene,
+  AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Matrix4, Mesh,
+  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RingGeometry, Scene, SphereGeometry, Sprite, SpriteMaterial,
 } from 'three'
-import { HEROES, TRAPS, UNIT, bladeCenter } from '@castle-raid/sim'
-import type { HeroId, RaidState, Room, Trap } from '@castle-raid/sim'
+import { GUARDIANS, HEROES, TRAPS, UNIT, bladeCenter } from '@castle-raid/sim'
+import type { GuardianKind, HeroId, RaidState, Room, Trap } from '@castle-raid/sim'
+import { GUARDIAN_STYLE, guardianGeometry } from './guardian-style.ts'
 import { TRAP_STYLE } from './trap-style.ts'
 
 // Monde du rendu : 1 case = 1 unité Three.js, x vers la droite, z vers le bas de l'écran (y de la simulation).
@@ -31,7 +32,20 @@ export const COLORS = {
   // La herse ouverte est un simple seuil sombre ; la zone du brasier est un voile orangé.
   gateOpen: 0x3a3d45,
   fireZone: 0xff6a00,
+  guardianHit: 0xffffff,
+  // Barre de vie et marque d'alerte au-dessus des gardiens.
+  hpBack: 0x000000,
+  hpFill: 0xe04a4a,
+  alert: 0xffe14d,
+  // Projectiles : flèche d'un archer gardien, flèche du héros archer, trait du mage, boule de feu.
+  guardianArrow: 0xffb347,
+  heroArrow: 0xf2e8c4,
+  heroBolt: 0xd7a8ff,
+  fireball: 0xff7a1a,
 }
+
+// Vitesse d'affichage des tirs du héros, en unités par tick : la flèche vole vite, la boule de feu plus lentement.
+export const SHOT_SPEED = { archer: 700, mage: 450, fireball: 400 } as const
 
 // Durée d'affichage de l'éclat d'une compétence, en ticks.
 export const SKILL_FLASH_TICKS = 10
@@ -67,8 +81,23 @@ export function trapColor(trap: Trap, tick: number): number {
   }
 }
 
+export interface GuardianView {
+  kind: GuardianKind
+  body: Mesh<BufferGeometry, MeshLambertMaterial>
+  barBack: Sprite
+  barFill: Sprite
+  // Point d'exclamation au-dessus de la tête une fois alerté.
+  alert: Group
+}
+
 export interface SceneRefs {
   scene: Scene
+  guardians: GuardianView[]
+  // Projectiles des gardiens : un maillage réutilisé par projectile en vol.
+  projectiles: Mesh[]
+  // Tir de l'attaque du héros (flèche ou trait magique) et boule de feu en vol.
+  shot: { arrow: Mesh; bolt: Mesh }
+  fireball: Mesh
   hero: Mesh<CylinderGeometry, MeshLambertMaterial>
   treasure: Mesh
   barricades: Mesh[]
@@ -149,6 +178,44 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword'): SceneRefs 
     return mesh
   })
 
+  const guardians = room.guardians.map((g): GuardianView => {
+    const style = GUARDIAN_STYLE[g.kind]
+    const body = new Mesh(guardianGeometry(g.kind), new MeshLambertMaterial({ color: style.color }))
+    body.position.set(g.x + 0.5, style.height / 2, g.y + 0.5)
+    scene.add(body)
+    const bar = (color: number): Sprite => {
+      const sprite = new Sprite(new SpriteMaterial({ color, depthTest: false }))
+      sprite.center.set(0, 0.5)
+      sprite.renderOrder = 10
+      scene.add(sprite)
+      return sprite
+    }
+    const barBack = bar(COLORS.hpBack)
+    const barFill = bar(COLORS.hpFill)
+    const alert = new Group()
+    const mark = new MeshBasicMaterial({ color: COLORS.alert })
+    const stem = new Mesh(new BoxGeometry(0.09, 0.24, 0.09), mark)
+    const dot = new Mesh(new BoxGeometry(0.09, 0.09, 0.09), mark)
+    stem.position.y = 0.14
+    dot.position.y = -0.06
+    alert.add(stem, dot)
+    alert.visible = false
+    scene.add(alert)
+    return { kind: g.kind, body, barBack, barFill, alert }
+  })
+
+  const projectile = (geometry: BufferGeometry, color: number): Mesh => {
+    const mesh = new Mesh(geometry, new MeshBasicMaterial({ color }))
+    mesh.visible = false
+    scene.add(mesh)
+    return mesh
+  }
+  const shot = {
+    arrow: projectile(new BoxGeometry(0.5, 0.05, 0.05), COLORS.heroArrow),
+    bolt: projectile(new SphereGeometry(0.12, 12, 8), COLORS.heroBolt),
+  }
+  const fireball = projectile(new SphereGeometry(0.24, 14, 10), COLORS.fireball)
+
   const hero = new Mesh(new CylinderGeometry(0.3, 0.3, 0.7, 20), new MeshLambertMaterial({ color: COLORS.hero[heroId] }))
   hero.position.y = 0.35
   scene.add(hero)
@@ -165,7 +232,7 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword'): SceneRefs 
   const barrier = ring(COLORS.barrier, 0.8)
   const flash = ring(COLORS.skillFlash, 0.0)
 
-  const refs: SceneRefs = { scene, hero, treasure, barricades, traps, trapZones, room, barrier, flash, walls, floor }
+  const refs: SceneRefs = { scene, guardians, projectiles: [], shot, fireball, hero, treasure, barricades, traps, trapZones, room, barrier, flash, walls, floor }
   return refs
 }
 
@@ -189,8 +256,11 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
   refs.barrier.scale.setScalar(0.65)
 
   // Éclat de la dernière compétence : un disque qui s'estompe, au rayon de l'effet.
-  const age = state.tick - hero.fxTick
+  // La boule de feu part d'abord vers sa cible : l'éclat n'apparaît qu'à l'arrivée.
   const skill = hero.fxSkill > 0 ? def.skills[hero.fxSkill - 1] : undefined
+  const fireballFlight =
+    skill?.effect.type === 'fireball' ? Math.ceil(Math.hypot(hero.fxX - hero.fxFromX, hero.fxY - hero.fxFromY) / SHOT_SPEED.fireball) : 0
+  const age = state.tick - hero.fxTick - fireballFlight
   refs.flash.visible = !!skill && hero.fxTick >= 0 && age >= 0 && age < SKILL_FLASH_TICKS
   if (skill && refs.flash.visible) {
     refs.flash.position.x = toWorld(hero.fxX)
@@ -227,5 +297,86 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
       zone.visible = look === 'warning' || look === 'active'
       zone.material.opacity = look === 'active' ? 0.4 : 0.15
     }
+  })
+
+  updateShots(refs, state, alpha)
+  updateGuardians(refs, state)
+}
+
+// Place un mouvement rectiligne : de (fromX, fromY) vers (toX, toY), `age` ticks après le départ à `speed` unités par tick.
+// Renvoie la position en cases et l'angle, ou null si le projectile est arrivé (ou pas encore parti).
+function flight(fromX: number, fromY: number, toX: number, toY: number, age: number, speed: number): { x: number; z: number; angle: number } | null {
+  const distance = Math.hypot(toX - fromX, toY - fromY)
+  if (age < 0 || distance === 0 || age * speed >= distance) return null
+  const t = (age * speed) / distance
+  return { x: toWorld(fromX + (toX - fromX) * t), z: toWorld(fromY + (toY - fromY) * t), angle: -Math.atan2(toY - fromY, toX - fromX) }
+}
+
+// Tirs visibles du héros : la flèche de l'archer, le trait du mage, la boule de feu. Les dégâts sont déjà posés par la simulation ;
+// ici on ne fait que montrer le projectile qui part.
+function updateShots(refs: SceneRefs, state: RaidState, alpha: number): void {
+  const { hero } = state
+  const ranged = state.heroId === 'archer' || state.heroId === 'mage'
+  const attackShot =
+    ranged && hero.shotTick >= 0
+      ? flight(hero.shotFromX, hero.shotFromY, hero.shotToX, hero.shotToY, state.tick - hero.shotTick + alpha, SHOT_SPEED[state.heroId as 'archer' | 'mage'])
+      : null
+  const mesh = state.heroId === 'archer' ? refs.shot.arrow : refs.shot.bolt
+  refs.shot.arrow.visible = false
+  refs.shot.bolt.visible = false
+  if (attackShot) {
+    mesh.visible = true
+    mesh.position.set(attackShot.x, 0.5, attackShot.z)
+    mesh.rotation.y = attackShot.angle
+  }
+
+  const skill = hero.fxSkill > 0 ? HEROES[state.heroId].skills[hero.fxSkill - 1] : undefined
+  const ball =
+    skill?.effect.type === 'fireball' && hero.fxTick >= 0
+      ? flight(hero.fxFromX, hero.fxFromY, hero.fxX, hero.fxY, state.tick - hero.fxTick + alpha, SHOT_SPEED.fireball)
+      : null
+  refs.fireball.visible = ball !== null
+  if (ball) refs.fireball.position.set(ball.x, 0.5, ball.z)
+}
+
+function updateGuardians(refs: SceneRefs, state: RaidState): void {
+  state.guardians.forEach((g, i) => {
+    const view = refs.guardians[i]
+    if (!view) return
+    const def = GUARDIANS[g.kind]
+    const style = GUARDIAN_STYLE[g.kind]
+    const alive = g.hp > 0
+    view.body.visible = alive
+    view.barBack.visible = alive
+    view.barFill.visible = alive
+    view.alert.visible = alive && g.alerted
+    if (!alive) return
+    const x = toWorld(g.x)
+    const z = toWorld(g.y)
+    view.body.position.set(x, style.height / 2, z)
+    // Touché : blanc un instant ; frappe ou tir : un petit gonflement.
+    view.body.material.color.setHex(state.tick - g.hitTick < 3 ? COLORS.guardianHit : style.color)
+    view.body.scale.setScalar(state.tick - g.actTick < 4 ? 1.2 : 1)
+    const barWidth = 0.8
+    const barY = style.height + 0.2
+    view.barBack.position.set(x - barWidth / 2, barY, z)
+    view.barBack.scale.set(barWidth, 0.11, 1)
+    view.barFill.position.set(x - barWidth / 2, barY, z)
+    view.barFill.scale.set(Math.max(0.001, (barWidth * g.hp) / def.hp), 0.07, 1)
+    view.alert.position.set(x, style.height + 0.55, z)
+  })
+
+  // Projectiles des gardiens : on garde un maillage par projectile en vol et on cache les autres.
+  while (refs.projectiles.length < state.projectiles.length) {
+    const mesh = new Mesh(new BoxGeometry(0.4, 0.08, 0.08), new MeshBasicMaterial({ color: COLORS.guardianArrow }))
+    refs.scene.add(mesh)
+    refs.projectiles.push(mesh)
+  }
+  refs.projectiles.forEach((mesh, i) => {
+    const p = state.projectiles[i]
+    mesh.visible = p !== undefined
+    if (!p) return
+    mesh.position.set(toWorld(p.x), 0.5, toWorld(p.y))
+    mesh.rotation.y = -Math.atan2(p.vy, p.vx)
   })
 }

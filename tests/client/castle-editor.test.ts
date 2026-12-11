@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { BARRICADE_COST, CASTLE_BUDGET, TRAPS, TRAP_COST, emptyCastle } from '@castle-raid/sim'
+import { BARRICADE_COST, CASTLE_BUDGET, CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, TRAPS, TRAP_COST, emptyCastle } from '@castle-raid/sim'
 import { CastleEditor, cellsOnLine } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 
@@ -466,11 +466,11 @@ describe('les sept pièges de l’éditeur', () => {
     expect(e.remaining).toBe(CASTLE_BUDGET - cost)
   })
 
-  test('le plan produit est en version 2 et valide', () => {
+  test('le plan produit est à la version courante et valide', () => {
     const e = new CastleEditor()
     e.setTool('fire')
     e.paintOnce(4, 3)
-    expect(e.plan.version).toBe(2)
+    expect(e.plan.version).toBe(CASTLE_VERSION)
     expect(e.validation.ok).toBe(true)
   })
 
@@ -524,13 +524,13 @@ describe('les sept pièges de l’éditeur', () => {
     expect(e.tileAt(5, 3)).toBe('X')
   })
 
-  test('un château de la version 1 se charge tel quel et se réenregistre en version 2', () => {
+  test('un château de la version 1 se charge tel quel et se réenregistre à la version courante', () => {
     const v1 = { version: 1, rows: emptyCastle().rows.map((r, y) => (y === 3 ? r.slice(0, 5) + '^' + r.slice(6) : r)) }
     const e = new CastleEditor()
     e.load(v1)
     expect(e.tileAt(5, 3)).toBe('^')
     expect(e.cost).toBe(10)
-    expect(e.plan.version).toBe(2)
+    expect(e.plan.version).toBe(CASTLE_VERSION)
     expect(e.plan.rows).toEqual(v1.rows)
   })
 
@@ -540,6 +540,51 @@ describe('les sept pièges de l’éditeur', () => {
     const results = [1, 2, 3, 4, 5, 6, 7].map((y) => e.paintOnce(7, y))
     expect(results.slice(0, 6)).toEqual(Array(6).fill('changed'))
     expect(results[6]).toBe('budget')
+    expect(e.validation.ok).toBe(true)
+  })
+})
+
+describe('les cinq gardiens de l’éditeur', () => {
+  test.each(GUARDIAN_KINDS.map((k) => [k, GUARDIANS[k].char, GUARDIANS[k].cost] as const))('%s : pose le chiffre « %s » et consomme %i points', (kind, char, cost) => {
+    const e = new CastleEditor()
+    e.setTool(kind)
+    expect(e.paintOnce(8, 4)).toBe('changed')
+    expect(e.tileAt(8, 4)).toBe(char)
+    expect(e.cost).toBe(cost)
+    expect(e.validation.ok).toBe(true)
+  })
+
+  test('un chef (40) + un bouclier (20) remplissent le budget ; un soldat de plus est refusé', () => {
+    const e = new CastleEditor()
+    e.setTool('chief')
+    e.paintOnce(8, 4)
+    e.setTool('shield')
+    e.paintOnce(9, 4)
+    expect(e.remaining).toBe(0)
+    e.setTool('soldier')
+    expect(e.paintOnce(10, 4)).toBe('budget')
+    expect(e.tileAt(10, 4)).toBe('.')
+  })
+
+  test('remplacer un gardien par un autre ne compte que la différence de prix', () => {
+    const e = new CastleEditor()
+    e.setTool('chief')
+    e.paintOnce(8, 4)
+    e.setTool('soldier')
+    expect(e.paintOnce(8, 4)).toBe('changed')
+    expect(e.cost).toBe(GUARDIANS.soldier.cost)
+    e.setTool('erase')
+    e.paintOnce(8, 4)
+    expect(e.cost).toBe(0)
+  })
+
+  test('un gardien posé près du départ rend le château invalide, avec le motif', () => {
+    const e = new CastleEditor()
+    e.setTool('soldier')
+    e.paintOnce(3, 2)
+    expect(e.validation.ok).toBe(false)
+    expect(e.validation.errors.map((x) => x.code)).toEqual(['guardian-near-start'])
+    e.undo()
     expect(e.validation.ok).toBe(true)
   })
 })

@@ -1,0 +1,38 @@
+import { BoxGeometry, CylinderGeometry } from 'three'
+import type { BufferGeometry } from 'three'
+import type { GuardianKind } from '@castle-raid/sim'
+
+// Forme et couleur brutes de chaque gardien, partagées par la scène de jeu et celle de l'éditeur.
+// Les couleurs évitent celles des héros (bleu, vert, violet) pour qu'on ne les confonde pas.
+export type GuardianShape = 'cylinder' | 'cone' | 'box'
+
+export interface GuardianStyle {
+  color: number
+  shape: GuardianShape
+  // Rayon (ou demi-côté de la base) et hauteur, en cases.
+  radius: number
+  height: number
+}
+
+export const GUARDIAN_STYLE: Record<GuardianKind, GuardianStyle> = {
+  soldier: { color: 0xd9644a, shape: 'cylinder', radius: 0.3, height: 0.7 },
+  bowman: { color: 0xe3a23a, shape: 'cone', radius: 0.32, height: 0.85 },
+  priest: { color: 0xf0e6b0, shape: 'cylinder', radius: 0.22, height: 1 },
+  shield: { color: 0x6b7f99, shape: 'box', radius: 0.4, height: 0.8 },
+  chief: { color: 0x9a1f3f, shape: 'cylinder', radius: 0.4, height: 1.05 },
+}
+
+// Nom affiché (éditeur) et indication de chaque gardien.
+export const GUARDIAN_LABEL: Record<GuardianKind, { label: string; hint: string }> = {
+  soldier: { label: 'Soldat', hint: 'Poursuit le héros et le frappe au contact' },
+  bowman: { label: 'Archer', hint: 'Tire de loin, sur un projectile qu’on peut esquiver' },
+  priest: { label: 'Prêtre', hint: 'Ne frappe pas : soigne les gardiens blessés autour de lui' },
+  shield: { label: 'Bouclier', hint: 'Lent et solide : le héros ne peut pas le traverser' },
+  chief: { label: 'Chef', hint: 'Très résistant, frappe fort ; aucun avantage de classe' },
+}
+
+export function guardianGeometry(kind: GuardianKind): BufferGeometry {
+  const { shape, radius, height } = GUARDIAN_STYLE[kind]
+  if (shape === 'box') return new BoxGeometry(radius * 2, height, radius * 2)
+  return new CylinderGeometry(shape === 'cone' ? 0 : radius, radius, height, 20)
+}

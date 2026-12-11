@@ -70,6 +70,26 @@ defineEmits<{
       </div>
     </section>
 
+    <section class="panel-guardians" aria-label="Gardiens">
+      <h3 class="panel-subtitle">Gardiens</h3>
+      <div class="panel-tools">
+        <button
+          v-for="info in TOOL_LIST.filter((t) => t.group === 'guardian')"
+          :key="info.tool"
+          type="button"
+          class="tool tool-guardian"
+          :class="{ 'tool-active': state.tool === info.tool }"
+          :aria-pressed="state.tool === info.tool"
+          :title="info.hint"
+          :data-tool="info.tool"
+          @click="$emit('selectTool', info.tool)"
+        >
+          <span class="tool-label">{{ info.label }}</span>
+          <span class="tool-cost">{{ info.cost }} pts</span>
+        </button>
+      </div>
+    </section>
+
     <section class="panel-actions">
       <button type="button" data-action="undo" :disabled="!state.canUndo" @click="$emit('undo')">Annuler</button>
       <button type="button" data-action="redo" :disabled="!state.canRedo" @click="$emit('redo')">Refaire</button>
