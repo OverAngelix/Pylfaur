@@ -136,7 +136,7 @@ export const TRAPS: Record<TrapKind, TrapDef> = {
   spikes: { id: 'spikes', char: '^', cost: TRAP_COST, behavior: 'cycle', period: TRAP_PERIOD, active: TRAP_ACTIVE_TICKS, damage: TRAP_DAMAGE, area: 0 },
   fire: { id: 'fire', char: 'F', cost: 15, behavior: 'cycle', period: seconds(3), active: seconds(1), damage: 15, area: 1 },
   glue: { id: 'glue', char: 'G', cost: 5, behavior: 'always', period: 0, active: 0, damage: 0, area: 0 },
-  gate: { id: 'gate', char: 'H', cost: 10, behavior: 'gate', period: seconds(3), active: seconds(1.5), damage: 0, area: 0 },
+  gate: { id: 'gate', char: 'H', cost: 10, behavior: 'gate', period: seconds(3), active: seconds(1.5), damage: 15, area: 0 },
   'blade-h': { id: 'blade-h', char: 'W', cost: 15, behavior: 'blade', period: seconds(4), active: 0, damage: 20, area: 0 },
   'blade-v': { id: 'blade-v', char: 'V', cost: 15, behavior: 'blade', period: seconds(4), active: 0, damage: 20, area: 0 },
   mine: { id: 'mine', char: 'X', cost: 10, behavior: 'mine', period: 0, active: 0, damage: 25, area: 1 },

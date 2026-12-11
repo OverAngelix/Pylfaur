@@ -85,12 +85,48 @@ function isSolid(room: Room, state: RaidState, tx: number, ty: number): boolean 
   if (tx < 0 || ty < 0 || tx >= room.width || ty >= room.height) return true
   if (room.walls[ty * room.width + tx]) return true
   if (state.barricades.some((b) => b.hp > 0 && b.x === tx && b.y === ty)) return true
-  // Une herse fermée bloque comme un mur, sauf pour un héros qui la chevauche déjà : il peut en sortir (sinon la
-  // résolution de collision le rejetterait de l'autre côté de la case).
-  const half = HEROES[state.heroId].half
-  return state.traps.some(
-    (t) => t.kind === 'gate' && t.x === tx && t.y === ty && isTrapActive(t, state.tick) && !overlapsTile(state.hero.x, state.hero.y, half, t),
-  )
+  return state.traps.some((t) => t.kind === 'gate' && t.x === tx && t.y === ty && isTrapActive(t, state.tick))
+}
+
+// Le rectangle du héros à cette position touche-t-il un obstacle ?
+function boxBlocked(room: Room, state: RaidState, x: number, y: number, half: number): boolean {
+  for (let ty = Math.floor((y - half) / UNIT); ty <= Math.floor((y + half - 1) / UNIT); ty++) {
+    for (let tx = Math.floor((x - half) / UNIT); tx <= Math.floor((x + half - 1) / UNIT); tx++) {
+      if (isSolid(room, state, tx, ty)) return true
+    }
+  }
+  return false
+}
+
+// Une herse fermée sur le héros le chasse de la case par le côté libre le plus proche (à égalité : droite, gauche, bas, haut).
+// Renvoie vrai s'il y avait une herse fermée sur lui. Appelé avant le déplacement, sinon la collision le rejetterait au loin.
+function ejectFromGates(room: Room, state: RaidState, half: number): boolean {
+  const hero = state.hero
+  let crushed = false
+  for (const gate of state.traps) {
+    if (gate.kind !== 'gate' || !isTrapActive(gate, state.tick) || !overlapsTile(hero.x, hero.y, half, gate)) continue
+    crushed = true
+    const exits = [
+      { x: (gate.x + 1) * UNIT + half, y: hero.y },
+      { x: gate.x * UNIT - half, y: hero.y },
+      { x: hero.x, y: (gate.y + 1) * UNIT + half },
+      { x: hero.x, y: gate.y * UNIT - half },
+    ]
+    let best: { x: number; y: number } | null = null
+    let bestDistance = Number.MAX_SAFE_INTEGER
+    for (const exit of exits) {
+      const distance = Math.abs(exit.x - hero.x) + Math.abs(exit.y - hero.y)
+      if (distance < bestDistance && !boxBlocked(room, state, exit.x, exit.y, half)) {
+        best = exit
+        bestDistance = distance
+      }
+    }
+    if (best) {
+      hero.x = best.x
+      hero.y = best.y
+    }
+  }
+  return crushed
 }
 
 // Déplace le héros sur un axe ; en cas de collision, le colle contre l'obstacle.
@@ -332,6 +368,8 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
     }
   }
 
+  const crushed = ejectFromGates(room, state, def.half)
+
   if (hero.dashTicks > 0) {
     moveAxis(room, state, 'x', hero.dashX)
     moveAxis(room, state, 'y', hero.dashY)
@@ -369,6 +407,12 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
       hero.invulnTicks = TRAP_INVULN_TICKS
       hero.invulnFromSkill = false
     }
+  }
+
+  if (crushed && hero.invulnTicks === 0) {
+    hurtHero(state, TRAPS.gate.damage)
+    hero.invulnTicks = TRAP_INVULN_TICKS
+    hero.invulnFromSkill = false
   }
 
   if (hero.invulnTicks === 0) {

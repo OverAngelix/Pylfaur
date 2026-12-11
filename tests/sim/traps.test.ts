@@ -37,9 +37,9 @@ describe('définitions des pièges', () => {
     }
   })
 
-  test('valeurs validées : coûts 10 / 15 / 5 / 10 / 15 / 15 / 10 et dégâts 10 / 15 / 0 / 0 / 20 / 20 / 25', () => {
+  test('valeurs validées : coûts 10 / 15 / 5 / 10 / 15 / 15 / 10 et dégâts 10 / 15 / 0 / 15 / 20 / 20 / 25', () => {
     expect(TRAP_KINDS.map((k) => TRAPS[k].cost)).toEqual([10, 15, 5, 10, 15, 15, 10])
-    expect(TRAP_KINDS.map((k) => TRAPS[k].damage)).toEqual([10, 15, 0, 0, 20, 20, 25])
+    expect(TRAP_KINDS.map((k) => TRAPS[k].damage)).toEqual([10, 15, 0, 15, 20, 20, 25])
   })
 
   test('le caractère ^ garde son sens de la version 1 : mêmes pointes, même coût', () => {
@@ -248,22 +248,45 @@ describe('herse', () => {
     expect([0, sec(1.5) - 1, sec(1.5), sec(3) - 1, sec(3)].map((t) => isTrapActive(gate, t))).toEqual([true, true, false, false, true])
   })
 
-  test('un héros dessus quand elle se ferme peut en sortir : pas d’écrasement', () => {
+  test('un héros dessus quand elle se ferme prend 15 dégâts et est chassé de la case', () => {
     const { room, state } = setup(rows, 'mage', [4, 1])
     state.traps[0]!.phase = sec(1.5) // ouverte, se fermera dans 1,5 s
-    runTicks(room, state, IDLE, sec(1.5) + 5)
-    expect(isTrapActive(state.traps[0]!, state.tick)).toBe(true)
-    const before = state.hero.x
-    expect(before).toBe(4500) // la herse ne l'a pas bougé
-    runTicks(room, state, { mx: -127, my: 0, attack: false }, 5)
-    expect(state.hero.x).toBeLessThan(before) // il avance bien dans le sens demandé
-    expect(state.hero.x).toBeGreaterThan(before - 5 * HEROES.mage.speed - 1)
+    runTicks(room, state, IDLE, sec(1.5))
     expect(state.hero.hp).toBe(HEROES.mage.maxHp)
-    runTicks(room, state, { mx: -127, my: 0, attack: false }, 10)
-    expect(state.hero.x).toBeLessThan(4 * UNIT - HEROES.mage.half) // sorti : la herse fermée ne le coince pas
-    runTicks(room, state, { mx: 127, my: 0, attack: false }, 10) // toujours dans la fenêtre où elle est fermée (ticks 45 à 89)
-    expect(state.tick).toBeLessThan(90)
-    expect(state.hero.x).toBe(4 * UNIT - HEROES.mage.half) // mais on ne peut plus y retourner
+    expect(state.hero.x).toBe(4500)
+    step(room, state, IDLE) // elle se ferme
+    expect(state.hero.hp).toBe(HEROES.mage.maxHp - TRAPS.gate.damage)
+    expect(state.hero.x).toBe(5 * UNIT + HEROES.mage.half) // à égalité de distance : côté droit
+    runTicks(room, state, IDLE, 20)
+    expect(state.hero.hp).toBe(HEROES.mage.maxHp - TRAPS.gate.damage) // un seul coup
+  })
+
+  test('elle chasse vers le côté le plus proche, et la herse fermée barre ensuite le retour', () => {
+    const { room, state } = setup(rows, 'sword', [4, 1])
+    state.traps[0]!.phase = sec(1.5)
+    state.hero.x = 4 * UNIT + HEROES.sword.half + 100 // à cheval sur la case, plus près du bord gauche
+    runTicks(room, state, IDLE, sec(1.5) + 1)
+    expect(state.hero.x).toBe(4 * UNIT - HEROES.sword.half)
+    runTicks(room, state, RIGHT, 10)
+    expect(state.hero.x).toBe(4 * UNIT - HEROES.sword.half)
+  })
+
+  test('un héros invulnérable est chassé sans dégât', () => {
+    const { room, state } = setup(rows, 'sword', [4, 1])
+    state.traps[0]!.phase = sec(1.5)
+    state.hero.invulnTicks = 200
+    runTicks(room, state, IDLE, sec(1.5) + 1)
+    expect(state.hero.hp).toBe(HEROES.sword.maxHp)
+    expect(state.hero.x).not.toBe(4500)
+  })
+
+  test('la barrière du mage absorbe l’écrasement', () => {
+    const { room, state } = setup(rows, 'mage', [4, 1])
+    state.traps[0]!.phase = sec(1.5)
+    step(room, state, skill(3)) // barrière
+    expect(state.hero.barrier).toBeGreaterThan(0)
+    runTicks(room, state, IDLE, sec(1.5))
+    expect(state.hero.hp).toBe(HEROES.mage.maxHp)
   })
 
   test('désamorcée, elle reste ouverte', () => {
@@ -283,8 +306,8 @@ describe('herse', () => {
     expect(charge.state.hero.x).toBe(4 * UNIT - HEROES.sword.half)
   })
 
-  test('ne fait aucun dégât', () => {
-    const { room, state } = setup(rows, 'sword', [4, 1])
+  test('ne fait aucun dégât à qui reste à côté', () => {
+    const { room, state } = setup(rows, 'sword', [2, 1])
     runTicks(room, state, IDLE, 300)
     expect(state.hero.hp).toBe(HEROES.sword.maxHp)
   })
