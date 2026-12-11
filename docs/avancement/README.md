@@ -37,6 +37,7 @@ En parallèle de l'étape 4, hors feuille de route du GDD. Plans validés par l'
 - [x] Tests : scène du décor, caméra, cadrage, cycle de vie du rendu, icônes, choix du décor par écran, écrans adaptés
 - [x] Habillage du raid (`client/src/raid.css`) : HUD en parchemin translucide (vie avec alerte sous 30 %, chrono avec alerte aux 10 dernières secondes), tuiles de compétences avec une icône par compétence et balayage de recharge circulaire, joystick et bouton d'attaque redessinés, verdict en carte avec emblème (victoire, défaite, temps écoulé), pastilles de durée, PV, vérification et butin
 - [x] Écran Réglages (`SettingsScreen.vue`, engrenage dans la carte joueur du menu) : afficher les FPS, animations réduites (décor figé, animations coupées via `body.reduce-motion`), décor 3D animé (coupé : il reste le ciel) ; réglages gardés dans le navigateur (`settings.ts`, `use-settings.ts`)
+- [x] Éditeur en parchemin translucide (`client/src/editor.css`, `screens/EditorPanel.vue`) : budget et salles en cartes, outils de base en tuiles à icône, **pièges et gardiens rangés dans deux sous-menus en accordéon** (un seul ouvert, refermé après le choix, la ligne repliée montre l'outil choisi), actions en icônes ; sur petit écran le budget tient sur une ligne et les salles passent après les sous-menus ; la grille 3D garde son fond sombre (scène partagée avec le raid)
 - [ ] Les assets Synty remplaceront les blocs (chaque `build…` du décor est isolé pour ça) ; les emojis restants dans les textes du journal (trophée) viennent de `journal.ts`
 
 ## Décisions actées
