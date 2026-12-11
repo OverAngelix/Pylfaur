@@ -33,6 +33,26 @@ export interface Hero {
   hp: number
   attackCooldown: number
   invulnTicks: number
+  // Temps de recharge restant de chacune des compétences.
+  skillCooldowns: [number, number, number]
+  // Dernière direction demandée (valeurs d'entrée) : sert aux bonds et à l'éclair ; absente de l'empreinte, déduite des entrées.
+  faceX: number
+  faceY: number
+  // Bond en cours : ticks restants et déplacement par tick.
+  dashTicks: number
+  dashX: number
+  dashY: number
+  // Barrière d'énergie : dégâts qu'elle peut encore absorber, et ticks avant qu'elle disparaisse.
+  barrier: number
+  barrierTicks: number
+  // Dernier éclat de compétence (rendu seulement, hors empreinte) : numéro 1 à 3 et tick, 0 / -1 si aucun.
+  fxSkill: number
+  fxTick: number
+  // Où dessiner l'éclat : le héros, ou le point d'impact (boule de feu).
+  fxX: number
+  fxY: number
+  // L'invulnérabilité vient d'une compétence (garde, roulade) et non d'un coup reçu : rendu seulement, hors empreinte.
+  invulnFromSkill: boolean
 }
 
 export interface Barricade extends Cell {
@@ -41,6 +61,8 @@ export interface Barricade extends Cell {
 
 export interface Trap extends Cell {
   phase: number
+  // Piège désarmé par une compétence : ticks restants pendant lesquels il ne fait rien.
+  disabledTicks: number
 }
 
 export interface RaidState {

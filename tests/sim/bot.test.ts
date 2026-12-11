@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { BARRICADE_HP, RAID_MAX_TICKS, createRng, demoRoom, emptyCastle, nextU32, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { BARRICADE_HP, HERO_IDS, RAID_MAX_TICKS, createRng, demoRoom, emptyCastle, nextU32, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, Room } from '@castle-raid/sim'
 
 function roomOf(plan: CastlePlan): Room {
@@ -63,5 +63,15 @@ describe('robot joueur', () => {
     const room = roomOf(put(emptyCastle(), [[3, 4, '^'], [4, 4, '^'], [5, 4, '^'], [9, 2, '^'], [9, 3, '^'], [9, 5, '^']]))
     const rng = createRng(77)
     for (let i = 0; i < 200; i++) expect(playBot(room, nextU32(rng)).result.status, `graine ${i}`).toBe('won')
+  })
+
+  test.each(HERO_IDS)('%s : gagne la démo et un château à pièges et barricades, et son replay est rejoué à l’identique', (hero) => {
+    const castle = roomOf(put(emptyCastle(), [[10, 2, '^'], [11, 2, '^'], [3, 6, 'B'], [4, 6, 'B'], [7, 4, 'B']]))
+    for (const room of [demoRoom(), castle]) {
+      const { replay, result } = playBot(room, 11, hero)
+      expect(result.status, hero).toBe('won')
+      expect(replay.hero).toBe(hero)
+      expect(runRaid(room, replay)).toEqual(result)
+    }
   })
 })

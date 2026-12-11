@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import {
-  ATTACK_COOLDOWN, HERO_MAX_HP, HERO_SPEED, RAID_MAX_TICKS, TRAP_PERIOD, UNIT,
+  ATTACK_COOLDOWN, HEROES, RAID_MAX_TICKS, TRAP_PERIOD, UNIT,
   createRaid, demoRoom, isTrapActive, step,
 } from '@castle-raid/sim'
+
+// Ces tests décrivent la mécanique de base avec le héros par défaut (l'épéiste) : ses valeurs viennent de ses définitions.
+const HERO_SPEED = HEROES.sword.speed
+const HERO_MAX_HP = HEROES.sword.maxHp
 import { IDLE, RIGHT, newRaid, runTicks } from './helpers.ts'
 
 describe('création', () => {
@@ -45,7 +49,7 @@ describe('déplacement', () => {
   test('une demi-inclinaison donne une demi-vitesse', () => {
     const { room, state } = newRaid(['##########', '#S......T#', '##########'])
     step(room, state, { mx: 63, my: 0, attack: false })
-    expect(state.hero.x - 1500).toBe(64)
+    expect(state.hero.x - 1500).toBe(Math.trunc((63 * HERO_SPEED) / 127))
   })
 
   test('la diagonale n’est pas plus rapide que la ligne droite', () => {

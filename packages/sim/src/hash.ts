@@ -21,5 +21,15 @@ export function hashState(state: RaidState): number {
   push(hero.invulnTicks)
   for (const b of state.barricades) push(b.hp)
   for (const t of state.traps) push(t.phase)
+  // Les compétences ne comptent dans l'empreinte que quand elles sont en jeu : un raid sans compétence garde la sienne.
+  const skillsActive =
+    hero.skillCooldowns.some((c) => c > 0) || hero.dashTicks > 0 || hero.barrier > 0 || hero.barrierTicks > 0 || state.traps.some((t) => t.disabledTicks > 0)
+  if (skillsActive) {
+    for (const c of hero.skillCooldowns) push(c)
+    push(hero.dashTicks)
+    push(hero.barrier)
+    push(hero.barrierTicks)
+    for (const t of state.traps) push(t.disabledTicks)
+  }
   return h >>> 0
 }

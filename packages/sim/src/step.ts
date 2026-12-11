@@ -2,10 +2,10 @@ import {
   BARRICADE_HP, INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT, TRAP_ACTIVE_TICKS, TRAP_DAMAGE, TRAP_INVULN_TICKS, TRAP_PERIOD,
 } from './config.ts'
 import { DEFAULT_HERO, HEROES } from './content.ts'
-import type { HeroId } from './content.ts'
+import type { HeroDef, HeroId, SkillDef } from './content.ts'
 import { isqrt, UNIT } from './fixed.ts'
 import { createRng, nextInt } from './rng.ts'
-import type { RaidInput, RaidState, Room, Trap } from './types.ts'
+import type { Barricade, RaidInput, RaidState, Room, Trap } from './types.ts'
 
 export const IDLE_INPUT: RaidInput = { mx: 0, my: 0, attack: false, skill: 0 }
 
@@ -38,15 +38,28 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       hp: HEROES[heroId].maxHp,
       attackCooldown: 0,
       invulnTicks: 0,
+      skillCooldowns: [0, 0, 0],
+      faceX: INPUT_AXIS_MAX,
+      faceY: 0,
+      dashTicks: 0,
+      dashX: 0,
+      dashY: 0,
+      barrier: 0,
+      barrierTicks: 0,
+      fxSkill: 0,
+      fxTick: -1,
+      fxX: room.start.x * UNIT + UNIT / 2,
+      fxY: room.start.y * UNIT + UNIT / 2,
+      invulnFromSkill: false,
     },
     barricades: room.barricades.map((b) => ({ x: b.x, y: b.y, hp: BARRICADE_HP })),
     // La phase de départ de chaque piège vient de la graine : deux graines, deux rythmes.
-    traps: room.traps.map((t) => ({ x: t.x, y: t.y, phase: nextInt(rng, TRAP_PERIOD) })),
+    traps: room.traps.map((t) => ({ x: t.x, y: t.y, phase: nextInt(rng, TRAP_PERIOD), disabledTicks: 0 })),
   }
 }
 
 export function isTrapActive(trap: Trap, tick: number): boolean {
-  return (tick + trap.phase) % TRAP_PERIOD < TRAP_ACTIVE_TICKS
+  return trap.disabledTicks === 0 && (tick + trap.phase) % TRAP_PERIOD < TRAP_ACTIVE_TICKS
 }
 
 function isSolid(room: Room, state: RaidState, tx: number, ty: number): boolean {
@@ -83,39 +96,205 @@ function overlapsTile(x: number, y: number, half: number, tile: { x: number; y: 
   )
 }
 
+const center = (tile: { x: number; y: number }) => ({ x: tile.x * UNIT + UNIT / 2, y: tile.y * UNIT + UNIT / 2 })
+
+function distanceSquared(ax: number, ay: number, bx: number, by: number): number {
+  const dx = ax - bx
+  const dy = ay - by
+  return dx * dx + dy * dy
+}
+
+function damageBarricade(b: Barricade, damage: number): void {
+  b.hp = Math.max(0, b.hp - damage)
+}
+
+// La barricade vivante la plus proche à portée ; à égalité, la première de la liste (ordre fixe).
+function nearestBarricade(state: RaidState, range: number): Barricade | null {
+  const hero = state.hero
+  let best: Barricade | null = null
+  let bestDistance = range * range + 1
+  for (const b of state.barricades) {
+    if (b.hp <= 0) continue
+    const c = center(b)
+    const d = distanceSquared(c.x, c.y, hero.x, hero.y)
+    if (d < bestDistance) {
+      best = b
+      bestDistance = d
+    }
+  }
+  return best
+}
+
+// Dégâts de zone autour d'un point ; renvoie vrai si au moins une barricade vivante a été touchée.
+function damageBarricadesAround(state: RaidState, x: number, y: number, radius: number, damage: number): boolean {
+  let hit = false
+  for (const b of state.barricades) {
+    if (b.hp <= 0) continue
+    const c = center(b)
+    if (distanceSquared(c.x, c.y, x, y) <= radius * radius) {
+      damageBarricade(b, damage)
+      hit = true
+    }
+  }
+  return hit
+}
+
+function performAttack(state: RaidState, def: HeroDef): void {
+  const attack = def.attack
+  const hero = state.hero
+  if (attack.targets === 'all') {
+    damageBarricadesAround(state, hero.x, hero.y, attack.range, attack.damage)
+    return
+  }
+  const target = nearestBarricade(state, attack.range)
+  if (!target) return
+  const c = center(target)
+  // La cible est touchée, et avec elle les barricades à moins de `splash` autour d'elle.
+  if (attack.splash > 0) damageBarricadesAround(state, c.x, c.y, attack.splash, attack.damage)
+  else damageBarricade(target, attack.damage)
+}
+
+// Dégâts reçus par le héros : la barrière d'énergie absorbe d'abord.
+function hurtHero(state: RaidState, amount: number): void {
+  const hero = state.hero
+  let remaining = amount
+  if (hero.barrier > 0) {
+    const absorbed = Math.min(hero.barrier, remaining)
+    hero.barrier -= absorbed
+    remaining -= absorbed
+  }
+  hero.hp = Math.max(0, hero.hp - remaining)
+}
+
+// Déplacement le long de la direction du regard, par pas de 500 unités (jamais plus d'une demi-case : pas de saut par-dessus un mur).
+function blink(room: Room, state: RaidState, distance: number): boolean {
+  const hero = state.hero
+  const len = isqrt(hero.faceX * hero.faceX + hero.faceY * hero.faceY)
+  const stepX = Math.trunc((hero.faceX * 500) / len)
+  const stepY = Math.trunc((hero.faceY * 500) / len)
+  const startX = hero.x
+  const startY = hero.y
+  for (let moved = 0; moved < distance; moved += 500) {
+    const x = hero.x
+    const y = hero.y
+    moveAxis(room, state, 'x', stepX)
+    moveAxis(room, state, 'y', stepY)
+    if (hero.x === x && hero.y === y) break
+  }
+  return hero.x !== startX || hero.y !== startY
+}
+
+// Déclenche une compétence ; renvoie le point d'effet (pour l'éclat dessiné), ou null si elle n'avait rien à faire
+// (pas de cible) : elle ne se recharge alors pas.
+function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number; y: number } | null {
+  const hero = state.hero
+  const effect = skill.effect
+  const here = { x: hero.x, y: hero.y }
+  switch (effect.type) {
+    case 'sweep':
+      return damageBarricadesAround(state, hero.x, hero.y, effect.radius, effect.damage) ? here : null
+    case 'volley':
+      return damageBarricadesAround(state, hero.x, hero.y, effect.range, effect.damage) ? here : null
+    case 'fireball': {
+      const target = nearestBarricade(state, effect.range)
+      if (!target) return null
+      const c = center(target)
+      return damageBarricadesAround(state, c.x, c.y, effect.radius, effect.damage) ? c : null
+    }
+    case 'guard':
+      // +1 : l'invulnérabilité est décomptée avant les dégâts du même tick.
+      hero.invulnTicks = Math.max(hero.invulnTicks, effect.ticks + 1)
+      hero.invulnFromSkill = true
+      return here
+    case 'dash': {
+      const len = isqrt(hero.faceX * hero.faceX + hero.faceY * hero.faceY)
+      hero.dashTicks = effect.ticks
+      hero.dashX = Math.trunc((hero.faceX * effect.speed) / len)
+      hero.dashY = Math.trunc((hero.faceY * effect.speed) / len)
+      if (effect.invuln > 0) {
+        hero.invulnTicks = Math.max(hero.invulnTicks, effect.invuln + 1)
+        hero.invulnFromSkill = true
+      }
+      return here
+    }
+    case 'blink':
+      return blink(room, state, effect.distance) ? here : null
+    case 'disarm': {
+      let disarmed = false
+      for (const trap of state.traps) {
+        const c = center(trap)
+        if (distanceSquared(c.x, c.y, hero.x, hero.y) <= effect.radius * effect.radius) {
+          trap.disabledTicks = effect.ticks
+          disarmed = true
+        }
+      }
+      return disarmed ? here : null
+    }
+    case 'barrier':
+      hero.barrier = effect.absorb
+      hero.barrierTicks = effect.ticks
+      return here
+  }
+}
+
 // Avance la simulation d'un tick. Modifie `state` sur place.
+// Ordre : minuteries, regard, compétence, déplacement (ou bond), attaque, pièges, fin du raid.
 export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   if (state.status !== 'running') return
   const input = normalizeInput(rawInput)
   const hero = state.hero
   const def = HEROES[state.heroId]
 
-  const len = isqrt(input.mx * input.mx + input.my * input.my)
-  if (len > 0) {
-    const magnitude = Math.min(len, INPUT_AXIS_MAX)
-    const scale = def.speed * magnitude
-    const denominator = INPUT_AXIS_MAX * len
-    moveAxis(room, state, 'x', Math.trunc((input.mx * scale) / denominator))
-    moveAxis(room, state, 'y', Math.trunc((input.my * scale) / denominator))
+  for (let i = 0; i < hero.skillCooldowns.length; i++) if ((hero.skillCooldowns[i] as number) > 0) (hero.skillCooldowns[i] as number)--
+  for (const trap of state.traps) if (trap.disabledTicks > 0) trap.disabledTicks--
+  if (hero.barrierTicks > 0 && --hero.barrierTicks === 0) hero.barrier = 0
+
+  if (input.mx !== 0 || input.my !== 0) {
+    hero.faceX = input.mx
+    hero.faceY = input.my
+  }
+
+  // Une compétence maintenue se relance dès qu'elle est prête, comme l'attaque.
+  if (input.skill > 0 && hero.skillCooldowns[input.skill - 1] === 0) {
+    const skill = def.skills[input.skill - 1] as SkillDef
+    const focus = applySkill(room, state, skill)
+    if (focus) {
+      hero.skillCooldowns[input.skill - 1] = skill.cooldown
+      hero.fxSkill = input.skill
+      hero.fxTick = state.tick
+      hero.fxX = focus.x
+      hero.fxY = focus.y
+    }
+  }
+
+  if (hero.dashTicks > 0) {
+    moveAxis(room, state, 'x', hero.dashX)
+    moveAxis(room, state, 'y', hero.dashY)
+    hero.dashTicks--
+  } else {
+    const len = isqrt(input.mx * input.mx + input.my * input.my)
+    if (len > 0) {
+      const magnitude = Math.min(len, INPUT_AXIS_MAX)
+      const scale = def.speed * magnitude
+      const denominator = INPUT_AXIS_MAX * len
+      moveAxis(room, state, 'x', Math.trunc((input.mx * scale) / denominator))
+      moveAxis(room, state, 'y', Math.trunc((input.my * scale) / denominator))
+    }
   }
 
   if (hero.attackCooldown > 0) hero.attackCooldown--
   if (input.attack && hero.attackCooldown === 0) {
-    hero.attackCooldown = def.attackCooldown
-    for (const b of state.barricades) {
-      if (b.hp <= 0) continue
-      const dx = b.x * UNIT + UNIT / 2 - hero.x
-      const dy = b.y * UNIT + UNIT / 2 - hero.y
-      if (dx * dx + dy * dy <= def.attackRange * def.attackRange) b.hp--
-    }
+    hero.attackCooldown = def.attack.cooldown
+    performAttack(state, def)
   }
 
   if (hero.invulnTicks > 0) hero.invulnTicks--
   if (hero.invulnTicks === 0) {
     for (const trap of state.traps) {
       if (isTrapActive(trap, state.tick) && overlapsTile(hero.x, hero.y, def.half, trap)) {
-        hero.hp = Math.max(0, hero.hp - TRAP_DAMAGE)
+        hurtHero(state, TRAP_DAMAGE)
         hero.invulnTicks = TRAP_INVULN_TICKS
+        hero.invulnFromSkill = false
         break
       }
     }

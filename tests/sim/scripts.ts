@@ -1,12 +1,12 @@
 import { DEFAULT_HERO, REPLAY_VERSION } from '@castle-raid/sim'
-import type { Replay } from '@castle-raid/sim'
+import type { HeroId, Replay } from '@castle-raid/sim'
 
 // Raid scripté dans la salle de démonstration : descend à la barricade, la détruit,
 // puis traverse la salle jusqu'au trésor.
-export function scriptedWin(seed: number): Replay {
+export function scriptedWin(seed: number, hero: HeroId = DEFAULT_HERO): Replay {
   return {
     version: REPLAY_VERSION,
-    hero: DEFAULT_HERO,
+    hero,
     seed,
     inputs: [
       { tick: 0, mx: 0, my: 127, attack: false },
@@ -16,11 +16,11 @@ export function scriptedWin(seed: number): Replay {
 }
 
 // Même salle, mais par le couloir du piège : le résultat dépend de la phase du piège,
-// donc de la graine.
-export function scriptedTrapRoute(seed: number): Replay {
+// donc de la graine. Chronométré pour la vitesse de base (130) : c'est celle du mage.
+export function scriptedTrapRoute(seed: number, hero: HeroId = DEFAULT_HERO): Replay {
   return {
     version: REPLAY_VERSION,
-    hero: DEFAULT_HERO,
+    hero,
     seed,
     inputs: [
       { tick: 0, mx: 0, my: 127, attack: false },

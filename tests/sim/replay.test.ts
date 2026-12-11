@@ -87,7 +87,7 @@ describe('replay version 2 : héros et compétence', () => {
     const v1 = runRaid(room, { version: 1, seed: 1, inputs })
     const v2 = runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs })
     expect(v1).toEqual(v2)
-    expect(v2).toEqual({ status: 'won', ticks: 114, hp: 100, hash: 1145914495 })
+    expect(v2).toEqual({ status: 'won', ticks: 120, hp: 130, hash: 508033273 })
   })
 
   test('la version 2 exige un héros connu', () => {
@@ -107,13 +107,6 @@ describe('replay version 2 : héros et compétence', () => {
   test.each([[4], [-1], [1.5], ['1'], [null]])('compétence %j refusée', (skill) => {
     const replay = { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs: [{ tick: 0, mx: 0, my: 0, attack: false, skill }] }
     expect(() => runRaid(room, replay as unknown as Replay)).toThrow(InvalidReplayError)
-  })
-
-  test('jusqu’à la sous-étape 4b, une compétence demandée ne change rien au raid', () => {
-    const withSkill = inputs.map((c) => ({ ...c, skill: 2 }))
-    const a = runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs })
-    const b = runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs: withSkill })
-    expect(b).toEqual(a)
   })
 
   test('l’enregistreur n’écrit la compétence que si elle est utilisée, et la considère comme un changement', () => {
