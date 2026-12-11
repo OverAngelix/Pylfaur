@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, CASTLE_VERSION, CASTLE_WIDTH, TRAP_COST, TILE_COSTS,
+  BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, FREE_CASTLE_VERSION, CASTLE_WIDTH, TRAP_COST, TILE_COSTS,
   castleCost, createRng, emptyCastle, nextInt, runRaid, validateCastle,
 } from '@castle-raid/sim'
 import type { CastleErrorCode, CastlePlan } from '@castle-raid/sim'
@@ -22,7 +22,7 @@ describe('emptyCastle', () => {
     expect(v.cost).toBe(0)
     if (!v.ok) return
     expect(v.room).toMatchObject({ width: CASTLE_WIDTH, height: CASTLE_HEIGHT, start: { x: 1, y: 1 }, treasure: { x: 13, y: 7 } })
-    expect(plan.version).toBe(CASTLE_VERSION)
+    expect(plan.version).toBe(FREE_CASTLE_VERSION)
   })
 
   test('est jouable jusqu’à la victoire', () => {
@@ -105,7 +105,7 @@ describe('taille et format', () => {
   })
 
   test('version inconnue', () => {
-    expect(codes({ ...emptyCastle(), version: 4 })).toEqual(['version'])
+    expect(codes({ ...emptyCastle(), version: 5 })).toEqual(['version'])
     expect(codes({ rows: emptyCastle().rows })).toEqual(['version'])
   })
 

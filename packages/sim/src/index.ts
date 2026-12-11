@@ -1,4 +1,7 @@
-export { CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, GUARDIAN_MIN_START_DISTANCE, TILE_COSTS, castleCost, emptyCastle, validateCastle } from './castle.ts'
+export {
+  CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, FREE_CASTLE_VERSION, GUARDIAN_MIN_START_DISTANCE, TILE_COSTS, castleCost, emptyCastle, emptyRoomCastle, planCost, tileCostAt,
+  validateCastle,
+} from './castle.ts'
 export type { CastleError, CastleErrorCode, CastleLimits, CastlePlan, CastleValidation } from './castle.ts'
 export { playBot } from './bot.ts'
 export type { BotRaid } from './bot.ts'
@@ -21,3 +24,8 @@ export type { InputChange, RaidResult, Replay } from './replay.ts'
 export { DEMO_ROOM_ROWS, demoRoom, parseRoom } from './room.ts'
 export { IDLE_INPUT, bladeCenter, createRaid, isTrapActive, normalizeInput, step } from './step.ts'
 export type { Barricade, Cell, Guardian, Hero, Projectile, RaidInput, RaidState, RaidStatus, Room, RoomGuardian, RoomTrap, Trap } from './types.ts'
+export {
+  DEFAULT_ROOMS, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_COLS, ROOM_H, ROOM_ROWS, ROOM_SLOTS, ROOM_TEMPLATES,
+  ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, emptyRoomRows, isRoomTemplateId, roomLayout, slotOrigin,
+} from './rooms.ts'
+export type { CellInfo, CellKind, RoomTemplate, RoomTemplateId } from './rooms.ts'

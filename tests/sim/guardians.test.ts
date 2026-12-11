@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, GUARDIAN_MIN_START_DISTANCE, GUARDIAN_VISION, HEROES, RAID_MAX_TICKS, TICK_RATE, UNIT, castleCost,
+  FREE_CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, GUARDIAN_MIN_START_DISTANCE, GUARDIAN_VISION, HEROES, RAID_MAX_TICKS, TICK_RATE, UNIT, castleCost,
   emptyCastle, hashState, isGuardianKind, matchup, runRaid, scaleDamage, validateCastle,
 } from '@castle-raid/sim'
 import type { GuardianKind, HeroId, RaidInput } from '@castle-raid/sim'
@@ -445,11 +445,11 @@ describe('déterminisme', () => {
 describe('plan de château : gardiens (version 3)', () => {
   const withGuardian = (char: string, x = 8, y = 3) => {
     const rows = emptyCastle().rows.map((r, yy) => (yy === y ? r.slice(0, x) + char + r.slice(x + 1) : r))
-    return { version: CASTLE_VERSION, rows }
+    return { version: FREE_CASTLE_VERSION, rows }
   }
 
   test('les plans en version 3 portent les gardiens, avec leur coût', () => {
-    expect(CASTLE_VERSION).toBe(3)
+    expect(FREE_CASTLE_VERSION).toBe(3)
     for (const kind of GUARDIAN_KINDS) {
       const v = validateCastle(withGuardian(GUARDIANS[kind].char))
       expect(v.ok, kind).toBe(true)
@@ -469,7 +469,7 @@ describe('plan de château : gardiens (version 3)', () => {
 
   test('le budget de 60 est partagé avec les pièges', () => {
     const rows = emptyCastle().rows.map((r, y) => (y === 3 ? '#.......5.F...#' : y === 4 ? '#.......5.....#' : r))
-    const v = validateCastle({ version: CASTLE_VERSION, rows })
+    const v = validateCastle({ version: FREE_CASTLE_VERSION, rows })
     expect(v.cost).toBe(95)
     expect(v.errors.map((e) => e.code)).toContain('budget')
   })

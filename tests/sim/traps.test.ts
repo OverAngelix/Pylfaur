@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  BLADE_HALF, CASTLE_BUDGET, CASTLE_VERSION, HERO_IDS, HEROES, RAID_MAX_TICKS, TICK_RATE, TRAPS, TRAP_BY_CHAR, TRAP_INVULN_TICKS, TRAP_KINDS,
+  BLADE_HALF, CASTLE_BUDGET, FREE_CASTLE_VERSION, HERO_IDS, HEROES, RAID_MAX_TICKS, TICK_RATE, TRAPS, TRAP_BY_CHAR, TRAP_INVULN_TICKS, TRAP_KINDS,
   UNIT, bladeCenter, castleCost, createInputRecorder, createRaid, createRng, demoRoom, emptyCastle, hashState, isTrapActive, nextInt, parseRoom,
   playBot, runRaid, step, validateCastle,
 } from '@castle-raid/sim'
@@ -60,12 +60,12 @@ describe('définitions des pièges', () => {
 describe('plan de château : pièges (versions 2 et 3)', () => {
   const withTrap = (char: string) => {
     const rows = emptyCastle().rows.map((r, y) => (y === 3 ? r.slice(0, 5) + char + r.slice(6) : r))
-    return { version: CASTLE_VERSION, rows }
+    return { version: FREE_CASTLE_VERSION, rows }
   }
 
   test('les plans de la version 2 (pièges) restent valides', () => {
     expect(validateCastle({ ...withTrap('F'), version: 2 }).ok).toBe(true)
-    expect(emptyCastle().version).toBe(CASTLE_VERSION)
+    expect(emptyCastle().version).toBe(FREE_CASTLE_VERSION)
   })
 
   test.each(TRAP_KINDS)('%s : caractère reconnu, salle décodée avec le bon type, coût du budget', (kind) => {
@@ -83,8 +83,8 @@ describe('plan de château : pièges (versions 2 et 3)', () => {
     expect(validateCastle({ version: 1, rows: emptyCastle().rows }).ok).toBe(true)
   })
 
-  test('versions inconnues refusées (0, 4, texte, absente)', () => {
-    for (const version of [0, 4, 99, '2', undefined, null]) {
+  test('versions inconnues refusées (0, 5, texte, absente)', () => {
+    for (const version of [0, 5, 99, '2', undefined, null]) {
       const v = validateCastle({ version, rows: emptyCastle().rows })
       expect(v.ok, String(version)).toBe(false)
       expect(v.errors[0]?.code).toBe('version')
