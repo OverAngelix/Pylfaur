@@ -154,6 +154,8 @@ export class CastleEditor {
   setTool(tool: Tool): void {
     if (this.tool === tool) return
     this.tool = tool
+    // Une salle n'est désignée que pendant l'outil « Salle » : en changer referme le choix de modèle.
+    if (tool !== 'room') this.focusSlot = null
     this.notify()
   }
 

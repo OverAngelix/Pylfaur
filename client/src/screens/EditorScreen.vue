@@ -35,6 +35,12 @@ onBeforeUnmount(() => {
   canvas?.dispose()
 })
 
+// Toucher une salle du panneau passe à l'outil « Salle », comme un toucher sur la grille : le choix de modèle s'y rattache.
+function focusSlot(slot: number): void {
+  selectTool('room')
+  props.editor.focus(slot)
+}
+
 function selectTool(tool: Tool): void {
   props.editor.setTool(tool)
   // Choisir un outil quitte le mode « main » : on veut peindre.
@@ -52,7 +58,7 @@ function selectTool(tool: Tool): void {
       :hand-mode="handMode"
       :notice="notice"
       @select-tool="selectTool"
-      @focus-slot="(slot) => editor.focus(slot)"
+      @focus-slot="focusSlot"
       @choose-room="(slot: number, template: RoomTemplateId) => editor.setRoom(slot, template)"
       @undo="editor.undo()"
       @redo="editor.redo()"

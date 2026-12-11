@@ -450,6 +450,27 @@ describe('salles', () => {
     expect(editor.cost).toBe(0)
   })
 
+  test('changer d’outil retire la salle désignée, garder l’outil Salle la conserve', () => {
+    editor.setTool('room')
+    editor.focus(1)
+    editor.setTool('room')
+    expect(editor.focusSlot).toBe(1)
+    editor.setTool('wall')
+    expect(editor.focusSlot).toBeNull()
+    editor.setTool('room')
+    expect(editor.focusSlot).toBeNull()
+  })
+
+  test('changer d’outil avec une salle désignée ne prévient qu’une fois', () => {
+    editor.setTool('room')
+    editor.focus(2)
+    let calls = 0
+    editor.subscribe(() => calls++)
+    editor.setTool('barricade')
+    expect(calls).toBe(1)
+    expect(editor.focusSlot).toBeNull()
+  })
+
   test('focus prévient seulement quand la salle désignée change', () => {
     let calls = 0
     editor.subscribe(() => calls++)
