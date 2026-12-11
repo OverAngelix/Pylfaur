@@ -23,13 +23,27 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 - [x] Suivi d'avancement (cette page)
 - [x] Validation de l'utilisateur
 
+## Chantier transverse · Habillage de l'interface (menus)
+
+En parallèle de l'étape 4, hors feuille de route du GDD. Plan validé par l'utilisateur ; reste à valider la version faite.
+
+- [x] Décor 3D animé « fantasy clair » (`client/src/scene/menu-backdrop.ts`) : île flottante, château en blocs, nuages, oiseaux, pollen ; caméra en orbite lente avec léger décalage au pointeur
+- [x] Décor net derrière la connexion et le menu, **flou** derrière héros, liste et journal ; absent pendant un raid ou dans l'éditeur (`client/src/backdrop-mode.ts`)
+- [x] Menu : titre, carte joueur (avatar, héros, trophées, or, état du château), cases d'action avec « Piller » en case principale
+- [x] Responsive : téléphone portrait, paysage peu haut, écran large (décor à gauche, panneau à droite) ; zones sûres, cibles tactiles ≥ 48 px
+- [x] Icônes SVG dessinées à la main (`client/src/ui/icons.ts`, composant `Icon.vue`), sans emoji
+- [x] Thème partagé (`theme.css`, `menu.css`, `screens.css`) appliqué à la connexion, au menu, aux écrans héros, liste et journal ; raid et éditeur gardent leur style sombre
+- [x] Accessibilité : focus clavier visible, `prefers-reduced-motion` (décor figé, animations coupées), sans WebGL le ciel CSS reste
+- [x] Tests : scène du décor, caméra, cadrage, cycle de vie du rendu, icônes, choix du décor par écran, écrans adaptés
+- [ ] Les assets Synty remplaceront les blocs (chaque `build…` du décor est isolé pour ça) ; les emojis restants dans les textes du journal (trophée) viennent de `journal.ts`
+
 ## Décisions actées
 
 - Identité git du dépôt : OverAngelix. Pas de remote ni de push tant que l'utilisateur ne le demande pas.
 - Code : identifiants en anglais, commentaires en français et rares, UI / docs / commits en français.
 - Base de données : SQLite (`node:sqlite`), volume persistant en production (remplace PostgreSQL du GDD). La base arrive à l'étape 2b (châteaux publiés).
 - Pas de commande `/etape` pour l'instant.
-- Design brut (formes primitives) jusqu'à nouvel ordre ; les assets Synty viennent plus tard.
+- Design brut (formes primitives) jusqu'à nouvel ordre ; les assets Synty viennent plus tard. Les écrans de menu ont un thème « fantasy clair » avec décor 3D en blocs (voir le chantier d'habillage ci-dessus) ; raid et éditeur restent sombres.
 - Travail par étapes : plan validé avant chaque étape, compte rendu et mode d'emploi du test à la fin.
 - Tests dans `/tests` (`sim`, `server`, `client`).
 - Tout en français.
