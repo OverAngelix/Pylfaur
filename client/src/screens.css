@@ -71,7 +71,15 @@
 .hero-stats { display: flex; flex-wrap: wrap; gap: 8px; }
 .hero-attack { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; }
 .hero-attack .icon { margin-top: 1px; color: var(--red); }
-.hero-skill { padding: 6px 10px; border-radius: 10px; background: rgba(148, 102, 43, 0.12); line-height: 1.35; width: 100%; box-sizing: border-box; }
+.hero-skill {
+  display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 12px; background: rgba(148, 102, 43, 0.12); line-height: 1.35;
+  width: 100%; box-sizing: border-box;
+}
+.hero-skill-icon {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; color: var(--ink); font-size: 22px;
+  background: linear-gradient(rgba(255, 250, 240, 0.95), rgba(251, 238, 208, 0.95)); border: 2px solid #e0c892; box-shadow: 0 2px 0 rgba(148, 102, 43, 0.4);
+}
+.hero-skill-text { min-width: 0; }
 .hero-triangle { margin-top: auto; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
 
 /* --- Journal --- */

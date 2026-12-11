@@ -20,6 +20,18 @@ describe('HeroScreen', () => {
     }
   })
 
+  test('chaque compétence est précédée de son icône, la même que dans le raid', () => {
+    const wrapper = show({ hero: 'sword' })
+    for (const id of HERO_IDS) {
+      const lines = wrapper.get(`[data-hero="${id}"].hero-card`).findAll('.hero-skill')
+      expect(lines).toHaveLength(3)
+      lines.forEach((line, i) => {
+        expect(line.find('.hero-skill-icon svg').attributes('data-icon')).toBe(HERO_INFO[id].skills[i]!.icon)
+        expect(line.text()).toContain(HERO_INFO[id].skills[i]!.name)
+      })
+    }
+  })
+
   test('les temps de recharge sont affichés en secondes', () => {
     const text = show({ hero: 'archer' }).get('[data-hero="archer"].hero-card').text()
     expect(text).toContain('Roulade')
