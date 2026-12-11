@@ -44,7 +44,7 @@ function fetchOverApp(): typeof fetch {
 // Un château dessiné avec l'éditeur du client : pièges et barricades hors de la diagonale du départ au trésor.
 function drawCastle(): CastleEditor {
   const editor = new CastleEditor()
-  editor.setTool('trap')
+  editor.setTool('spikes')
   for (const x of [10, 11, 12]) editor.paintOnce(x, 2)
   editor.setTool('barricade')
   for (const x of [3, 4]) editor.paintOnce(x, 6)

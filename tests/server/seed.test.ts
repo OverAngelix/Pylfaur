@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { BARRICADE_COST, CASTLE_BUDGET, RAID_MAX_TICKS, TRAP_COST, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { CASTLE_BUDGET, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { AccountStore } from '../../server/src/accounts.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -37,10 +37,12 @@ describe('données des faux joueurs', () => {
   })
 
   test('chacun a des pièges ou des barricades (pas de château vide)', () => {
-    for (const t of TESTERS) {
-      const cost = t.plan.rows.join('').split('').reduce((sum, c) => sum + (c === '^' ? TRAP_COST : c === 'B' ? BARRICADE_COST : 0), 0)
-      expect(cost, t.username).toBeGreaterThan(0)
-    }
+    for (const t of TESTERS) expect(castleCost(t.plan.rows), t.username).toBeGreaterThan(0)
+  })
+
+  test('les faux châteaux montrent tous les types de pièges, pour les essayer dans le jeu', () => {
+    const used = new Set(TESTERS.flatMap((t) => t.plan.rows.join('').split('')))
+    for (const kind of TRAP_KINDS) expect(used.has(TRAPS[kind].char), kind).toBe(true)
   })
 })
 
