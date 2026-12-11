@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, HERO_IDS, castleCost, emptyCastle, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { FREE_CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, HERO_IDS, castleCost, emptyCastle, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, HeroId } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -22,13 +22,13 @@ const call = (who: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?
   app.inject({ method, url, headers: bearer(tokens[who] as string), payload: payload as object })
 
 const withGuardian = (char: string, x = 8, y = 4): CastlePlan => ({
-  version: CASTLE_VERSION,
+  version: FREE_CASTLE_VERSION,
   rows: emptyCastle().rows.map((r, yy) => (yy === y ? r.slice(0, x) + char + r.slice(x + 1) : r)),
 })
 
 // Soldat + archer + prêtre + deux barricades = 15 + 20 + 15 + 10 = 60 points : tout le budget.
 const garrison = (): CastlePlan => ({
-  version: CASTLE_VERSION,
+  version: FREE_CASTLE_VERSION,
   rows: [
     '###############',
     '#S............#',

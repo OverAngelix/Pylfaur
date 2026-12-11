@@ -1,0 +1,92 @@
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { CASTLE_VERSION, HERO_IDS, emptyRoomCastle, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import type { CastlePlan, HeroId } from '@castle-raid/sim'
+import { buildApp } from '../../server/src/app.ts'
+import { openDatabase } from '../../server/src/db.ts'
+import { ALICE, BOB, bearer, diagonalProof, registerAccount, roomOf } from './castle-helpers.ts'
+
+let db: ReturnType<typeof openDatabase>
+let app: ReturnType<typeof buildApp>
+const tokens: Record<string, string> = {}
+const json = (res: { json: () => unknown }) => res.json() as Record<string, any>
+
+beforeEach(async () => {
+  db = openDatabase(':memory:')
+  app = buildApp({ db, now: () => new Date(Date.UTC(2026, 5, 1, 12)) })
+  for (const name of [ALICE, BOB]) tokens[name] = await registerAccount(app, name)
+})
+afterEach(() => app.close())
+
+const call = (who: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) =>
+  app.inject({ method, url, headers: bearer(tokens[who] as string), payload: payload as object })
+
+function build(cells: [number, number, string][], rooms = ['pillars', 'chicane', 'nave', 'alcoves'] as const): CastlePlan {
+  const base = emptyRoomCastle([...rooms])
+  const rows = base.rows.map((r) => r.split(''))
+  for (const [x, y, t] of cells) (rows[y] as string[])[x] = t
+  return { ...base, rows: rows.map((r) => r.join('')) }
+}
+
+// Une pointe, un soldat dans la chicane, une mine, un mur ajouté et la porte du haut fermée : 10 + 15 + 10 + 3 + 10 = 48 points.
+const castle = () => build([[4, 2, '^'], [12, 3, '1'], [6, 8, 'X'], [3, 3, '#'], [8, 3, '#']])
+
+describe('publier un château en salles', () => {
+  test('publié en version 4 avec son coût (contenus, murs et porte fermée), plan et salles conservés', async () => {
+    const plan = castle()
+    expect(planCost(plan)).toBe(48)
+    const v = validateCastle(plan)
+    if (!v.ok) throw new Error(JSON.stringify(v.errors))
+    const res = await call(ALICE, 'POST', '/api/castles', { plan, proof: playBot(v.room, 1).replay })
+    expect(res.statusCode).toBe(201)
+    expect(json(res).cost).toBe(48)
+    const stored = json(await call(ALICE, 'GET', '/api/castles/mine'))
+    expect(stored.plan.version).toBe(CASTLE_VERSION)
+    expect(stored.plan.rooms).toEqual(['pillars', 'chicane', 'nave', 'alcoves'])
+    expect(stored.plan.rows).toEqual(plan.rows)
+  })
+
+  test('un plan qui triche sur les salles est refusé avec son motif', async () => {
+    const proof = diagonalProof()
+    const wallRemoved = build([[2, 2, '.']]) // un pilier retiré
+    expect(json(await call(ALICE, 'POST', '/api/castles', { plan: wallRemoved, proof })).errors.map((e: { code: string }) => e.code)).toContain('layout')
+    const offSlot = build([[3, 2, '^']]) // un piège sur un sol ordinaire
+    expect(json(await call(ALICE, 'POST', '/api/castles', { plan: offSlot, proof })).errors.map((e: { code: string }) => e.code)).toContain('slot')
+    const unknown = { ...build([]), rooms: ['pillars', 'chicane', 'nave', 'donjon'] }
+    expect(json(await call(ALICE, 'POST', '/api/castles', { plan: unknown, proof })).errors.map((e: { code: string }) => e.code)).toEqual(['rooms'])
+    const noRooms = { version: CASTLE_VERSION, rows: build([]).rows }
+    expect(json(await call(ALICE, 'POST', '/api/castles', { plan: noRooms, proof })).errors[0].code).toBe('rooms')
+    expect((await call(ALICE, 'GET', '/api/castles/mine')).statusCode).toBe(404)
+  })
+
+  test('trop de murs payants : budget dépassé', async () => {
+    const walls: [number, number, string][] = []
+    for (let x = 1; x <= 15; x++) if (x !== 8) walls.push([x, 11, '#'], [x, 1, '#'])
+    const res = await call(ALICE, 'POST', '/api/castles', { plan: build(walls.slice(0, 22)), proof: diagonalProof() })
+    expect(json(res).errors.map((e: { code: string }) => e.code)).toContain('budget')
+  })
+
+  test('une preuve qui ne gagne pas ce château est refusée', async () => {
+    const res = await call(ALICE, 'POST', '/api/castles', { plan: castle(), proof: { version: 2, hero: 'sword', seed: 1, inputs: [] } })
+    expect(res.statusCode).toBe(400)
+  })
+})
+
+describe('raids sur un château en salles', () => {
+  test.each(HERO_IDS)('avec %s : le serveur rejoue exactement le raid et le règle', async (hero: HeroId) => {
+    const plan = castle()
+    const v = validateCastle(plan)
+    if (!v.ok) throw new Error('plan invalide')
+    expect((await call(ALICE, 'POST', '/api/castles', { plan, proof: playBot(v.room, 1).replay })).statusCode).toBe(201)
+
+    await call(BOB, 'PUT', '/api/profile/hero', { hero })
+    const castleId = json(await call(BOB, 'GET', '/api/castles')).castles[0].id
+    const started = json(await call(BOB, 'POST', '/api/raids/start', { castleId }))
+    expect(started.plan.version).toBe(CASTLE_VERSION)
+    expect(started.plan.rooms).toHaveLength(4)
+    const bot = playBot(roomOf(started.plan), started.seed, hero)
+    const done = await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: bot.replay, claimed: bot.result })
+    expect(done.statusCode).toBe(200)
+    expect(json(done).match).toBe(true)
+    expect(json(done).result).toEqual(runRaid(roomOf(started.plan), bot.replay))
+  })
+})

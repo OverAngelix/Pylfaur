@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_VERSION, HERO_IDS, TRAPS, TRAP_KINDS, castleCost, emptyCastle, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { FREE_CASTLE_VERSION, HERO_IDS, TRAPS, TRAP_KINDS, castleCost, emptyCastle, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, HeroId } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -23,7 +23,7 @@ const call = (who: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?
   app.inject({ method, url, headers: bearer(tokens[who] as string), payload: payload as object })
 
 // Un château par type de piège posé au milieu d'une salle libre.
-const withTrap = (char: string, version = CASTLE_VERSION): CastlePlan => ({
+const withTrap = (char: string, version = FREE_CASTLE_VERSION): CastlePlan => ({
   version,
   rows: emptyCastle().rows.map((r, y) => (y === 4 ? r.slice(0, 7) + char + r.slice(8) : r)),
 })
@@ -54,7 +54,7 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
     expect(res.statusCode).toBe(201)
     expect(json(res).cost).toBe(TRAPS[kind].cost)
     const stored = json(await call(ALICE, 'GET', '/api/castles/mine'))
-    expect(stored.plan.version).toBe(CASTLE_VERSION)
+    expect(stored.plan.version).toBe(FREE_CASTLE_VERSION)
     expect(stored.plan.rows).toEqual(plan.rows)
   })
 
@@ -67,7 +67,7 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
   })
 
   test('une version inconnue, un caractère inconnu et un budget dépassé sont refusés avec leur motif', async () => {
-    const version = await call(ALICE, 'POST', '/api/castles', { plan: { ...withTrap('F'), version: 4 }, proof: diagonalProof() })
+    const version = await call(ALICE, 'POST', '/api/castles', { plan: { ...withTrap('F'), version: 5 }, proof: diagonalProof() })
     expect(version.statusCode).toBe(400)
     expect(json(version).errors[0].code).toBe('version')
     const unknown = await call(ALICE, 'POST', '/api/castles', { plan: withTrap('Z'), proof: diagonalProof() })

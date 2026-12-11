@@ -1,5 +1,5 @@
-import { CASTLE_VERSION } from '@castle-raid/sim'
-import type { CastlePlan } from '@castle-raid/sim'
+import { FREE_CASTLE_VERSION, emptyRoomCastle } from '@castle-raid/sim'
+import type { CastlePlan, RoomTemplateId } from '@castle-raid/sim'
 
 // Compte du propriétaire du projet : recréé à chaque remise à zéro, sans château, avec son mot de passe conservé.
 export const OWNER_USERNAME = 'OverAngelix'
@@ -16,7 +16,16 @@ export interface Tester {
   plan: CastlePlan
 }
 
-const plan = (rows: string[]): CastlePlan => ({ version: CASTLE_VERSION, rows })
+// Grilles libres (versions 1 à 3) : les châteaux d'avant les salles, toujours jouables.
+const plan = (rows: string[]): CastlePlan => ({ version: FREE_CASTLE_VERSION, rows })
+
+// Château en salles (version 4) : on part du château neuf et on pose les ajouts, en coordonnées du château.
+const roomPlan = (rooms: RoomTemplateId[], cells: [number, number, string][]): CastlePlan => {
+  const base = emptyRoomCastle(rooms)
+  const rows = base.rows.map((row) => row.split(''))
+  for (const [x, y, tile] of cells) (rows[y] as string[])[x] = tile
+  return { ...base, rows: rows.map((row) => row.join('')) }
+}
 
 // Faux joueurs avec chacun son château, pour tester sans avoir besoin d'un second appareil.
 // Les châteaux restent dans le budget du niveau 1 (60 points) et sont gagnables par le robot.
@@ -147,5 +156,24 @@ export const TESTERS: readonly Tester[] = [
       '#............T#',
       '###############',
     ]),
+  },
+  {
+    username: 'Odile_Marne',
+    trophies: 130,
+    gold: 150,
+    treasure: 1000,
+    note: 'Salles : piliers, chicane, nef, alcôves. Une pointe, un soldat dans la chicane, une mine et un archer dans les alcôves.',
+    plan: roomPlan(['pillars', 'chicane', 'nave', 'alcoves'], [[4, 2, '^'], [12, 3, '1'], [6, 8, 'X'], [13, 8, '2']]),
+  },
+  {
+    username: 'Thibault_Rivage',
+    trophies: 150,
+    gold: 420,
+    treasure: 1000,
+    note: 'Salles : croix, couloirs, carrée, arène. Porte du haut fermée (10 pts) : le chemin fait le tour, bouclier, herse, toile, un mur ajouté et le trésor au cœur des couloirs.',
+    plan: roomPlan(
+      ['cross', 'corridors', 'square', 'arena'],
+      [[8, 3, '#'], [4, 5, 'G'], [4, 9, '4'], [11, 9, 'H'], [12, 5, 'B'], [10, 3, '#'], [15, 9, '.'], [12, 3, 'T']],
+    ),
   },
 ]

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CASTLE_BUDGET, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { CASTLE_BUDGET, CASTLE_VERSION, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { AccountStore } from '../../server/src/accounts.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -43,6 +43,14 @@ describe('données des faux joueurs', () => {
   test('les faux châteaux montrent tous les types de pièges, pour les essayer dans le jeu', () => {
     const used = new Set(TESTERS.flatMap((t) => t.plan.rows.join('').split('')))
     for (const kind of TRAP_KINDS) expect(used.has(TRAPS[kind].char), kind).toBe(true)
+  })
+
+  test('deux châteaux en salles (version 4), dont un avec une porte fermée, à côté des grilles libres d’avant', () => {
+    const rooms = TESTERS.filter((t) => t.plan.version === CASTLE_VERSION)
+    expect(rooms.length).toBeGreaterThanOrEqual(2)
+    expect(TESTERS.some((t) => t.plan.version < CASTLE_VERSION)).toBe(true)
+    expect(rooms.some((t) => planCost(t.plan) > castleCost(t.plan.rows) + DOOR_CLOSE_COST - 1)).toBe(true)
+    for (const t of rooms) expect(t.plan.rooms).toHaveLength(4)
   })
 
   test('et tous les types de gardiens', () => {
