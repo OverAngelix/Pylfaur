@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { HERO_IDS, HEROES, TRAP_PERIOD, UNIT, createRaid, demoRoom, parseRoom, step } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, TRAP_PERIOD, UNIT, createRaid, demoRoom, emptyModularCastle, parseRoom, step, validateCastle } from '@castle-raid/sim'
 import { VIEW_DEPTH, VIEW_MAX_WIDTH, VIEW_MIN_WIDTH, createCamera, fitCamera, fitFollowCamera, followHero, viewWindow } from '../../client/src/scene/camera.ts'
 import { COLORS, SKILL_FLASH_TICKS, buildRoomScene, trapLook, updateRoomScene } from '../../client/src/scene/room-scene.ts'
 
@@ -22,6 +22,30 @@ describe('buildRoomScene', () => {
     expect(refs.treasure.position.z).toBeCloseTo(3.5)
     expect(refs.barricades[0]?.position.x).toBeCloseTo(6.5)
     expect(refs.traps[0]?.position.z).toBeCloseTo(5.5)
+  })
+})
+
+describe('château modulable (version 5)', () => {
+  const plan = emptyModularCastle([null, 'square', null, null, 'square', 'square', 'square', null, null, 'square', null, null])
+
+  test('la scène couvre la grille de 33 × 19 : un mur par case pleine, le départ et le trésor aux bons endroits', () => {
+    const validation = validateCastle(plan)
+    if (!validation.ok) throw new Error('plan invalide')
+    const modular = validation.room
+    const refs = buildRoomScene(modular)
+    const walls = modular.walls.filter(Boolean).length
+    expect(refs.walls.count).toBe(walls)
+    expect(refs.floor.count).toBe(33 * 19 - walls)
+    expect(refs.treasure.position.x).toBeCloseTo(15.5)
+    expect(refs.treasure.position.z).toBeCloseTo(15.5)
+  })
+
+  test('la caméra suit le héros dans la grande salle sans la montrer en entier', () => {
+    const { camera, offset } = createCamera(16 / 9)
+    followHero(camera, offset, 9.5, 3.5) // départ de la croix
+    expect(camera.position.x).toBeCloseTo(9.5 + offset.x)
+    expect(camera.position.z).toBeCloseTo(3.5 + offset.z)
+    expect(viewWindow(16 / 9).width).toBeLessThan(33) // la fenêtre reste bien plus petite que le château
   })
 })
 
