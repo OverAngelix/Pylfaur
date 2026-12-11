@@ -149,3 +149,105 @@ describe('EditorPanel : salles', () => {
     expect(wrapper.emitted('chooseRoom')).toEqual([[3, 'arena']])
   })
 })
+
+describe('EditorPanel : sous-menus des pièges et des gardiens', () => {
+  const drawer = (wrapper: ReturnType<typeof panel>, group: 'trap' | 'guardian') => wrapper.get(`#drawer-${group}`)
+  const head = (wrapper: ReturnType<typeof panel>, group: 'trap' | 'guardian') => wrapper.get(`[data-category="${group}"]`)
+  const hidden = (wrapper: ReturnType<typeof panel>, group: 'trap' | 'guardian') => drawer(wrapper, group).attributes('style')?.includes('display: none') ?? false
+
+  test('fermés au départ, avec leur titre et l’invite de choix', () => {
+    const wrapper = panel()
+    for (const group of ['trap', 'guardian'] as const) {
+      expect(head(wrapper, group).attributes('aria-expanded')).toBe('false')
+      expect(head(wrapper, group).attributes('aria-controls')).toBe(`drawer-${group}`)
+      expect(hidden(wrapper, group)).toBe(true)
+    }
+    expect(head(wrapper, 'trap').text()).toContain('Pièges')
+    expect(head(wrapper, 'trap').text()).toContain('Choisis un piège')
+    expect(head(wrapper, 'guardian').text()).toContain('Choisis un gardien')
+  })
+
+  test('un clic sur la ligne ouvre le sous-menu, un second le referme', async () => {
+    const wrapper = panel()
+    await head(wrapper, 'trap').trigger('click')
+    expect(head(wrapper, 'trap').attributes('aria-expanded')).toBe('true')
+    expect(hidden(wrapper, 'trap')).toBe(false)
+    expect(wrapper.get('.panel-traps').classes()).toContain('category-open')
+    await head(wrapper, 'trap').trigger('click')
+    expect(hidden(wrapper, 'trap')).toBe(true)
+  })
+
+  test('accordéon : un seul sous-menu ouvert à la fois', async () => {
+    const wrapper = panel()
+    await head(wrapper, 'trap').trigger('click')
+    await head(wrapper, 'guardian').trigger('click')
+    expect(hidden(wrapper, 'trap')).toBe(true)
+    expect(hidden(wrapper, 'guardian')).toBe(false)
+    expect(head(wrapper, 'trap').attributes('aria-expanded')).toBe('false')
+  })
+
+  test('le sous-menu des pièges contient les sept pièges, celui des gardiens les cinq gardiens', () => {
+    const wrapper = panel()
+    expect(drawer(wrapper, 'trap').findAll('[data-tool]').map((b) => b.attributes('data-tool'))).toEqual(['spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine'])
+    expect(drawer(wrapper, 'guardian').findAll('[data-tool]').map((b) => b.attributes('data-tool'))).toEqual(['soldier', 'bowman', 'priest', 'shield', 'chief'])
+  })
+
+  test('choisir un outil l’envoie et referme le sous-menu', async () => {
+    const wrapper = panel()
+    await head(wrapper, 'trap').trigger('click')
+    await wrapper.get('[data-tool="mine"]').trigger('click')
+    expect(wrapper.emitted('selectTool')).toEqual([['mine']])
+    expect(hidden(wrapper, 'trap')).toBe(true)
+    expect(head(wrapper, 'trap').attributes('aria-expanded')).toBe('false')
+  })
+
+  test('choisir un outil de base referme aussi le sous-menu ouvert', async () => {
+    const wrapper = panel()
+    await head(wrapper, 'guardian').trigger('click')
+    await wrapper.get('[data-tool="wall"]').trigger('click')
+    expect(hidden(wrapper, 'guardian')).toBe(true)
+  })
+
+  test('la ligne repliée montre l’outil choisi, son coût et son icône, et s’allume', () => {
+    const editor = new CastleEditor()
+    editor.setTool('chief')
+    const wrapper = panel(editor)
+    expect(head(wrapper, 'guardian').text()).toContain('Chef · 40 pts')
+    expect(head(wrapper, 'guardian').find('svg[data-icon="crown"]').exists()).toBe(true)
+    expect(wrapper.get('.panel-guardians').classes()).toContain('category-active')
+    expect(wrapper.get('.panel-traps').classes()).not.toContain('category-active')
+    expect(head(wrapper, 'trap').text()).toContain('Choisis un piège')
+  })
+
+  test('un outil de base choisi n’allume aucune catégorie', () => {
+    const editor = new CastleEditor()
+    editor.setTool('wall')
+    const wrapper = panel(editor)
+    expect(wrapper.findAll('.category-active')).toHaveLength(0)
+  })
+
+  test('l’outil actif reste signalé dans le sous-menu', async () => {
+    const editor = new CastleEditor()
+    editor.setTool('fire')
+    const wrapper = panel(editor)
+    await head(wrapper, 'trap').trigger('click')
+    expect(wrapper.get('[data-tool="fire"]').classes()).toContain('tool-active')
+    expect(wrapper.get('[data-tool="fire"]').attributes('aria-pressed')).toBe('true')
+  })
+})
+
+describe('EditorPanel : icônes', () => {
+  test('chaque outil et chaque action porte une icône SVG', () => {
+    const wrapper = panel()
+    for (const tool of wrapper.findAll('.tool[data-tool]')) expect(tool.find('svg.icon').exists(), tool.attributes('data-tool')).toBe(true)
+    for (const action of ['undo', 'redo', 'hand', 'fit', 'clear']) {
+      const button = wrapper.get(`[data-action="${action}"]`)
+      expect(button.find('svg.icon').exists(), action).toBe(true)
+      expect(button.attributes('title')).toBeTruthy()
+    }
+  })
+
+  test('les libellés des actions restent dans le DOM (masqués en CSS sur téléphone)', () => {
+    expect(panel().findAll('.action-label').map((l) => l.text())).toEqual(['Annuler', 'Refaire', 'Main', 'Recentrer', 'Tout effacer'])
+  })
+})

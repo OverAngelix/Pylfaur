@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { ROOM_CHOICES, SLOT_NAMES, TOOL_LIST } from '../editor/editor-ui-state.ts'
-import type { EditorUiState } from '../editor/editor-ui-state.ts'
+import type { EditorUiState, ToolInfo } from '../editor/editor-ui-state.ts'
 import type { Tool } from '../editor/castle-editor.ts'
+import { TOOL_ICON } from '../editor/tool-icons.ts'
 import type { RoomTemplateId } from '@castle-raid/sim'
+import Icon from '../ui/Icon.vue'
+import type { IconName } from '../ui/icons.ts'
 
-defineProps<{ state: EditorUiState; handMode: boolean; notice?: string }>()
-defineEmits<{
+const props = defineProps<{ state: EditorUiState; handMode: boolean; notice?: string }>()
+const emit = defineEmits<{
   selectTool: [tool: Tool]
   focusSlot: [slot: number]
   chooseRoom: [slot: number, template: RoomTemplateId]
@@ -17,26 +21,53 @@ defineEmits<{
   test: []
   back: []
 }>()
+
+type Group = 'trap' | 'guardian'
+
+const baseTools = TOOL_LIST.filter((t) => t.group === 'base')
+
+// Les pièges et les gardiens se rangent chacun dans un sous-menu (accordéon) : un seul est ouvert à la fois.
+const CATEGORIES: readonly { group: Group; title: string; empty: string; icon: IconName }[] = [
+  { group: 'trap', title: 'Pièges', empty: 'Choisis un piège', icon: 'spikes' },
+  { group: 'guardian', title: 'Gardiens', empty: 'Choisis un gardien', icon: 'hero' },
+]
+const toolsOf = (group: Group): readonly ToolInfo[] => TOOL_LIST.filter((t) => t.group === group)
+
+const open = ref<Group | null>(null)
+const toggle = (group: Group): void => {
+  open.value = open.value === group ? null : group
+}
+
+// Outil actuellement choisi dans une catégorie, pour l'afficher sur sa ligne repliée.
+const current = computed(() => {
+  const active = TOOL_LIST.find((t) => t.tool === props.state.tool)
+  return (group: Group): ToolInfo | null => (active?.group === group ? active : null)
+})
+
+function pick(tool: Tool): void {
+  emit('selectTool', tool)
+  open.value = null
+}
 </script>
 
 <template>
   <aside class="panel">
     <header class="panel-header">
-      <button type="button" class="panel-back" @click="$emit('back')">← Menu</button>
+      <button type="button" class="panel-back btn btn-small btn-ghost" @click="$emit('back')"><Icon name="back" />Menu</button>
       <h2 class="panel-title">Mon château</h2>
     </header>
 
     <p v-if="notice" class="panel-notice">{{ notice }}</p>
 
-    <section class="panel-budget" :class="{ 'panel-budget-full': state.remaining === 0 }">
+    <section class="panel-budget panel-card" :class="{ 'panel-budget-full': state.remaining === 0 }">
       <div class="panel-budget-line">
-        <span>Défense</span>
-        <strong data-test="budget">{{ state.cost }} / {{ state.budget }}</strong>
+        <span class="panel-budget-title"><Icon name="shield" />Défense</span>
+        <strong class="chip" data-test="budget">{{ state.cost }} / {{ state.budget }}</strong>
       </div>
       <div class="panel-budget-bar"><div class="panel-budget-fill" :style="{ width: `${(state.cost / state.budget) * 100}%` }"></div></div>
     </section>
 
-    <section class="panel-rooms" aria-label="Salles">
+    <section class="panel-rooms panel-card" aria-label="Salles">
       <h3 class="panel-subtitle">Salles</h3>
       <div class="panel-tools">
         <button
@@ -71,57 +102,59 @@ defineEmits<{
       </div>
     </section>
 
-    <section class="panel-tools" aria-label="Outils">
+    <section class="panel-tools panel-base" aria-label="Outils">
       <button
-        v-for="info in TOOL_LIST.filter((t) => t.group === 'base')"
+        v-for="info in baseTools"
         :key="info.tool"
         type="button"
-        class="tool"
+        class="tool tool-base"
         :class="{ 'tool-active': state.tool === info.tool }"
         :aria-pressed="state.tool === info.tool"
         :title="info.hint"
         :data-tool="info.tool"
-        @click="$emit('selectTool', info.tool)"
+        @click="pick(info.tool)"
       >
+        <span class="tool-icon"><Icon :name="TOOL_ICON[info.tool]" /></span>
         <span class="tool-label">{{ info.label }}</span>
         <span v-if="info.cost > 0" class="tool-cost">{{ info.cost }} pts</span>
       </button>
     </section>
 
-    <section class="panel-traps" aria-label="Pièges">
-      <h3 class="panel-subtitle">Pièges</h3>
-      <div class="panel-tools">
+    <section
+      v-for="category in CATEGORIES"
+      :key="category.group"
+      class="panel-category panel-card"
+      :class="[`panel-${category.group === 'trap' ? 'traps' : 'guardians'}`, { 'category-open': open === category.group, 'category-active': current(category.group) !== null }]"
+      :aria-label="category.title"
+    >
+      <button
+        type="button"
+        class="category-head"
+        :data-category="category.group"
+        :aria-expanded="open === category.group"
+        :aria-controls="`drawer-${category.group}`"
+        @click="toggle(category.group)"
+      >
+        <span class="tool-icon"><Icon :name="current(category.group) ? TOOL_ICON[current(category.group)!.tool] : category.icon" /></span>
+        <span class="category-text">
+          <span class="category-title">{{ category.title }}</span>
+          <span class="category-current">{{ current(category.group) ? `${current(category.group)!.label} · ${current(category.group)!.cost} pts` : category.empty }}</span>
+        </span>
+        <span class="category-chevron"><Icon name="chevron" /></span>
+      </button>
+      <div v-show="open === category.group" :id="`drawer-${category.group}`" class="panel-tools category-drawer">
         <button
-          v-for="info in TOOL_LIST.filter((t) => t.group === 'trap')"
+          v-for="info in toolsOf(category.group)"
           :key="info.tool"
           type="button"
-          class="tool tool-trap"
-          :class="{ 'tool-active': state.tool === info.tool }"
+          class="tool"
+          :class="[category.group === 'trap' ? 'tool-trap' : 'tool-guardian', { 'tool-active': state.tool === info.tool }]"
           :aria-pressed="state.tool === info.tool"
           :title="info.hint"
           :data-tool="info.tool"
-          @click="$emit('selectTool', info.tool)"
+          @click="pick(info.tool)"
         >
-          <span class="tool-label">{{ info.label }}</span>
-          <span class="tool-cost">{{ info.cost }} pts</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="panel-guardians" aria-label="Gardiens">
-      <h3 class="panel-subtitle">Gardiens</h3>
-      <div class="panel-tools">
-        <button
-          v-for="info in TOOL_LIST.filter((t) => t.group === 'guardian')"
-          :key="info.tool"
-          type="button"
-          class="tool tool-guardian"
-          :class="{ 'tool-active': state.tool === info.tool }"
-          :aria-pressed="state.tool === info.tool"
-          :title="info.hint"
-          :data-tool="info.tool"
-          @click="$emit('selectTool', info.tool)"
-        >
+          <span class="tool-icon"><Icon :name="TOOL_ICON[info.tool]" /></span>
           <span class="tool-label">{{ info.label }}</span>
           <span class="tool-cost">{{ info.cost }} pts</span>
         </button>
@@ -129,11 +162,13 @@ defineEmits<{
     </section>
 
     <section class="panel-actions">
-      <button type="button" data-action="undo" :disabled="!state.canUndo" @click="$emit('undo')">Annuler</button>
-      <button type="button" data-action="redo" :disabled="!state.canRedo" @click="$emit('redo')">Refaire</button>
-      <button type="button" data-action="hand" :aria-pressed="handMode" :class="{ 'action-on': handMode }" @click="$emit('toggleHand')">Main</button>
-      <button type="button" data-action="fit" @click="$emit('fit')">Recentrer</button>
-      <button type="button" data-action="clear" @click="$emit('clear')">Tout effacer</button>
+      <button type="button" data-action="undo" title="Annuler" :disabled="!state.canUndo" @click="$emit('undo')"><Icon name="undo" /><span class="action-label">Annuler</span></button>
+      <button type="button" data-action="redo" title="Refaire" :disabled="!state.canRedo" @click="$emit('redo')"><Icon name="redo" /><span class="action-label">Refaire</span></button>
+      <button type="button" data-action="hand" title="Main : déplacer la vue" :aria-pressed="handMode" :class="{ 'action-on': handMode }" @click="$emit('toggleHand')">
+        <Icon name="hand" /><span class="action-label">Main</span>
+      </button>
+      <button type="button" data-action="fit" title="Recentrer la vue" @click="$emit('fit')"><Icon name="fit" /><span class="action-label">Recentrer</span></button>
+      <button type="button" data-action="clear" title="Tout effacer" @click="$emit('clear')"><Icon name="trash" /><span class="action-label">Tout effacer</span></button>
     </section>
 
     <p class="panel-help">Un doigt : peindre. Deux doigts : zoomer et déplacer. Souris : clic droit ou molette.</p>
@@ -144,7 +179,7 @@ defineEmits<{
     </ul>
 
     <footer class="panel-footer">
-      <button type="button" class="panel-test" data-action="test" :disabled="!state.valid" @click="$emit('test')">Tester mon château</button>
+      <button type="button" class="panel-test btn btn-primary" data-action="test" :disabled="!state.valid" @click="$emit('test')">Tester mon château</button>
       <p v-if="!state.valid" class="panel-test-hint">Corrige les problèmes ci-dessus pour pouvoir le tester.</p>
     </footer>
   </aside>
