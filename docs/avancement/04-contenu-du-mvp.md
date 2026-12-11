@@ -1,6 +1,6 @@
 # 04 · Contenu du MVP
 
-Statut : En cours (4a, 4b et 4c validées, 4d faite et à valider)
+Statut : En cours (4a à 4d validées, 4e à planifier)
 
 Critère de passage (GDD) : aucune classe ne domine dans les tests.
 
@@ -114,7 +114,7 @@ Le triangle archer > épéiste > mage > archer est affiché sur les cartes ; il 
 - **Écrasement** : un héros déjà dans une herse qui se ferme prend 15 dégâts (absorbés par la barrière, annulés par l'invulnérabilité) et est éjecté vers le côté libre le plus proche, avant le déplacement du tick, sinon la collision le rejetait de l'autre côté de la case. Une herse fermée bloque ensuite le retour.
 - Les valeurs sont à régler en 4g.
 
-### 4d · Gardiens (faite, à valider)
+### 4d · Gardiens (validée)
 
 - [x] Cinq gardiens décrits par des données (`GUARDIANS` dans `content.ts`) : caractère du plan (`1` à `5`), coût, points de vie, vitesse, affinité, rôle, dégâts, portée
 - [x] Système d'entités : `state.guardians` et `state.projectiles` dans `RaidState`, traités dans l'ordre des tableaux, hachés seulement s'il y en a (les anciens rejeux gardent leur empreinte)
@@ -130,7 +130,7 @@ Le triangle archer > épéiste > mage > archer est affiché sur les cartes ; il 
 - [x] Comptes de test : quatre faux châteaux gardés (Ysaure_Lune : bouclier + soldat, Mathilde_Brume : archer + soldat, Roland_Acier : soldat + prêtre) et un nouveau faux joueur, **Hildegarde_Roc**, gardée par un chef
 - [x] Tests : 1 054 au total ; gardiens (vision, poursuite, chaque type, triangle, projectiles, déterminisme, rejeu croisé), format v3, robot, publication et raids gardés, éditeur, scène et tirs visibles
 - [x] Vérifié dans de vrais navigateurs : éditeur (17 outils, budget, refus près du départ), test d'un château gardé, raids avec l'archer (flèches des gardiens, barres de vie, alertes) et le mage (boule de feu en vol, flash de coup), éditeur sur téléphone
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Les cinq gardiens
 | Gardien | Car. | Coût | PV | Vitesse (cases/s) | Affinité | Comportement |
