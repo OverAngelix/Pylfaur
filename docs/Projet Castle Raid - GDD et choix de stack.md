@@ -67,14 +67,14 @@ Chaque étape alimente la suivante : le butin finance l'amélioration, et le pla
 
 ### Construction du château
 
-- Un château est une grille de salles reliées, avec une entrée et une salle au trésor.
+- Un château est une grille de salles reliées, avec une entrée et une salle au trésor. Chaque salle est un modèle prédéfini (murs fixes, emplacements marqués) ; seuls les emplacements reçoivent pièges, gardiens et barricades, et tout mur ajouté coûte des points, pour éviter les labyrinthes.
 - Un budget de défense (points) limite ce qu'on place ; il augmente avec le niveau du château.
 - Chaque salle reçoit des pièges, des gardiens et des obstacles débloqués par la progression.
 - Règle de validité : un chemin doit exister de l'entrée au trésor, et le propriétaire doit réussir son propre château avant de le publier. Cela évite les donjons impossibles.
 
 ### Raid (attaque)
 
-- Vue 3D de dessus ou isométrique à caméra fixe, déplacement et attaque en temps réel, trois compétences par héros ; commandes clavier et souris sur ordinateur, tactiles sur mobile.
+- Vue 3D de dessus ou isométrique, à caméra rapprochée qui suit le héros (le château et le trésor se découvrent en avançant), déplacement et attaque en temps réel, trois compétences par héros ; commandes clavier et souris sur ordinateur, tactiles sur mobile.
 - Trois classes à valeur équivalente en triangle : **épéiste (mêlée) > mage > archer (distance) > épéiste**, pour qu'aucune classe ne domine (chacune a une contre). Le soutien magique initialement prévu est remplacé par le mage : un soutien n'a pas d'intérêt dans un raid solo. Le héros se choisit depuis le menu, pour tous les raids suivants.
 - Objectif : atteindre le trésor avant la fin du chrono. Les points de vie ne se régénèrent pas, sauf via des fontaines placées par le défenseur.
 - Le butin volé est plafonné à un pourcentage du trésor, et un bouclier court protège le château après une attaque réussie.
