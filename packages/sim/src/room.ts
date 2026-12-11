@@ -1,6 +1,8 @@
-import type { Cell, Room } from './types.ts'
+import { TRAP_BY_CHAR } from './content.ts'
+import type { Cell, Room, RoomTrap } from './types.ts'
 
-// Légende : # mur, . sol, S départ, T trésor, B barricade, ^ piège.
+// Légende : # mur, . sol, S départ, T trésor, B barricade, puis un caractère par piège (^ pointes, F brasier, G toile,
+// H herse, W lame horizontale, V lame verticale, X mine : voir TRAPS).
 export const DEMO_ROOM_ROWS: readonly string[] = [
   '###############',
   '#S....#.......#',
@@ -19,7 +21,7 @@ export function parseRoom(rows: readonly string[]): Room {
   const width = first.length
   const walls: boolean[] = []
   const barricades: Cell[] = []
-  const traps: Cell[] = []
+  const traps: RoomTrap[] = []
   let start: Cell | undefined
   let treasure: Cell | undefined
 
@@ -35,7 +37,7 @@ export function parseRoom(rows: readonly string[]): Room {
         if (treasure) throw new Error('Plusieurs trésors')
         treasure = { x, y }
       } else if (ch === 'B') barricades.push({ x, y })
-      else if (ch === '^') traps.push({ x, y })
+      else if (ch !== undefined && TRAP_BY_CHAR[ch] !== undefined) traps.push({ x, y, kind: TRAP_BY_CHAR[ch] })
       else if (ch !== '#' && ch !== '.') throw new Error(`Caractère inconnu « ${ch} » en ${x},${y}`)
     }
   })

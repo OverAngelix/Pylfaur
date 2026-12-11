@@ -1,4 +1,4 @@
-import type { HeroId } from './content.ts'
+import type { HeroId, TrapKind } from './content.ts'
 import type { Rng } from './rng.ts'
 
 export interface Cell {
@@ -7,6 +7,10 @@ export interface Cell {
 }
 
 // Salle décodée : les coordonnées de cases sont des entiers, pas des unités.
+export interface RoomTrap extends Cell {
+  kind: TrapKind
+}
+
 export interface Room {
   width: number
   height: number
@@ -14,7 +18,7 @@ export interface Room {
   start: Cell
   treasure: Cell
   barricades: Cell[]
-  traps: Cell[]
+  traps: RoomTrap[]
 }
 
 export interface RaidInput {
@@ -59,10 +63,12 @@ export interface Barricade extends Cell {
   hp: number
 }
 
-export interface Trap extends Cell {
+export interface Trap extends RoomTrap {
   phase: number
   // Piège désarmé par une compétence : ticks restants pendant lesquels il ne fait rien.
   disabledTicks: number
+  // Mine déjà explosée.
+  spent: boolean
 }
 
 export interface RaidState {

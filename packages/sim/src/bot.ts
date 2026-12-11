@@ -1,6 +1,6 @@
 import { INPUT_AXIS_MAX } from './config.ts'
 import { DEFAULT_HERO } from './content.ts'
-import type { HeroId } from './content.ts'
+import type { HeroId, TrapKind } from './content.ts'
 import { UNIT } from './fixed.ts'
 import { hashState } from './hash.ts'
 import { REPLAY_VERSION, createInputRecorder } from './replay.ts'
@@ -10,7 +10,8 @@ import type { RaidInput, RaidState, Room } from './types.ts'
 
 // Coûts de déplacement du robot : il préfère un détour à un piège, et un détour à une barricade à détruire.
 const FLOOR_COST = 1
-const TRAP_COST = 5
+// Coût de traversée de chaque piège : le robot préfère contourner, mais passe quand il le faut.
+const TRAP_PATH_COST: Record<TrapKind, number> = { spikes: 5, fire: 8, glue: 3, gate: 4, 'blade-h': 8, 'blade-v': 8, mine: 6 }
 const BARRICADE_COST = 14
 const NEIGHBOURS: readonly (readonly [number, number])[] = [[0, -1], [0, 1], [-1, 0], [1, 0]]
 const INFINITY = 1_000_000
@@ -21,7 +22,7 @@ function distanceField(room: Room, state: RaidState): number[] {
   const dist = new Array<number>(width * height).fill(INFINITY)
   const done = new Array<boolean>(width * height).fill(false)
   const cost = new Array<number>(width * height).fill(FLOOR_COST)
-  for (const t of room.traps) cost[t.y * width + t.x] = TRAP_COST
+  for (const t of room.traps) cost[t.y * width + t.x] = TRAP_PATH_COST[t.kind]
   for (const b of state.barricades) if (b.hp > 0) cost[b.y * width + b.x] = BARRICADE_COST * b.hp
 
   dist[room.treasure.y * width + room.treasure.x] = 0

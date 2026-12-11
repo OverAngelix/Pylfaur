@@ -1,10 +1,15 @@
-import { BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, CASTLE_WIDTH, TRAP_COST } from './config.ts'
+import { BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, CASTLE_WIDTH } from './config.ts'
+import { TRAPS, TRAP_KINDS } from './content.ts'
 import { parseRoom } from './room.ts'
 import type { Room } from './types.ts'
 
-export const CASTLE_VERSION = 1
+// Version 2 : les types de pièges (brasier, toile, herse, lames, mine). Les plans de la version 1 n'utilisent que des
+// caractères qui n'ont pas changé de sens : ils restent valides tels quels, sans migration.
+export const CASTLE_VERSION = 2
+const SUPPORTED_VERSIONS: readonly number[] = [1, 2]
 
-// Plan d'un château : les lignes utilisent la légende de la salle (# mur, . sol, S départ, T trésor, B barricade, ^ piège).
+// Plan d'un château : les lignes utilisent la légende de la salle (# mur, . sol, S départ, T trésor, B barricade, un
+// caractère par piège).
 // Le format est donc lisible, compact et directement jouable.
 export interface CastlePlan {
   version: number
@@ -33,9 +38,12 @@ export type CastleValidation =
   | { ok: true; errors: []; cost: number; room: Room }
   | { ok: false; errors: CastleError[]; cost: number; room: null }
 
-export const TILE_COSTS: Readonly<Record<string, number>> = { '^': TRAP_COST, B: BARRICADE_COST }
+export const TILE_COSTS: Readonly<Record<string, number>> = {
+  B: BARRICADE_COST,
+  ...Object.fromEntries(TRAP_KINDS.map((kind) => [TRAPS[kind].char, TRAPS[kind].cost])),
+}
 
-const KNOWN_TILES = new Set(['#', '.', 'S', 'T', 'B', '^'])
+const KNOWN_TILES = new Set(['#', '.', 'S', 'T', 'B', ...TRAP_KINDS.map((kind) => TRAPS[kind].char)])
 
 export function castleCost(rows: readonly string[]): number {
   let cost = 0
@@ -106,7 +114,7 @@ export function validateCastle(plan: unknown, limits: CastleLimits = DEFAULT_CAS
   if (!Array.isArray(rows) || rows.some((r) => typeof r !== 'string')) {
     return fail([{ code: 'invalid-format', message: 'Les lignes du château sont illisibles.' }])
   }
-  if (version !== CASTLE_VERSION) {
+  if (typeof version !== 'number' || !SUPPORTED_VERSIONS.includes(version)) {
     return fail([{ code: 'version', message: `Version ${String(version)} non gérée.` }])
   }
 

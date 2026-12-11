@@ -9,7 +9,7 @@ describe('parseRoom', () => {
     expect(r.start).toEqual({ x: 1, y: 1 })
     expect(r.treasure).toEqual({ x: 12, y: 3 })
     expect(r.barricades).toEqual([{ x: 6, y: 3 }])
-    expect(r.traps).toEqual([{ x: 6, y: 5 }])
+    expect(r.traps).toEqual([{ x: 6, y: 5, kind: 'spikes' }])
     expect(r.walls[0]).toBe(true)
     expect(r.walls[1 * 15 + 1]).toBe(false)
   })

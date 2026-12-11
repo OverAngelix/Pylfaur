@@ -1,4 +1,4 @@
-import { ATTACK_COOLDOWN, ATTACK_RANGE, HERO_HALF, HERO_MAX_HP, HERO_SPEED, TICK_RATE } from './config.ts'
+import { ATTACK_COOLDOWN, ATTACK_RANGE, HERO_HALF, HERO_MAX_HP, HERO_SPEED, TICK_RATE, TRAP_ACTIVE_TICKS, TRAP_COST, TRAP_DAMAGE, TRAP_PERIOD } from './config.ts'
 import { UNIT } from './fixed.ts'
 
 // Contenu du jeu décrit par des données : la simulation lit ces définitions, elle n'a pas de valeurs en dur par classe.
@@ -98,3 +98,58 @@ export const HEROES: Record<HeroId, HeroDef> = {
     ],
   },
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Pièges. Chaque type a son caractère dans le plan du château, son coût en points de budget et son comportement.
+// `^` garde son sens de la version 1 : les châteaux déjà publiés restent valides tels quels.
+export const TRAP_KINDS = ['spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine'] as const
+
+export type TrapKind = (typeof TRAP_KINDS)[number]
+
+export type TrapBehavior =
+  // Dangereux le début de chaque période (phase tirée de la graine).
+  | 'cycle'
+  // Toujours actif (ralentissement).
+  | 'always'
+  // Bloque comme un mur pendant le début de chaque période.
+  | 'gate'
+  // Se déplace d'un côté à l'autre de sa case, aller-retour sur une période.
+  | 'blade'
+  // Explose au premier contact, une seule fois.
+  | 'mine'
+
+export interface TrapDef {
+  id: TrapKind
+  // Caractère dans les lignes du plan.
+  char: string
+  cost: number
+  behavior: TrapBehavior
+  // Période et durée d'activité (ou de fermeture pour la herse), en ticks ; 0 quand ça n'a pas de sens.
+  period: number
+  active: number
+  damage: number
+  // Rayon de la zone en cases autour de la case du piège : 0 = la case seule, 1 = les 3 × 3.
+  area: number
+}
+
+export const TRAPS: Record<TrapKind, TrapDef> = {
+  spikes: { id: 'spikes', char: '^', cost: TRAP_COST, behavior: 'cycle', period: TRAP_PERIOD, active: TRAP_ACTIVE_TICKS, damage: TRAP_DAMAGE, area: 0 },
+  fire: { id: 'fire', char: 'F', cost: 15, behavior: 'cycle', period: seconds(3), active: seconds(1), damage: 15, area: 1 },
+  glue: { id: 'glue', char: 'G', cost: 5, behavior: 'always', period: 0, active: 0, damage: 0, area: 0 },
+  gate: { id: 'gate', char: 'H', cost: 10, behavior: 'gate', period: seconds(3), active: seconds(1.5), damage: 0, area: 0 },
+  'blade-h': { id: 'blade-h', char: 'W', cost: 15, behavior: 'blade', period: seconds(4), active: 0, damage: 20, area: 0 },
+  'blade-v': { id: 'blade-v', char: 'V', cost: 15, behavior: 'blade', period: seconds(4), active: 0, damage: 20, area: 0 },
+  mine: { id: 'mine', char: 'X', cost: 10, behavior: 'mine', period: 0, active: 0, damage: 25, area: 1 },
+}
+
+export const TRAP_BY_CHAR: Readonly<Record<string, TrapKind>> = Object.fromEntries(TRAP_KINDS.map((kind) => [TRAPS[kind].char, kind]))
+
+export function isTrapKind(value: unknown): value is TrapKind {
+  return typeof value === 'string' && (TRAP_KINDS as readonly string[]).includes(value)
+}
+
+// Demi-côté de la lame (en unités) et sa course de chaque côté de sa case : elle va d'une case voisine à l'autre.
+export const BLADE_HALF = 450
+export const BLADE_REACH = UNIT
+// Le ralentissement de la toile : la vitesse est divisée par cette valeur.
+export const GLUE_SLOWDOWN = 2

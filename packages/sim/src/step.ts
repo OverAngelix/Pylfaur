@@ -1,7 +1,5 @@
-import {
-  BARRICADE_HP, INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT, TRAP_ACTIVE_TICKS, TRAP_DAMAGE, TRAP_INVULN_TICKS, TRAP_PERIOD,
-} from './config.ts'
-import { DEFAULT_HERO, HEROES } from './content.ts'
+import { BARRICADE_HP, INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT, TRAP_INVULN_TICKS } from './config.ts'
+import { BLADE_HALF, BLADE_REACH, DEFAULT_HERO, GLUE_SLOWDOWN, HEROES, TRAPS } from './content.ts'
 import type { HeroDef, HeroId, SkillDef } from './content.ts'
 import { isqrt, UNIT } from './fixed.ts'
 import { createRng, nextInt } from './rng.ts'
@@ -53,19 +51,46 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       invulnFromSkill: false,
     },
     barricades: room.barricades.map((b) => ({ x: b.x, y: b.y, hp: BARRICADE_HP })),
-    // La phase de départ de chaque piège vient de la graine : deux graines, deux rythmes.
-    traps: room.traps.map((t) => ({ x: t.x, y: t.y, phase: nextInt(rng, TRAP_PERIOD), disabledTicks: 0 })),
+    // La phase de départ de chaque piège à rythme vient de la graine : deux graines, deux rythmes.
+    // Les pièges sans période (toile, mine) ne tirent rien.
+    traps: room.traps.map((t) => ({
+      x: t.x,
+      y: t.y,
+      kind: t.kind,
+      phase: TRAPS[t.kind].period > 0 ? nextInt(rng, TRAPS[t.kind].period) : 0,
+      disabledTicks: 0,
+      spent: false,
+    })),
   }
 }
 
+// Le piège est-il en train d'agir ? Pointes et brasier : dans leur fenêtre dangereuse ; herse : fermée ; toile et lame :
+// toujours ; mine : tant qu'elle n'a pas explosé. Un piège désarmé n'agit plus.
 export function isTrapActive(trap: Trap, tick: number): boolean {
-  return trap.disabledTicks === 0 && (tick + trap.phase) % TRAP_PERIOD < TRAP_ACTIVE_TICKS
+  if (trap.disabledTicks > 0) return false
+  const def = TRAPS[trap.kind]
+  switch (def.behavior) {
+    case 'cycle':
+    case 'gate':
+      return (tick + trap.phase) % def.period < def.active
+    case 'always':
+    case 'blade':
+      return true
+    case 'mine':
+      return !trap.spent
+  }
 }
 
 function isSolid(room: Room, state: RaidState, tx: number, ty: number): boolean {
   if (tx < 0 || ty < 0 || tx >= room.width || ty >= room.height) return true
   if (room.walls[ty * room.width + tx]) return true
-  return state.barricades.some((b) => b.hp > 0 && b.x === tx && b.y === ty)
+  if (state.barricades.some((b) => b.hp > 0 && b.x === tx && b.y === ty)) return true
+  // Une herse fermée bloque comme un mur, sauf pour un héros qui la chevauche déjà : il peut en sortir (sinon la
+  // résolution de collision le rejetterait de l'autre côté de la case).
+  const half = HEROES[state.heroId].half
+  return state.traps.some(
+    (t) => t.kind === 'gate' && t.x === tx && t.y === ty && isTrapActive(t, state.tick) && !overlapsTile(state.hero.x, state.hero.y, half, t),
+  )
 }
 
 // Déplace le héros sur un axe ; en cas de collision, le colle contre l'obstacle.
@@ -94,6 +119,46 @@ function overlapsTile(x: number, y: number, half: number, tile: { x: number; y: 
     x - half < (tile.x + 1) * UNIT && x + half > tile.x * UNIT &&
     y - half < (tile.y + 1) * UNIT && y + half > tile.y * UNIT
   )
+}
+
+// Zone du piège : la case élargie de `area` cases de chaque côté.
+function overlapsArea(x: number, y: number, half: number, tile: { x: number; y: number }, area: number): boolean {
+  return (
+    x - half < (tile.x + 1 + area) * UNIT && x + half > (tile.x - area) * UNIT &&
+    y - half < (tile.y + 1 + area) * UNIT && y + half > (tile.y - area) * UNIT
+  )
+}
+
+function isWall(room: Room, x: number, y: number): boolean {
+  return x < 0 || y < 0 || x >= room.width || y >= room.height || room.walls[y * room.width + x] === true
+}
+
+// Position de la lame : aller-retour entre les deux cases voisines de sa case, sur une période. Un mur l'arrête de son côté.
+export function bladeCenter(room: Room, trap: Trap, tick: number): { x: number; y: number } {
+  const def = TRAPS[trap.kind]
+  const half = def.period / 2
+  const p = (tick + trap.phase) % def.period
+  const t = p < half ? p : def.period - p
+  let offset = Math.floor((t * 2 * BLADE_REACH) / half) - BLADE_REACH
+  const dx = trap.kind === 'blade-h' ? 1 : 0
+  const dy = 1 - dx
+  if (offset < 0 && isWall(room, trap.x - dx, trap.y - dy)) offset = 0
+  if (offset > 0 && isWall(room, trap.x + dx, trap.y + dy)) offset = 0
+  return { x: trap.x * UNIT + UNIT / 2 + dx * offset, y: trap.y * UNIT + UNIT / 2 + dy * offset }
+}
+
+// Dégâts que ce piège inflige au héros à ce tick (0 s'il ne le touche pas). Les mines sont traitées à part.
+function trapDamage(room: Room, state: RaidState, trap: Trap, half: number): number {
+  const def = TRAPS[trap.kind]
+  if (!isTrapActive(trap, state.tick)) return 0
+  const hero = state.hero
+  if (def.behavior === 'cycle') return overlapsArea(hero.x, hero.y, half, trap, def.area) ? def.damage : 0
+  if (def.behavior === 'blade') {
+    const c = bladeCenter(room, trap, state.tick)
+    const reach = BLADE_HALF + half
+    return Math.abs(c.x - hero.x) < reach && Math.abs(c.y - hero.y) < reach ? def.damage : 0
+  }
+  return 0
 }
 
 const center = (tile: { x: number; y: number }) => ({ x: tile.x * UNIT + UNIT / 2, y: tile.y * UNIT + UNIT / 2 })
@@ -277,8 +342,13 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
       const magnitude = Math.min(len, INPUT_AXIS_MAX)
       const scale = def.speed * magnitude
       const denominator = INPUT_AXIS_MAX * len
-      moveAxis(room, state, 'x', Math.trunc((input.mx * scale) / denominator))
-      moveAxis(room, state, 'y', Math.trunc((input.my * scale) / denominator))
+      // La toile collante divise la vitesse de celui qui est dessus (bonds et éclair ne sont pas ralentis).
+      const slowed = state.traps.some(
+        (t) => t.kind === 'glue' && t.disabledTicks === 0 && Math.floor(hero.x / UNIT) === t.x && Math.floor(hero.y / UNIT) === t.y,
+      )
+      const divisor = slowed ? GLUE_SLOWDOWN : 1
+      moveAxis(room, state, 'x', Math.trunc(Math.trunc((input.mx * scale) / denominator) / divisor))
+      moveAxis(room, state, 'y', Math.trunc(Math.trunc((input.my * scale) / denominator) / divisor))
     }
   }
 
@@ -289,10 +359,23 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   }
 
   if (hero.invulnTicks > 0) hero.invulnTicks--
+
+  // Une mine explose au contact même si le héros est invulnérable : elle est alors gaspillée.
+  for (const trap of state.traps) {
+    if (trap.kind !== 'mine' || !isTrapActive(trap, state.tick) || !overlapsTile(hero.x, hero.y, def.half, trap)) continue
+    trap.spent = true
+    if (hero.invulnTicks === 0) {
+      hurtHero(state, TRAPS.mine.damage)
+      hero.invulnTicks = TRAP_INVULN_TICKS
+      hero.invulnFromSkill = false
+    }
+  }
+
   if (hero.invulnTicks === 0) {
     for (const trap of state.traps) {
-      if (isTrapActive(trap, state.tick) && overlapsTile(hero.x, hero.y, def.half, trap)) {
-        hurtHero(state, TRAP_DAMAGE)
+      const damage = trapDamage(room, state, trap, def.half)
+      if (damage > 0) {
+        hurtHero(state, damage)
         hero.invulnTicks = TRAP_INVULN_TICKS
         hero.invulnFromSkill = false
         break
