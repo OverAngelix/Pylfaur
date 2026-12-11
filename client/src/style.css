@@ -107,34 +107,6 @@ body.force-touch .skill-button { width: 54px; height: 54px; font-size: 10px; }
   cursor: pointer; touch-action: manipulation;
 }
 
-.menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
-.menu-title { margin: 0; font-size: 44px; }
-.menu-subtitle { margin: 0 0 16px; opacity: 0.8; }
-.menu-buttons { display: flex; flex-direction: column; gap: 12px; width: min(320px, 100%); }
-.menu-button {
-  padding: 16px 20px; font-size: 18px; font-weight: 600; border: 0; border-radius: 12px; background: #3a7bff; color: #fff;
-  cursor: pointer; touch-action: manipulation;
-}
-.menu-button:disabled { background: #2a2e3a; color: #777; cursor: default; }
-.menu-note { margin: 8px 0 0; font-size: 13px; opacity: 0.6; }
-.menu-profile { margin: 0 0 8px; }
-.menu-stats { margin: 0; font-size: 20px; font-weight: 600; }
-.menu-castle { margin: 6px 0 0; font-size: 14px; opacity: 0.85; }
-.menu-castle[data-kind='shielded'] { color: #8ab4ff; }
-.menu-account { margin: 16px 0 0; font-size: 14px; opacity: 0.85; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
-.menu-logout { padding: 6px 10px; border: 1px solid #ffffff44; border-radius: 8px; background: transparent; color: #eee; font-size: 13px; cursor: pointer; }
-
-.auth-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; overflow-y: auto; }
-.auth-tabs { display: flex; gap: 8px; }
-.auth-tabs button { padding: 8px 14px; border: 1px solid #ffffff44; border-radius: 8px; background: transparent; color: #eee; font-size: 15px; cursor: pointer; }
-.auth-tabs button.active { background: #3a7bff; border-color: #3a7bff; color: #fff; }
-.auth-form { display: flex; flex-direction: column; gap: 12px; width: min(320px, 100%); text-align: left; }
-.auth-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-.auth-form input { padding: 12px; font-size: 16px; border: 1px solid #ffffff44; border-radius: 8px; background: #1b1e27; color: #eee; }
-.auth-hint { margin: 0; font-size: 12px; opacity: 0.65; }
-.auth-error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #4a2323; font-size: 14px; }
-.auth-notice { margin: 0; padding: 10px 12px; border-radius: 8px; background: #2a3550; font-size: 14px; }
-
 /* Éditeur : grille à gauche (ou en haut), panneau à droite (ou en bas sur téléphone en portrait). */
 .editor-layout { display: flex; flex-direction: row; background: #14161c; }
 .editor-view { position: relative; flex: 1; min-width: 0; min-height: 0; }
@@ -221,48 +193,3 @@ body.force-touch .skill-button { width: 54px; height: 54px; font-size: 10px; }
 .verdict-action-result[data-kind='ok'] { color: #6be37f; }
 .verdict-action-result[data-kind='error'] { color: #ff6b6b; }
 .verdict-action-result[data-kind='pending'] { opacity: 0.8; }
-
-/* Liste des châteaux à piller. */
-.list-screen { display: flex; flex-direction: column; gap: 12px; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); overflow-y: auto; }
-.list-header { display: flex; align-items: center; gap: 10px; }
-.list-header .panel-title { flex: 1; }
-.list-refresh { padding: 8px 12px; border: 1px solid #ffffff44; border-radius: 8px; background: transparent; color: #eee; font-size: 14px; cursor: pointer; }
-.list-refresh:disabled { opacity: 0.4; cursor: default; }
-.list-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; width: min(520px, 100%); align-self: center; }
-.list-item {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 56px; padding: 12px 16px; border: 0; border-radius: 12px;
-  background: #2a2e3a; color: #eee; text-align: left; cursor: pointer; touch-action: manipulation;
-}
-.list-item:disabled { opacity: 0.5; cursor: default; }
-/* Disponible : rouge ; indisponible (bouclier, quota) : grisé. */
-.list-item-open { background: #4a1f24; border-color: #d9485a; }
-.list-item-open:disabled { opacity: 0.6; }
-.list-item-locked:disabled { background: #23262e; color: #9aa0ad; opacity: 0.8; }
-.list-item-trophies { margin-left: 8px; font-size: 14px; font-weight: 400; opacity: 0.85; }
-.list-item-reason { opacity: 0.9; }
-.list-item-name { font-size: 17px; font-weight: 600; }
-.list-item-info { font-size: 13px; opacity: 0.7; }
-.list-screen .auth-tabs { justify-content: center; margin-bottom: 8px; }
-.hero-screen { overflow-y: auto; }
-.hero-note { margin: 0 0 8px; }
-.hero-card {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 14px 16px; border-radius: 12px;
-  border: 2px solid #3a3e49; background: #2a2e3a; color: #eee; text-align: left; font-size: 14px; cursor: pointer; touch-action: manipulation;
-}
-.hero-card-chosen { border-color: #7fe8ff; background: #1d3946; }
-.hero-card:disabled { opacity: 0.6; cursor: default; }
-.hero-card-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; font-weight: 700; }
-.hero-role { font-size: 13px; font-weight: 400; opacity: 0.75; }
-.hero-chosen-mark { margin-left: auto; font-size: 13px; color: #7fe8ff; }
-.hero-swatch { width: 14px; height: 14px; border-radius: 50%; background: #3a7bff; }
-.hero-swatch[data-hero='archer'] { background: #3fbf6a; }
-.hero-swatch[data-hero='mage'] { background: #a55bff; }
-.hero-stats { opacity: 0.85; }
-.hero-skill { opacity: 0.9; }
-.hero-triangle { margin-top: 4px; font-size: 12px; opacity: 0.6; }
-.journal-line { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 12px; background: #2a2e3a; border-left: 4px solid #555; }
-.journal-line[data-tone='good'] { border-left-color: #4caf6a; }
-.journal-line[data-tone='bad'] { border-left-color: #d9485a; }
-.journal-time { font-size: 12px; opacity: 0.6; }
-.list-note { margin: 24px 0; text-align: center; opacity: 0.7; padding: 0 12px; }
-.list-error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #4a2323; font-size: 14px; align-self: center; width: min(520px, 100%); box-sizing: border-box; }

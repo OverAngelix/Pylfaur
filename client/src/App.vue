@@ -15,6 +15,8 @@ import { CastleEditor } from './editor/castle-editor.ts'
 import { clearSession, loadSession, saveSession } from './session.ts'
 import type { Session } from './session.ts'
 import type { RaidAction } from './game/raid-game.ts'
+import { backdropFor } from './backdrop-mode.ts'
+import BackdropLayer from './components/BackdropLayer.vue'
 import AuthScreen from './screens/AuthScreen.vue'
 import HeroScreen from './screens/HeroScreen.vue'
 import JournalScreen from './screens/JournalScreen.vue'
@@ -28,6 +30,7 @@ const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
 const authNotice = ref<string | undefined>(undefined)
+const backdrop = computed(() => backdropFor(screen.value, session.value !== null))
 // Or, trophées et état de mon château, affichés dans le menu.
 const profile = ref<Profile | null>(null)
 const demo = demoRoom()
@@ -253,6 +256,7 @@ async function raidCastle(id: string): Promise<void> {
 </script>
 
 <template>
+  <BackdropLayer v-if="backdrop" :blurred="backdrop.blurred" :focus="backdrop.focus" />
   <AuthScreen v-if="!session" :notice="authNotice" @authenticated="startSession" />
   <MenuScreen
     v-else-if="screen === 'menu'"

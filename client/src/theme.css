@@ -1,0 +1,132 @@
+/* Thème « fantasy clair » des écrans de menu (connexion, menu, héros, liste, journal). Le raid et l'éditeur gardent leur style sombre. */
+:root {
+  --ink: #3b2a1a;
+  --ink-soft: #7a6248;
+  --parchment: #fff8e6;
+  --parchment-2: #f7e9c4;
+  --edge: #c99a52;
+  --edge-dark: #94662b;
+  --gold: #ffc83d;
+  --red: #e8584f;
+  --blue: #4a8de8;
+  --green: #5cbf52;
+  --violet: #9b6be0;
+  --font-display: ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  --safe-top: max(14px, env(safe-area-inset-top));
+  --safe-right: max(14px, env(safe-area-inset-right));
+  --safe-bottom: max(14px, env(safe-area-inset-bottom));
+  --safe-left: max(14px, env(safe-area-inset-left));
+}
+
+/* --- Décor 3D --- */
+.backdrop {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(circle at 78% 10%, #fffbe0 0, rgba(255, 251, 224, 0) 26%),
+    linear-gradient(#4aa6f0 0%, #86cdfb 45%, #d9f1ff 100%);
+}
+.backdrop-canvas { position: absolute; inset: 0; }
+.backdrop-canvas canvas { transition: filter 0.6s ease, transform 0.6s ease; }
+.backdrop[data-blurred='true'] .backdrop-canvas canvas { filter: blur(8px) saturate(1.1); transform: scale(1.08); }
+.backdrop-veil { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(20, 40, 90, 0.22) 100%); transition: background 0.6s ease; }
+.backdrop[data-blurred='true'] .backdrop-veil { background: rgba(255, 255, 255, 0.2); }
+
+/* --- Base des écrans thémés --- */
+.themed {
+  color: var(--ink); font-family: var(--font-display); overflow-y: auto; touch-action: pan-y;
+  animation: screen-in 0.35s ease both;
+}
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.icon { width: 1.25em; height: 1.25em; flex: none; }
+
+/* --- Cartes, puces --- */
+.card {
+  background: rgba(255, 248, 230, 0.95); border: 3px solid var(--edge); border-radius: 20px; box-sizing: border-box;
+  box-shadow: 0 5px 0 rgba(148, 102, 43, 0.55), 0 14px 28px rgba(30, 40, 70, 0.22);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 8px; border-radius: 999px; border: 2px solid var(--edge);
+  background: var(--parchment-2); color: var(--ink); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.chip .icon { width: 19px; height: 19px; }
+.chip-trophy .icon { color: #e0a010; }
+.chip-gold .icon { color: #d89a08; }
+.chip-hp .icon { color: var(--red); }
+.chip-speed .icon { color: var(--blue); }
+
+/* --- Boutons « en relief » --- */
+.btn {
+  --c1: #fff4d6; --c2: #f4dca4; --c3: #c99a52;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 20px; box-sizing: border-box;
+  border: 0; border-radius: 14px; font: 800 16px var(--font-display); color: var(--ink); cursor: pointer; touch-action: manipulation;
+  background: linear-gradient(var(--c1), var(--c2)); box-shadow: 0 4px 0 var(--c3), 0 8px 14px rgba(40, 30, 10, 0.22);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.06); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--c3), 0 3px 6px rgba(40, 30, 10, 0.2); }
+.btn:disabled { filter: grayscale(0.9); opacity: 0.55; cursor: default; }
+.btn:focus-visible, .menu-button:focus-visible, .list-item:focus-visible, .hero-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #2c5fb0; }
+.btn-primary { --c1: #8bde70; --c2: #4aae3f; --c3: #2f7d2a; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+.btn-ghost { --c1: #fff8e6; --c2: #fbeac0; --c3: #c99a52; }
+.btn-small { min-height: 40px; padding: 6px 12px; font-size: 14px; border-radius: 12px; }
+
+/* --- Titre et sous-titre --- */
+.menu-header { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.menu-crest {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; color: #6b3a10; font-size: 28px;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc83d 60%, #e19a1a); border: 3px solid #8a4a12;
+  box-shadow: 0 4px 0 #8a4a12, 0 8px 16px rgba(0, 0, 0, 0.25); animation: crest-float 4s ease-in-out infinite;
+}
+@keyframes crest-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.menu-title {
+  margin: 0; font: 900 clamp(38px, 9vw, 68px) / 1 var(--font-display); letter-spacing: 0.02em; color: #ffd24a;
+  -webkit-text-stroke: 9px #7b3f10; paint-order: stroke fill; text-shadow: 0 6px 0 #5b2d0a, 0 10px 18px rgba(0, 0, 0, 0.3);
+}
+.menu-subtitle {
+  margin: 4px 0 0; padding: 4px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.75); color: var(--ink);
+  font-size: 15px; font-weight: 700; box-shadow: 0 2px 8px rgba(30, 60, 120, 0.2);
+}
+
+/* --- En-tête des écrans secondaires --- */
+.list-screen {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; box-sizing: border-box;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.list-screen > * { width: min(640px, 100%); box-sizing: border-box; }
+.list-header {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 10px 12px; position: sticky; top: 0; z-index: 2;
+  background: rgba(255, 248, 230, 0.96); border: 3px solid var(--edge); border-radius: 20px;
+  box-shadow: 0 5px 0 rgba(148, 102, 43, 0.55), 0 14px 28px rgba(30, 40, 70, 0.22);
+}
+.list-header .panel-title { margin: 0; font: 900 clamp(19px, 4.6vw, 26px) var(--font-display); color: var(--ink); text-align: center; }
+.list-header > :first-child { justify-self: start; }
+.list-header > :last-child { justify-self: end; }
+.themed .panel-back, .themed .list-refresh {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 0; border-radius: 12px; font: 800 14px var(--font-display);
+  color: var(--ink); background: linear-gradient(#fff8e6, #fbeac0); box-shadow: 0 3px 0 var(--edge); cursor: pointer; touch-action: manipulation;
+}
+.themed .panel-back:active, .themed .list-refresh:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+.themed .list-refresh:disabled { opacity: 0.45; cursor: default; }
+.themed .panel-back .icon, .themed .list-refresh .icon { width: 18px; height: 18px; }
+
+/* Onglets (connexion, journal) : bascule à deux positions. */
+.auth-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(120, 80, 30, 0.16); }
+.auth-tabs button {
+  flex: 1; min-height: 42px; padding: 8px 14px; border: 0; border-radius: 12px; background: transparent; color: var(--ink-soft);
+  font: 800 15px var(--font-display); cursor: pointer; touch-action: manipulation;
+}
+.auth-tabs button.active { color: var(--ink); background: linear-gradient(#ffe27a, #ffc83d); box-shadow: 0 3px 0 #c98f0a; }
+.list-screen .auth-tabs { align-self: center; }
+
+/* Messages. */
+.list-note {
+  margin: 8px auto; padding: 10px 18px; border-radius: 16px; background: rgba(255, 248, 230, 0.92); border: 2px solid var(--edge);
+  text-align: center; font-weight: 700; color: var(--ink-soft);
+}
+.list-error, .auth-error { margin: 0; padding: 10px 14px; border-radius: 14px; background: #ffe0dc; border: 2px solid var(--red); color: #7a1f19; font-size: 14px; font-weight: 700; }
+.auth-notice { margin: 0; padding: 10px 14px; border-radius: 14px; background: #dcecff; border: 2px solid var(--blue); color: #1f3f78; font-size: 14px; font-weight: 700; }
+
+/* Respect des préférences : pas d'animation si l'utilisateur les réduit. */
+@media (prefers-reduced-motion: reduce) {
+  .themed, .menu-crest, .menu-button, .backdrop-canvas canvas, .backdrop-veil { animation: none !important; transition: none !important; }
+}

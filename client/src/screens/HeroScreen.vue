@@ -2,6 +2,9 @@
 import { HERO_IDS, HEROES } from '@castle-raid/sim'
 import type { HeroId } from '@castle-raid/sim'
 import { HERO_INFO, cooldownSeconds, speedInTiles } from '../hero-info.ts'
+import Icon from '../ui/Icon.vue'
+
+const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const
 
 // `hero` : héros actuellement choisi. Choisir un autre l'enregistre tout de suite (le parent s'en charge).
 defineProps<{ hero: HeroId; busy?: boolean; error?: string }>()
@@ -9,9 +12,9 @@ defineEmits<{ select: [hero: HeroId]; back: [] }>()
 </script>
 
 <template>
-  <main class="screen list-screen hero-screen">
+  <main class="screen list-screen hero-screen themed">
     <header class="list-header">
-      <button type="button" class="panel-back" data-action="back" @click="$emit('back')">← Menu</button>
+      <button type="button" class="panel-back" data-action="back" @click="$emit('back')"><Icon name="back" />Menu</button>
       <h2 class="panel-title">Mon héros</h2>
       <span></span>
     </header>
@@ -31,13 +34,16 @@ defineEmits<{ select: [hero: HeroId]; back: [] }>()
           @click="$emit('select', id)"
         >
           <span class="hero-card-title">
-            <span class="hero-swatch" :data-hero="id" aria-hidden="true"></span>
-            {{ HERO_INFO[id].name }}
+            <span class="hero-swatch" :data-hero="id" aria-hidden="true"><Icon :name="HERO_ICON[id]" /></span>
+            <span class="hero-name">{{ HERO_INFO[id].name }}</span>
             <span class="hero-role">{{ HERO_INFO[id].role }}</span>
-            <span v-if="id === hero" class="hero-chosen-mark">✔ choisi</span>
+            <span v-if="id === hero" class="hero-chosen-mark"><Icon name="check" />choisi</span>
           </span>
-          <span class="hero-stats">❤ {{ HEROES[id].maxHp }} PV · 👟 {{ speedInTiles(id) }} cases/s</span>
-          <span class="hero-attack">⚔ {{ HERO_INFO[id].attack }}</span>
+          <span class="hero-stats">
+            <span class="chip chip-hp"><Icon name="heart" />{{ HEROES[id].maxHp }} PV</span>
+            <span class="chip chip-speed"><Icon name="bolt" />{{ speedInTiles(id) }} cases/s</span>
+          </span>
+          <span class="hero-attack"><Icon name="swords" />{{ HERO_INFO[id].attack }}</span>
           <span v-for="(skill, i) in HERO_INFO[id].skills" :key="skill.name" class="hero-skill">
             <strong>{{ i + 1 }} · {{ skill.name }}</strong> ({{ cooldownSeconds(id, i) }} s) : {{ skill.description }}
           </span>

@@ -4,19 +4,26 @@ import type { Profile } from '../../client/src/profile-api.ts'
 import MenuScreen from '../../client/src/screens/MenuScreen.vue'
 
 const buttons = (props: { canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }) => mount(MenuScreen, { props })
+const labels = (wrapper: ReturnType<typeof buttons>) => wrapper.findAll('.menu-button').map((b) => b.get('.menu-button-label').text())
 
 describe('MenuScreen', () => {
   test('propose les cinq entrées', () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
-    expect(wrapper.findAll('.menu-button').map((b) => b.text())).toEqual(['Jouer la démo', 'Éditer mon château', 'Piller un château', 'Mon héros', 'Journal des raids'])
+    expect(labels(wrapper)).toEqual(['Piller un château', 'Éditer mon château', 'Mon héros', 'Journal des raids', 'Jouer la démo'])
+  })
+
+  test('piller est la case principale, chaque case a une icône SVG', () => {
+    const wrapper = buttons({ canEdit: true, canRaidOthers: true })
+    expect(wrapper.findAll('.menu-button-main')).toHaveLength(1)
+    expect(wrapper.get('.menu-button-main').attributes('data-action')).toBe('raid')
+    for (const button of wrapper.findAll('.menu-button')) expect(button.find('svg.icon').exists()).toBe(true)
   })
 
   test('chaque bouton envoie son événement', async () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
-    const [demo, edit, raid] = wrapper.findAll('.menu-button')
-    await demo?.trigger('click')
-    await edit?.trigger('click')
-    await raid?.trigger('click')
+    await wrapper.get('[data-action="demo"]').trigger('click')
+    await wrapper.get('[data-action="edit"]').trigger('click')
+    await wrapper.get('[data-action="raid"]').trigger('click')
     expect(wrapper.emitted('playDemo')).toHaveLength(1)
     expect(wrapper.emitted('edit')).toHaveLength(1)
     expect(wrapper.emitted('raidOthers')).toHaveLength(1)
@@ -32,7 +39,7 @@ describe('MenuScreen', () => {
 
   test('une entrée indisponible est grisée et n’envoie rien', async () => {
     const wrapper = buttons({ canEdit: false, canRaidOthers: false })
-    const [demo, edit, raid] = wrapper.findAll('.menu-button')
+    const [demo, edit, raid] = ['demo', 'edit', 'raid'].map((action) => wrapper.get(`[data-action="${action}"]`))
     expect(demo?.attributes('disabled')).toBeUndefined()
     expect(edit?.attributes('disabled')).toBeDefined()
     expect(raid?.attributes('disabled')).toBeDefined()
@@ -60,8 +67,10 @@ describe('MenuScreen', () => {
 
     test('trophées et or affichés', () => {
       const wrapper = show({ ...base, castle: null })
-      expect(wrapper.find('.menu-trophies').text()).toBe('🏆 125')
-      expect(wrapper.find('.menu-gold').text()).toBe('💰 340 or')
+      expect(wrapper.find('.menu-trophies').text()).toBe('125')
+      expect(wrapper.find('.menu-trophies svg[data-icon="trophy"]').exists()).toBe(true)
+      expect(wrapper.find('.menu-gold').text()).toBe('340 or')
+      expect(wrapper.find('.menu-gold svg[data-icon="coin"]').exists()).toBe(true)
     })
 
     test('pas encore de château publié', () => {
@@ -73,7 +82,8 @@ describe('MenuScreen', () => {
     test('château protégé : bouclier et temps restant', () => {
       const wrapper = show({ ...base, castle: { id: 'a', treasure: 800, shieldUntil: '2026-12-08T12:06:00.000Z' } })
       expect(wrapper.find('.menu-castle').attributes('data-kind')).toBe('shielded')
-      expect(wrapper.find('.menu-castle').text()).toContain('🛡️ Ton château est protégé encore 6 min')
+      expect(wrapper.find('.menu-castle svg[data-icon="shield"]').exists()).toBe(true)
+      expect(wrapper.find('.menu-castle').text()).toContain('Ton château est protégé encore 6 min')
       expect(wrapper.find('.menu-castle').text()).toContain('trésor du château : 800 or')
     })
 
@@ -82,6 +92,7 @@ describe('MenuScreen', () => {
         const wrapper = show({ ...base, castle: { id: 'a', treasure: 1000, shieldUntil } })
         expect(wrapper.find('.menu-castle').attributes('data-kind'), String(shieldUntil)).toBe('exposed')
         expect(wrapper.find('.menu-castle').text()).toContain('exposé')
+        expect(wrapper.find('.menu-castle svg[data-icon="swords"]').exists()).toBe(true)
       }
     })
 
@@ -90,27 +101,32 @@ describe('MenuScreen', () => {
       expect(wrapper.find('.menu-profile').exists()).toBe(false)
       expect(wrapper.findAll('.menu-button')).toHaveLength(5)
     })
+
+    test('l’avatar prend la couleur du héros choisi', () => {
+      expect(show({ ...base, hero: 'archer', castle: null }).get('.menu-avatar').attributes('data-hero')).toBe('archer')
+    })
   })
 
   describe('Mon héros', () => {
     const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, trophies: 100, castle: null })
 
-    test('le bouton affiche le héros choisi et ouvre l’écran de choix', async () => {
+    test('la case affiche le héros choisi et ouvre l’écran de choix', async () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: profile('mage') })
       const button = wrapper.get('[data-action="hero"]')
-      expect(button.text()).toBe('Mon héros : Mage')
+      expect(button.get('.menu-button-label').text()).toBe('Mon héros')
+      expect(button.get('.menu-button-desc').text()).toBe('Mage')
       await button.trigger('click')
       expect(wrapper.emitted('hero')).toHaveLength(1)
     })
 
     test.each([['sword', 'Épéiste'], ['archer', 'Archer']] as const)('héros %s : « %s »', (hero, name) => {
-      expect(buttons({ canEdit: true, canRaidOthers: true, profile: profile(hero) }).get('[data-action="hero"]').text()).toBe(`Mon héros : ${name}`)
+      expect(buttons({ canEdit: true, canRaidOthers: true, profile: profile(hero) }).get('[data-action="hero"] .menu-button-desc').text()).toBe(name)
     })
 
     test('tant que le profil n’est pas chargé, le bouton est grisé et n’envoie rien', async () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: null })
       const button = wrapper.get('[data-action="hero"]')
-      expect(button.text()).toBe('Mon héros')
+      expect(button.get('.menu-button-label').text()).toBe('Mon héros')
       expect(button.attributes('disabled')).toBeDefined()
       await button.trigger('click')
       expect(wrapper.emitted('hero')).toBeUndefined()

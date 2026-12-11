@@ -1,0 +1,89 @@
+/* Connexion, liste des châteaux, héros et journal (thème clair, voir theme.css). */
+
+/* --- Connexion --- */
+.auth-screen {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; box-sizing: border-box;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.auth-card { display: flex; flex-direction: column; gap: 12px; width: min(400px, 100%); padding: 16px; }
+.auth-form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.auth-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 800; }
+.auth-form input {
+  min-height: 48px; padding: 10px 14px; box-sizing: border-box; font: 600 16px var(--font-display); color: var(--ink);
+  border: 2px solid var(--edge); border-radius: 12px; background: #fffdf6; user-select: text; -webkit-user-select: text;
+}
+.auth-form input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(74, 141, 232, 0.3); }
+.auth-hint { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-soft); line-height: 1.4; }
+.auth-screen .auth-notice { width: min(400px, 100%); box-sizing: border-box; }
+@media (max-height: 640px) { .auth-screen { justify-content: flex-start; } }
+
+/* --- Liste des châteaux --- */
+.list-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.list-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; min-height: 72px; padding: 12px 16px; box-sizing: border-box;
+  font-family: var(--font-display); color: var(--ink); text-align: left; cursor: pointer; touch-action: manipulation;
+  background: linear-gradient(#fffaf0, #fbeed0); border: 3px solid var(--edge); border-radius: 20px;
+  box-shadow: 0 5px 0 rgba(148, 102, 43, 0.65), 0 12px 22px rgba(30, 40, 70, 0.18); transition: transform 0.12s, box-shadow 0.12s;
+}
+.list-item:hover:not(:disabled) { transform: translateY(-2px); }
+.list-item:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(148, 102, 43, 0.65); }
+.list-item-name { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 18px; font-weight: 900; }
+.list-item-icon {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: #fff; font-size: 22px;
+  background: linear-gradient(#9a9a9a, #6e6e6e);
+}
+.list-item-trophies { margin-left: auto; }
+.list-item-info { padding-left: 50px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+/* Disponible : accent rouge ; indisponible (bouclier, quota) : grisé. */
+.list-item-open { border-color: #d9485a; box-shadow: 0 5px 0 #a8283a, 0 12px 22px rgba(120, 30, 40, 0.22); background: linear-gradient(#fff6f0, #ffe6d8); }
+.list-item-open .list-item-icon { background: linear-gradient(#ff8a7a, #e04a3f); box-shadow: 0 3px 0 #a8281f; }
+.list-item-open:active:not(:disabled) { box-shadow: 0 1px 0 #a8283a; }
+.list-item-locked { filter: saturate(0.5); opacity: 0.85; cursor: default; }
+.list-item-reason { color: #5a6a8a; }
+
+/* --- Héros --- */
+.hero-screen > * { width: min(1080px, 100%); }
+.hero-screen .list-header { width: min(640px, 100%); }
+.hero-note { margin: 0; }
+.hero-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.hero-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; height: 100%; padding: 14px 16px; box-sizing: border-box;
+  font: 600 14px var(--font-display); color: var(--ink); text-align: left; cursor: pointer; touch-action: manipulation;
+  background: linear-gradient(#fffaf0, #fbeed0); border: 3px solid var(--edge); border-radius: 20px;
+  box-shadow: 0 5px 0 rgba(148, 102, 43, 0.65), 0 12px 22px rgba(30, 40, 70, 0.18); transition: transform 0.12s, box-shadow 0.12s;
+}
+.hero-card:hover:not(:disabled) { transform: translateY(-2px); }
+.hero-card:disabled { opacity: 0.7; cursor: default; }
+.hero-card-chosen { border-color: #e0a010; background: linear-gradient(#fffbe6, #ffeeb0); box-shadow: 0 5px 0 #b97f00, 0 0 0 4px rgba(255, 200, 61, 0.55), 0 14px 26px rgba(160, 100, 0, 0.3); }
+.hero-card-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; font-size: 20px; font-weight: 900; }
+.hero-swatch {
+  display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; color: #fff; font-size: 26px;
+  background: linear-gradient(#7db4ff, #2f64d0); box-shadow: 0 3px 0 #1f4392;
+}
+.hero-swatch[data-hero='archer'] { background: linear-gradient(#7bdc8a, #2f9d4a); box-shadow: 0 3px 0 #1f6e32; }
+.hero-swatch[data-hero='mage'] { background: linear-gradient(#c79bff, #7a45d0); box-shadow: 0 3px 0 #502a98; }
+.hero-role { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.hero-chosen-mark {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 3px 10px 3px 6px; border-radius: 999px; background: #ffc83d; color: #5b3a00;
+  font-size: 13px; font-weight: 900;
+}
+.hero-chosen-mark .icon { width: 16px; height: 16px; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.hero-attack { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; }
+.hero-attack .icon { margin-top: 1px; color: var(--red); }
+.hero-skill { padding: 6px 10px; border-radius: 10px; background: rgba(148, 102, 43, 0.12); line-height: 1.35; width: 100%; box-sizing: border-box; }
+.hero-triangle { margin-top: auto; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+/* --- Journal --- */
+.journal-line {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 12px; padding: 12px 14px; border-radius: 18px;
+  background: rgba(255, 248, 230, 0.95); border: 3px solid var(--edge); box-shadow: 0 4px 0 rgba(148, 102, 43, 0.5), 0 10px 18px rgba(30, 40, 70, 0.16);
+}
+.journal-icon {
+  display: grid; place-items: center; grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; color: #fff; font-size: 22px;
+  background: linear-gradient(#b0b0b0, #7a7a7a);
+}
+.journal-line[data-tone='good'] .journal-icon { background: linear-gradient(#8bde70, #3f9f38); }
+.journal-line[data-tone='bad'] .journal-icon { background: linear-gradient(#ff8a7a, #e04a3f); }
+.journal-text { font-weight: 800; line-height: 1.3; }
+.journal-time { font-size: 12px; font-weight: 700; color: var(--ink-soft); }

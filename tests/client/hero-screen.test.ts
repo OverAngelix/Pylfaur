@@ -30,7 +30,7 @@ describe('HeroScreen', () => {
   test('le héros choisi est marqué, pas les autres', () => {
     const wrapper = show({ hero: 'mage' })
     expect(wrapper.get('[data-hero="mage"].hero-card').attributes('data-chosen')).toBe('true')
-    expect(wrapper.get('[data-hero="mage"].hero-card').text()).toContain('✔ choisi')
+    expect(wrapper.get('[data-hero="mage"].hero-card').text()).toContain('choisi')
     expect(wrapper.get('[data-hero="sword"].hero-card').attributes('data-chosen')).toBe('false')
     expect(wrapper.findAll('.hero-chosen-mark')).toHaveLength(1)
   })

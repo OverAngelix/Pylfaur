@@ -2,6 +2,7 @@
 import { MAX_RAIDS_PER_CASTLE_PER_WINDOW, QUOTA_WINDOW_HOURS } from '@castle-raid/sim'
 import type { CastleSummary } from '../castles-api.ts'
 import { formatDuration, timeAgo } from '../format.ts'
+import Icon from '../ui/Icon.vue'
 
 // `castles` vaut null tant que la liste se charge.
 defineProps<{ castles: CastleSummary[] | null; error?: string; busy?: boolean; now?: Date }>()
@@ -23,11 +24,11 @@ function lockedText(castle: CastleSummary): string {
 </script>
 
 <template>
-  <main class="screen list-screen">
+  <main class="screen list-screen themed">
     <header class="list-header">
-      <button type="button" class="panel-back" data-action="back" @click="$emit('back')">← Menu</button>
+      <button type="button" class="panel-back" data-action="back" @click="$emit('back')"><Icon name="back" />Menu</button>
       <h2 class="panel-title">Piller un château</h2>
-      <button type="button" class="list-refresh" data-action="refresh" :disabled="castles === null || busy" @click="$emit('refresh')">Actualiser</button>
+      <button type="button" class="list-refresh" data-action="refresh" :disabled="castles === null || busy" @click="$emit('refresh')"><Icon name="refresh" /><span class="list-refresh-text">Actualiser</span></button>
     </header>
 
     <p v-if="error" class="list-error" role="alert">{{ error }}</p>
@@ -46,9 +47,9 @@ function lockedText(castle: CastleSummary): string {
             @click="$emit('select', castle.id)"
           >
             <span class="list-item-name">
-              <span class="list-item-icon" aria-hidden="true">{{ castle.available ? '⚔️' : '🛡️' }}</span>
+              <span class="list-item-icon" aria-hidden="true"><Icon :name="castle.available ? 'swords' : 'shield'" /></span>
               {{ castle.owner.username }}
-              <span class="list-item-trophies">🏆 {{ castle.owner.trophies }}</span>
+              <span class="list-item-trophies chip chip-trophy"><Icon name="trophy" />{{ castle.owner.trophies }}</span>
             </span>
             <span v-if="castle.available" class="list-item-info">
               Butin : ~{{ castle.loot }} or · Défense : {{ castle.cost }} pts · publié {{ timeAgo(castle.updatedAt, now) }}

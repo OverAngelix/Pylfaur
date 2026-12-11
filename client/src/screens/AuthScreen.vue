@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { login, registerAccount } from '../auth-api.ts'
 import type { Session } from '../session.ts'
+import Icon from '../ui/Icon.vue'
 
 const props = defineProps<{ notice?: string }>()
 const emit = defineEmits<{ authenticated: [session: Session] }>()
@@ -40,11 +41,15 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <main class="screen auth-screen">
-    <h1 class="menu-title">Castle Raid</h1>
-    <p class="menu-subtitle">Connecte-toi pour jouer.</p>
+  <main class="screen auth-screen themed">
+    <header class="menu-header">
+      <span class="menu-crest" aria-hidden="true"><Icon name="castle" /></span>
+      <h1 class="menu-title">Castle Raid</h1>
+      <p class="menu-subtitle">Connecte-toi pour jouer.</p>
+    </header>
     <p v-if="props.notice" class="auth-notice" role="status">{{ props.notice }}</p>
 
+    <div class="auth-card card">
     <div class="auth-tabs" role="tablist">
       <button type="button" role="tab" data-tab="login" :aria-selected="mode === 'login'" :class="{ active: mode === 'login' }" @click="setMode('login')">
         Se connecter
@@ -78,7 +83,8 @@ async function submit(): Promise<void> {
         Pseudo visible des autres joueurs : 3 à 20 caractères (lettres, chiffres, _ et -), au moins 2 lettres, sans mot réservé ni grossier. Mot de passe : 8 caractères minimum. Pas d’e-mail : un mot de passe perdu ne se récupère pas.
       </p>
       <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
-      <button type="submit" class="menu-button" :disabled="busy">{{ mode === 'register' ? 'Créer mon compte' : 'Se connecter' }}</button>
+      <button type="submit" class="btn btn-primary" :disabled="busy">{{ mode === 'register' ? 'Créer mon compte' : 'Se connecter' }}</button>
     </form>
+    </div>
   </main>
 </template>
