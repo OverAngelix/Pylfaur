@@ -1,6 +1,6 @@
 # 04 · Contenu du MVP
 
-Statut : En cours (4a et 4b validées, 4c faite et à valider)
+Statut : En cours (4a, 4b et 4c validées, 4d à planifier)
 
 Critère de passage (GDD) : aucune classe ne domine dans les tests.
 
