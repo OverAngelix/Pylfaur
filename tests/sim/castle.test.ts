@@ -105,7 +105,7 @@ describe('taille et format', () => {
   })
 
   test('version inconnue', () => {
-    expect(codes({ ...emptyCastle(), version: 5 })).toEqual(['version'])
+    expect(codes({ ...emptyCastle(), version: 6 })).toEqual(['version'])
     expect(codes({ rows: emptyCastle().rows })).toEqual(['version'])
   })
 

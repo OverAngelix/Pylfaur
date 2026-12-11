@@ -1,5 +1,6 @@
 export {
-  CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, FREE_CASTLE_VERSION, GUARDIAN_MIN_START_DISTANCE, TILE_COSTS, castleCost, emptyCastle, emptyRoomCastle, planCost, tileCostAt,
+  CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, FREE_CASTLE_VERSION, GUARDIAN_MIN_START_DISTANCE, MIN_ROOMS, MODULAR_CASTLE_VERSION, ROOM_CASTLE_VERSION, TILE_COSTS,
+  castleCost, emptyCastle, emptyModularCastle, emptyRoomCastle, planCost, tileCostAt,
   validateCastle,
 } from './castle.ts'
 export type { CastleError, CastleErrorCode, CastleLimits, CastlePlan, CastleValidation } from './castle.ts'
@@ -26,6 +27,7 @@ export { IDLE_INPUT, bladeCenter, createRaid, isTrapActive, normalizeInput, step
 export type { Barricade, Cell, Guardian, Hero, Projectile, RaidInput, RaidState, RaidStatus, Room, RoomGuardian, RoomTrap, Trap } from './types.ts'
 export {
   DEFAULT_ROOMS, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_COLS, ROOM_H, ROOM_ROWS, ROOM_SLOTS, ROOM_TEMPLATES,
-  ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, emptyRoomRows, freeCellsPerRoom, isRoomTemplateId, roomFloorCells, roomLayout, slotOrigin,
+  ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, MODULAR_COLS, MODULAR_ROWS, MODULAR_SLOTS, defaultTreasureCellOf, emptyRoomRows, freeCellsPerRoom, gridOf, isRoomTemplateId, occupiedSlots, roomFloorCells,
+  roomLayout, roomsConnected, slotOrigin, startCellOf,
 } from './rooms.ts'
-export type { CellInfo, CellKind, RoomTemplate, RoomTemplateId } from './rooms.ts'
+export type { CellInfo, CellKind, RoomGrid, RoomSlot, RoomTemplate, RoomTemplateId } from './rooms.ts'

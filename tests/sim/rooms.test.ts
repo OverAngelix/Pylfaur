@@ -65,7 +65,7 @@ describe('disposition du château', () => {
   })
 
   test('chaque salle occupe son carré : origines et numéro de salle', () => {
-    expect([0, 1, 2, 3].map(slotOrigin)).toEqual([{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 1, y: 7 }, { x: 9, y: 7 }])
+    expect([0, 1, 2, 3].map((slot) => slotOrigin(slot))).toEqual([{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 1, y: 7 }, { x: 9, y: 7 }])
     expect(layout[3]![1]!.slot).toBe(0)
     expect(layout[3]![15]!.slot).toBe(1)
     expect(layout[9]![15]!.slot).toBe(3)

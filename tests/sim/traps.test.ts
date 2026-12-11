@@ -83,8 +83,8 @@ describe('plan de château : pièges (versions 2 et 3)', () => {
     expect(validateCastle({ version: 1, rows: emptyCastle().rows }).ok).toBe(true)
   })
 
-  test('versions inconnues refusées (0, 5, texte, absente)', () => {
-    for (const version of [0, 5, 99, '2', undefined, null]) {
+  test('versions inconnues refusées (0, 6, texte, absente)', () => {
+    for (const version of [0, 6, 99, '2', undefined, null]) {
       const v = validateCastle({ version, rows: emptyCastle().rows })
       expect(v.ok, String(version)).toBe(false)
       expect(v.errors[0]?.code).toBe('version')
