@@ -208,8 +208,8 @@ Plan validé par l'utilisateur. Dix niveaux de château, matériaux, écran d'am
 #### Découpage
 - **4f-1 · Format modulaire** (sim et serveur) : validée.
 - **4f-2 · Éditeur modulable** (client) : validée.
-- **4f-3 · Niveaux et économie** (sim et serveur) : faite, à valider.
-- **4f-4 · Atelier** (client) : écran d'amélioration, niveau et matériaux dans le menu, éditeur limité par le niveau.
+- **4f-3 · Niveaux et économie** (sim et serveur) : faite, validée avec l'interface en 4f-4.
+- **4f-4 · Atelier** (client) : faite, à valider (écran d'amélioration, niveau et matériaux dans le menu, éditeur limité par le niveau).
 
 #### 4f-1 · Format modulaire (validée)
 - [x] Plan en **version 5** : `rooms` de 12 cases de salle (modèle ou `null`) sur une grille de 4 × 3, `rows` de 33 × 19 ; les versions 1 à 4 restent valides et jouables ; `CASTLE_VERSION` (version produite par l'éditeur) reste 4 jusqu'à 4f-2
@@ -245,6 +245,18 @@ Valeurs de départ validées par l'utilisateur avec le plan ; toutes dans `packa
 - [ ] Validation de l'utilisateur
 - Limite : tant que l'éditeur n'est pas relié au niveau (4f-4), il laisse construire jusqu'à 12 salles ; le serveur refuse alors la publication d'un château qui dépasse ton niveau, avec un message
 - Les tests serveur qui publient des châteaux riches utilisent des comptes au niveau 10 (`maxOutLevels`)
+
+#### 4f-4 · Atelier (faite, à valider)
+Validation de 4f-3 et de 4f-4 ensemble, par l'interface (demande de l'utilisateur).
+- [x] **Écran Atelier** (menu, bouton « Atelier ») : niveau actuel (salles, défense, plafond et revenu du trésor, revenu de matériaux), niveau suivant (avant → après, contenu débloqué), prix en or et matériaux (en rouge quand il manque), bouton « Passer au niveau N » grisé avec ce qui manque, message de réussite ou de refus du serveur, niveau maximum
+- [x] **Menu** : puces niveau, or et matériaux ; état du château avec « trésor n / plafond » ; l'Atelier annonce le niveau
+- [x] **Éditeur limité par le niveau** : budget et nombre de salles du niveau (« Salles n / max », ajout refusé au maximum), outils verrouillés avec cadenas et « Niv. N » (inutilisables, infobulle « Niveau N requis »), refus `locked` en cas de geste direct
+- [x] **Liste des adversaires** : niveau de chaque château ; verdict d'un raid : matériaux gagnés
+- [x] Le client lit seulement niveau, matériaux et plafonds dans le profil : salles, budget, déblocages et prix viennent du sim (`levels.ts`), la même règle que le serveur
+- [x] Tests : profil et amélioration (API client), écran Atelier, menu, éditeur (limites, outils verrouillés), panneau, liste, verdict ; vérifié dans Chrome (ordinateur et téléphone) : amélioration niveau 5 → 6, éditeur à 125 points, chef verrouillé, liste avec niveaux
+- [ ] Validation de l'utilisateur
+- Les prix et les revenus restent des valeurs de départ, à régler en 4g
+- À faire plus tard : nettoyer le support des châteaux d'avant la version 5
 
 ### 4g · Équilibrage
 Robots par classe, taux de victoire, réglage des valeurs, fontaines de soin ; test de seuil sur l'écart entre classes.
