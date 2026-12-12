@@ -19,7 +19,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present && vue-tsc --noEmit -p tests/tsconfig.json",
     "seed": "npm run seed -w server",
     "seed:reset": "npm run seed:reset -w server",
-    "balance": "npm run balance -w server --"
+    "balance": "npm run balance -w server --",
+    "economy": "npm run economy -w server --"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

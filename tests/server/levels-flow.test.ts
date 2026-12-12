@@ -42,7 +42,7 @@ describe('profil et niveau', () => {
     expect(p.limits).toMatchObject({ rooms: 4, budget: 60, treasureCap: 1000 })
     expect(p.limits.unlocked).toEqual(['1', 'B', 'G', '^'])
     expect(p.next).toEqual({
-      level: 2, gold: 500, materials: 20, rooms: 4, budget: 70, treasureCap: 1000,
+      level: 2, gold: 600, materials: 20, rooms: 4, budget: 70, treasureCap: 1000,
       newContent: [{ kind: 'fire', name: 'Brasier' }, { kind: 'bowman', name: 'Archer' }],
     })
   })
@@ -72,16 +72,16 @@ describe('améliorer le château', () => {
   test('refusé sans assez d’or, puis sans assez de matériaux, avec le montant nécessaire', async () => {
     let res = await call(ALICE, 'POST', '/api/castle/upgrade')
     expect(res.statusCode).toBe(409)
-    expect(json(res)).toMatchObject({ code: 'not-enough-gold', needed: 500 })
-    expect(json(res).error).toContain('500')
-    setAccount(ALICE, { gold: 500 })
+    expect(json(res)).toMatchObject({ code: 'not-enough-gold', needed: 600 })
+    expect(json(res).error).toContain('600')
+    setAccount(ALICE, { gold: 600 })
     res = await call(ALICE, 'POST', '/api/castle/upgrade')
     expect(json(res)).toMatchObject({ code: 'not-enough-materials', needed: 20 })
-    expect(row(ALICE)).toMatchObject({ level: 1, gold: 500 })
+    expect(row(ALICE)).toMatchObject({ level: 1, gold: 600 })
   })
 
   test('réussi : or et matériaux débités, niveau 2, profil renvoyé avec les prix du niveau 3', async () => {
-    setAccount(ALICE, { gold: 600, materials: 25 })
+    setAccount(ALICE, { gold: 700, materials: 25 })
     const res = await call(ALICE, 'POST', '/api/castle/upgrade')
     expect(res.statusCode).toBe(200)
     expect(json(res)).toMatchObject({ level: 2, gold: 100, materials: 5, materialsCap: 100 })
@@ -90,7 +90,7 @@ describe('améliorer le château', () => {
   })
 
   test('les matériaux du revenu passif comptent dans le prix', async () => {
-    setAccount(ALICE, { gold: 500 })
+    setAccount(ALICE, { gold: 600 })
     clock += 10 * HOUR // 20 matériaux au niveau 1
     expect((await call(ALICE, 'POST', '/api/castle/upgrade')).statusCode).toBe(200)
     expect(row(ALICE)).toMatchObject({ level: 2, gold: 0, materials: 0 })
@@ -105,7 +105,7 @@ describe('améliorer le château', () => {
   })
 
   test('deux demandes en même temps ne montent qu’une fois', async () => {
-    setAccount(ALICE, { gold: 500, materials: 20 })
+    setAccount(ALICE, { gold: 600, materials: 20 })
     const answers = await Promise.all([call(ALICE, 'POST', '/api/castle/upgrade'), call(ALICE, 'POST', '/api/castle/upgrade')])
     expect(answers.map((a) => a.statusCode).sort()).toEqual([200, 409])
     expect(row(ALICE)).toMatchObject({ level: 2, gold: 0, materials: 0 })

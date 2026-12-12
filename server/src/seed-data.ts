@@ -4,7 +4,7 @@ import type { CastlePlan, RoomSlot, RoomTemplateId } from '@castle-raid/sim'
 // Compte du propriétaire du projet : recréé à chaque remise à zéro avec son château (OWNER_PLAN) et son mot de passe conservé.
 export const OWNER_USERNAME = 'OverAngelix'
 // Niveau 5 (huit salles) avec de quoi essayer l'amélioration.
-export const OWNER_STATE = { level: 5, gold: 6000, materials: 500 } as const
+export const OWNER_STATE = { level: 5, gold: 20000, materials: 500 } as const
 
 export interface Tester {
   username: string

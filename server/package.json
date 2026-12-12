@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "seed": "tsx --disable-warning=ExperimentalWarning src/seed.ts",
     "seed:reset": "tsx --disable-warning=ExperimentalWarning src/seed.ts --reset",
-    "balance": "tsx --disable-warning=ExperimentalWarning src/balance.ts"
+    "balance": "tsx --disable-warning=ExperimentalWarning src/balance.ts",
+    "economy": "tsx --disable-warning=ExperimentalWarning src/economy-report.ts"
   },
   "dependencies": {
     "@castle-raid/sim": "*",

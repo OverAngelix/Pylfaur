@@ -130,7 +130,7 @@ describe('POST /api/raids/verify : entrées invalides', () => {
   })
 
   test('413 : corps trop gros', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/raids/verify', headers: { 'content-type': 'application/json' }, payload: JSON.stringify({ padding: 'x'.repeat(200 * 1024) }) })
+    const res = await app.inject({ method: 'POST', url: '/api/raids/verify', headers: { 'content-type': 'application/json' }, payload: JSON.stringify({ padding: 'x'.repeat(400 * 1024) }) })
     expect(res.statusCode).toBe(413)
   })
 

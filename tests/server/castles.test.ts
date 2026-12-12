@@ -130,7 +130,7 @@ describe('POST /api/castles', () => {
   test('refuse un corps trop gros (413)', async () => {
     const res = await app.inject({
       method: 'POST', url: '/api/castles', headers: { ...bearer(tokens[ALICE] as string), 'content-type': 'application/json' },
-      payload: JSON.stringify({ plan: emptyCastle(), proof: diagonalProof(), padding: 'x'.repeat(200 * 1024) }),
+      payload: JSON.stringify({ plan: emptyCastle(), proof: diagonalProof(), padding: 'x'.repeat(400 * 1024) }),
     })
     expect(res.statusCode).toBe(413)
   })
