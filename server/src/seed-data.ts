@@ -1,4 +1,4 @@
-import { FREE_CASTLE_VERSION, emptyModularCastle, emptyRoomCastle } from '@castle-raid/sim'
+import { emptyModularCastle } from '@castle-raid/sim'
 import type { CastlePlan, RoomSlot, RoomTemplateId } from '@castle-raid/sim'
 
 // Compte du propriétaire du projet : recréé à chaque remise à zéro, sans château, avec son mot de passe conservé.
@@ -16,18 +16,8 @@ export interface Tester {
   plan: CastlePlan
 }
 
-// Grilles libres (versions 1 à 3) : les châteaux d'avant les salles, toujours jouables.
-const plan = (rows: string[]): CastlePlan => ({ version: FREE_CASTLE_VERSION, rows })
-
-// Château en salles (version 4) : on part du château neuf et on pose les ajouts, en coordonnées du château.
-const roomPlan = (rooms: RoomTemplateId[], cells: [number, number, string][]): CastlePlan => {
-  const base = emptyRoomCastle(rooms)
-  const rows = base.rows.map((row) => row.split(''))
-  for (const [x, y, tile] of cells) (rows[y] as string[])[x] = tile
-  return { ...base, rows: rows.map((row) => row.join('')) }
-}
-
-// Château modulable (version 5) : salles posées sur la grille de 4 × 3 (null = case vide), puis les ajouts en coordonnées du château.
+// Château modulable (version 5) : salles posées sur la grille de 4 × 3 (null = case vide, numérotées de gauche à droite puis de haut en bas),
+// puis les ajouts en coordonnées du château. Une salle fait 7 × 5 cases : la salle n occupe à partir de (1 + 8 × colonne, 1 + 6 × ligne).
 const modularPlan = (rooms: RoomSlot[], cells: [number, number, string][]): CastlePlan => {
   const base = emptyModularCastle(rooms)
   const rows = base.rows.map((row) => row.split(''))
@@ -37,6 +27,20 @@ const modularPlan = (rooms: RoomSlot[], cells: [number, number, string][]): Cast
 
 const N = null
 
+// Quatre salles en carré (cases 0, 1, 4 et 5 de la grille) ou deux/trois salles en ligne : les formes simples.
+const square = (a: RoomTemplateId, b: RoomTemplateId, c: RoomTemplateId, d: RoomTemplateId): RoomSlot[] => [a, b, N, N, c, d, N, N, N, N, N, N]
+const row = (...ids: RoomTemplateId[]): RoomSlot[] => [...ids, ...Array<RoomSlot>(12 - ids.length).fill(N)]
+
+// Le même carré de salles que l'ancien format, avec ses ajouts.
+const roomPlan = (rooms: [RoomTemplateId, RoomTemplateId, RoomTemplateId, RoomTemplateId], cells: [number, number, string][]): CastlePlan =>
+  modularPlan(square(...rooms), cells)
+
+// Château du propriétaire à la remise à zéro : anneau de huit salles (deux chemins du départ au trésor), de quoi tester les niveaux élevés.
+export const OWNER_PLAN: CastlePlan = modularPlan(
+  ['square', 'chicane', 'pillars', N, 'cross', N, 'arena', N, 'corridors', 'alcoves', 'nave', N],
+  [[4, 3, '^'], [12, 3, '1'], [20, 3, 'X'], [12, 15, 'F'], [20, 15, 'G']],
+)
+
 // Faux joueurs avec chacun son château, pour tester sans avoir besoin d'un second appareil.
 // Les châteaux restent dans le budget du niveau 1 (60 points) et sont gagnables par le robot.
 export const TESTERS: readonly Tester[] = [
@@ -45,72 +49,32 @@ export const TESTERS: readonly Tester[] = [
     trophies: 140,
     gold: 320,
     treasure: 1000,
-    note: 'Serpent : trois longs couloirs, deux brasiers, deux pointes et deux barricades aux passages.',
-    plan: plan([
-      '###############',
-      '#S..F...^.....#',
-      '#############B#',
-      '#...^...F.....#',
-      '#B#############',
-      '#.............#',
-      '#############.#',
-      '#............T#',
-      '###############',
-    ]),
+    note: 'Deux salles à couloirs : deux brasiers, deux pointes et une barricade au passage de la porte.',
+    plan: modularPlan(row('corridors', 'corridors'), [[3, 3, 'F'], [5, 3, '^'], [9, 3, 'B'], [11, 3, 'F'], [13, 3, '^']]),
   },
   {
     username: 'Ysaure_Lune',
     trophies: 100,
     gold: 80,
     treasure: 1000,
-    note: 'Trésor au centre, muré par deux barricades, un bouclier et un soldat ; deux pointes en bas.',
-    plan: plan([
-      '###############',
-      '#S............#',
-      '#.............#',
-      '#......B......#',
-      '#.....4T1.....#',
-      '#......B......#',
-      '#.............#',
-      '#.....^.......#',
-      '###############',
-    ]),
+    note: 'Trésor au milieu de la deuxième salle, muré par une barricade, un bouclier et un soldat ; une pointe à l\'entrée.',
+    plan: modularPlan(row('square', 'square'), [[15, 3, '.'], [12, 3, 'T'], [11, 3, 'B'], [10, 3, '4'], [13, 3, '1'], [4, 3, '^']]),
   },
   {
     username: 'Bram_Sylve',
     trophies: 90,
     gold: 0,
     treasure: 1000,
-    note: 'Un mur central dont la porte est une herse, deux toiles collantes et trois pointes autour.',
-    plan: plan([
-      '###############',
-      '#S.....#......#',
-      '#...G..#...^..#',
-      '#......#......#',
-      '#......H......#',
-      '#...G..#...^..#',
-      '#......#.....^#',
-      '#......#.....T#',
-      '###############',
-    ]),
+    note: 'Trois salles en ligne : une herse après la porte, deux toiles collantes et trois pointes autour.',
+    plan: modularPlan(row('square', 'square', 'square'), [[9, 3, 'H'], [4, 2, 'G'], [4, 4, 'G'], [12, 2, '^'], [12, 4, '^'], [20, 2, '^']]),
   },
   {
     username: 'Mathilde_Brume',
     trophies: 60,
     gold: 510,
     treasure: 400,
-    note: 'Salle ouverte : un archer, un soldat, une lame verticale et une pointe ; trésor presque vidé (400).',
-    plan: plan([
-      '###############',
-      '#S............#',
-      '#.............#',
-      '#...^....2....#',
-      '#.............#',
-      '#........V....#',
-      '#...1.........#',
-      '#............T#',
-      '###############',
-    ]),
+    note: 'Quatre salles carrées : un archer, un soldat, une lame verticale et une pointe ; trésor presque vidé (400).',
+    plan: roomPlan(['square', 'square', 'square', 'square'], [[4, 3, '^'], [12, 2, '2'], [12, 9, '1'], [13, 8, 'V']]),
   },
   {
     username: 'Roland_Acier',
@@ -118,54 +82,27 @@ export const TESTERS: readonly Tester[] = [
     gold: 1200,
     treasure: 1000,
     shieldHours: 24,
-    note: 'Forteresse intérieure à une porte, un soldat dedans et un prêtre dehors ; protégé par un bouclier (grisé dans la liste).',
-    plan: plan([
-      '###############',
-      '#S............#',
-      '#..^.......^..#',
-      '#....#####....#',
-      '#....#.1.#....#',
-      '#....#.T.#....#',
-      '#....##B##....#',
-      '#......3......#',
-      '###############',
-    ]),
+    note: 'Trésor gardé par un soldat entre deux barricades, un prêtre devant ; protégé par un bouclier (grisé dans la liste).',
+    plan: roomPlan(
+      ['square', 'pillars', 'square', 'arena'],
+      [[15, 9, '.'], [12, 3, 'T'], [11, 3, 'B'], [13, 3, 'B'], [10, 3, '3'], [12, 2, '1'], [4, 2, '^'], [4, 4, '^']],
+    ),
   },
   {
     username: 'Edwige_Cendre',
     trophies: 110,
     gold: 240,
     treasure: 1000,
-    note: 'Deux murs à une porte chacun : une barricade, puis une lame coulissante ; une mine entre les deux.',
-    plan: plan([
-      '###############',
-      '#S..#....#....#',
-      '#...B....#....#',
-      '#...#.X..#....#',
-      '#...#....#....#',
-      '#...#....#..^.#',
-      '#...#....W....#',
-      '#...#....#...T#',
-      '###############',
-    ]),
+    note: 'Trois salles en ligne : une barricade, puis une lame coulissante ; une mine entre les deux et une pointe.',
+    plan: modularPlan(row('chicane', 'square', 'square'), [[3, 3, 'B'], [12, 3, 'X'], [17, 3, 'W'], [20, 5, '^']]),
   },
   {
     username: 'Hildegarde_Roc',
     trophies: 120,
     gold: 600,
     treasure: 1000,
-    note: 'Salle ouverte, deux barricades et un chef qui garde le trésor.',
-    plan: plan([
-      '###############',
-      '#S............#',
-      '#.............#',
-      '#.......B.....#',
-      '#.............#',
-      '#.......B.....#',
-      '#...........5.#',
-      '#............T#',
-      '###############',
-    ]),
+    note: 'Quatre salles carrées, deux barricades et un chef qui garde le trésor.',
+    plan: roomPlan(['square', 'square', 'square', 'square'], [[12, 5, 'B'], [12, 9, 'B'], [14, 9, '5']]),
   },
   {
     username: 'Odile_Marne',

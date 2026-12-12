@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_VERSION, HERO_IDS, MODULAR_CASTLE_VERSION, emptyModularCastle, emptyRoomCastle, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { HERO_IDS, ROOM_CASTLE_VERSION, MODULAR_CASTLE_VERSION, emptyModularCastle, emptyRoomCastle, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, HeroId } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -40,7 +40,7 @@ describe('publier un château en salles', () => {
     expect(res.statusCode).toBe(201)
     expect(json(res).cost).toBe(48)
     const stored = json(await call(ALICE, 'GET', '/api/castles/mine'))
-    expect(stored.plan.version).toBe(CASTLE_VERSION)
+    expect(stored.plan.version).toBe(ROOM_CASTLE_VERSION)
     expect(stored.plan.rooms).toEqual(['pillars', 'chicane', 'nave', 'alcoves'])
     expect(stored.plan.rows).toEqual(plan.rows)
   })
@@ -53,7 +53,7 @@ describe('publier un château en salles', () => {
     expect(json(await call(ALICE, 'POST', '/api/castles', { plan: onDoor, proof })).errors.map((e: { code: string }) => e.code)).toContain('floor')
     const unknown = { ...build([]), rooms: ['pillars', 'chicane', 'nave', 'donjon'] }
     expect(json(await call(ALICE, 'POST', '/api/castles', { plan: unknown, proof })).errors.map((e: { code: string }) => e.code)).toEqual(['rooms'])
-    const noRooms = { version: CASTLE_VERSION, rows: build([]).rows }
+    const noRooms = { version: ROOM_CASTLE_VERSION, rows: build([]).rows }
     expect(json(await call(ALICE, 'POST', '/api/castles', { plan: noRooms, proof })).errors[0].code).toBe('rooms')
     expect((await call(ALICE, 'GET', '/api/castles/mine')).statusCode).toBe(404)
   })
@@ -81,7 +81,7 @@ describe('raids sur un château en salles', () => {
     await call(BOB, 'PUT', '/api/profile/hero', { hero })
     const castleId = json(await call(BOB, 'GET', '/api/castles')).castles[0].id
     const started = json(await call(BOB, 'POST', '/api/raids/start', { castleId }))
-    expect(started.plan.version).toBe(CASTLE_VERSION)
+    expect(started.plan.version).toBe(ROOM_CASTLE_VERSION)
     expect(started.plan.rooms).toHaveLength(4)
     const bot = playBot(roomOf(started.plan), started.seed, hero)
     const done = await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: bot.replay, claimed: bot.result })

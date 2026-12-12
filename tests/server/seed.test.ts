@@ -5,7 +5,7 @@ import { AccountStore } from '../../server/src/accounts.ts'
 import { openDatabase } from '../../server/src/db.ts'
 import { hashPassword } from '../../server/src/passwords.ts'
 import { seedDatabase } from '../../server/src/seed-core.ts'
-import { OWNER_USERNAME, TESTERS } from '../../server/src/seed-data.ts'
+import { OWNER_PLAN, OWNER_USERNAME, TESTERS } from '../../server/src/seed-data.ts'
 import { usernameProblem } from '../../server/src/usernames.ts'
 import { bearer } from './castle-helpers.ts'
 
@@ -45,22 +45,25 @@ describe('données des faux joueurs', () => {
     for (const kind of TRAP_KINDS) expect(used.has(TRAPS[kind].char), kind).toBe(true)
   })
 
-  test('deux châteaux en salles (version 4), dont un avec une porte fermée, à côté des grilles libres d’avant', () => {
-    const rooms = TESTERS.filter((t) => t.plan.version === CASTLE_VERSION)
-    expect(rooms.length).toBeGreaterThanOrEqual(2)
-    expect(TESTERS.some((t) => t.plan.version < CASTLE_VERSION)).toBe(true)
-    expect(rooms.some((t) => planCost(t.plan) > castleCost(t.plan.rows) + DOOR_CLOSE_COST - 1)).toBe(true)
-    for (const t of rooms) expect(t.plan.rooms).toHaveLength(4)
+  test('tous les châteaux sont en version 5, de formes variées, dont un avec une porte fermée', () => {
+    for (const t of TESTERS) {
+      expect(t.plan.version, t.username).toBe(MODULAR_CASTLE_VERSION)
+      expect(t.plan.rooms, t.username).toHaveLength(MODULAR_SLOTS)
+    }
+    const counts = new Set(TESTERS.map((t) => occupiedSlots(t.plan.rooms as never).length))
+    expect(counts.size).toBeGreaterThanOrEqual(4) // deux salles, trois, quatre, cinq, sept…
+    expect(TESTERS.some((t) => t.plan.rooms!.some((room) => room === null))).toBe(true)
+    expect(TESTERS.some((t) => planCost(t.plan) > castleCost(t.plan.rows) + DOOR_CLOSE_COST - 1)).toBe(true)
   })
 
-  test('deux châteaux modulables (version 5) de formes différentes : une croix et un serpent', () => {
-    const modular = TESTERS.filter((t) => t.plan.version === MODULAR_CASTLE_VERSION)
-    expect(modular.length).toBeGreaterThanOrEqual(2)
-    for (const t of modular) {
-      expect(t.plan.rooms, t.username).toHaveLength(MODULAR_SLOTS)
-      expect(t.plan.rooms!.some((room) => room === null), t.username).toBe(true)
-    }
-    expect(new Set(modular.map((t) => occupiedSlots(t.plan.rooms as never).length)).size).toBe(modular.length)
+  test('le château du propriétaire : huit salles en anneau, valide, dans le budget et gagnable', () => {
+    expect(OWNER_PLAN.version).toBe(MODULAR_CASTLE_VERSION)
+    expect(occupiedSlots(OWNER_PLAN.rooms as never)).toHaveLength(8)
+    const validation = validateCastle(OWNER_PLAN)
+    expect(validation.ok, JSON.stringify(validation.errors)).toBe(true)
+    if (!validation.ok) return
+    expect(validation.cost).toBeLessThanOrEqual(CASTLE_BUDGET)
+    for (const seed of [1, 2, 3]) expect(playBot(validation.room, seed).result.status, `graine ${seed}`).toBe('won')
   })
 
   test('et tous les types de gardiens', () => {
@@ -141,7 +144,7 @@ describe('seedDatabase', () => {
   })
 
   describe('remise à zéro', () => {
-    test('vide la base, garde le mot de passe d’OverAngelix, ne lui donne aucun château, recrée les faux joueurs', async () => {
+    test('vide la base, garde le mot de passe d’OverAngelix, lui donne son château neuf en version 5, recrée les faux joueurs', async () => {
       const db = openDatabase(':memory:')
       const accounts = new AccountStore(db)
       const ownerHash = await hashPassword('mon-mot-de-passe')
@@ -162,14 +165,14 @@ describe('seedDatabase', () => {
       const fresh = accounts.findByUsername(OWNER_USERNAME)
       if (!fresh) throw new Error('OverAngelix aurait dû être recréé')
       expect(fresh.passwordHash).toBe(ownerHash)
-      expect(db.prepare('SELECT COUNT(*) AS n FROM castles WHERE owner_id = ?').get(fresh.id)).toEqual({ n: 0 })
+      expect(db.prepare('SELECT COUNT(*) AS n FROM castles WHERE owner_id = ?').get(fresh.id)).toEqual({ n: 1 })
       expect(db.prepare('SELECT trophies, gold FROM accounts WHERE id = ?').get(fresh.id)).toEqual({ trophies: 100, gold: 0 })
       expect(count(db, 'accounts')).toBe(TESTERS.length + 1)
-      expect(count(db, 'castles')).toBe(TESTERS.length)
+      expect(count(db, 'castles')).toBe(TESTERS.length + 1)
       db.close()
     })
 
-    test('sans compte propriétaire à conserver : il est créé avec le mot de passe de test', async () => {
+    test('sans compte propriétaire à conserver : il est créé avec le mot de passe de test et son château', async () => {
       const db = openDatabase(':memory:')
       const report = await seedDatabase(db, { reset: true, password: PASSWORD })
       expect(report.ownerPasswordKept).toBe(false)
@@ -177,7 +180,8 @@ describe('seedDatabase', () => {
       const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: OWNER_USERNAME, password: PASSWORD } })
       expect(login.statusCode).toBe(200)
       const mine = await app.inject({ method: 'GET', url: '/api/castles/mine', headers: bearer(json(login).token) })
-      expect(mine.statusCode).toBe(404)
+      expect(mine.statusCode).toBe(200)
+      expect(json(mine).plan).toEqual(OWNER_PLAN)
       await app.close()
     })
 

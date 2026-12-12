@@ -6,7 +6,7 @@ import { seedDatabase } from './seed-core.ts'
 import { OWNER_USERNAME, TESTERS } from './seed-data.ts'
 
 // Comptes de test : `npm run seed` ajoute ou rafraîchit les faux joueurs, `npm run seed:reset` remet d'abord la base à zéro
-// (après l'avoir sauvegardée) et recrée le compte du propriétaire sans château.
+// (après l'avoir sauvegardée) et recrée le compte du propriétaire avec un château neuf (anneau de huit salles).
 const reset = process.argv.includes('--reset')
 const password = process.env.SEED_PASSWORD ?? 'castle-test-1234'
 const dbPath = process.env.DB_PATH ?? fileURLToPath(new URL('../data/castle-raid.db', import.meta.url))
@@ -20,7 +20,7 @@ db.close()
 console.log(`Base : ${dbPath}`)
 if (report.backup) console.log(`Sauvegarde de l'ancienne base : ${report.backup}`)
 if (reset) {
-  console.log(`Compte ${OWNER_USERNAME} recréé sans château (${report.ownerPasswordKept ? 'ton mot de passe est conservé' : `mot de passe : ${password}`}).`)
+  console.log(`Compte ${OWNER_USERNAME} recréé avec un château en version 5 (${report.ownerPasswordKept ? 'ton mot de passe est conservé' : `mot de passe : ${password}`}).`)
 }
 console.log(`Faux joueurs (mot de passe : ${password}) :`)
 for (const t of TESTERS) {
