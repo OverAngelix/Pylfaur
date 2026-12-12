@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: burgle-burg-server
+  namespace: dev
+  annotations:
+    keel.sh/policy: force
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 1m"
+    keel.sh/match-tag: "true"
+spec:
+  replicas: 1
+  # SQLite sur le disque du VPS : jamais deux pods à la fois.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: burgle-burg-server
+  template:
+    metadata:
+      labels:
+        app: burgle-burg-server
+    spec:
+      automountServiceAccountToken: false
+      # L'utilisateur « node » de l'image (uid/gid 1000) doit pouvoir écrire dans le volume de la base.
+      securityContext:
+        fsGroup: 1000
+      imagePullSecrets:
+        - name: registry-pull-secret
+      containers:
+        - name: burgle-burg-server
+          image: <REGISTRE>/burgle-burg-server:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3100
+          volumeMounts:
+            - name: db
+              mountPath: /app/db
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3100
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3100
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: db
+          persistentVolumeClaim:
+            claimName: burgle-burg-db

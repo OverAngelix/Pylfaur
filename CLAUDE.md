@@ -27,7 +27,7 @@ TypeScript partout. Monorepo npm (workspaces) :
 | `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS ; **Vue 3** pour les écrans (`client/src/screens/` : menu, raid, éditeur) ; le HUD du raid reste en DOM natif ; Three.js, la simulation et l'éditeur (`client/src/editor/`, classes simples) restent hors de la réactivité de Vue. |
 | `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids** (`POST /api/raids/start` puis `/:id/finish` : graine tirée par le serveur, butin, trophées et bouclier réglés dans une transaction ; `/verify` rejoue un raid sans rien régler, le client ne l'appelle plus), châteaux publiés (`/api/castles`, détail dans [docs/avancement/02-editeur-de-chateau.md](docs/avancement/02-editeur-de-chateau.md)). Base **SQLite** (`node:sqlite`) à partir de l'étape 2b : châteaux, puis comptes et replays. |
 | `tests/` | Tous les tests : `tests/sim/`, `tests/server/`, `tests/client/` (voir plus bas). |
-| `docs/` | GDD, suivi d'avancement (`docs/avancement/`). |
+| `docs/` | GDD, suivi d'avancement (`docs/avancement/`), modèles de manifestes K3s (`docs/deploy/`). |
 
 Outils retenus (à confirmer dans le plan de l'étape 1) : Vitest pour tous les tests, jsdom pour le client, Playwright seulement si un test de bout en bout devient utile.
 
@@ -81,6 +81,10 @@ npm run balance        # taux de victoire des robots de chaque classe (--seeds=N
 - Le client appelle l'API en `/api/...` ; Vite la redirige vers le serveur (port 3100). Ports du projet : 3100 (serveur) et 5190 (client, `strictPort`).
 - Un paquet seul : `npm run dev -w server`, `npm run dev -w client`. Un seul test : `npx vitest run tests/sim/rng.test.ts`.
 - `packages/sim` est consommé en TypeScript source (pas de build) par le client (Vite), le serveur (`tsx`) et les tests (Vitest). Imports relatifs avec l'extension `.ts`.
+
+## Déploiement
+
+Guide : [DEPLOY.md](DEPLOY.md). Deux images (`server/Dockerfile`, `client/Dockerfile`, contexte = racine), construites et poussées par `.github/workflows/deploy.yml` sur `main` ; K3s, Traefik et Keel sur le VPS. Le dépôt est public : les vraies valeurs vivent dans `real-deploiement/`, ignoré par git.
 
 ## Conventions de commit
 

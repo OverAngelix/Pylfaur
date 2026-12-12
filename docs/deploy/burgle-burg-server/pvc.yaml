@@ -1,0 +1,13 @@
+# Volume de la base SQLite (comptes, châteaux, raids). Avec la classe par défaut de K3s (local-path), c'est un dossier
+# du VPS qui survit aux mises à jour de l'image. Ne jamais faire « kubectl delete -f . » dans ce dossier : la base partirait avec.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: burgle-burg-db
+  namespace: dev
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

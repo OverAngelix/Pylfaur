@@ -13,6 +13,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 4 | Contenu du MVP | Aucune classe ne domine dans les tests | En cours (4a à 4f validées, 4g-1 et 4g-2 validées, 4g-3 faite et à valider) | [04-contenu-du-mvp.md](04-contenu-du-mvp.md) |
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | À faire | — |
 | 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
+| bonus | Déploiement sur le VPS | Le jeu répond en HTTPS sur son domaine | À valider (fichiers prêts, mise en ligne à faire) | [bonus-deploiement.md](bonus-deploiement.md) |
 
 ## Étape 0 · Socle du dépôt
 

@@ -1,0 +1,40 @@
+# Le client porte le domaine. /api part vers le serveur : règle plus longue donc prioritaire, sans stripPrefix
+# (le serveur attend /api dans l'adresse). Le middleware « https-redirect » doit exister dans le namespace.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: burgle-burg
+  namespace: dev
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`<DOMAINE>`) && PathPrefix(`/api`)
+      kind: Rule
+      services:
+        - name: burgle-burg-server
+          port: 3100
+    - match: Host(`<DOMAINE>`)
+      kind: Rule
+      services:
+        - name: burgle-burg-client
+          port: 80
+  tls:
+    certResolver: letsencrypt
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: burgle-burg-http
+  namespace: dev
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`<DOMAINE>`)
+      kind: Rule
+      services:
+        - name: burgle-burg-client
+          port: 80
+      middlewares:
+        - name: https-redirect

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: burgle-burg-client
+  namespace: dev
+spec:
+  selector:
+    app: burgle-burg-client
+  ports:
+    - port: 80
+      targetPort: 80
