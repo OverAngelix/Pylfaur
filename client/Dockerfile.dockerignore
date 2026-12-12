@@ -1,0 +1,12 @@
+# Lu par BuildKit pour client/Dockerfile (contexte = racine du dépôt) : on n'envoie que le nécessaire.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages
+!server/package.json
+!client
+**/node_modules
+client/dist
+**/.env*
+**/.DS_Store
