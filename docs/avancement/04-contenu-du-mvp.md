@@ -207,8 +207,8 @@ Plan validé par l'utilisateur. Dix niveaux de château, matériaux, écran d'am
 
 #### Découpage
 - **4f-1 · Format modulaire** (sim et serveur) : validée.
-- **4f-2 · Éditeur modulable** (client) : faite, à valider (ajouter, déplacer, retirer des salles ; l'éditeur passe en version 5).
-- **4f-3 · Niveaux et économie** (sim et serveur) : table des niveaux (salles, budget, déblocages, plafond du trésor, prix), matériaux, route d'amélioration, validation selon le niveau.
+- **4f-2 · Éditeur modulable** (client) : validée.
+- **4f-3 · Niveaux et économie** (sim et serveur) : faite, à valider.
 - **4f-4 · Atelier** (client) : écran d'amélioration, niveau et matériaux dans le menu, éditeur limité par le niveau.
 
 #### 4f-1 · Format modulaire (validée)
@@ -220,7 +220,7 @@ Plan validé par l'utilisateur. Dix niveaux de château, matériaux, écran d'am
 - [x] Validation de l'utilisateur
 - Limite : un château de 8 à 12 salles allonge le trajet ; la durée maximale de 60 s sera à revoir en 4g.
 
-#### 4f-2 · Éditeur modulable (faite, à valider)
+#### 4f-2 · Éditeur modulable (validée)
 Décisions de l'utilisateur : tout passe en version 5, **pas de conversion** des anciens châteaux, les anciens châteaux de la base de développement sont effacés, et son compte OverAngelix reçoit un château neuf (le niveau 5 viendra avec les niveaux, en 4f-3).
 - [x] Outil « Salle » : toucher une case verte « + » (voisine d'une salle) ajoute une salle carrée et ouvre le choix de modèle ; toucher une salle la désigne ; « Déplacer » (puis une case bleue) déplace une salle avec son contenu ; « Retirer » la retire ; compteur « Salles n / max »
 - [x] Règles (`castle-layout.ts`, fonctions pures) : le château reste d'un seul bloc, deux salles au minimum, au plus `limits.maxRooms` ; le départ suit la première salle (haut puis gauche), le trésor est reposé dans la dernière salle s'il se retrouve dans la salle du départ ou une salle retirée ; contenu, murs ajoutés et portes fermées conservés quand leur salle ne change pas ; portes recalculées
@@ -229,10 +229,22 @@ Décisions de l'utilisateur : tout passe en version 5, **pas de conversion** des
 - [x] `CASTLE_VERSION` passe à 5 (`ROOM_CASTLE_VERSION` = 4 reste lisible) ; château neuf de l'éditeur : quatre salles carrées en carré dans l'angle de la grille ; un château en version 4 ou libre s'ouvre avec un message et l'éditeur repart d'un château neuf
 - [x] Comptes de test : les onze châteaux sont en version 5 ; `npm run seed:reset` donne à OverAngelix un château neuf (anneau de huit salles, deux chemins du départ au trésor)
 - [x] Tests : fonctions de disposition, éditeur (ajout, retrait, déplacement, limites, annulation), scène, panneau, écran, gestes ; vérifié dans Chrome (ordinateur et téléphone) : ajout, déplacement, retrait, annulation, test du château
-- [ ] Validation de l'utilisateur
-- À faire en 4f-3 : niveau 5 pour OverAngelix dans `seed:reset`, limite de salles selon le niveau (aujourd'hui jusqu'à 12 pour tout le monde)
+- [x] Validation de l'utilisateur
+- Fait en 4f-3 : niveau 5 pour OverAngelix dans `seed:reset`, limite de salles selon le niveau
 - Limites : la fenêtre de l'éditeur montre toute la grille de 33 × 19 cases (zoom et déplacement à deux doigts existent déjà) ; sur téléphone, la section « Salles » est en bas du panneau, à faire défiler
 - **À faire plus tard (demandé par l'utilisateur)** : nettoyer le support des châteaux d'avant la version 5 (versions 1 à 4 : validation, `emptyCastle`, `emptyRoomCastle`, `FREE_CASTLE_VERSION`, `ROOM_CASTLE_VERSION`, tests qui s'appuient sur les grilles libres). Le sim et le serveur les acceptent encore, des centaines de tests en dépendent : ce sera une étape de nettoyage à part
+
+#### 4f-3 · Niveaux et économie (faite, à valider)
+Valeurs de départ validées par l'utilisateur avec le plan ; toutes dans `packages/sim/src/levels.ts` et `config.ts`, à régler en 4g.
+- [x] **Table de dix niveaux** (`levels.ts`) : salles 4, 4, 6, 6, 8, 8, 10, 10, 12, 12 ; budget 60, 70, 80, 95, 110, 125, 140, 160, 180, 200 ; plafond du trésor 1 000, 1 000, 3 000, 3 000, 6 000, 6 000, 10 000, 10 000, 15 000, 15 000 ; prix pour atteindre le niveau 2 à 10 : or 500, 1 000, 2 000, 3 500, 5 500, 8 000, 12 000, 17 000, 24 000 et matériaux 20, 40, 70, 110, 160, 220, 300, 400, 520
+- [x] **Déblocages** : niveau 1 barricade, pointes, toile, soldat ; 2 brasier, archer ; 3 mine, prêtre ; 4 herse, bouclier ; 5 lame horizontale ; 6 lame verticale ; 8 chef. `validateCastle` reçoit `limitsForLevel(niveau)` (budget, `maxRooms`, contenus permis) et refuse avec le code `locked` (« Contenu verrouillé : Brasier (niveau 2). ») ; sans limites de niveau, tout reste permis (démo, test du château)
+- [x] **Économie liée au niveau** (`economy.ts`) : le trésor se reconstitue de 10 % de son plafond par heure (100 par heure au niveau 1, comme avant) ; le butin d'un raid est plafonné à 20 % du plafond du château pillé ; matériaux : 2 par heure et par niveau, plafond de 50 par niveau (un stock au-dessus, venu d'un butin, n'est pas rogné), et un raid gagné rapporte 5 plus le niveau du château pillé
+- [x] **Serveur** : migration `add-levels` (`accounts.level`, `materials`, `materials_at`) ; `POST /api/castle/upgrade` (une transaction ; refus 409 `not-enough-gold`, `not-enough-materials`, `max-level` ; deux demandes simultanées ne montent qu'une fois) ; le trésor est mis à jour avec l'ancien plafond avant le nouveau (pas de revenu rétroactif) ; publication validée avec les limites du niveau du propriétaire (un château déjà publié n'est pas revalidé) ; `GET /api/profile` renvoie niveau, matériaux, limites du niveau et niveau suivant (prix, salles, budget, plafond, contenu débloqué) ; la liste des adversaires affiche leur niveau et classe par niveau proche puis trophées ; le règlement d'un raid renvoie les matériaux gagnés
+- [x] **Comptes de test** : chaque faux joueur a le plus petit niveau qui permet son château (testé, de 2 à 8) et un trésor plein pour ce niveau ; **OverAngelix niveau 5**, 6 000 or et 500 matériaux, de quoi monter au niveau 6 (5 500 or, 160 matériaux)
+- [x] Tests : table et déblocages, validation par niveau, économie (plafonds, matériaux), serveur (profil, amélioration, refus, double appel, trésor sans revenu rétroactif, publication par niveau, butin et matériaux, liste), faux joueurs ; vérifié sur un vrai serveur (profil, amélioration refusée faute d'or, liste)
+- [ ] Validation de l'utilisateur
+- Limite : tant que l'éditeur n'est pas relié au niveau (4f-4), il laisse construire jusqu'à 12 salles ; le serveur refuse alors la publication d'un château qui dépasse ton niveau, avec un message
+- Les tests serveur qui publient des châteaux riches utilisent des comptes au niveau 10 (`maxOutLevels`)
 
 ### 4g · Équilibrage
 Robots par classe, taux de victoire, réglage des valeurs, fontaines de soin ; test de seuil sur l'écart entre classes.
