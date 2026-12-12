@@ -20,15 +20,17 @@ export const GUARDIAN_STYLE: Record<GuardianKind, GuardianStyle> = {
   priest: { color: 0xf0e6b0, shape: 'cylinder', radius: 0.22, height: 1 },
   shield: { color: 0x6b7f99, shape: 'box', radius: 0.4, height: 0.8 },
   chief: { color: 0x9a1f3f, shape: 'cylinder', radius: 0.4, height: 1.05 },
+  darkmage: { color: 0x3b2466, shape: 'cone', radius: 0.3, height: 1 },
 }
 
 // Nom affiché (éditeur) et indication de chaque gardien.
 export const GUARDIAN_LABEL: Record<GuardianKind, { label: string; hint: string }> = {
   soldier: { label: 'Soldat', hint: 'Poursuit le héros et le frappe au contact' },
   bowman: { label: 'Archer', hint: 'Tire de loin, sur un projectile qu’on peut esquiver' },
-  priest: { label: 'Prêtre', hint: 'Ne frappe pas : soigne les gardiens blessés autour de lui' },
+  priest: { label: 'Mage blanc', hint: 'Ne frappe pas : soigne les gardiens blessés autour de lui' },
   shield: { label: 'Bouclier', hint: 'Lent et solide : le héros ne peut pas le traverser' },
   chief: { label: 'Chef', hint: 'Très résistant, frappe fort ; aucun avantage de classe' },
+  darkmage: { label: 'Mage noir', hint: 'Lance des sorts de loin : fort contre l’archer, faible contre l’épéiste' },
 }
 
 export function guardianGeometry(kind: GuardianKind): BufferGeometry {

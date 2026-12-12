@@ -216,15 +216,16 @@ describe('départ et trésor', () => {
 describe('budget en direct', () => {
   test('le coût et le reste suivent chaque pose', () => {
     paint('spikes', 1, 1)
-    expect([editor.cost, editor.remaining]).toEqual([10, CASTLE_BUDGET - 10])
+    expect([editor.cost, editor.remaining]).toEqual([TRAPS.spikes.cost, CASTLE_BUDGET - TRAPS.spikes.cost])
     paint('wall', 3, 2)
-    expect([editor.cost, editor.remaining]).toEqual([13, CASTLE_BUDGET - 13])
+    expect([editor.cost, editor.remaining]).toEqual([TRAPS.spikes.cost + WALL_COST, CASTLE_BUDGET - TRAPS.spikes.cost - WALL_COST])
   })
 
   test('le budget n’est jamais dépassé : la pose en trop est refusée', () => {
     editor.setTool('chief')
-    expect(editor.paintOnce(12, 3)).toBe('changed') // 40
-    editor.setTool('shield')
+    expect(editor.paintOnce(12, 3)).toBe('changed') // 25
+    expect(editor.paintOnce(14, 3)).toBe('changed') // 50
+    editor.setTool('soldier')
     expect(editor.paintOnce(9, 1)).toBe('changed') // 60
     expect(editor.remaining).toBe(0)
     editor.setTool('wall')
@@ -235,11 +236,13 @@ describe('budget en direct', () => {
 
   test('on peut échanger un élément contre un moins cher quand le budget est plein', () => {
     paint('chief', 12, 3)
-    paint('shield', 9, 1)
-    expect(paint('soldier', 9, 1)).toBe('changed') // 20 → 15
-    expect(editor.remaining).toBe(5)
-    expect(paint('barricade', 10, 1)).toBe('changed') // 5 pile
-    expect(editor.remaining).toBe(0)
+    paint('chief', 14, 3)
+    paint('soldier', 9, 1) // 60 pile
+    expect(paint('glue', 9, 1)).toBe('changed') // 10 → 3
+    expect(editor.remaining).toBe(7)
+    expect(paint('spikes', 10, 1)).toBe('changed') // 6
+    expect(editor.remaining).toBe(1)
+    expect(paint('glue', 11, 1)).toBe('budget')
   })
 
   test('vingt murs passent (60), le vingt et unième est refusé', () => {
@@ -336,7 +339,7 @@ describe('gestes et historique', () => {
 
   test('un geste partiellement refusé par le budget garde ce qui a pu être posé, en un seul pas', () => {
     paint('chief', 12, 3)
-    paint('soldier', 9, 1)
+    paint('chief', 14, 3)
     editor.setTool('wall')
     editor.beginStroke()
     for (let x = 3; x <= 8; x++) editor.paintTo(x, 2)
@@ -344,7 +347,7 @@ describe('gestes et historique', () => {
     expect(editor.remaining).toBeGreaterThanOrEqual(0)
     expect(editor.remaining).toBeLessThan(WALL_COST)
     editor.undo()
-    expect(editor.cost).toBe(55)
+    expect(editor.cost).toBe(50)
   })
 })
 
@@ -878,11 +881,12 @@ describe('limites du niveau', () => {
 
   test('le budget du niveau 1 est de 60 : au-delà, la pose est refusée', () => {
     editor.setLimits(limitsForLevel(1))
-    for (let x = 9; x <= 14; x++) paint('spikes', x, 3)
+    const cells: [number, number][] = [...[9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, 3]), [9, 2], [10, 2], [11, 2]]
+    for (const [x, y] of cells) paint('spikes', x, y)
     expect(editor.cost).toBe(60)
-    expect(paint('spikes', 15, 3)).toBe('budget')
+    expect(paint('spikes', 12, 2)).toBe('budget')
     editor.setLimits(limitsForLevel(2))
-    expect(paint('spikes', 15, 3)).toBe('changed')
+    expect(paint('spikes', 12, 2)).toBe('changed')
   })
 
   test('nombre de salles : quatre au niveau 1, la cinquième est refusée ; six au niveau 3', () => {

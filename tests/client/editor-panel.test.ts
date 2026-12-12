@@ -11,12 +11,12 @@ function panel(editor = new CastleEditor(), props: { handMode?: boolean; notice?
 }
 
 describe('EditorPanel : contenu', () => {
-  test('montre le budget, les dix-sept outils (cinq de base, sept pièges, cinq gardiens) et leurs coûts', () => {
+  test('montre le budget, les dix-huit outils (cinq de base, sept pièges, six gardiens) et leurs coûts', () => {
     const wrapper = panel()
     expect(wrapper.get('[data-test="budget"]').text()).toBe(`0 / ${CASTLE_BUDGET}`)
     const tools = wrapper.findAll('.tool[data-tool]')
-    expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['room', 'wall', 'barricade', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief'])
-    expect(wrapper.get('[data-tool="chief"]').text()).toContain('40 pts')
+    expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['room', 'wall', 'barricade', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief', 'darkmage'])
+    expect(wrapper.get('[data-tool="chief"]').text()).toContain('25 pts')
     expect(wrapper.get('[data-tool="spikes"]').text()).toContain(`${TRAP_COST} pts`)
     expect(wrapper.get('[data-tool="wall"]').text()).toContain('3 pts')
     expect(wrapper.get('[data-tool="room"]').text()).not.toContain('pts')
@@ -37,9 +37,9 @@ describe('EditorPanel : contenu', () => {
     for (const x of [1, 2, 6]) editor.paintOnce(x, 1)
     let wrapper = panel(editor)
     expect(wrapper.get('[data-test="budget"]').text()).toBe(`${3 * TRAP_COST} / ${CASTLE_BUDGET}`)
-    expect(wrapper.get('.panel-budget-fill').attributes('style')).toContain('50%')
+    expect(wrapper.get('.panel-budget-fill').attributes('style')).toContain('30%')
     expect(wrapper.get('.panel-budget').classes()).not.toContain('panel-budget-full')
-    for (const x of [7, 14, 15]) editor.paintOnce(x, 1)
+    for (const x of [3, 4, 5, 7, 9, 10, 11]) editor.paintOnce(x, 1)
     wrapper = panel(editor)
     expect(wrapper.get('.panel-budget').classes()).toContain('panel-budget-full')
   })
@@ -220,10 +220,10 @@ describe('EditorPanel : sous-menus des pièges et des gardiens', () => {
     expect(head(wrapper, 'trap').attributes('aria-expanded')).toBe('false')
   })
 
-  test('le sous-menu des pièges contient les sept pièges, celui des gardiens les cinq gardiens', () => {
+  test('le sous-menu des pièges contient les sept pièges, celui des gardiens les six gardiens', () => {
     const wrapper = panel()
     expect(drawer(wrapper, 'trap').findAll('[data-tool]').map((b) => b.attributes('data-tool'))).toEqual(['spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine'])
-    expect(drawer(wrapper, 'guardian').findAll('[data-tool]').map((b) => b.attributes('data-tool'))).toEqual(['soldier', 'bowman', 'priest', 'shield', 'chief'])
+    expect(drawer(wrapper, 'guardian').findAll('[data-tool]').map((b) => b.attributes('data-tool'))).toEqual(['soldier', 'bowman', 'priest', 'shield', 'chief', 'darkmage'])
   })
 
   test('choisir un outil l’envoie et referme le sous-menu', async () => {
@@ -246,7 +246,7 @@ describe('EditorPanel : sous-menus des pièges et des gardiens', () => {
     const editor = new CastleEditor()
     editor.setTool('chief')
     const wrapper = panel(editor)
-    expect(head(wrapper, 'guardian').text()).toContain('Chef · 40 pts')
+    expect(head(wrapper, 'guardian').text()).toContain('Chef · 25 pts')
     expect(head(wrapper, 'guardian').find('svg[data-icon="crown"]').exists()).toBe(true)
     expect(wrapper.get('.panel-guardians').classes()).toContain('category-active')
     expect(wrapper.get('.panel-traps').classes()).not.toContain('category-active')

@@ -10,10 +10,10 @@ beforeEach(() => {
 })
 
 describe('TOOL_LIST', () => {
-  test('propose les dix-sept outils (cinq de base, sept pièges, cinq gardiens), une fois chacun, avec leurs coûts réels', () => {
+  test('propose les dix-huit outils (cinq de base, sept pièges, six gardiens), une fois chacun, avec leurs coûts réels', () => {
     const tools = TOOL_LIST.map((t) => t.tool)
-    expect(new Set(tools)).toEqual(new Set<Tool>(['room', 'wall', 'barricade', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief']))
-    expect(tools).toHaveLength(17)
+    expect(new Set(tools)).toEqual(new Set<Tool>(['room', 'wall', 'barricade', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief', 'darkmage']))
+    expect(tools).toHaveLength(18)
     for (const kind of GUARDIAN_KINDS) expect(TOOL_LIST.find((t) => t.tool === kind)?.cost, kind).toBe(GUARDIANS[kind].cost)
     expect(TOOL_LIST.filter((t) => t.group === 'guardian').map((t) => t.tool)).toEqual([...GUARDIAN_KINDS])
     expect(TOOL_LIST.find((t) => t.tool === 'spikes')?.cost).toBe(TRAP_COST)
@@ -67,7 +67,7 @@ describe('readEditorState', () => {
   test.each([
     ['border', (e: CastleEditor) => { e.setTool('wall'); e.paintOnce(0, 4) }],
     ['protected', (e: CastleEditor) => { e.setTool('wall'); e.paintOnce(1, 3) }],
-    ['budget', (e: CastleEditor) => { e.setTool('chief'); e.paintOnce(12, 3); e.setTool('shield'); e.paintOnce(9, 1); e.setTool('wall'); e.paintOnce(3, 2) }],
+    ['budget', (e: CastleEditor) => { e.setTool('chief'); e.paintOnce(12, 3); e.paintOnce(14, 3); e.setTool('soldier'); e.paintOnce(9, 1); e.setTool('wall'); e.paintOnce(3, 2) }],
     ['fixed', (e: CastleEditor) => { e.setTool('erase'); e.paintOnce(8, 5) }],
     ['floor', (e: CastleEditor) => { e.setTool('spikes'); e.paintOnce(8, 3) }],
     ['zone', (e: CastleEditor) => { e.setTool('treasure'); e.paintOnce(3, 3) }],

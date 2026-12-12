@@ -18,9 +18,9 @@ function withTiles(cells: [number, number, string][]): string[] {
 
 describe('EditorScene.sync : gardiens', () => {
   test('un ensemble d’instances par type de gardien, à la bonne case, posé sur le sol', () => {
-    scene.sync(withTiles([[5, 4, '1'], [6, 4, '1'], [7, 4, '2'], [8, 4, '3'], [9, 4, '4'], [10, 4, '5']]))
+    scene.sync(withTiles([[5, 4, '1'], [6, 4, '1'], [7, 4, '2'], [8, 4, '3'], [9, 4, '4'], [10, 4, '5'], [11, 4, '6']]))
     const counts = Object.fromEntries(GUARDIAN_KINDS.map((k) => [k, scene.guardianMeshes[k].count]))
-    expect(counts).toEqual({ soldier: 2, bowman: 1, priest: 1, shield: 1, chief: 1 })
+    expect(counts).toEqual({ soldier: 2, bowman: 1, priest: 1, shield: 1, chief: 1, darkmage: 1 })
     expect(scene.floor.count).toBe(total - borderCells)
   })
 

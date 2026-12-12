@@ -20,4 +20,5 @@ export const TOOL_ICON: Readonly<Record<Tool, IconName>> = {
   priest: 'staff',
   shield: 'shield',
   chief: 'crown',
+  darkmage: 'flame',
 }

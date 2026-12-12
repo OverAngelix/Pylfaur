@@ -279,11 +279,12 @@ describe('outils pilotés par les gestes', () => {
   test('un glisser de murs s’arrête au budget et prévient', () => {
     editor.setTool('chief')
     editor.paintOnce(12, 3)
+    editor.paintOnce(14, 3)
     editor.setTool('wall')
     down(1, 1, 2)
     move(1, 7, 2)
     gestures.pointerUp(1)
-    expect(editor.cost).toBe(58) // chef 40 + six murs ; le septième dépasse
+    expect(editor.cost).toBe(59) // deux chefs 50 + trois murs ; le quatrième dépasse
     expect(editor.lastRefusal).toBe('budget')
   })
 })

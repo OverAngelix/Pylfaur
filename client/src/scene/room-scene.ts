@@ -45,6 +45,7 @@ export const COLORS = {
   alert: 0xffe14d,
   // Projectiles : flèche d'un archer gardien, flèche du héros archer, trait du mage, boule de feu.
   guardianArrow: 0xffb347,
+  guardianSpell: 0xb06bff,
   heroArrow: 0xf2e8c4,
   heroBolt: 0xd7a8ff,
   fireball: 0xff7a1a,
@@ -384,5 +385,7 @@ function updateGuardians(refs: SceneRefs, state: RaidState): void {
     if (!p) return
     mesh.position.set(toWorld(p.x), 0.5, toWorld(p.y))
     mesh.rotation.y = -Math.atan2(p.vy, p.vx)
+    // Une flèche est orange, un sort de mage noir violet.
+    ;(mesh.material as MeshBasicMaterial).color.setHex(p.affinity === 'magic' ? COLORS.guardianSpell : COLORS.guardianArrow)
   })
 }
