@@ -48,7 +48,7 @@ Mot de passe de tous les faux joueurs : `castle-test-1234` (variable `SEED_PASSW
 | Roland_Acier | 180 | Forteresse à une porte, **sous bouclier 24 h** (grisé dans la liste) |
 | Edwige_Cendre | 110 | Deux murs à une porte chacun : barricade puis piège |
 
-`OverAngelix` : compte du propriétaire, sans château, 100 trophées, mot de passe inchangé.
+`OverAngelix` : compte du propriétaire, 100 trophées, mot de passe inchangé ; sans château à l'origine, avec un château neuf en version 5 depuis 4f-2.
 
 Commandes : `npm run seed` (rafraîchit les châteaux des faux joueurs sans toucher à leur progression ni au compte OverAngelix) et `npm run seed:reset` (sauvegarde `castle-raid.db.sauvegarde-<date>`, vide tout, recrée OverAngelix et les faux joueurs). À relancer au fil des sous-étapes pour que les faux châteaux utilisent les nouveaux contenus.
 
@@ -206,19 +206,33 @@ Plan validé par l'utilisateur. Dix niveaux de château, matériaux, écran d'am
 - **Matching** : la liste affiche le niveau et trie par niveau proche puis par trophées.
 
 #### Découpage
-- **4f-1 · Format modulaire** (sim et serveur) : fait, à valider.
-- **4f-2 · Éditeur modulable** (client) : placer, déplacer et retirer des salles, zoom et défilement ; l'éditeur passe alors en version 5.
+- **4f-1 · Format modulaire** (sim et serveur) : validée.
+- **4f-2 · Éditeur modulable** (client) : faite, à valider (ajouter, déplacer, retirer des salles ; l'éditeur passe en version 5).
 - **4f-3 · Niveaux et économie** (sim et serveur) : table des niveaux (salles, budget, déblocages, plafond du trésor, prix), matériaux, route d'amélioration, validation selon le niveau.
 - **4f-4 · Atelier** (client) : écran d'amélioration, niveau et matériaux dans le menu, éditeur limité par le niveau.
 
-#### 4f-1 · Format modulaire (fait, à valider)
+#### 4f-1 · Format modulaire (validée)
 - [x] Plan en **version 5** : `rooms` de 12 cases de salle (modèle ou `null`) sur une grille de 4 × 3, `rows` de 33 × 19 ; les versions 1 à 4 restent valides et jouables ; `CASTLE_VERSION` (version produite par l'éditeur) reste 4 jusqu'à 4f-2
 - [x] `rooms.ts` : `gridOf`, `RoomSlot`, `occupiedSlots`, `startCellOf` / `defaultTreasureCellOf`, `roomsConnected` ; `roomLayout` généralisée (porte seulement entre deux salles occupées, case vide = mur fixe)
 - [x] `validateCastle` : 2 salles au minimum, d'un seul bloc, au plus `limits.maxRooms` (toute la grille sans valeur) ; départ fixe dans la première salle, trésor dans une autre, contenus sur le sol d'une salle occupée, murs fixes intouchables ; `emptyModularCastle`
 - [x] Comptes de test : **Aelis_Vent** (croix de cinq salles, trésor dans un bras, salles leurres) et **Corentin_Lac** (serpent de sept salles)
 - [x] Tests : grille, départ et trésor, connexité, portes, validation et triche, coûts, robot gagnant avec chaque héros sur la croix, publication et raids serveur en version 5
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 - Limite : un château de 8 à 12 salles allonge le trajet ; la durée maximale de 60 s sera à revoir en 4g.
+
+#### 4f-2 · Éditeur modulable (faite, à valider)
+Décisions de l'utilisateur : tout passe en version 5, **pas de conversion** des anciens châteaux, les anciens châteaux de la base de développement sont effacés, et son compte OverAngelix reçoit un château neuf (le niveau 5 viendra avec les niveaux, en 4f-3).
+- [x] Outil « Salle » : toucher une case verte « + » (voisine d'une salle) ajoute une salle carrée et ouvre le choix de modèle ; toucher une salle la désigne ; « Déplacer » (puis une case bleue) déplace une salle avec son contenu ; « Retirer » la retire ; compteur « Salles n / max »
+- [x] Règles (`castle-layout.ts`, fonctions pures) : le château reste d'un seul bloc, deux salles au minimum, au plus `limits.maxRooms` ; le départ suit la première salle (haut puis gauche), le trésor est reposé dans la dernière salle s'il se retrouve dans la salle du départ ou une salle retirée ; contenu, murs ajoutés et portes fermées conservés quand leur salle ne change pas ; portes recalculées
+- [x] Chaque opération est un pas d'annulation ; un toucher qui glisse n'ajoute qu'une salle ; un second doigt annule l'ajout du premier
+- [x] Scène : l'intérieur d'une case de salle vide n'est pas dessiné, repères « + » verts (ajout) et bleus (déplacement), teinte des salles selon leur place
+- [x] `CASTLE_VERSION` passe à 5 (`ROOM_CASTLE_VERSION` = 4 reste lisible) ; château neuf de l'éditeur : quatre salles carrées en carré dans l'angle de la grille ; un château en version 4 ou libre s'ouvre avec un message et l'éditeur repart d'un château neuf
+- [x] Comptes de test : les onze châteaux sont en version 5 ; `npm run seed:reset` donne à OverAngelix un château neuf (anneau de huit salles, deux chemins du départ au trésor)
+- [x] Tests : fonctions de disposition, éditeur (ajout, retrait, déplacement, limites, annulation), scène, panneau, écran, gestes ; vérifié dans Chrome (ordinateur et téléphone) : ajout, déplacement, retrait, annulation, test du château
+- [ ] Validation de l'utilisateur
+- À faire en 4f-3 : niveau 5 pour OverAngelix dans `seed:reset`, limite de salles selon le niveau (aujourd'hui jusqu'à 12 pour tout le monde)
+- Limites : la fenêtre de l'éditeur montre toute la grille de 33 × 19 cases (zoom et déplacement à deux doigts existent déjà) ; sur téléphone, la section « Salles » est en bas du panneau, à faire défiler
+- Le sim et le serveur acceptent encore les versions 1 à 4 (des centaines de tests s'appuient dessus) : retirer ce support serait un nettoyage à part
 
 ### 4g · Équilibrage
 Robots par classe, taux de victoire, réglage des valeurs, fontaines de soin ; test de seuil sur l'écart entre classes.
