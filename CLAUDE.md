@@ -70,6 +70,7 @@ npm run typecheck      # vue-tsc sur chaque paquet et sur /tests (TypeScript 6 :
 npm run build          # build du client (dist/)
 npm run seed           # faux joueurs avec leur château (ajoute ou rafraîchit, ne touche pas au reste de la base)
 npm run seed:reset     # sauvegarde la base, la remet à zéro : compte OverAngelix niveau 5 avec un château neuf en version 5 + faux joueurs (niveaux de 2 à 8)
+npm run economy        # jours pour atteindre chaque niveau selon le rythme de jeu (--win=, --fill=) : tableau Markdown pour le suivi
 npm run balance        # taux de victoire des robots de chaque classe (--seeds=N, --testers) : tableaux Markdown pour le suivi
 ```
 
