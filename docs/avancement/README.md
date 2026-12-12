@@ -12,7 +12,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 3 | Comptes et boucle asynchrone | Deux testeurs s'attaquent mutuellement sans intervention manuelle | Terminé | [03-comptes-et-boucle-asynchrone.md](03-comptes-et-boucle-asynchrone.md) |
 | 4 | Contenu du MVP | Aucune classe ne domine dans les tests | En cours (4a à 4e bis validées, 4f-1 et 4f-2 validées, 4f-3 (niveaux et économie) faite et à valider) | [04-contenu-du-mvp.md](04-contenu-du-mvp.md) |
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | À faire | — |
-| 6 | Ouverture publique (PWA) | — | À faire | — |
+| 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
 
 ## Étape 0 · Socle du dépôt
 
@@ -41,6 +41,13 @@ En parallèle de l'étape 4, hors feuille de route du GDD. Plans validés par l'
 - [x] Transitions et chargement : fondu entre les écrans (`<Transition name="screen">` dans `App.vue`), splash screen de démarrage (`components/SplashScreen.vue`, `boot.ts` : serveur, profil et décor attendus, 0,7 s minimum et 8 s maximum, écran d'attente statique dans `index.html`), squelettes et pastille de chargement dans la liste et le journal, bandeaux colorés avec icône (`components/Banner.vue`) pour les erreurs et informations
 - [x] Écran Héros : une icône devant chaque compétence
 - [ ] Les assets Synty remplaceront les blocs (chaque `build…` du décor est isolé pour ça) ; les emojis restants dans les textes du journal (trophée) viennent de `journal.ts`
+
+## Chantier transverse · Manifest PWA (anticipé de l'étape 6)
+
+- [x] `client/public/manifest.webmanifest` (nom, plein écran, couleurs du thème clair, icônes), `index.html` (lien du manifest, icône, balises iOS)
+- [x] Icônes : `icon.svg` (château doré sur ciel) et PNG 192 / 512 / maskable 512 dans `client/public/`
+- [x] Test : `tests/client/manifest.test.ts`
+- [ ] Service worker (cache hors ligne du client) : volontairement pas fait, à décider avec l'étape 6 (le jeu a besoin du serveur pour tout sauf l'éditeur)
 
 ## Décisions actées
 
