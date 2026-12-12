@@ -53,7 +53,10 @@
 
 /* Salles. */
 .panel-rooms .panel-tools { grid-template-columns: repeat(2, 1fr); gap: 6px; }
-.panel-rooms .panel-room-models { grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+.panel-rooms .panel-room-focus { display: flex; flex-direction: column; gap: 8px; }
+.panel-rooms .panel-room-focus p { margin: 0; }
+.panel-rooms .panel-room-models { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.panel-rooms .panel-room-actions { grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .tool-room, .tool-model { min-height: 44px; padding: 4px 2px; }
 
 /* Sous-menus des pièges et des gardiens (accordéon). */
@@ -112,7 +115,7 @@
   .panel { width: auto; max-height: 54%; gap: 8px; padding: 10px 12px; border-left: 0; border-top: 3px solid var(--edge); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35); }
   .panel-help, .action-label, .panel-test-hint { display: none; }
   .panel-card { padding: 8px; }
-  .panel-rooms .panel-tools:not(.panel-room-models) { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .panel-rooms .panel-tools:not(.panel-room-models):not(.panel-room-actions) { grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .tool-icon { width: 30px; height: 30px; font-size: 19px; }
   .category-drawer { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
   .tool-trap, .tool-guardian { min-height: 64px; }

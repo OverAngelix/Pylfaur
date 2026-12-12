@@ -232,7 +232,7 @@ Décisions de l'utilisateur : tout passe en version 5, **pas de conversion** des
 - [ ] Validation de l'utilisateur
 - À faire en 4f-3 : niveau 5 pour OverAngelix dans `seed:reset`, limite de salles selon le niveau (aujourd'hui jusqu'à 12 pour tout le monde)
 - Limites : la fenêtre de l'éditeur montre toute la grille de 33 × 19 cases (zoom et déplacement à deux doigts existent déjà) ; sur téléphone, la section « Salles » est en bas du panneau, à faire défiler
-- Le sim et le serveur acceptent encore les versions 1 à 4 (des centaines de tests s'appuient dessus) : retirer ce support serait un nettoyage à part
+- **À faire plus tard (demandé par l'utilisateur)** : nettoyer le support des châteaux d'avant la version 5 (versions 1 à 4 : validation, `emptyCastle`, `emptyRoomCastle`, `FREE_CASTLE_VERSION`, `ROOM_CASTLE_VERSION`, tests qui s'appuient sur les grilles libres). Le sim et le serveur les acceptent encore, des centaines de tests en dépendent : ce sera une étape de nettoyage à part
 
 ### 4g · Équilibrage
 Robots par classe, taux de victoire, réglage des valeurs, fontaines de soin ; test de seuil sur l'écart entre classes.
