@@ -14,7 +14,11 @@ export {
 export type {
   Affinity, AttackDef, GuardianDef, GuardianKind, GuardianRole, HeroDef, HeroId, SkillDef, SkillEffect, TrapBehavior, TrapDef, TrapKind,
 } from './content.ts'
-export { checkRaidAllowed, lootOf, regenerateTreasure, republishWaitMs, settleRaid, shieldUntilMs } from './economy.ts'
+export {
+  checkRaidAllowed, lootOf, materialsCapOf, materialsLoot, regenerateMaterials, regenerateTreasure, republishWaitMs, settleRaid, shieldUntilMs,
+} from './economy.ts'
+export { CASTLE_LEVELS, CONTENT_UNLOCKS, MAX_LEVEL, isValidLevel, levelDef, limitsForLevel, newContentAt, nextUpgrade, treasureCapOf, unlockedChars } from './levels.ts'
+export type { LevelDef } from './levels.ts'
 export type { RaidAttempt, RaidPermission, RaidRefusal, Settlement, SettlementInput, Treasure } from './economy.ts'
 export { UNIT, isqrt } from './fixed.ts'
 export { hashState } from './hash.ts'

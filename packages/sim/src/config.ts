@@ -30,12 +30,20 @@ export const TRAP_COST = 10
 export const BARRICADE_COST = 5
 
 // Économie (étape 3). Valeurs de départ, toutes réglables ici.
-// Trésor d'un château : plein à la publication, se reconstitue de TREASURE_INCOME_PER_HOUR jusqu'au plafond.
+// Trésor d'un château : plein à la publication, se reconstitue chaque heure de TREASURE_INCOME_PERCENT_PER_HOUR % de son plafond.
+// Le plafond dépend du niveau du château (levels.ts) ; TREASURE_CAP est celui du niveau 1.
 export const TREASURE_CAP = 1000
-export const TREASURE_INCOME_PER_HOUR = 100
+export const TREASURE_INCOME_PERCENT_PER_HOUR = 10
+export const TREASURE_INCOME_PER_HOUR = (TREASURE_CAP * TREASURE_INCOME_PERCENT_PER_HOUR) / 100
 // Butin d'un raid réussi : un pourcentage du trésor, plafonné. Un raid raté ne vole rien.
 export const LOOT_PERCENT = 20
-export const LOOT_MAX = 200
+// Plafond du butin, en pourcentage du plafond du trésor du château pillé (200 au niveau 1).
+export const LOOT_MAX_PERCENT_OF_CAP = 20
+export const LOOT_MAX = (TREASURE_CAP * LOOT_MAX_PERCENT_OF_CAP) / 100
+// Matériaux (étape 4f) : revenu passif du château par heure et plafond, selon son niveau ; butin d'un raid gagné : base + niveau du château pillé.
+export const MATERIALS_PER_HOUR_PER_LEVEL = 2
+export const MATERIALS_CAP_PER_LEVEL = 50
+export const MATERIALS_LOOT_BASE = 5
 // Bouclier après un pillage réussi : 10 min pendant les tests (8 h prévues pour la bêta).
 export const SHIELD_MINUTES = 10
 // Quotas sur une fenêtre glissante : par attaquant et par château, puis au total.

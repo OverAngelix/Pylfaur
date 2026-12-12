@@ -1,12 +1,15 @@
 import {
-  LOOT_MAX,
+  LOOT_MAX_PERCENT_OF_CAP,
   LOOT_PERCENT,
+  MATERIALS_CAP_PER_LEVEL,
+  MATERIALS_LOOT_BASE,
+  MATERIALS_PER_HOUR_PER_LEVEL,
   MAX_RAIDS_PER_CASTLE_PER_WINDOW,
   MAX_RAIDS_PER_WINDOW,
   REPUBLISH_COOLDOWN_MINUTES,
   SHIELD_MINUTES,
   TREASURE_CAP,
-  TREASURE_INCOME_PER_HOUR,
+  TREASURE_INCOME_PERCENT_PER_HOUR,
   TROPHIES_ATTACKER_LOSS,
   TROPHIES_ATTACKER_WIN,
   TROPHIES_DEFENDER_HOLD,
@@ -28,29 +31,53 @@ export interface Treasure {
   atMs: number
 }
 
-// Revenu passif calculé à la lecture. Seules les unités d'or entières sont comptées : la fraction d'heure restante
+// Revenu passif calculé à la lecture. Seules les unités entières sont comptées : la fraction d'heure restante
 // reste « en cours », si bien que lire souvent ou rarement donne le même résultat.
-export function regenerateTreasure(amount: number, sinceMs: number, nowMs: number): Treasure {
+function regenerate(amount: number, sinceMs: number, nowMs: number, cap: number, perHour: number): Treasure {
   assertCount('amount', amount)
   assertCount('sinceMs', sinceMs)
   assertCount('nowMs', nowMs)
-  if (nowMs <= sinceMs) return { amount, atMs: sinceMs }
-  if (amount >= TREASURE_CAP) return { amount, atMs: nowMs }
-  const gained = Math.floor(((nowMs - sinceMs) * TREASURE_INCOME_PER_HOUR) / HOUR_MS)
-  const next = Math.min(TREASURE_CAP, amount + gained)
-  if (next >= TREASURE_CAP) return { amount: next, atMs: nowMs }
-  return { amount: next, atMs: sinceMs + Math.floor((gained * HOUR_MS) / TREASURE_INCOME_PER_HOUR) }
+  assertCount('cap', cap)
+  if (nowMs <= sinceMs || perHour <= 0) return { amount, atMs: nowMs <= sinceMs ? sinceMs : nowMs }
+  if (amount >= cap) return { amount, atMs: nowMs }
+  const gained = Math.floor(((nowMs - sinceMs) * perHour) / HOUR_MS)
+  const next = Math.min(cap, amount + gained)
+  if (next >= cap) return { amount: next, atMs: nowMs }
+  return { amount: next, atMs: sinceMs + Math.floor((gained * HOUR_MS) / perHour) }
 }
 
-// Butin d'un raid réussi : un pourcentage du trésor, plafonné, jamais plus que le trésor.
-export function lootOf(treasure: number): number {
+// Le plafond est celui du niveau du château ; sans précision, celui du niveau 1.
+export function regenerateTreasure(amount: number, sinceMs: number, nowMs: number, cap: number = TREASURE_CAP): Treasure {
+  return regenerate(amount, sinceMs, nowMs, cap, (cap * TREASURE_INCOME_PERCENT_PER_HOUR) / 100)
+}
+
+// Butin d'un raid réussi : un pourcentage du trésor, plafonné (par le plafond du château pillé), jamais plus que le trésor.
+export function lootOf(treasure: number, cap: number = TREASURE_CAP): number {
   assertCount('treasure', treasure)
-  return Math.min(Math.floor((treasure * LOOT_PERCENT) / 100), LOOT_MAX, treasure)
+  assertCount('cap', cap)
+  return Math.min(Math.floor((treasure * LOOT_PERCENT) / 100), Math.floor((cap * LOOT_MAX_PERCENT_OF_CAP) / 100), treasure)
+}
+
+// Matériaux : le château en produit chaque heure selon son niveau, jusqu'à un plafond ; un raid gagné en rapporte en plus.
+export function materialsCapOf(level: number): number {
+  assertCount('level', level)
+  return MATERIALS_CAP_PER_LEVEL * level
+}
+
+export function regenerateMaterials(amount: number, sinceMs: number, nowMs: number, level: number): Treasure {
+  return regenerate(amount, sinceMs, nowMs, materialsCapOf(level), MATERIALS_PER_HOUR_PER_LEVEL * level)
+}
+
+export function materialsLoot(defenderLevel: number): number {
+  assertCount('defenderLevel', defenderLevel)
+  return MATERIALS_LOOT_BASE + defenderLevel
 }
 
 export interface SettlementInput {
   won: boolean
   treasure: number
+  // Plafond du trésor du château pillé (selon son niveau) ; sans valeur, celui du niveau 1.
+  treasureCap?: number
   attackerTrophies: number
   defenderTrophies: number
 }
@@ -72,7 +99,7 @@ export function settleRaid(input: SettlementInput): Settlement {
   assertCount('treasure', input.treasure)
   assertCount('attackerTrophies', input.attackerTrophies)
   assertCount('defenderTrophies', input.defenderTrophies)
-  const loot = input.won ? lootOf(input.treasure) : 0
+  const loot = input.won ? lootOf(input.treasure, input.treasureCap) : 0
   const attackerTrophies = Math.max(0, input.attackerTrophies + (input.won ? TROPHIES_ATTACKER_WIN : TROPHIES_ATTACKER_LOSS))
   const defenderTrophies = Math.max(0, input.defenderTrophies + (input.won ? TROPHIES_DEFENDER_LOSS : TROPHIES_DEFENDER_HOLD))
   return {

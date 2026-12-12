@@ -1,5 +1,6 @@
 import { BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, CASTLE_WIDTH } from './config.ts'
 import { GUARDIANS, GUARDIAN_KINDS, TRAPS, TRAP_KINDS } from './content.ts'
+import { CONTENT_UNLOCKS } from './levels.ts'
 import { parseRoom } from './room.ts'
 import {
   DEFAULT_MODULAR_ROOMS, DOOR_CLOSE_COST, MODULAR_SLOTS, ROOM_SLOTS, WALL_COST, emptyRoomRows, gridOf, isRoomTemplateId, occupiedSlots, roomLayout, roomsConnected, startCellOf,
@@ -37,7 +38,7 @@ export interface CastlePlan {
 
 export type CastleErrorCode =
   | 'invalid-format' | 'version' | 'size' | 'border' | 'unknown-tile'
-  | 'start' | 'treasure' | 'budget' | 'no-path' | 'guardian-near-start' | 'rooms' | 'layout' | 'floor'
+  | 'start' | 'treasure' | 'budget' | 'no-path' | 'guardian-near-start' | 'rooms' | 'layout' | 'floor' | 'locked'
 
 export interface CastleError {
   code: CastleErrorCode
@@ -50,6 +51,8 @@ export interface CastleLimits {
   budget: number
   // Nombre maximal de salles d'un château modulable (version 5) ; sans valeur, toute la grille.
   maxRooms?: number
+  // Contenus posables (caractères du plan : barricade, pièges, gardiens) ; sans valeur, tout est permis (niveau du château : levels.ts).
+  unlocked?: ReadonlySet<string>
 }
 
 export const DEFAULT_CASTLE_LIMITS: Readonly<CastleLimits> = { width: CASTLE_WIDTH, height: CASTLE_HEIGHT, budget: CASTLE_BUDGET }
@@ -239,6 +242,15 @@ export function validateCastle(plan: unknown, limits: CastleLimits = DEFAULT_CAS
   const errors: CastleError[] = []
   const unknown = lines.flatMap((row) => [...row]).find((t) => !KNOWN_TILES.has(t))
   if (unknown !== undefined) errors.push({ code: 'unknown-tile', message: `Case inconnue « ${unknown} ».` })
+
+  if (limits.unlocked && unknown === undefined) {
+    const locked = new Map<string, string>()
+    for (const char of new Set(lines.flatMap((row) => [...row]))) {
+      const unlock = CONTENT_UNLOCKS[char]
+      if (unlock && !limits.unlocked.has(char)) locked.set(char, `${unlock.name} (niveau ${unlock.level})`)
+    }
+    if (locked.size > 0) errors.push({ code: 'locked', message: `Contenu verrouillé : ${[...locked.values()].join(', ')}.` })
+  }
 
   const borderOpen = lines.some((row, y) =>
     [...row].some((t, x) => (x === 0 || y === 0 || x === width - 1 || y === height - 1) && t !== '#'),
