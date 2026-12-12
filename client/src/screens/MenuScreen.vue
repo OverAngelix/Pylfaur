@@ -7,7 +7,7 @@ import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 
 const props = defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }>()
-defineEmits<{ playDemo: []; edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; logout: [] }>()
+defineEmits<{ edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; logout: [] }>()
 
 const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const satisfies Record<string, IconName>
 
@@ -99,13 +99,6 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
             <span class="menu-button-text">
               <span class="menu-button-label">Journal des raids</span>
               <span class="menu-button-desc">Raids subis et lancés.</span>
-            </span>
-          </button>
-          <button type="button" class="menu-button" data-action="demo" data-tone="gold" @click="$emit('playDemo')">
-            <span class="menu-button-icon"><Icon name="play" /></span>
-            <span class="menu-button-text">
-              <span class="menu-button-label">Jouer la démo</span>
-              <span class="menu-button-desc">Un raid d’entraînement.</span>
             </span>
           </button>
         </nav>

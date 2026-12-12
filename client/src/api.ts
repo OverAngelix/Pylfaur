@@ -1,6 +1,6 @@
-import type { RaidResult, Replay } from '@burgle-burg/sim'
+import type { RaidResult } from '@burgle-burg/sim'
 
-// Ce que le serveur a réglé à la fin d'un raid sur un château (absent pour la démo).
+// Ce que le serveur a réglé à la fin d'un raid sur un château.
 export interface Settlement {
   loot: number
   attackerDelta: number
@@ -56,17 +56,4 @@ export async function callApi(
     throw new ApiError(typeof reason === 'string' ? reason : `HTTP ${response.status}`, response.status)
   }
   return { status: response.status, body }
-}
-
-function postVerify(payload: object, fetchImpl: FetchFn): Promise<VerifyResponse> {
-  return callApi(fetchImpl, '/api/raids/verify', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(payload),
-  }).then(({ body }) => body as VerifyResponse)
-}
-
-// Raid sur la salle de démonstration : rejoué par le serveur pour comparer, sans butin.
-export function verifyRaid(replay: Replay, claimed: RaidResult, fetchImpl: FetchFn = defaultFetch): Promise<VerifyResponse> {
-  return postVerify({ replay, claimed }, fetchImpl)
 }

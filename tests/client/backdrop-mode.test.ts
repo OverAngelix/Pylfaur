@@ -14,7 +14,7 @@ describe('décor 3D selon l’écran', () => {
     expect(backdropFor(screen, true)).toEqual({ blurred: true, focus: 'center' })
   })
 
-  test.each(['demo', 'editor', 'test', 'raid-other'])('écran « %s » : pas de décor (il a son propre rendu WebGL)', (screen) => {
+  test.each(['editor', 'test', 'raid-other'])('écran « %s » : pas de décor (il a son propre rendu WebGL)', (screen) => {
     expect(backdropFor(screen, true)).toBeNull()
   })
 })

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { CASTLE_VERSION, DEFAULT_HERO, PLAYABLE_LIMITS, demoRoom, emptyModularCastle, limitsForLevel, validateCastle } from '@burgle-burg/sim'
+import { CASTLE_VERSION, DEFAULT_HERO, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@burgle-burg/sim'
 import type { CastlePlan, HeroId, Room } from '@burgle-burg/sim'
-import { ApiError, verifyRaid } from './api.ts'
+import { ApiError } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
 import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
 import type { CastleSummary } from './castles-api.ts'
@@ -30,7 +30,7 @@ import MenuScreen from './screens/MenuScreen.vue'
 import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 
-type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'hero' | 'settings' | 'workshop'
+type Screen = 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'hero' | 'settings' | 'workshop'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
@@ -42,7 +42,6 @@ const { complete: completeBoot, progress: bootProgress, label: bootLabel, finish
 const backdrop = computed(() => backdropFor(screen.value, session.value !== null))
 // Or, trophées et état de mon château, affichés dans le menu.
 const profile = ref<Profile | null>(null)
-const demo = demoRoom()
 const testRoom = ref<Room | null>(null)
 // Plan testé : c'est lui, et non l'état de l'éditeur à la fin du test, que la publication enverra avec sa preuve.
 let testPlan: CastlePlan | null = null
@@ -213,7 +212,7 @@ async function openList(): Promise<void> {
   }
 }
 
-// Héros choisi (celui du profil) : pour la démo et le test de son château. Les raids sur un château prennent celui du serveur.
+// Héros choisi (celui du profil) : pour le test de son château. Les raids sur un château prennent celui du serveur.
 const chosenHero = computed<HeroId>(() => profile.value?.hero ?? DEFAULT_HERO)
 const heroBusy = ref(false)
 const heroError = ref<string | undefined>(undefined)
@@ -325,7 +324,6 @@ async function raidCastle(id: string): Promise<void> {
     :can-raid-others="true"
     :username="session.username"
     :profile="profile"
-    @play-demo="screen = 'demo'"
     @edit="openEditor"
     @raid-others="openList"
     @workshop="openWorkshop"
@@ -333,16 +331,6 @@ async function raidCastle(id: string): Promise<void> {
     @hero="openHero"
     @settings="screen = 'settings'"
     @logout="signOut"
-  />
-  <RaidScreen
-    v-else-if="screen === 'demo'"
-    key="demo"
-    :room="demo"
-    :hero="chosenHero"
-    :seed="pickSeed"
-    exit-label="Retour au menu"
-    :verify="(replay, claimed) => verifyRaid(replay, claimed)"
-    @exit="screen = 'menu'"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" @test="startTest" @back="screen = 'menu'" />
   <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :busy="heroBusy" :error="heroError" @select="chooseHero" @back="screen = 'menu'" />

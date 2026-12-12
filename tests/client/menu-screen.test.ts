@@ -7,9 +7,9 @@ const buttons = (props: { canEdit: boolean; canRaidOthers: boolean; username?: s
 const labels = (wrapper: ReturnType<typeof buttons>) => wrapper.findAll('.menu-button').map((b) => b.get('.menu-button-label').text())
 
 describe('MenuScreen', () => {
-  test('propose les cinq entrées', () => {
+  test('propose les cinq entrées, sans démo', () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
-    expect(labels(wrapper)).toEqual(['Piller un château', 'Éditer mon château', 'Atelier', 'Mon héros', 'Journal des raids', 'Jouer la démo'])
+    expect(labels(wrapper)).toEqual(['Piller un château', 'Éditer mon château', 'Atelier', 'Mon héros', 'Journal des raids'])
   })
 
   test('piller est la case principale, chaque case a une icône SVG', () => {
@@ -21,10 +21,8 @@ describe('MenuScreen', () => {
 
   test('chaque bouton envoie son événement', async () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
-    await wrapper.get('[data-action="demo"]').trigger('click')
     await wrapper.get('[data-action="edit"]').trigger('click')
     await wrapper.get('[data-action="raid"]').trigger('click')
-    expect(wrapper.emitted('playDemo')).toHaveLength(1)
     expect(wrapper.emitted('edit')).toHaveLength(1)
     expect(wrapper.emitted('raidOthers')).toHaveLength(1)
   })
@@ -39,8 +37,8 @@ describe('MenuScreen', () => {
 
   test('une entrée indisponible est grisée et n’envoie rien', async () => {
     const wrapper = buttons({ canEdit: false, canRaidOthers: false })
-    const [demo, edit, raid] = ['demo', 'edit', 'raid'].map((action) => wrapper.get(`[data-action="${action}"]`))
-    expect(demo?.attributes('disabled')).toBeUndefined()
+    const [journal, edit, raid] = ['journal', 'edit', 'raid'].map((action) => wrapper.get(`[data-action="${action}"]`))
+    expect(journal?.attributes('disabled')).toBeUndefined()
     expect(edit?.attributes('disabled')).toBeDefined()
     expect(raid?.attributes('disabled')).toBeDefined()
     await edit?.trigger('click')
@@ -129,7 +127,7 @@ describe('MenuScreen', () => {
     test('profil pas encore chargé : rien d’affiché, le menu reste utilisable', () => {
       const wrapper = show(null)
       expect(wrapper.find('.menu-profile').exists()).toBe(false)
-      expect(wrapper.findAll('.menu-button')).toHaveLength(6)
+      expect(wrapper.findAll('.menu-button')).toHaveLength(5)
     })
 
     test('l’avatar prend la couleur du héros choisi', () => {
