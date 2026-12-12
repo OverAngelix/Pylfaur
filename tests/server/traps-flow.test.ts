@@ -3,7 +3,7 @@ import { FREE_CASTLE_VERSION, HERO_IDS, TRAPS, TRAP_KINDS, castleCost, emptyCast
 import type { CastlePlan, HeroId } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
-import { ALICE, BOB, bearer, diagonalProof, registerAccount, roomOf } from './castle-helpers.ts'
+import { ALICE, BOB, bearer, diagonalProof, maxOutLevels, registerAccount, roomOf } from './castle-helpers.ts'
 import { playLikeClient } from './client-play.ts'
 
 let db: ReturnType<typeof openDatabase>
@@ -16,6 +16,7 @@ beforeEach(async () => {
   db = openDatabase(':memory:')
   app = buildApp({ db, now: () => new Date(clock) })
   for (const name of [ALICE, BOB]) tokens[name] = await registerAccount(app, name)
+  maxOutLevels(db)
 })
 afterEach(() => app.close())
 
@@ -73,6 +74,7 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
     const unknown = await call(ALICE, 'POST', '/api/castles', { plan: withTrap('Z'), proof: diagonalProof() })
     expect(json(unknown).errors.map((e: { code: string }) => e.code)).toContain('unknown-tile')
     const rows = emptyCastle().rows.map((r, y) => (y === 4 ? '#' + 'F'.repeat(13) + '#' : r))
+    db.prepare('UPDATE accounts SET level = 1').run()
     const budget = await call(ALICE, 'POST', '/api/castles', { plan: { version: 2, rows }, proof: diagonalProof() })
     expect(json(budget).errors.map((e: { code: string }) => e.code)).toContain('budget')
   })

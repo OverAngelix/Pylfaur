@@ -3,7 +3,7 @@ import { HERO_IDS, ROOM_CASTLE_VERSION, MODULAR_CASTLE_VERSION, emptyModularCast
 import type { CastlePlan, HeroId } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
-import { ALICE, BOB, bearer, diagonalProof, registerAccount, roomOf } from './castle-helpers.ts'
+import { ALICE, BOB, bearer, diagonalProof, maxOutLevels, registerAccount, roomOf } from './castle-helpers.ts'
 
 let db: ReturnType<typeof openDatabase>
 let app: ReturnType<typeof buildApp>
@@ -14,6 +14,7 @@ beforeEach(async () => {
   db = openDatabase(':memory:')
   app = buildApp({ db, now: () => new Date(Date.UTC(2026, 5, 1, 12)) })
   for (const name of [ALICE, BOB]) tokens[name] = await registerAccount(app, name)
+  maxOutLevels(db)
 })
 afterEach(() => app.close())
 
@@ -59,6 +60,7 @@ describe('publier un château en salles', () => {
   })
 
   test('trop de murs payants : budget dépassé', async () => {
+    db.prepare('UPDATE accounts SET level = 1').run()
     const walls: [number, number, string][] = []
     for (let x = 1; x <= 15; x++) if (x !== 8) walls.push([x, 11, '#'], [x, 1, '#'])
     const res = await call(ALICE, 'POST', '/api/castles', { plan: build(walls.slice(0, 22)), proof: diagonalProof() })

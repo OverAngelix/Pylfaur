@@ -131,7 +131,7 @@ describe('publier puis piller, deux identités', () => {
     if (!room.ok) throw new Error('invalide')
     const session = botRaid(room, raid.seed)
     const answer = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl)
-    expect(answer.settlement).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, shielded: true })
+    expect(answer.settlement).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, materials: 6, materialsTotal: 6, shielded: true })
 
     // Le journal : Alice lit le pillage subi, Bob le raid qu'il a lancé, avec le texte que verra le joueur.
     const subis = await fetchReceivedRaids(ALICE, fetchImpl)

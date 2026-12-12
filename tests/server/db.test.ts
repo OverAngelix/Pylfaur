@@ -32,7 +32,7 @@ describe('base de données', () => {
     // base telle qu'elle était avant les comptes : seule la première migration appliquée
     raw.exec(`CREATE TABLE castles (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, cost INTEGER NOT NULL, proof TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE INDEX castles_updated_at ON castles (updated_at DESC); PRAGMA user_version = 1`)
     raw.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('a', 'anonyme-1234567890abcd', '{}', 0, '{}', 't', 't')").run()
-    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts', 'add-economy', 'create-raids', 'add-raid-hero', 'add-account-hero'] })
+    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts', 'add-economy', 'create-raids', 'add-raid-hero', 'add-account-hero', 'add-levels'] })
     expect(raw.prepare('SELECT COUNT(*) AS n FROM castles').get()).toEqual({ n: 0 })
     raw.close()
   })

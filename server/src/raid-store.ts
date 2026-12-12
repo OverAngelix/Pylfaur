@@ -8,10 +8,13 @@ import {
   checkRaidAllowed,
   isHeroId,
   lootOf,
+  materialsLoot,
+  regenerateMaterials,
   regenerateTreasure,
   runRaid,
   settleRaid,
   shieldUntilMs,
+  treasureCapOf,
   validateCastle,
 } from '@castle-raid/sim'
 import type { CastlePlan, HeroId, RaidRefusal, RaidResult, Replay, Room } from '@castle-raid/sim'
@@ -40,7 +43,7 @@ export interface Target {
   id: string
   cost: number
   updatedAt: string
-  owner: { username: string; trophies: number }
+  owner: { username: string; trophies: number; level: number }
   // Butin qu'un raid réussi rapporterait maintenant.
   loot: number
   available: boolean
@@ -77,6 +80,9 @@ export interface Settlement {
   // Valeurs de l'attaquant après le raid.
   attackerTrophies: number
   gold: number
+  // Matériaux gagnés par ce raid et total de l'attaquant après le raid.
+  materials: number
+  materialsTotal: number
   shielded: boolean
 }
 
@@ -94,6 +100,14 @@ interface RaidRow {
   status: string
   expires_at: string
   hero: HeroId
+}
+
+interface AccountState {
+  gold: number
+  trophies: number
+  level: number
+  materials: number
+  materialsSince: (nowMs: number) => number
 }
 
 function sameResult(a: RaidResult, b: RaidResult): boolean {
@@ -154,10 +168,10 @@ export class RaidStore {
     })
   }
 
-  // Adversaires possibles : disponibles d'abord, puis par trophées proches des siens, les plus récents en cas d'égalité.
+  // Adversaires possibles : disponibles d'abord, puis par niveau proche du sien, puis par trophées proches, les plus récents en cas d'égalité.
   listTargets(attackerId: string, limit = MATCH_LIST_SIZE): Target[] {
     const nowMs = this.now().getTime()
-    const mine = this.db.prepare('SELECT trophies FROM accounts WHERE id = ?').get(attackerId) as { trophies: number } | undefined
+    const mine = this.db.prepare('SELECT trophies, level FROM accounts WHERE id = ?').get(attackerId) as { trophies: number; level: number } | undefined
     const windowStart = new Date(nowMs - QUOTA_WINDOW_HOURS * HOUR).toISOString()
     const perCastle = new Map<string, number>()
     let total = 0
@@ -171,13 +185,13 @@ export class RaidStore {
 
     const rows = this.db
       .prepare(
-        `SELECT c.id, c.cost, c.updated_at, c.treasure, c.treasure_at, c.shield_until, a.username, a.trophies
+        `SELECT c.id, c.cost, c.updated_at, c.treasure, c.treasure_at, c.shield_until, a.username, a.trophies, a.level
          FROM castles c JOIN accounts a ON a.id = c.owner_id
          WHERE c.owner_id != ?
-         ORDER BY ABS(a.trophies - ?), c.updated_at DESC, c.id
+         ORDER BY ABS(a.level - ?), ABS(a.trophies - ?), c.updated_at DESC, c.id
          LIMIT 200`,
       )
-      .all(attackerId, mine?.trophies ?? 0) as {
+      .all(attackerId, mine?.level ?? 1, mine?.trophies ?? 0) as {
       id: string
       cost: number
       updated_at: string
@@ -186,6 +200,7 @@ export class RaidStore {
       shield_until: string | null
       username: string
       trophies: number
+      level: number
     }[]
 
     const targets = rows.map((row): Target => {
@@ -195,8 +210,9 @@ export class RaidStore {
         raidsOnCastle: perCastle.get(row.id) ?? 0,
         raidsTotal: total,
       })
-      const loot = lootOf(regenerateTreasure(row.treasure, Date.parse(row.treasure_at), nowMs).amount)
-      const base = { id: row.id, cost: row.cost, updatedAt: row.updated_at, owner: { username: row.username, trophies: row.trophies }, loot }
+      const cap = treasureCapOf(row.level)
+      const loot = lootOf(regenerateTreasure(row.treasure, Date.parse(row.treasure_at), nowMs, cap).amount, cap)
+      const base = { id: row.id, cost: row.cost, updatedAt: row.updated_at, owner: { username: row.username, trophies: row.trophies, level: row.level }, loot }
       return permission.ok
         ? { ...base, available: true }
         : { ...base, available: false, reason: permission.reason, ...(permission.retryAfterMs === undefined ? {} : { retryAfterMs: permission.retryAfterMs }) }
@@ -224,12 +240,14 @@ export class RaidStore {
 
       // Trésor relu à l'instant du règlement : un autre attaquant a pu piller le château pendant ce raid.
       const castle = this.db.prepare('SELECT treasure, treasure_at FROM castles WHERE id = ?').get(row.castle_id) as { treasure: number; treasure_at: string }
-      const regenerated = regenerateTreasure(castle.treasure, Date.parse(castle.treasure_at), nowMs)
       const attacker = this.trophiesAndGold(row.attacker_id)
       const defender = this.trophiesAndGold(row.defender_id)
+      const treasureCap = treasureCapOf(defender.level)
+      const regenerated = regenerateTreasure(castle.treasure, Date.parse(castle.treasure_at), nowMs, treasureCap)
       const settled = settleRaid({
         won,
         treasure: regenerated.amount,
+        treasureCap,
         attackerTrophies: attacker.trophies,
         defenderTrophies: defender.trophies,
       })
@@ -239,6 +257,12 @@ export class RaidStore {
         .run(settled.treasure, new Date(regenerated.atMs).toISOString(), settled.shield ? 1 : 0, new Date(shieldUntilMs(nowMs)).toISOString(), row.castle_id)
       this.db.prepare('UPDATE accounts SET gold = gold + ?, trophies = ? WHERE id = ?').run(settled.loot, settled.attackerTrophies, row.attacker_id)
       this.db.prepare('UPDATE accounts SET trophies = ? WHERE id = ?').run(settled.defenderTrophies, row.defender_id)
+      // Un raid gagné rapporte aussi des matériaux : le stock de l'attaquant est mis à jour avec son revenu passif d'abord.
+      const stock = regenerateMaterials(attacker.materials, attacker.materialsSince(nowMs), nowMs, attacker.level)
+      const materials = won ? materialsLoot(defender.level) : 0
+      this.db
+        .prepare('UPDATE accounts SET materials = ?, materials_at = ? WHERE id = ?')
+        .run(stock.amount + materials, new Date(stock.atMs).toISOString(), row.attacker_id)
       this.db
         .prepare(
           `UPDATE raids SET status = 'finished', finished_at = ?, outcome = ?, ticks = ?, hp = ?, hash = ?,
@@ -255,6 +279,8 @@ export class RaidStore {
           attackerDelta: settled.attackerDelta,
           attackerTrophies: settled.attackerTrophies,
           gold: attacker.gold + settled.loot,
+          materials,
+          materialsTotal: stock.amount + materials,
           shielded: settled.shield,
         },
       }
@@ -319,9 +345,17 @@ export class RaidStore {
       .run(status, this.now().toISOString(), settled.attackerDelta, raidId)
   }
 
-  private trophiesAndGold(accountId: string): { gold: number; trophies: number } {
-    const row = this.db.prepare('SELECT gold, trophies FROM accounts WHERE id = ?').get(accountId) as { gold: number; trophies: number } | undefined
+  private trophiesAndGold(accountId: string): AccountState {
+    const row = this.db.prepare('SELECT gold, trophies, level, materials, materials_at FROM accounts WHERE id = ?').get(accountId) as
+      | { gold: number; trophies: number; level: number; materials: number; materials_at: string }
+      | undefined
     if (!row) throw new Error(`compte ${accountId} introuvable`)
-    return row
+    return {
+      gold: row.gold,
+      trophies: row.trophies,
+      level: row.level,
+      materials: row.materials,
+      materialsSince: (nowMs) => (Number.isNaN(Date.parse(row.materials_at)) ? nowMs : Date.parse(row.materials_at)),
+    }
   }
 }

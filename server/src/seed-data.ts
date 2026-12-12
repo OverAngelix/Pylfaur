@@ -1,15 +1,19 @@
 import { emptyModularCastle } from '@castle-raid/sim'
 import type { CastlePlan, RoomSlot, RoomTemplateId } from '@castle-raid/sim'
 
-// Compte du propriétaire du projet : recréé à chaque remise à zéro, sans château, avec son mot de passe conservé.
+// Compte du propriétaire du projet : recréé à chaque remise à zéro avec son château (OWNER_PLAN) et son mot de passe conservé.
 export const OWNER_USERNAME = 'OverAngelix'
+// Niveau 5 (huit salles) avec de quoi essayer l'amélioration.
+export const OWNER_STATE = { level: 5, gold: 6000, materials: 500 } as const
 
 export interface Tester {
   username: string
   trophies: number
   gold: number
-  // Trésor du château (plein = 1000) et, si renseigné, durée de bouclier restante en heures.
-  treasure: number
+  // Niveau du compte : le plus petit qui permette les salles et le contenu de son château (testé).
+  level: number
+  // Trésor du château (plein, c'est-à-dire le plafond de son niveau, si non renseigné) et, si renseigné, durée de bouclier restante en heures.
+  treasure?: number
   shieldHours?: number
   // Ce que le château a de particulier, pour s'y retrouver en test.
   note: string
@@ -46,30 +50,31 @@ export const OWNER_PLAN: CastlePlan = modularPlan(
 export const TESTERS: readonly Tester[] = [
   {
     username: 'Gaspard_Fer',
+    level: 2,
     trophies: 140,
     gold: 320,
-    treasure: 1000,
     note: 'Deux salles à couloirs : deux brasiers, deux pointes et une barricade au passage de la porte.',
     plan: modularPlan(row('corridors', 'corridors'), [[3, 3, 'F'], [5, 3, '^'], [9, 3, 'B'], [11, 3, 'F'], [13, 3, '^']]),
   },
   {
     username: 'Ysaure_Lune',
+    level: 4,
     trophies: 100,
     gold: 80,
-    treasure: 1000,
     note: 'Trésor au milieu de la deuxième salle, muré par une barricade, un bouclier et un soldat ; une pointe à l\'entrée.',
     plan: modularPlan(row('square', 'square'), [[15, 3, '.'], [12, 3, 'T'], [11, 3, 'B'], [10, 3, '4'], [13, 3, '1'], [4, 3, '^']]),
   },
   {
     username: 'Bram_Sylve',
+    level: 4,
     trophies: 90,
     gold: 0,
-    treasure: 1000,
     note: 'Trois salles en ligne : une herse après la porte, deux toiles collantes et trois pointes autour.',
     plan: modularPlan(row('square', 'square', 'square'), [[9, 3, 'H'], [4, 2, 'G'], [4, 4, 'G'], [12, 2, '^'], [12, 4, '^'], [20, 2, '^']]),
   },
   {
     username: 'Mathilde_Brume',
+    level: 6,
     trophies: 60,
     gold: 510,
     treasure: 400,
@@ -78,9 +83,9 @@ export const TESTERS: readonly Tester[] = [
   },
   {
     username: 'Roland_Acier',
+    level: 3,
     trophies: 180,
     gold: 1200,
-    treasure: 1000,
     shieldHours: 24,
     note: 'Trésor gardé par un soldat entre deux barricades, un prêtre devant ; protégé par un bouclier (grisé dans la liste).',
     plan: roomPlan(
@@ -90,33 +95,33 @@ export const TESTERS: readonly Tester[] = [
   },
   {
     username: 'Edwige_Cendre',
+    level: 5,
     trophies: 110,
     gold: 240,
-    treasure: 1000,
     note: 'Trois salles en ligne : une barricade, puis une lame coulissante ; une mine entre les deux et une pointe.',
     plan: modularPlan(row('chicane', 'square', 'square'), [[3, 3, 'B'], [12, 3, 'X'], [17, 3, 'W'], [20, 5, '^']]),
   },
   {
     username: 'Hildegarde_Roc',
+    level: 8,
     trophies: 120,
     gold: 600,
-    treasure: 1000,
     note: 'Quatre salles carrées, deux barricades et un chef qui garde le trésor.',
     plan: roomPlan(['square', 'square', 'square', 'square'], [[12, 5, 'B'], [12, 9, 'B'], [14, 9, '5']]),
   },
   {
     username: 'Odile_Marne',
+    level: 3,
     trophies: 130,
     gold: 150,
-    treasure: 1000,
     note: 'Salles : piliers, chicane, nef, alcôves. Une pointe, un soldat dans la chicane, une mine et un archer dans les alcôves.',
     plan: roomPlan(['pillars', 'chicane', 'nave', 'alcoves'], [[4, 2, '^'], [12, 3, '1'], [6, 8, 'X'], [13, 8, '2']]),
   },
   {
     username: 'Thibault_Rivage',
+    level: 4,
     trophies: 150,
     gold: 420,
-    treasure: 1000,
     note: 'Salles : croix, couloirs, carrée, arène. Porte du haut fermée (10 pts) : le chemin fait le tour, bouclier, herse, toile, un mur ajouté et le trésor au cœur des couloirs.',
     plan: roomPlan(
       ['cross', 'corridors', 'square', 'arena'],
@@ -125,9 +130,9 @@ export const TESTERS: readonly Tester[] = [
   },
   {
     username: 'Aelis_Vent',
+    level: 3,
     trophies: 170,
     gold: 800,
-    treasure: 1000,
     note: 'Version 5 : croix de cinq salles (piliers au départ). Le trésor est dans le bras droit (nef) ; les bras gauche et bas sont des leurres. Pointe, soldat, mine, archer.',
     plan: modularPlan(
       [N, 'pillars', N, N, 'chicane', 'cross', 'nave', N, N, 'alcoves', N, N],
@@ -136,9 +141,9 @@ export const TESTERS: readonly Tester[] = [
   },
   {
     username: 'Corentin_Lac',
+    level: 5,
     trophies: 210,
     gold: 1500,
-    treasure: 1000,
     note: 'Version 5 : serpent de sept salles. Le trésor est au bout, dans la dernière salle ; prêtre, soldat, archer et pointe sur le chemin.',
     plan: modularPlan(
       ['corridors', 'chicane', 'arena', 'square', N, N, N, 'pillars', N, N, 'alcoves', 'nave'],

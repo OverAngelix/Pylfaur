@@ -56,7 +56,7 @@ describe('GET /api/castles : liste des adversaires', () => {
       id: bob,
       cost: 40,
       updatedAt: new Date(clock).toISOString(),
-      owner: { username: BOB, trophies: START_TROPHIES },
+      owner: { username: BOB, trophies: START_TROPHIES, level: 1 },
       loot: 200,
       available: true,
     })
@@ -163,12 +163,14 @@ describe('GET /api/profile', () => {
 
   test('nouveau compte sans château : 0 or, 100 trophées, pas de château', async () => {
     await player(ALICE, { publish: false })
-    expect(json(await profile(ALICE))).toEqual({ username: ALICE, hero: 'sword', gold: 0, trophies: 100, castle: null })
+    expect(json(await profile(ALICE))).toMatchObject({ username: ALICE, hero: 'sword', gold: 0, trophies: 100, level: 1, materials: 0, castle: null })
   })
 
   test('avec un château publié : trésor plein et pas de bouclier', async () => {
     const id = await player(ALICE)
-    expect(json(await profile(ALICE))).toEqual({ username: ALICE, hero: 'sword', gold: 0, trophies: 100, castle: { id, treasure: 1000, shieldUntil: null } })
+    expect(json(await profile(ALICE))).toMatchObject({
+      username: ALICE, hero: 'sword', gold: 0, trophies: 100, level: 1, castle: { id, treasure: 1000, treasureCap: 1000, shieldUntil: null },
+    })
   })
 
   test('après un pillage réussi : butin chez l’attaquant, trésor et bouclier chez le défenseur', async () => {

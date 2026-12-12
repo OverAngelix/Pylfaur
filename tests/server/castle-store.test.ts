@@ -51,7 +51,7 @@ describe('CastleStore', () => {
 describe('trésor et bouclier', () => {
   test('un château neuf a un trésor plein et pas de bouclier', () => {
     const { id } = store.publish(ALICE, emptyCastle(), 0, diagonalProof())
-    expect(store.economyOf(id)).toEqual({ treasure: 1000, shieldUntil: null })
+    expect(store.economyOf(id)).toEqual({ treasure: 1000, treasureCap: 1000, shieldUntil: null })
   })
 
   test('château inconnu : null', () => {

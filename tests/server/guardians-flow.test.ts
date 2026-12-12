@@ -3,7 +3,7 @@ import { FREE_CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, HERO_IDS, castleCost, e
 import type { CastlePlan, HeroId } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
-import { ALICE, BOB, bearer, diagonalProof, registerAccount, roomOf } from './castle-helpers.ts'
+import { ALICE, BOB, bearer, diagonalProof, maxOutLevels, registerAccount, roomOf } from './castle-helpers.ts'
 import { playLikeClient } from './client-play.ts'
 
 let db: ReturnType<typeof openDatabase>
@@ -15,6 +15,7 @@ beforeEach(async () => {
   db = openDatabase(':memory:')
   app = buildApp({ db, now: () => new Date(Date.UTC(2026, 5, 1, 12)) })
   for (const name of [ALICE, BOB]) tokens[name] = await registerAccount(app, name)
+  maxOutLevels(db)
 })
 afterEach(() => app.close())
 

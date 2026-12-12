@@ -1,11 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { playBot, validateCastle } from '@castle-raid/sim'
+import { limitsForLevel, playBot, treasureCapOf, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, Replay } from '@castle-raid/sim'
 import { AccountStore } from './accounts.ts'
 import { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'
 import { hashPassword } from './passwords.ts'
-import { OWNER_PLAN, OWNER_USERNAME, TESTERS } from './seed-data.ts'
+import { OWNER_PLAN, OWNER_STATE, OWNER_USERNAME, TESTERS } from './seed-data.ts'
 
 export interface SeedOptions {
   // Vide d'abord toute la base (comptes, châteaux, raids, sessions), après une sauvegarde si `backupPath` est donné.
@@ -25,8 +25,8 @@ export interface SeedReport {
 }
 
 // Preuve de victoire fabriquée par le robot, vérifiée avant l'enregistrement : le plan doit être valide et gagnable.
-function proofFor(plan: CastlePlan, label: string): { cost: number; replay: Replay } {
-  const validation = validateCastle(plan)
+function proofFor(plan: CastlePlan, label: string, level: number): { cost: number; replay: Replay } {
+  const validation = validateCastle(plan, limitsForLevel(level))
   if (!validation.ok) throw new Error(`château de ${label} invalide : ${validation.errors[0]?.message}`)
   const bot = playBot(validation.room, 1)
   if (bot.result.status !== 'won') throw new Error(`le robot ne gagne pas le château de ${label}`)
@@ -53,7 +53,9 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
     })
     report.ownerPasswordKept = keptHash !== null
     const owner = accounts.create(OWNER_USERNAME, keptHash ?? (await hashPassword(options.password)))
-    const { cost, replay } = proofFor(OWNER_PLAN, OWNER_USERNAME)
+    const { cost, replay } = proofFor(OWNER_PLAN, OWNER_USERNAME, OWNER_STATE.level)
+    // Niveau, or et matériaux d'abord : le château neuf a le trésor plein de son niveau.
+    db.prepare('UPDATE accounts SET level = ?, gold = ?, materials = ? WHERE id = ?').run(OWNER_STATE.level, OWNER_STATE.gold, OWNER_STATE.materials, owner.id)
     castles.publish(owner.id, OWNER_PLAN, cost, replay)
     report.created.push(OWNER_USERNAME)
   }
@@ -61,10 +63,12 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
   // Un même hachage pour tous les faux comptes : seul le mot de passe de test compte, et scrypt est lent.
   const testerHash = await hashPassword(options.password)
   for (const tester of TESTERS) {
-    const { cost, replay } = proofFor(tester.plan, tester.username)
+    const { cost, replay } = proofFor(tester.plan, tester.username, tester.level)
 
     const existing = accounts.findByUsername(tester.username)
     const account = existing ?? accounts.create(tester.username, testerHash)
+    // Le niveau n'est posé qu'à la création (comme le reste de la progression) ; le château neuf a le trésor plein de ce niveau.
+    if (!existing) db.prepare('UPDATE accounts SET level = ? WHERE id = ?').run(tester.level, account.id)
     castles.publish(account.id, tester.plan, cost, replay)
     if (existing) {
       report.refreshed.push(tester.username)
@@ -75,7 +79,7 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
     if (!castle) throw new Error(`château de ${tester.username} introuvable après publication`)
     const shield = tester.shieldHours === undefined ? null : new Date(now().getTime() + tester.shieldHours * 3_600_000).toISOString()
     db.prepare('UPDATE accounts SET trophies = ?, gold = ? WHERE id = ?').run(tester.trophies, tester.gold, account.id)
-    db.prepare('UPDATE castles SET treasure = ?, shield_until = ? WHERE id = ?').run(tester.treasure, shield, castle.id)
+    db.prepare('UPDATE castles SET treasure = ?, shield_until = ? WHERE id = ?').run(tester.treasure ?? treasureCapOf(tester.level), shield, castle.id)
     report.created.push(tester.username)
   }
   return report

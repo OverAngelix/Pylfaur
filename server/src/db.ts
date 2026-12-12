@@ -88,6 +88,14 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     name: 'add-account-hero',
     sql: "ALTER TABLE accounts ADD COLUMN hero TEXT NOT NULL DEFAULT 'sword';",
   },
+  {
+    // Niveau du château (1 à 10, attaché au compte : il survit à la republication) et matériaux, avec l'instant du dernier revenu compté.
+    name: 'add-levels',
+    sql: `ALTER TABLE accounts ADD COLUMN level INTEGER NOT NULL DEFAULT 1;
+   ALTER TABLE accounts ADD COLUMN materials INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE accounts ADD COLUMN materials_at TEXT NOT NULL DEFAULT '';
+   UPDATE accounts SET materials_at = created_at;`,
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).

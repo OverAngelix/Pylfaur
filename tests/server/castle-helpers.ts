@@ -1,4 +1,5 @@
 import { emptyCastle, runRaid, validateCastle } from '@castle-raid/sim'
+import type { DatabaseSync } from 'node:sqlite'
 import type { CastlePlan, Replay } from '@castle-raid/sim'
 
 export const ALICE = 'alice'
@@ -10,6 +11,11 @@ export async function registerAccount(app: { inject: (opts: object) => Promise<{
   const res = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { username, password: PASSWORD } })
   if (res.statusCode !== 201) throw new Error(`inscription de test refusée (${res.statusCode})`)
   return (res.json() as { token: string }).token
+}
+
+// Comptes au niveau maximum : les tests de flux publient des châteaux riches (salles, pièges, gardiens) sans se soucier du niveau.
+export function maxOutLevels(db: DatabaseSync): void {
+  db.prepare('UPDATE accounts SET level = ?').run(10)
 }
 
 export const bearer = (token: string) => ({ authorization: `Bearer ${token}` })

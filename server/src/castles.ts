@@ -1,5 +1,8 @@
 import type { FastifyInstance } from 'fastify'
-import { InvalidReplayError, assertValidReplay, isHeroId, republishWaitMs, runRaid, validateCastle } from '@castle-raid/sim'
+import {
+  InvalidReplayError, assertValidReplay, isHeroId, levelDef, limitsForLevel, materialsCapOf, newContentAt, nextUpgrade, republishWaitMs, runRaid,
+  treasureCapOf, unlockedChars, validateCastle,
+} from '@castle-raid/sim'
 import type { AccountStore } from './accounts.ts'
 import { accountOf, requireAccount } from './auth.ts'
 import type { CastleStore } from './castle-store.ts'
@@ -25,7 +28,8 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
     if (typeof body !== 'object' || body === null) return reply.code(400).send({ error: 'Corps invalide.' })
     const { plan, proof } = body as Record<string, unknown>
 
-    const validation = validateCastle(plan)
+    // Le château doit respecter le niveau de son propriétaire (salles, budget, contenus débloqués).
+    const validation = validateCastle(plan, limitsForLevel(accounts.levelOf(ownerId)))
     if (!validation.ok) {
       return reply.code(400).send({ error: validation.errors[0]?.message ?? 'Château invalide.', errors: validation.errors })
     }
@@ -82,19 +86,51 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
     return { hero }
   })
 
-  // Profil du joueur : bourse, trophées et état de son château (trésor, bouclier).
-  app.get('/api/profile', async (request, reply) => {
-    const account = requireAccount(request, reply, accounts)
-    if (!account) return reply
+  // Profil du joueur : bourse, matériaux, trophées, niveau (avec ce qu'il permet et ce que le suivant apporte) et état de son château.
+  const profileBody = (account: { id: string; username: string }) => {
     const profile = accounts.profile(account.id)
+    const level = profile?.level ?? 1
     const castle = store.getByOwner(account.id)
     const economy = castle ? store.economyOf(castle.id) : null
+    const def = levelDef(level)
+    const next = nextUpgrade(level)
     return {
       username: account.username,
       hero: accounts.hero(account.id),
       gold: profile?.gold ?? 0,
+      materials: profile?.materials ?? 0,
+      materialsCap: materialsCapOf(level),
       trophies: profile?.trophies ?? 0,
-      castle: castle && economy ? { id: castle.id, treasure: economy.treasure, shieldUntil: economy.shieldUntil } : null,
+      level,
+      // Ce que permet le niveau actuel : de quoi limiter l'éditeur.
+      limits: { rooms: def.rooms, budget: def.budget, treasureCap: treasureCapOf(level), unlocked: [...unlockedChars(level)].sort() },
+      // Le niveau suivant : son prix et ce qu'il apporte ; null au niveau maximum.
+      next: next
+        ? { ...next, rooms: levelDef(next.level).rooms, budget: levelDef(next.level).budget, treasureCap: treasureCapOf(next.level), newContent: newContentAt(next.level) }
+        : null,
+      castle: castle && economy ? { id: castle.id, treasure: economy.treasure, treasureCap: economy.treasureCap, shieldUntil: economy.shieldUntil } : null,
     }
+  }
+
+  app.get('/api/profile', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    return profileBody(account)
+  })
+
+  // Améliorer le château d'un niveau : or et matériaux débités, refus expliqués (409).
+  app.post('/api/castle/upgrade', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    const outcome = accounts.upgrade(account.id)
+    if (!outcome.ok) {
+      const error = {
+        'max-level': 'Ton château est déjà au niveau maximum.',
+        'not-enough-gold': `Pas assez d’or : il en faut ${'needed' in outcome ? outcome.needed : 0}.`,
+        'not-enough-materials': `Pas assez de matériaux : il en faut ${'needed' in outcome ? outcome.needed : 0}.`,
+      }[outcome.reason]
+      return reply.code(409).send({ error, code: outcome.reason, ...('needed' in outcome ? { needed: outcome.needed } : {}) })
+    }
+    return profileBody(account)
   })
 }

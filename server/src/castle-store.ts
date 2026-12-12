@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { TREASURE_CAP, regenerateTreasure } from '@castle-raid/sim'
+import { regenerateTreasure, treasureCapOf } from '@castle-raid/sim'
 import type { CastlePlan, Replay } from '@castle-raid/sim'
 
 export interface StoredCastle {
@@ -15,6 +15,8 @@ export interface StoredCastle {
 
 export interface CastleEconomy {
   treasure: number
+  // Plafond du trésor, selon le niveau du propriétaire.
+  treasureCap: number
   // Fin du bouclier (ISO), ou null s'il n'y en a jamais eu ; une date passée veut dire « plus protégé ».
   shieldUntil: string | null
 }
@@ -61,6 +63,8 @@ export class CastleStore {
       return { id: existing.id, created: false }
     }
 
+    // Un château neuf commence avec un trésor plein pour le niveau de son propriétaire.
+    const level = (this.db.prepare('SELECT level FROM accounts WHERE id = ?').get(ownerId) as { level: number } | undefined)?.level ?? 1
     for (let attempt = 0; attempt < 5; attempt++) {
       const id = randomBytes(6).toString('base64url')
       try {
@@ -68,7 +72,7 @@ export class CastleStore {
           .prepare(
             'INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at, treasure, treasure_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
           )
-          .run(id, ownerId, planJson, cost, proofJson, timestamp, timestamp, TREASURE_CAP, timestamp)
+          .run(id, ownerId, planJson, cost, proofJson, timestamp, timestamp, treasureCapOf(level), timestamp)
         return { id, created: true }
       } catch (error) {
         const collision = error instanceof Error && /UNIQUE constraint failed: castles\.id/.test(error.message)
@@ -80,12 +84,13 @@ export class CastleStore {
 
   // Trésor (revenu passif compris, calculé à la lecture) et fin du bouclier d'un château ; rien n'est écrit.
   economyOf(id: string): CastleEconomy | null {
-    const row = this.db.prepare('SELECT treasure, treasure_at, shield_until FROM castles WHERE id = ?').get(id) as
-      | { treasure: number; treasure_at: string; shield_until: string | null }
-      | undefined
+    const row = this.db
+      .prepare('SELECT c.treasure, c.treasure_at, c.shield_until, COALESCE(a.level, 1) AS level FROM castles c LEFT JOIN accounts a ON a.id = c.owner_id WHERE c.id = ?')
+      .get(id) as { treasure: number; treasure_at: string; shield_until: string | null; level: number } | undefined
     if (!row) return null
-    const { amount } = regenerateTreasure(row.treasure, Date.parse(row.treasure_at), this.now().getTime())
-    return { treasure: amount, shieldUntil: row.shield_until }
+    const treasureCap = treasureCapOf(row.level)
+    const { amount } = regenerateTreasure(row.treasure, Date.parse(row.treasure_at), this.now().getTime(), treasureCap)
+    return { treasure: amount, treasureCap, shieldUntil: row.shield_until }
   }
 
   get(id: string): StoredCastle | null {
