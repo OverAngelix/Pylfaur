@@ -87,7 +87,7 @@ describe('replay version 2 : héros et compétence', () => {
     const v1 = runRaid(room, { version: 1, seed: 1, inputs })
     const v2 = runRaid(room, { version: REPLAY_VERSION, hero: DEFAULT_HERO, seed: 1, inputs })
     expect(v1).toEqual(v2)
-    expect(v2).toEqual({ status: 'won', ticks: 120, hp: 130, hash: 508033273 })
+    expect(v2).toEqual({ status: 'won', ticks: 120, hp: 120, hash: 1191629283 })
   })
 
   test('la version 2 exige un héros connu', () => {

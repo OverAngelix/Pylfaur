@@ -3,7 +3,7 @@ import type { Cell, Room, RoomGuardian, RoomTrap } from './types.ts'
 
 // Légende : # mur, . sol, S départ, T trésor, B barricade, puis un caractère par piège (^ pointes, F brasier, G toile,
 // H herse, W lame horizontale, V lame verticale, X mine : voir TRAPS), puis un chiffre par gardien (1 soldat, 2 archer,
-// 3 prêtre, 4 bouclier, 5 chef : voir GUARDIANS).
+// 3 mage blanc (le prêtre), 4 bouclier, 5 chef, 6 mage noir : voir GUARDIANS).
 export const DEMO_ROOM_ROWS: readonly string[] = [
   '###############',
   '#S....#.......#',

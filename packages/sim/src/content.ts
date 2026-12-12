@@ -61,7 +61,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   // Solide et lent, frappe tout ce qui est au contact.
   sword: {
     id: 'sword',
-    maxHp: 130,
+    maxHp: 120,
     speed: 115,
     half: HERO_HALF,
     attack: { range: ATTACK_RANGE, damage: 1, cooldown: ATTACK_COOLDOWN, targets: 'all', splash: 0 },
@@ -74,7 +74,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   // Rapide et fragile, tire de loin sur la cible la plus proche.
   archer: {
     id: 'archer',
-    maxHp: 80,
+    maxHp: 95,
     speed: 150,
     half: HERO_HALF,
     attack: { range: 4 * UNIT, damage: 1, cooldown: 18, targets: 'nearest', splash: 0 },
@@ -134,12 +134,12 @@ export interface TrapDef {
 
 export const TRAPS: Record<TrapKind, TrapDef> = {
   spikes: { id: 'spikes', char: '^', cost: TRAP_COST, behavior: 'cycle', period: TRAP_PERIOD, active: TRAP_ACTIVE_TICKS, damage: TRAP_DAMAGE, area: 0 },
-  fire: { id: 'fire', char: 'F', cost: 15, behavior: 'cycle', period: seconds(3), active: seconds(1), damage: 15, area: 1 },
-  glue: { id: 'glue', char: 'G', cost: 5, behavior: 'always', period: 0, active: 0, damage: 0, area: 0 },
-  gate: { id: 'gate', char: 'H', cost: 10, behavior: 'gate', period: seconds(3), active: seconds(1.5), damage: 15, area: 0 },
-  'blade-h': { id: 'blade-h', char: 'W', cost: 15, behavior: 'blade', period: seconds(4), active: 0, damage: 20, area: 0 },
-  'blade-v': { id: 'blade-v', char: 'V', cost: 15, behavior: 'blade', period: seconds(4), active: 0, damage: 20, area: 0 },
-  mine: { id: 'mine', char: 'X', cost: 10, behavior: 'mine', period: 0, active: 0, damage: 25, area: 1 },
+  fire: { id: 'fire', char: 'F', cost: 9, behavior: 'cycle', period: seconds(3), active: seconds(1), damage: 15, area: 1 },
+  glue: { id: 'glue', char: 'G', cost: 3, behavior: 'always', period: 0, active: 0, damage: 0, area: 0 },
+  gate: { id: 'gate', char: 'H', cost: 6, behavior: 'gate', period: seconds(3), active: seconds(1.5), damage: 15, area: 0 },
+  'blade-h': { id: 'blade-h', char: 'W', cost: 9, behavior: 'blade', period: seconds(4), active: 0, damage: 20, area: 0 },
+  'blade-v': { id: 'blade-v', char: 'V', cost: 9, behavior: 'blade', period: seconds(4), active: 0, damage: 20, area: 0 },
+  mine: { id: 'mine', char: 'X', cost: 6, behavior: 'mine', period: 0, active: 0, damage: 25, area: 1 },
 }
 
 export const TRAP_BY_CHAR: Readonly<Record<string, TrapKind>> = Object.fromEntries(TRAP_KINDS.map((kind) => [TRAPS[kind].char, kind]))
@@ -157,7 +157,7 @@ export const GLUE_SLOWDOWN = 2
 // ---------------------------------------------------------------------------------------------------------------------
 // Gardiens. Immobiles à leur poste jusqu'à ce qu'ils voient le héros, puis ils le poursuivent jusqu'à la mort de l'un des deux.
 // Leurs points de vie sont en dixièmes de point : les dégâts du héros sont multipliés par DAMAGE_TENTHS puis par le triangle.
-export const GUARDIAN_KINDS = ['soldier', 'bowman', 'priest', 'shield', 'chief'] as const
+export const GUARDIAN_KINDS = ['soldier', 'bowman', 'priest', 'shield', 'chief', 'darkmage'] as const
 
 export type GuardianKind = (typeof GUARDIAN_KINDS)[number]
 
@@ -177,14 +177,14 @@ export function matchup(attacker: Affinity, defender: Affinity): -1 | 0 | 1 {
 
 // Avantage : +50 % ; désavantage : -33 %. Entiers seulement.
 export function scaleDamage(amount: number, advantage: -1 | 0 | 1): number {
-  if (advantage > 0) return Math.trunc((amount * 3) / 2)
-  if (advantage < 0) return Math.trunc((amount * 2) / 3)
+  if (advantage > 0) return Math.trunc((amount * 5) / 4)
+  if (advantage < 0) return Math.trunc((amount * 4) / 5)
   return amount
 }
 
 export const DAMAGE_TENTHS = 10
 // Distance à laquelle un gardien voit le héros (en ligne droite, sans mur entre eux).
-export const GUARDIAN_VISION = 5 * UNIT
+export const GUARDIAN_VISION = 7 * UNIT
 
 export type GuardianRole = 'melee' | 'ranged' | 'healer'
 
@@ -208,7 +208,7 @@ export interface GuardianDef {
   // Soigneur : points de vie rendus (en dixièmes) aux alliés dans le rayon, à chaque cooldown.
   healAmount: number
   healRadius: number
-  // Le héros ne peut pas le traverser.
+  // Le héros ne peut pas le traverser : un gardien posé dans une porte barre la route tant qu'il n'est pas vaincu.
   solid: boolean
 }
 
@@ -218,24 +218,29 @@ export const PROJECTILE_TICKS = 90
 
 export const GUARDIANS: Record<GuardianKind, GuardianDef> = {
   soldier: {
-    id: 'soldier', char: '1', cost: 15, hp: 50, speed: 90, half: 300, affinity: 'melee', role: 'melee',
-    damage: 8, reach: 800, cooldown: seconds(1), healAmount: 0, healRadius: 0, solid: false,
+    id: 'soldier', char: '1', cost: 10, hp: 40, speed: 110, half: 300, affinity: 'melee', role: 'melee',
+    damage: 10, reach: 800, cooldown: seconds(1), healAmount: 0, healRadius: 0, solid: true,
   },
   bowman: {
-    id: 'bowman', char: '2', cost: 20, hp: 40, speed: 70, half: 300, affinity: 'ranged', role: 'ranged',
-    damage: 8, reach: 3500, cooldown: seconds(1.5), healAmount: 0, healRadius: 0, solid: false,
+    id: 'bowman', char: '2', cost: 12, hp: 40, speed: 80, half: 300, affinity: 'ranged', role: 'ranged',
+    damage: 10, reach: 3500, cooldown: seconds(1.5), healAmount: 0, healRadius: 0, solid: true,
   },
   priest: {
-    id: 'priest', char: '3', cost: 15, hp: 40, speed: 70, half: 300, affinity: 'magic', role: 'healer',
-    damage: 0, reach: 4500, cooldown: seconds(2), healAmount: 30, healRadius: 3 * UNIT, solid: false,
+    id: 'priest', char: '3', cost: 10, hp: 40, speed: 80, half: 300, affinity: 'magic', role: 'healer',
+    damage: 0, reach: 4500, cooldown: seconds(2), healAmount: 20, healRadius: 3 * UNIT, solid: true,
   },
   shield: {
-    id: 'shield', char: '4', cost: 20, hp: 120, speed: 50, half: 400, affinity: 'melee', role: 'melee',
-    damage: 5, reach: 1000, cooldown: seconds(1), healAmount: 0, healRadius: 0, solid: true,
+    id: 'shield', char: '4', cost: 12, hp: 120, speed: 60, half: 400, affinity: 'melee', role: 'melee',
+    damage: 6, reach: 1000, cooldown: seconds(1), healAmount: 0, healRadius: 0, solid: true,
+  },
+  // Mage noir : tire de loin des projectiles de magie (le « mage blanc » est le prêtre, qui soigne).
+  darkmage: {
+    id: 'darkmage', char: '6', cost: 16, hp: 35, speed: 90, half: 300, affinity: 'magic', role: 'ranged',
+    damage: 14, reach: 4000, cooldown: seconds(2), healAmount: 0, healRadius: 0, solid: true,
   },
   chief: {
-    id: 'chief', char: '5', cost: 40, hp: 250, speed: 80, half: 400, affinity: 'neutral', role: 'melee',
-    damage: 20, reach: 1100, cooldown: seconds(2), healAmount: 0, healRadius: 0, solid: false,
+    id: 'chief', char: '5', cost: 25, hp: 180, speed: 100, half: 400, affinity: 'neutral', role: 'melee',
+    damage: 25, reach: 1100, cooldown: seconds(2), healAmount: 0, healRadius: 0, solid: true,
   },
 }
 

@@ -4,13 +4,13 @@ import { HERO_IDS, HEROES, RAID_MAX_TICKS, SCENARIOS, benchmark, playBot, playSt
 const scenario = (id: string) => SCENARIOS.find((s) => s.id === id)!.room
 
 describe('scénarios de référence', () => {
-  test('des identifiants distincts, chacun avec un départ, un trésor et un coût réaliste (au plus 110 points, le budget du niveau 5)', () => {
+  test('des identifiants distincts, chacun avec un départ, un trésor et un coût réaliste (au plus 125 points, le budget du niveau 6)', () => {
     expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length)
     expect(SCENARIOS.length).toBeGreaterThanOrEqual(10)
     for (const s of SCENARIOS) {
       expect(s.label.length, s.id).toBeGreaterThan(5)
       expect(s.cost, s.id).toBeGreaterThan(0)
-      expect(s.cost, s.id).toBeLessThanOrEqual(110)
+      expect(s.cost, s.id).toBeLessThanOrEqual(125)
       expect(s.room.start, s.id).not.toEqual(s.room.treasure)
     }
   })
@@ -18,7 +18,7 @@ describe('scénarios de référence', () => {
   test('ils couvrent chaque type de gardien et chaque type de piège', () => {
     const guardians = new Set(SCENARIOS.flatMap((s) => s.room.guardians.map((g) => g.kind)))
     const traps = new Set(SCENARIOS.flatMap((s) => s.room.traps.map((t) => t.kind)))
-    expect([...guardians].sort()).toEqual(['bowman', 'chief', 'priest', 'shield', 'soldier'])
+    expect([...guardians].sort()).toEqual(['bowman', 'chief', 'darkmage', 'priest', 'shield', 'soldier'])
     expect([...traps].sort()).toEqual(['blade-h', 'blade-v', 'fire', 'gate', 'glue', 'mine', 'spikes'])
     expect(SCENARIOS.some((s) => s.room.barricades.length > 0)).toBe(true)
   })
@@ -37,15 +37,15 @@ describe('robots par classe', () => {
     }
   })
 
-  test.each(HERO_IDS)('%s : gagne sans gardien (barricades, mines et toiles) avec les deux styles', (hero) => {
-    for (const id of ['barricades', 'mines-glue']) {
+  test.each(HERO_IDS)('%s : gagne sans gardien (pièges, mines et toiles) avec les deux styles', (hero) => {
+    for (const id of ['cycle-traps', 'mines-glue']) {
       for (const style of ['fight', 'rush'] as const) expect(playStyled(scenario(id), 1, hero, style).result.status, `${id} ${style}`).toBe('won')
     }
   })
 
   test('le robot « combat » utilise les compétences de sa classe, le robot « rush » aucune', () => {
     const used = (hero: (typeof HERO_IDS)[number], style: 'fight' | 'rush') =>
-      new Set(['priests', 'chief-guard', 'fortress'].flatMap((id) => playStyled(scenario(id), 1, hero, style).replay.inputs.map((i) => i.skill ?? 0).filter((s) => s > 0)))
+      new Set(['support', 'darkmages', 'fortress'].flatMap((id) => playStyled(scenario(id), 1, hero, style).replay.inputs.map((i) => i.skill ?? 0).filter((s) => s > 0)))
     for (const hero of HERO_IDS) {
       expect(used(hero, 'fight').size, hero).toBeGreaterThan(0)
       expect(used(hero, 'rush').size, hero).toBe(0)
@@ -65,7 +65,7 @@ describe('robots par classe', () => {
   })
 
   test('playBot, qui fabrique les preuves des châteaux, reste déterministe et gagne ces scénarios', () => {
-    const room = scenario('barricades')
+    const room = scenario('mines-glue')
     expect(playBot(room, 5)).toEqual(playBot(room, 5))
     expect(playBot(room, 5).result.status).toBe('won')
   })

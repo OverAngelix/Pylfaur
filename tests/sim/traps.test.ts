@@ -37,14 +37,14 @@ describe('définitions des pièges', () => {
     }
   })
 
-  test('valeurs validées : coûts 10 / 15 / 5 / 10 / 15 / 15 / 10 et dégâts 10 / 15 / 0 / 15 / 20 / 20 / 25', () => {
-    expect(TRAP_KINDS.map((k) => TRAPS[k].cost)).toEqual([10, 15, 5, 10, 15, 15, 10])
+  test('valeurs validées : coûts 6 / 9 / 3 / 6 / 9 / 9 / 6 et dégâts 10 / 15 / 0 / 15 / 20 / 20 / 25', () => {
+    expect(TRAP_KINDS.map((k) => TRAPS[k].cost)).toEqual([6, 9, 3, 6, 9, 9, 6])
     expect(TRAP_KINDS.map((k) => TRAPS[k].damage)).toEqual([10, 15, 0, 15, 20, 20, 25])
   })
 
   test('le caractère ^ garde son sens de la version 1 : mêmes pointes, même coût', () => {
     expect(TRAPS.spikes.char).toBe('^')
-    expect(TRAPS.spikes.cost).toBe(10)
+    expect(TRAPS.spikes.cost).toBe(6)
     expect(TRAPS.spikes.period).toBe(60)
     expect(TRAPS.spikes.active).toBe(30)
   })
@@ -79,7 +79,7 @@ describe('plan de château : pièges (versions 2 et 3)', () => {
     const v1 = { version: 1, rows: withTrap('^').rows }
     const v = validateCastle(v1)
     expect(v.ok).toBe(true)
-    expect(v.cost).toBe(10)
+    expect(v.cost).toBe(6)
     expect(validateCastle({ version: 1, rows: emptyCastle().rows }).ok).toBe(true)
   })
 
@@ -93,12 +93,12 @@ describe('plan de château : pièges (versions 2 et 3)', () => {
 
   test('le coût additionne tous les types, et le budget de 60 s’applique', () => {
     const cost = (chars: string) => castleCost([chars])
-    expect(cost('^FGHWVXB')).toBe(10 + 15 + 5 + 10 + 15 + 15 + 10 + 5)
+    expect(cost('^FGHWVXB')).toBe(6 + 9 + 3 + 6 + 9 + 9 + 6 + 3)
     const rows = emptyCastle().rows.map((r, y) => (y === 4 ? '#' + 'F'.repeat(13) + '#' : r))
     const v = validateCastle({ version: 2, rows })
     expect(v.ok).toBe(false)
     expect(v.errors.map((e) => e.code)).toContain('budget')
-    expect(v.cost).toBe(13 * 15)
+    expect(v.cost).toBe(13 * 9)
     expect(CASTLE_BUDGET).toBe(60)
   })
 

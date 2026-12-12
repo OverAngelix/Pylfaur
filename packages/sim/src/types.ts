@@ -1,4 +1,4 @@
-import type { GuardianKind, HeroId, TrapKind } from './content.ts'
+import type { Affinity, GuardianKind, HeroId, TrapKind } from './content.ts'
 import type { Rng } from './rng.ts'
 
 export interface Cell {
@@ -108,6 +108,8 @@ export interface Projectile {
   vy: number
   ticks: number
   damage: number
+  // Affinité du tireur : le triangle s'applique aux projectiles comme aux coups.
+  affinity: Affinity
 }
 
 export interface RaidState {

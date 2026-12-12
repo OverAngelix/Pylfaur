@@ -191,8 +191,8 @@ describe('coût des murs et des portes', () => {
 
   test('les contenus gardent leur prix, ajoutés aux murs', () => {
     const plan = put(base, [[3, 2, '#'], [1, 1, '^'], [9, 3, '1']])
-    expect(planCost(plan)).toBe(WALL_COST + 10 + 15)
-    expect(castleCost(plan.rows)).toBe(25) // castleCost ne compte que les contenus
+    expect(planCost(plan)).toBe(WALL_COST + 6 + 10)
+    expect(castleCost(plan.rows)).toBe(16) // castleCost ne compte que les contenus
   })
 
   test('le budget de 60 s’applique aux murs : vingt murs passent, le vingt et unième dépasse', () => {
@@ -214,7 +214,7 @@ describe('coût des murs et des portes', () => {
   })
 
   test('un plan de version 4 sans rooms valides garde un coût lisible (contenus seulement)', () => {
-    expect(planCost({ version: ROOM_CASTLE_VERSION, rows: put(base, [[1, 1, '^']]).rows })).toBe(10)
+    expect(planCost({ version: ROOM_CASTLE_VERSION, rows: put(base, [[1, 1, '^']]).rows })).toBe(6)
   })
 })
 

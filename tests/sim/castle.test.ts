@@ -47,14 +47,15 @@ describe('budget', () => {
 
   test('exactement le budget est accepté, un point de plus est refusé', () => {
     const base = emptyCastle()
-    const sixTraps = put(base, [2, 3, 4, 5, 6, 7].map((x) => [x, 4, '^']))
+    const traps = CASTLE_BUDGET / TRAP_COST
+    const sixTraps = put(base, Array.from({ length: traps }, (_, i) => [2 + i, 4, '^']))
     expect(validateCastle(sixTraps)).toMatchObject({ ok: true, cost: CASTLE_BUDGET })
-    const over = put(sixTraps, [[8, 4, 'B']])
+    const over = put(sixTraps, [[2 + traps, 4, 'B']])
     const v = validateCastle(over)
     expect(v.ok).toBe(false)
     expect(v.cost).toBe(CASTLE_BUDGET + BARRICADE_COST)
     expect(v.errors.map((e) => e.code)).toEqual(['budget'])
-    expect(v.errors[0]?.message).toContain('65')
+    expect(v.errors[0]?.message).toContain(String(CASTLE_BUDGET + BARRICADE_COST))
   })
 
   test('murs intérieurs gratuits', () => {
@@ -86,7 +87,7 @@ describe('erreurs de contenu (toutes remontées à la fois)', () => {
   })
 
   test('plusieurs erreurs en même temps', () => {
-    const plan = put(base, [[1, 1, '.'], [0, 4, '.'], ...[2, 3, 4, 5, 6, 7, 8].map((x): [number, number, string] => [x, 4, '^'])])
+    const plan = put(base, [[1, 1, '.'], [0, 4, '.'], ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((x): [number, number, string] => [x, 4, '^'])])
     expect(new Set(codes(plan))).toEqual(new Set(['start', 'border', 'budget']))
   })
 

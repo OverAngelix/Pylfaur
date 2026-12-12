@@ -36,25 +36,25 @@ function faceToFace(kind: GuardianKind, hero: HeroId) {
 }
 
 describe('définitions des gardiens', () => {
-  test('cinq types, un chiffre chacun, coûts 15 / 20 / 15 / 20 / 40', () => {
-    expect([...GUARDIAN_KINDS]).toEqual(['soldier', 'bowman', 'priest', 'shield', 'chief'])
-    expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].char)).toEqual(['1', '2', '3', '4', '5'])
-    expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].cost)).toEqual([15, 20, 15, 20, 40])
-    expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].hp)).toEqual([50, 40, 40, 120, 250])
+  test('six types, un chiffre chacun, coûts 10 / 12 / 10 / 12 / 25 / 16', () => {
+    expect([...GUARDIAN_KINDS]).toEqual(['soldier', 'bowman', 'priest', 'shield', 'chief', 'darkmage'])
+    expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].char)).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].cost)).toEqual([10, 12, 10, 12, 25, 16])
+    expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].hp)).toEqual([40, 40, 40, 120, 180, 35])
     expect(isGuardianKind('shield')).toBe(true)
     expect(isGuardianKind('dragon')).toBe(false)
   })
 
-  test('seul le bouclier est solide ; tous sont plus lents que le plus lent des héros', () => {
-    expect(GUARDIAN_KINDS.filter((k) => GUARDIANS[k].solid)).toEqual(['shield'])
+  test('tous sont solides (un gardien dans une porte la barre) et plus lents que l’épéiste', () => {
+    expect(GUARDIAN_KINDS.filter((k) => GUARDIANS[k].solid)).toEqual([...GUARDIAN_KINDS])
     for (const k of GUARDIAN_KINDS) expect(GUARDIANS[k].speed).toBeLessThan(HEROES.sword.speed)
   })
 
-  test('le triangle : distance > mêlée > magie > distance, +50 % et −33 %', () => {
+  test('le triangle : distance > mêlée > magie > distance, +25 % et −20 %', () => {
     expect([matchup('ranged', 'melee'), matchup('melee', 'magic'), matchup('magic', 'ranged')]).toEqual([1, 1, 1])
     expect([matchup('melee', 'ranged'), matchup('magic', 'melee'), matchup('ranged', 'magic')]).toEqual([-1, -1, -1])
     expect([matchup('melee', 'melee'), matchup('neutral', 'melee'), matchup('magic', 'neutral')]).toEqual([0, 0, 0])
-    expect([scaleDamage(10, 1), scaleDamage(10, -1), scaleDamage(10, 0), scaleDamage(8, 1), scaleDamage(8, -1)]).toEqual([15, 6, 10, 12, 5])
+    expect([scaleDamage(10, 1), scaleDamage(10, -1), scaleDamage(10, 0), scaleDamage(8, 1), scaleDamage(8, -1)]).toEqual([12, 8, 10, 10, 6])
   })
 })
 
@@ -81,9 +81,9 @@ describe('vision et poursuite', () => {
     expect(state.guardians[0]!.x).toBe(tiles(12))
   })
 
-  test('à portée de vue (5 cases) il s’alerte et vient vers le héros', () => {
+  test('à portée de vue (7 cases) il s’alerte et vient vers le héros', () => {
     const { room, state } = setup(HALL('....1'))
-    expect(GUARDIAN_VISION).toBe(5 * UNIT)
+    expect(GUARDIAN_VISION).toBe(7 * UNIT)
     runTicks(room, state, IDLE, 1)
     expect(state.guardians[0]!.alerted).toBe(true)
     const before = state.guardians[0]!.x
@@ -147,16 +147,16 @@ describe('coups des gardiens et triangle', () => {
     return HEROES[hero].maxHp - state.hero.hp
   }
 
-  test('soldat : 8 contre l’épéiste, 5 contre l’archer (désavantage), 12 contre le mage (avantage)', () => {
-    expect([lost('soldier', 'sword'), lost('soldier', 'archer'), lost('soldier', 'mage')]).toEqual([8, 5, 12])
+  test('soldat : 10 contre l’épéiste, 8 contre l’archer (désavantage), 12 contre le mage (avantage)', () => {
+    expect([lost('soldier', 'sword'), lost('soldier', 'archer'), lost('soldier', 'mage')]).toEqual([10, 8, 12])
   })
 
-  test('chef : neutre, 20 contre tout le monde', () => {
-    expect([lost('chief', 'sword'), lost('chief', 'archer'), lost('chief', 'mage')]).toEqual([20, 20, 20])
+  test('chef : neutre, 25 contre tout le monde', () => {
+    expect([lost('chief', 'sword'), lost('chief', 'archer'), lost('chief', 'mage')]).toEqual([25, 25, 25])
   })
 
-  test('le bouclier fait peu de dégâts (5)', () => {
-    expect(lost('shield', 'sword')).toBe(5)
+  test('le bouclier fait peu de dégâts (6)', () => {
+    expect(lost('shield', 'sword')).toBe(6)
   })
 
   test('le prêtre ne frappe jamais', () => {
@@ -168,9 +168,9 @@ describe('coups des gardiens et triangle', () => {
   test('un coup par seconde au plus', () => {
     const { room, state } = faceToFace('soldier', 'sword')
     runTicks(room, state, IDLE, sec(1))
-    expect(state.hero.hp).toBe(HEROES.sword.maxHp - 8)
+    expect(state.hero.hp).toBe(HEROES.sword.maxHp - GUARDIANS.soldier.damage)
     runTicks(room, state, IDLE, 1)
-    expect(state.hero.hp).toBe(HEROES.sword.maxHp - 16)
+    expect(state.hero.hp).toBe(HEROES.sword.maxHp - 2 * GUARDIANS.soldier.damage)
   })
 
   test('la garde annule le coup : il attend la fin de l’invulnérabilité', () => {
@@ -195,8 +195,8 @@ describe('coups des gardiens et triangle', () => {
 
 describe('archer gardien et projectiles', () => {
   // Joue jusqu'au premier dégât et renvoie les points perdus.
-  function firstHit(hero: HeroId): number {
-    const { room, state } = setup(HALL('.......2'), hero, [3, 2])
+  function firstHit(hero: HeroId, char = '2'): number {
+    const { room, state } = setup(HALL('.......' + char), hero, [3, 2])
     state.guardians[0]!.alerted = true
     for (let i = 0; i < 200 && state.hero.hp === HEROES[hero].maxHp; i++) runTicks(room, state, IDLE, 1)
     return HEROES[hero].maxHp - state.hero.hp
@@ -215,8 +215,22 @@ describe('archer gardien et projectiles', () => {
     expect(Math.abs(state.guardians[0]!.x - state.hero.x)).toBeGreaterThanOrEqual(GUARDIANS.bowman.reach - 100)
   })
 
-  test('contre le mage 5 (désavantage), contre l’archer 8', () => {
-    expect([firstHit('mage'), firstHit('archer')]).toEqual([5, 8])
+  test('contre le mage 8 (désavantage), contre l’archer 10', () => {
+    expect([firstHit('mage'), firstHit('archer')]).toEqual([8, 10])
+  })
+
+  test('le mage noir tire des sorts de magie : 11 contre l’épéiste (mêlée > magie), 17 contre l’archer (magie > distance), 14 contre le mage', () => {
+    expect(GUARDIANS.darkmage).toMatchObject({ affinity: 'magic', role: 'ranged', damage: 14 })
+    expect([firstHit('sword', '6'), firstHit('archer', '6'), firstHit('mage', '6')]).toEqual([11, 17, 14])
+  })
+
+  test('le projectile du mage noir porte son affinité, celui de l’archer ennemi aussi', () => {
+    for (const [char, affinity] of [['2', 'ranged'], ['6', 'magic']] as const) {
+      const { room, state } = setup(HALL('.......' + char), 'sword', [3, 2])
+      state.guardians[0]!.alerted = true
+      for (let i = 0; i < 200 && state.projectiles.length === 0; i++) runTicks(room, state, IDLE, 1)
+      expect(state.projectiles[0]?.affinity, char).toBe(affinity)
+    }
   })
 
   test('le projectile avance en ligne droite et disparaît à la fin de sa course', () => {
@@ -236,7 +250,7 @@ describe('archer gardien et projectiles', () => {
     const rows = ['###########', '#S.....#..#', '#.....2#..#', '#.......T.#', '###########']
     const { room, state } = setup(rows, 'sword', [1, 1])
     state.guardians[0]!.hp = 0 // seul le projectile compte
-    state.projectiles.push({ x: tiles(6), y: tiles(1), vx: 200, vy: 0, ticks: 90, damage: 8 })
+    state.projectiles.push({ x: tiles(6), y: tiles(1), vx: 200, vy: 0, ticks: 90, damage: 8, affinity: 'ranged' })
     runTicks(room, state, IDLE, 5)
     expect(state.projectiles).toEqual([])
     expect(state.hero.hp).toBe(HEROES.sword.maxHp)
@@ -263,20 +277,20 @@ describe('archer gardien et projectiles', () => {
 })
 
 describe('prêtre', () => {
-  test('rend 3 PV toutes les 2 s aux alliés blessés proches, jamais à lui-même, jamais au-delà du maximum', () => {
+  test('rend 2 PV toutes les 2 s aux alliés blessés proches, jamais à lui-même, jamais au-delà du maximum', () => {
     const { room, state } = setup(HALL('.13'), 'sword', [1, 3])
     const [soldier, priest] = state.guardians
     priest!.alerted = true
-    soldier!.hp = 20
+    soldier!.hp = 10
     priest!.hp = 10
     runTicks(room, state, IDLE, 1)
-    expect(soldier!.hp).toBe(50) // 20 + 30
+    expect(soldier!.hp).toBe(30) // 10 + 20
     expect(priest!.hp).toBe(10)
-    soldier!.hp = 49
+    soldier!.hp = 39
     runTicks(room, state, IDLE, sec(2) - 1)
-    expect(soldier!.hp).toBe(49) // pas encore
+    expect(soldier!.hp).toBe(39) // pas encore
     runTicks(room, state, IDLE, 1)
-    expect(soldier!.hp).toBe(50) // plafonné
+    expect(soldier!.hp).toBe(GUARDIANS.soldier.hp) // plafonné
   })
 
   test('hors de portée de soin, rien', () => {
@@ -318,12 +332,14 @@ describe('bouclier : un mur vivant', () => {
 describe('dégâts du héros sur les gardiens', () => {
   test.each([
     ['sword', 'soldier', 10], // mêlée contre mêlée : neutre
-    ['sword', 'priest', 15], // mêlée > magie
-    ['sword', 'bowman', 6], // distance > mêlée : désavantage
-    ['archer', 'soldier', 15], // distance > mêlée
-    ['archer', 'priest', 6], // magie > distance
-    ['mage', 'bowman', 15], // magie > distance
-    ['mage', 'soldier', 6], // mêlée > magie
+    ['sword', 'priest', 12], // mêlée > magie
+    ['sword', 'darkmage', 12], // mêlée > magie
+    ['sword', 'bowman', 8], // distance > mêlée : désavantage
+    ['archer', 'soldier', 12], // distance > mêlée
+    ['archer', 'priest', 8], // magie > distance
+    ['archer', 'darkmage', 8], // magie > distance
+    ['mage', 'bowman', 12], // magie > distance
+    ['mage', 'soldier', 8], // mêlée > magie
     ['sword', 'chief', 10],
     ['mage', 'chief', 10],
   ] as const)('un coup de base de %s sur %s retire %i dixièmes', (hero, kind, expected) => {
@@ -365,7 +381,7 @@ describe('dégâts du héros sur les gardiens', () => {
   test('le mage touche aussi les gardiens autour de sa cible (zone)', () => {
     const { room, state } = setup(HALL('..11'), 'mage', [1, 2])
     runTicks(room, state, ATTACK, 1)
-    expect(state.guardians.map((g) => g.hp)).toEqual([GUARDIANS.soldier.hp - 6, GUARDIANS.soldier.hp - 6])
+    expect(state.guardians.map((g) => g.hp)).toEqual([GUARDIANS.soldier.hp - 8, GUARDIANS.soldier.hp - 8])
   })
 
   test('les compétences de dégâts touchent les gardiens', () => {
@@ -374,10 +390,10 @@ describe('dégâts du héros sur les gardiens', () => {
     expect(sweep.state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 20)
     const fire = setup(HALL('....1'), 'mage', [1, 2])
     runTicks(fire.room, fire.state, skill(1), 1)
-    expect(fire.state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 20) // 3 × 10 × ⅔ (mêlée > magie)
+    expect(fire.state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 24) // 3 × 10 × ⅘ (mêlée > magie)
     const volley = setup(HALL('....1'), 'archer', [1, 2])
     runTicks(volley.room, volley.state, skill(2), 1)
-    expect(volley.state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 15) // 1 × 10 × 3/2 (distance > mêlée)
+    expect(volley.state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 12) // 1 × 10 × 5/4 (distance > mêlée)
   })
 
   test('un gardien vaincu ne bouge plus, ne frappe plus et n’est plus soigné', () => {
@@ -422,7 +438,7 @@ describe('déterminisme', () => {
     b.state.guardians[0]!.hp -= 1
     expect(hashState(a.state)).not.toBe(hashState(b.state))
     const c = newRaid(rows, 7)
-    c.state.projectiles.push({ x: 1, y: 1, vx: 0, vy: 0, ticks: 5, damage: 1 })
+    c.state.projectiles.push({ x: 1, y: 1, vx: 0, vy: 0, ticks: 5, damage: 1, affinity: 'ranged' })
     expect(hashState(a.state)).not.toBe(hashState(c.state))
   })
 
@@ -456,7 +472,7 @@ describe('plan de château : gardiens (version 3)', () => {
       expect(v.cost).toBe(GUARDIANS[kind].cost)
       if (v.ok) expect(v.room.guardians).toEqual([{ x: 8, y: 3, kind }])
     }
-    expect(castleCost(withGuardian('5').rows)).toBe(40)
+    expect(castleCost(withGuardian('5').rows)).toBe(25)
   })
 
   test('un gardien trop près du départ est refusé, à la limite il passe', () => {
@@ -468,9 +484,9 @@ describe('plan de château : gardiens (version 3)', () => {
   })
 
   test('le budget de 60 est partagé avec les pièges', () => {
-    const rows = emptyCastle().rows.map((r, y) => (y === 3 ? '#.......5.F...#' : y === 4 ? '#.......5.....#' : r))
+    const rows = emptyCastle().rows.map((r, y) => (y === 3 ? '#.......5.F...#' : y === 4 ? '#.......5.....#' : y === 5 ? '#.......5.....#' : r))
     const v = validateCastle({ version: FREE_CASTLE_VERSION, rows })
-    expect(v.cost).toBe(95)
+    expect(v.cost).toBe(3 * 25 + 9)
     expect(v.errors.map((e) => e.code)).toContain('budget')
   })
 

@@ -170,7 +170,7 @@ describe('validation de la version 5', () => {
   test('coûts : mur ajouté 3 points, porte fermée 10 points, contenus au budget', () => {
     expect(planCost(put(base, [[12, 10, '#']]))).toBe(3)
     expect(planCost(put(base, [[12, 6, '#']]))).toBe(10)
-    expect(planCost(put(base, [[12, 10, '^'], [13, 10, '1']]))).toBe(10 + 15)
+    expect(planCost(put(base, [[12, 10, '^'], [13, 10, '1']]))).toBe(6 + 10)
     expect(codes(put(base, [[12, 6, '#']]))).toEqual(['no-path']) // la croix n'a qu'un chemin : fermer sa porte coupe le château
   })
 
@@ -180,7 +180,7 @@ describe('validation de la version 5', () => {
   })
 
   test('les contenus de la version 5 comptent dans le budget', () => {
-    const cells: [number, number, string][] = [[9, 10, '^'], [10, 10, '^'], [11, 10, '^'], [12, 10, '^'], [13, 10, '^'], [14, 10, '^'], [15, 10, '^']]
+    const cells: [number, number, string][] = [9, 10, 11, 12, 13, 14, 15].flatMap((x): [number, number, string][] => [[x, 10, '^'], [x, 11, '^']])
     expect(codes(put(base, cells))).toContain('budget')
   })
 })

@@ -58,8 +58,9 @@ const TRAP_UNLOCK: Record<TrapKind, { level: number; name: string }> = {
 const GUARDIAN_UNLOCK: Record<GuardianKind, { level: number; name: string }> = {
   soldier: { level: 1, name: 'Soldat' },
   bowman: { level: 2, name: 'Archer' },
-  priest: { level: 3, name: 'Prêtre' },
+  priest: { level: 3, name: 'Mage blanc' },
   shield: { level: 4, name: 'Bouclier' },
+  darkmage: { level: 6, name: 'Mage noir' },
   chief: { level: 8, name: 'Chef' },
 }
 

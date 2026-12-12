@@ -34,19 +34,20 @@ const scenario = (id: string, label: string, rooms: number, cells: [number, numb
 
 // Cases de la porte entre la salle n et la suivante : (8 + 8n, 3). Un seul passage d'une case : un gardien solide posé là barre la route.
 export const SCENARIOS: readonly Scenario[] = [
-  scenario('soldiers', 'Trois soldats', 2, [[5, 2, '1'], [5, 4, '1'], [12, 3, '1']]),
-  scenario('bowmen', 'Trois archers', 2, [[5, 2, '2'], [5, 4, '2'], [13, 3, '2']]),
-  scenario('priests', 'Soldats soignés par des prêtres', 2, [[5, 3, '1'], [7, 3, '3'], [12, 2, '1'], [14, 4, '3']]),
-  scenario('shield-door', 'Bouclier dans la porte, soldat derrière', 2, [[8, 3, '4'], [12, 3, '1']]),
-  scenario('shield-wall', 'Deux boucliers et un archer', 2, [[8, 3, '4'], [12, 2, '4'], [14, 4, '2']]),
-  scenario('chief', 'Le chef garde le trésor', 2, [[13, 3, '5']]),
-  scenario('chief-guard', 'Chef et soldat', 2, [[5, 3, '1'], [13, 3, '5']]),
-  scenario('cycle-traps', 'Pointes et brasiers', 2, [[4, 2, '^'], [4, 3, '^'], [4, 4, '^'], [11, 2, 'F'], [11, 3, 'F'], [11, 4, 'F']]),
-  scenario('blades', 'Lames et herse', 2, [[4, 3, 'W'], [12, 3, 'V'], [5, 2, 'H'], [5, 4, 'H']]),
-  scenario('mines-glue', 'Mines et toiles', 2, [[4, 3, 'X'], [5, 2, 'G'], [5, 4, 'G'], [11, 3, 'X'], [12, 2, 'G'], [12, 4, 'G']]),
-  scenario('barricades', 'Barricades en série', 2, [[8, 3, 'B'], [4, 2, 'B'], [4, 3, 'B'], [4, 4, 'B']]),
-  scenario('march', 'Longue marche : quatre salles, un soldat par salle et des pointes', 4, [[5, 3, '1'], [13, 2, '1'], [21, 4, '1'], [29, 3, '1'], [4, 2, '^'], [12, 4, '^'], [20, 2, '^']]),
-  scenario('fortress', 'Forteresse : bouclier, archer, prêtre, soldats, pièges', 3, [[8, 3, '4'], [12, 2, '2'], [13, 4, '3'], [14, 3, '1'], [4, 3, '^'], [20, 3, 'F'], [21, 2, '1']]),
+  scenario('soldiers', 'Six soldats', 2, [[4, 2, '1'], [4, 4, '1'], [8, 3, '1'], [11, 2, '1'], [11, 4, '1'], [13, 3, '1']]),
+  scenario('bowmen', 'Cinq archers', 2, [[5, 2, '2'], [5, 4, '2'], [8, 3, '2'], [11, 2, '2'], [14, 3, '2']]),
+  scenario('darkmages', 'Quatre mages noirs', 2, [[5, 3, '6'], [8, 3, '6'], [12, 2, '6'], [12, 4, '6']]),
+  scenario('support', 'Soldats soignés par des mages blancs', 2, [[4, 3, '1'], [8, 3, '1'], [6, 4, '1'], [7, 3, '3'], [11, 3, '1'], [13, 2, '1'], [14, 4, '3']]),
+  scenario('shield-door', 'Bouclier dans la porte, soldats et archer derrière', 2, [[8, 3, '4'], [11, 2, '1'], [11, 4, '1'], [14, 3, '2'], [4, 3, '^'], [5, 2, '^'], [5, 4, '^']]),
+  scenario('shield-wall', 'Deux boucliers, archer et mage noir', 2, [[8, 3, '4'], [12, 3, '4'], [10, 2, '2'], [14, 2, '6'], [14, 4, '1']]),
+  scenario('chief', 'Le chef garde la porte, deux soldats derrière', 2, [[8, 3, '5'], [12, 2, '1'], [12, 4, '1']]),
+  scenario('cycle-traps', 'Pointes et brasiers', 2, [[3, 2, '^'], [3, 3, '^'], [3, 4, '^'], [5, 2, '^'], [5, 3, '^'], [5, 4, '^'], [11, 2, 'F'], [11, 3, 'F'], [11, 4, 'F'], [13, 3, 'F']]),
+  scenario('blades-gates', 'Lames et herses', 2, [[4, 3, 'W'], [6, 3, 'V'], [12, 3, 'V'], [14, 3, 'W'], [3, 2, 'H'], [3, 4, 'H'], [10, 2, 'H'], [10, 4, 'H']]),
+  scenario('mines-glue', 'Mines et toiles', 2, [[4, 3, 'X'], [5, 2, 'G'], [5, 4, 'G'], [6, 3, 'X'], [11, 3, 'X'], [12, 2, 'G'], [12, 4, 'G'], [13, 3, 'X'], [4, 2, 'X'], [4, 4, 'X']]),
+  scenario('barricades', 'Barricades en série et soldats', 2, [[4, 1, 'B'], [4, 2, 'B'], [4, 3, 'B'], [4, 4, 'B'], [4, 5, 'B'], [8, 3, 'B'], [12, 1, 'B'], [12, 2, 'B'], [12, 3, 'B'], [12, 4, 'B'], [12, 5, 'B'], [6, 3, '1'], [14, 3, '1']]),
+  scenario('level1', 'Château de niveau 1 plein : soldats, pointes, toiles, barricades', 2, [[4, 2, '1'], [8, 3, '1'], [14, 2, '1'], [5, 3, '^'], [11, 3, '^'], [6, 4, '^'], [6, 2, 'G'], [13, 3, 'G'], [10, 3, 'B'], [12, 4, 'B']]),
+  scenario('march', 'Longue marche : quatre salles, un garde par porte et des pointes', 4, [[8, 3, '1'], [16, 3, '2'], [24, 3, '1'], [29, 3, '2'], [4, 2, '^'], [4, 4, '^'], [12, 4, '^'], [20, 2, '^'], [28, 4, '^'], [6, 3, 'G'], [22, 3, 'G']]),
+  scenario('fortress', 'Forteresse : bouclier, archer, mages, soldats, pièges', 3, [[8, 3, '4'], [12, 2, '2'], [13, 4, '3'], [14, 3, '1'], [11, 3, '6'], [4, 3, '^'], [5, 2, '^'], [20, 3, 'F'], [21, 2, '1'], [21, 4, '1'], [22, 3, '2'], [6, 3, 'X']]),
 ]
 
 export interface Tally {

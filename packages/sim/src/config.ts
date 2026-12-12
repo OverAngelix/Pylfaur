@@ -26,8 +26,8 @@ export const TRAP_INVULN_TICKS = 15
 export const CASTLE_WIDTH = 15
 export const CASTLE_HEIGHT = 9
 export const CASTLE_BUDGET = 60
-export const TRAP_COST = 10
-export const BARRICADE_COST = 5
+export const TRAP_COST = 6
+export const BARRICADE_COST = 3
 
 // Économie (étape 3). Valeurs de départ, toutes réglables ici.
 // Trésor d'un château : plein à la publication, se reconstitue chaque heure de TREASURE_INCOME_PERCENT_PER_HOUR % de son plafond.

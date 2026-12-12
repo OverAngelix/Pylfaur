@@ -206,6 +206,7 @@ export function updateGuardians(room: Room, state: RaidState): void {
         vy: Math.trunc((hero.y - g.y) * PROJECTILE_SPEED / len),
         ticks: PROJECTILE_TICKS,
         damage: def.damage,
+        affinity: def.affinity,
       })
     }
     g.cooldown = def.cooldown
@@ -221,7 +222,7 @@ export function updateGuardians(room: Room, state: RaidState): void {
     if (boxesOverlap(p.x, p.y, PROJECTILE_HALF, hero.x, hero.y, heroHalf)) {
       // Une garde ou une roulade fait perdre le projectile sans dégât.
       if (hero.invulnTicks === 0) {
-        hurtHero(state, scaleDamage(p.damage, matchup('ranged', heroAffinity)))
+        hurtHero(state, scaleDamage(p.damage, matchup(p.affinity, heroAffinity)))
         hero.invulnTicks = TRAP_INVULN_TICKS
         hero.invulnFromSkill = false
       }

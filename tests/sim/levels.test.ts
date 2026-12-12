@@ -84,6 +84,8 @@ describe('déblocages', () => {
     expect(new Set(all).size).toBe(everyChar.length)
     expect(newContentAt(1).map((c) => c.kind)).toContain('barricade')
     expect(newContentAt(8)).toEqual([{ kind: 'chief', name: 'Chef' }])
+    expect(newContentAt(6).map((c) => c.name)).toEqual(['Lame verticale', 'Mage noir'])
+    expect(newContentAt(3).map((c) => c.name)).toEqual(['Mine', 'Mage blanc'])
   })
 })
 
@@ -117,7 +119,7 @@ describe('validation selon le niveau', () => {
   })
 
   test('sans limite de niveau, tout est permis', () => {
-    expect(validateCastle(put(base, [[4, 3, 'F'], [12, 3, '5'], [4, 9, 'W']])).errors.map((e) => e.code)).toEqual(['budget'])
+    expect(validateCastle(put(base, [[4, 3, '5'], [12, 3, '5'], [4, 9, '5']])).errors.map((e) => e.code)).toEqual(['budget']) // 75 points, mais rien de verrouillé
     expect(validateCastle(put(base, [[4, 3, 'F'], [12, 3, 'H']])).ok).toBe(true)
   })
 
@@ -137,8 +139,8 @@ describe('validation selon le niveau', () => {
   })
 
   test('budget : 60 au niveau 1, 70 au niveau 2', () => {
-    const cells: [number, number, string][] = [[4, 3, '^'], [5, 3, '^'], [6, 3, '^'], [4, 4, '^'], [5, 4, '^'], [6, 4, '^'], [4, 5, '^']]
-    const plan = put(base, cells) // sept pointes : 70 points
+    const cells: [number, number, string][] = [[4, 3, '^'], [5, 3, '^'], [6, 3, '^'], [4, 4, '^'], [5, 4, '^'], [6, 4, '^'], [4, 5, '^'], [5, 5, '^'], [6, 5, '^'], [7, 3, '^'], [7, 4, '^']]
+    const plan = put(base, cells) // onze pointes : 66 points
     expect(codes(plan, 1)).toEqual(['budget'])
     expect(codes(plan, 2)).toEqual([])
   })

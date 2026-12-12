@@ -16,7 +16,7 @@ describe('déterminisme du paquet sim', () => {
   })
 
   test('raid figé par la barricade (épéiste) : toute modification du comportement de la simulation fait échouer ce test', () => {
-    expect(runRaid(demoRoom(), scriptedWin(1))).toEqual({ status: 'won', ticks: 120, hp: 130, hash: 508033273 })
+    expect(runRaid(demoRoom(), scriptedWin(1))).toEqual({ status: 'won', ticks: 120, hp: 120, hash: 1191629283 })
   })
 
   // Le mage a les valeurs de base du prototype (vitesse 130, 100 points de vie) : ces résultats sont ceux d'avant l'arrivée
