@@ -48,7 +48,7 @@ describe('table des niveaux', () => {
   })
 
   test('prix du niveau suivant, et rien au niveau maximum', () => {
-    expect(nextUpgrade(1)).toEqual({ level: 2, gold: 500, materials: 20 })
+    expect(nextUpgrade(1)).toEqual({ level: 2, gold: 600, materials: 20 })
     expect(nextUpgrade(9)).toEqual({ level: 10, ...CASTLE_LEVELS[9]!.upgrade })
     expect(nextUpgrade(10)).toBeNull()
   })

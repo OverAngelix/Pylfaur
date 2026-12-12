@@ -21,15 +21,15 @@ export interface LevelDef {
 
 export const CASTLE_LEVELS: readonly LevelDef[] = [
   { level: 1, rooms: 4, budget: 60, treasureCap: 1000 },
-  { level: 2, rooms: 4, budget: 70, treasureCap: 1000, upgrade: { gold: 500, materials: 20 } },
+  { level: 2, rooms: 4, budget: 70, treasureCap: 1000, upgrade: { gold: 600, materials: 20 } },
   { level: 3, rooms: 6, budget: 80, treasureCap: 3000, upgrade: { gold: 1000, materials: 40 } },
-  { level: 4, rooms: 6, budget: 95, treasureCap: 3000, upgrade: { gold: 2000, materials: 70 } },
-  { level: 5, rooms: 8, budget: 110, treasureCap: 6000, upgrade: { gold: 3500, materials: 110 } },
-  { level: 6, rooms: 8, budget: 125, treasureCap: 6000, upgrade: { gold: 5500, materials: 160 } },
-  { level: 7, rooms: 10, budget: 140, treasureCap: 10000, upgrade: { gold: 8000, materials: 220 } },
-  { level: 8, rooms: 10, budget: 160, treasureCap: 10000, upgrade: { gold: 12000, materials: 300 } },
-  { level: 9, rooms: 12, budget: 180, treasureCap: 15000, upgrade: { gold: 17000, materials: 400 } },
-  { level: 10, rooms: 12, budget: 200, treasureCap: 15000, upgrade: { gold: 24000, materials: 520 } },
+  { level: 4, rooms: 6, budget: 95, treasureCap: 3000, upgrade: { gold: 3500, materials: 70 } },
+  { level: 5, rooms: 8, budget: 110, treasureCap: 6000, upgrade: { gold: 3800, materials: 110 } },
+  { level: 6, rooms: 8, budget: 125, treasureCap: 6000, upgrade: { gold: 15000, materials: 160 } },
+  { level: 7, rooms: 10, budget: 140, treasureCap: 10000, upgrade: { gold: 22500, materials: 220 } },
+  { level: 8, rooms: 10, budget: 160, treasureCap: 10000, upgrade: { gold: 75000, materials: 300 } },
+  { level: 9, rooms: 12, budget: 180, treasureCap: 15000, upgrade: { gold: 88000, materials: 380 } },
+  { level: 10, rooms: 12, budget: 200, treasureCap: 15000, upgrade: { gold: 170000, materials: 440 } },
 ]
 
 export function isValidLevel(value: unknown): value is number {

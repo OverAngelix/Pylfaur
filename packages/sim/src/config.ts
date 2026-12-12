@@ -1,7 +1,8 @@
 // Cadence fixe de la simulation, identique côté client et serveur.
 export const TICK_RATE = 30
-// Durée maximale d'un raid du prototype : 60 s.
-export const RAID_MAX_TICKS = 60 * TICK_RATE
+// Durée maximale d'un raid : 150 s (2 min 30). Le chronomètre du HUD, la fin du raid et la validation des replays s'y réfèrent tous.
+export const RAID_MAX_SECONDS = 150
+export const RAID_MAX_TICKS = RAID_MAX_SECONDS * TICK_RATE
 
 // Les axes d'entrée sont des entiers : un joystick analogique est quantifié sur cette plage.
 export const INPUT_AXIS_MAX = 127

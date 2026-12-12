@@ -23,6 +23,8 @@ export {
 } from './economy.ts'
 export { CASTLE_LEVELS, CONTENT_UNLOCKS, MAX_LEVEL, isValidLevel, levelDef, limitsForLevel, newContentAt, nextUpgrade, treasureCapOf, unlockedChars } from './levels.ts'
 export type { LevelDef } from './levels.ts'
+export { simulateProgression } from './progression.ts'
+export type { LevelReached, ProgressionOptions } from './progression.ts'
 export type { RaidAttempt, RaidPermission, RaidRefusal, Settlement, SettlementInput, Treasure } from './economy.ts'
 export { UNIT, isqrt } from './fixed.ts'
 export { hashState } from './hash.ts'
