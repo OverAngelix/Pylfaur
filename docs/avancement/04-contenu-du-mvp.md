@@ -259,4 +259,106 @@ Validation de 4f-3 et de 4f-4 ensemble, par l'interface (demande de l'utilisateu
 - À faire plus tard : nettoyer le support des châteaux d'avant la version 5
 
 ### 4g · Équilibrage
-Robots par classe, taux de victoire, réglage des valeurs, fontaines de soin ; test de seuil sur l'écart entre classes.
+Plan validé par l'utilisateur, avec ces changements : **pas de fontaines de soin pour le moment** (l'ancienne sous-étape 4g-3 est retirée), durée maximale du raid **entre 120 et 180 s**, seuils de victoire acceptés, et une exigence nouvelle : **foncer vers le trésor en ignorant les gardiens ne doit pas être la stratégie gagnante** (les gardiens pourront être plus rapides).
+
+#### Découpage
+- **4g-1 · Robots par classe et banc d'essai** : faite, à valider (aucune valeur de jeu changée).
+- **4g-2 · Réglage des valeurs et test de seuil** : PV, vitesses et dégâts des héros et des gardiens (gardiens plus rapides), triangle ±50 %, test `balance.test.ts`.
+- **4g-3 · Durée du raid et économie** : durée maximale entre 120 et 180 s, chronomètre, script de progression et prix de l'Atelier.
+
+#### Seuils visés (4g-2)
+- chaque classe gagne entre 60 % et 90 % de ses raids sur le jeu de référence, avec ses robots « combat » ;
+- au plus 15 points d'écart entre la meilleure et la pire classe ;
+- chaque classe a au moins un type de gardien qu'elle bat à plus de 90 % et un qu'elle bat à moins de 60 % ;
+- le robot « rush » (qui ignore les gardiens) gagne nettement moins que le robot « combat » sur les châteaux gardés.
+
+#### 4g-1 · Robots par classe et banc d'essai (faite, à valider)
+- [x] **Robots « combat »** (`bots.ts`, `playStyled`) : l'épéiste fonce sur le gardien le plus proche, tourbillon et garde ; l'archer et le mage s'arrêtent à portée, reculent devant un gardien de mêlée (archer 2,6 cases, mage 2,2), l'archer lance la salve et désarme les pièges devant lui, le mage lance la boule de feu et la barrière, la roulade et la téléportation servent à fuir à faible vie
+- [x] **Robot « rush »** : suit le chemin vers le trésor, ne frappe que les barricades, aucune compétence
+- [x] `playBot` (preuve des châteaux publiés et des faux joueurs) est inchangé ; son suivi de chemin est factorisé (`followField`, `headTo`) sans changer son comportement
+- [x] **13 scénarios de référence** (`balance.ts`, `SCENARIOS`) : un thème chacun (soldats, archers, prêtres, bouclier dans la porte, boucliers, chef, pointes et brasiers, lames et herses, mines et toiles, barricades, longue marche, forteresse), de 20 à 110 points
+- [x] `benchmark`, `winRate` et la commande **`npm run balance`** (options `--seeds=N`, `--testers`) qui imprime les tableaux ci-dessous
+- [x] Tests (`tests/sim/bots.test.ts`) : scénarios, déterminisme, replay rejoué à l'identique par le serveur, compétences utilisées, recul, banc d'essai
+- [ ] Validation de l'utilisateur
+
+##### Mesure de départ (avant tout réglage), 10 graines par cas, victoires · PV restants · secondes
+Points de vie : sword 130, archer 80, mage 100 · 10 graines par cas
+
+###### Robots « combat »
+
+| Scénario | Points | sword (victoires · PV · s) | archer (victoires · PV · s) | mage (victoires · PV · s) |
+|---|---|---|---|---|
+| Trois soldats | 45 | 10/10 · 98 · 7 | 10/10 · 80 · 8 | 10/10 · 70 · 12 |
+| Trois archers | 60 | 10/10 · 58 · 10 | 10/10 · 48 · 8 | 10/10 · 95 · 5 |
+| Soldats soignés par des prêtres | 60 | 10/10 · 114 · 8 | 10/10 · 75 · 15 | 10/10 · 100 · 21 |
+| Bouclier dans la porte, soldat derrière | 35 | 10/10 · 102 · 9 | 10/10 · 80 · 10 | 0/10 |
+| Deux boucliers et un archer | 60 | 10/10 · 54 · 13 | 10/10 · 64 · 14 | 10/10 · 62 · 26 |
+| Le chef garde le trésor | 40 | 10/10 · 30 · 12 | 10/10 · 60 · 14 | 10/10 · 100 · 14 |
+| Chef et soldat | 55 | 10/10 · 22 · 13 | 10/10 · 55 · 16 | 10/10 · 60 · 22 |
+| Pointes et brasiers | 75 | 10/10 · 85 · 6 | 10/10 · 53 · 4 | 10/10 · 60 · 5 |
+| Lames et herse | 50 | 10/10 · 99 · 5 | 10/10 · 62 · 4 | 10/10 · 74 · 5 |
+| Mines et toiles | 40 | 10/10 · 130 · 6 | 10/10 · 80 · 5 | 10/10 · 100 · 6 |
+| Barricades en série | 20 | 10/10 · 130 · 6 | 10/10 · 80 · 6 | 10/10 · 100 · 6 |
+| Longue marche : quatre salles, un soldat par salle et des pointes | 90 | 10/10 · 82 · 14 | 10/10 · 75 · 17 | 10/10 · 100 · 26 |
+| Forteresse : bouclier, archer, prêtre, soldats, pièges | 110 | 10/10 · 19 · 18 | 10/10 · 24 · 24 | 5/10 · 17 · 32 |
+| **Total** | | **100 %** | **100 %** | **88 %** |
+
+###### Robots « rush » (ignorent les gardiens)
+
+| Scénario | Points | sword (victoires · PV · s) | archer (victoires · PV · s) | mage (victoires · PV · s) |
+|---|---|---|---|---|
+| Trois soldats | 45 | 10/10 · 114 · 4 | 10/10 · 70 · 3 | 10/10 · 76 · 3 |
+| Trois archers | 60 | 10/10 · 106 · 4 | 10/10 · 64 · 3 | 10/10 · 90 · 3 |
+| Soldats soignés par des prêtres | 60 | 10/10 · 114 · 4 | 10/10 · 70 · 3 | 10/10 · 76 · 3 |
+| Bouclier dans la porte, soldat derrière | 35 | 0/10 | 0/10 | 0/10 |
+| Deux boucliers et un archer | 60 | 0/10 | 0/10 | 0/10 |
+| Le chef garde le trésor | 40 | 10/10 · 110 · 4 | 10/10 · 60 · 3 | 10/10 · 80 · 3 |
+| Chef et soldat | 55 | 10/10 · 102 · 4 | 10/10 · 55 · 3 | 10/10 · 68 · 3 |
+| Pointes et brasiers | 75 | 10/10 · 85 · 6 | 10/10 · 45 · 4 | 10/10 · 60 · 5 |
+| Lames et herse | 50 | 10/10 · 99 · 5 | 10/10 · 53 · 4 | 10/10 · 74 · 5 |
+| Mines et toiles | 40 | 10/10 · 130 · 6 | 10/10 · 80 · 5 | 10/10 · 100 · 6 |
+| Barricades en série | 20 | 10/10 · 130 · 6 | 10/10 · 80 · 6 | 10/10 · 100 · 6 |
+| Longue marche : quatre salles, un soldat par salle et des pointes | 90 | 10/10 · 98 · 9 | 10/10 · 60 · 7 | 10/10 · 52 · 8 |
+| Forteresse : bouclier, archer, prêtre, soldats, pièges | 110 | 0/10 | 0/10 | 0/10 |
+| **Total** | | **77 %** | **77 %** | **77 %** |
+
+###### Faux joueurs, robots « combat »
+
+| Scénario | Points | sword (victoires · PV · s) | archer (victoires · PV · s) | mage (victoires · PV · s) |
+|---|---|---|---|---|
+| Gaspard_Fer (niv. 2) | 55 | 10/10 · 130 · 6 | 10/10 · 80 · 5 | 10/10 · 100 · 6 |
+| Ysaure_Lune (niv. 4) | 50 | 10/10 · 95 · 8 | 10/10 · 69 · 10 | 10/10 · 32 · 17 |
+| Bram_Sylve (niv. 4) | 50 | 10/10 · 126 · 7 | 10/10 · 80 · 5 | 10/10 · 97 · 6 |
+| Mathilde_Brume (niv. 6) | 60 | 10/10 · 112 · 6 | 10/10 · 80 · 7 | 10/10 · 90 · 10 |
+| Roland_Acier (niv. 3) | 60 | 10/10 · 114 · 7 | 10/10 · 80 · 11 | 10/10 · 100 · 10 |
+| Edwige_Cendre (niv. 5) | 40 | 10/10 · 77 · 7 | 10/10 · 60 · 6 | 10/10 · 51 · 6 |
+| Hildegarde_Roc (niv. 8) | 50 | 10/10 · 30 · 14 | 10/10 · 80 · 8 | 10/10 · 100 · 8 |
+| Odile_Marne (niv. 3) | 55 | 10/10 · 81 · 7 | 10/10 · 64 · 6 | 10/10 · 95 · 5 |
+| Thibault_Rivage (niv. 4) | 53 | 10/10 · 110 · 11 | 10/10 · 80 · 11 | 10/10 · 58 · 19 |
+| Aelis_Vent (niv. 3) | 55 | 10/10 · 90 · 6 | 10/10 · 50 · 6 | 10/10 · 67 · 9 |
+| Corentin_Lac (niv. 5) | 60 | 10/10 · 98 · 17 | 10/10 · 64 · 18 | 10/10 · 95 · 19 |
+| **Total** | | **100 %** | **100 %** | **100 %** |
+
+###### Faux joueurs, robots « rush »
+
+| Scénario | Points | sword (victoires · PV · s) | archer (victoires · PV · s) | mage (victoires · PV · s) |
+|---|---|---|---|---|
+| Gaspard_Fer (niv. 2) | 55 | 10/10 · 130 · 6 | 10/10 · 80 · 5 | 10/10 · 100 · 6 |
+| Ysaure_Lune (niv. 4) | 50 | 0/10 | 0/10 | 0/10 |
+| Bram_Sylve (niv. 4) | 50 | 10/10 · 126 · 7 | 10/10 · 77 · 5 | 10/10 · 97 · 6 |
+| Mathilde_Brume (niv. 6) | 60 | 10/10 · 112 · 5 | 10/10 · 69 · 4 | 10/10 · 78 · 5 |
+| Roland_Acier (niv. 3) | 60 | 10/10 · 114 · 5 | 10/10 · 60 · 12 | 0/10 |
+| Edwige_Cendre (niv. 5) | 40 | 10/10 · 77 · 7 | 10/10 · 35 · 6 | 10/10 · 51 · 6 |
+| Hildegarde_Roc (niv. 8) | 50 | 10/10 · 110 · 6 | 0/10 | 0/10 |
+| Odile_Marne (niv. 3) | 55 | 10/10 · 93 · 5 | 10/10 · 47 · 4 | 10/10 · 95 · 5 |
+| Thibault_Rivage (niv. 4) | 53 | 0/10 | 0/10 | 0/10 |
+| Aelis_Vent (niv. 3) | 55 | 10/10 · 90 · 5 | 10/10 · 46 · 4 | 10/10 · 57 · 4 |
+| Corentin_Lac (niv. 5) | 60 | 10/10 · 98 · 13 | 10/10 · 67 · 10 | 10/10 · 78 · 12 |
+| **Total** | | **82 %** | **73 %** | **64 %** |
+
+##### Ce que dit la mesure
+- **Le rush gagne partout** (77 % avec les trois classes ; 82 % / 73 % / 64 % sur les faux joueurs) : les gardiens sont trop lents (50 à 90 contre 115 à 150 pour les héros) et trop faibles pour inquiéter un héros qui fonce. Seuls les boucliers qui barrent un passage l'arrêtent. C'est la première chose à corriger en 4g-2.
+- **Les robots « combat » gagnent presque tout** (100 % épéiste et archer, 88 % mage) : à 60 points ou moins, les défenses sont trop faibles. Seule la forteresse (110 points) les met en difficulté.
+- **Le mage perd contre les gardiens de mêlée solides** (bouclier dans la porte) : c'est le triangle, mais il est trop dur (affinités ±50 %).
+- **Le triangle n'a pas d'effet pour l'épéiste** : le seul gardien de magie est le prêtre, qui n'inflige aucun dégât. L'épéiste n'a donc pas de gardien qu'il bat « grâce » au triangle. À traiter en 4g-2.
+- Les raids du robot durent de 3 à 32 s : la limite de 60 s n'est jamais atteinte ; la durée sera décidée en 4g-3.
