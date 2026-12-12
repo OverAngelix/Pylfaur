@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { HERO_IDS, HEROES, RAID_MAX_TICKS, TICK_RATE, createRaid, demoRoom } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, RAID_MAX_SECONDS, RAID_MAX_TICKS, TICK_RATE, createRaid, demoRoom } from '@castle-raid/sim'
 import { Hud, LOW_HP_RATIO, URGENT_SECONDS, formatTime, secondsLeft, settlementText, verificationText } from '../../client/src/ui/hud.ts'
 
 describe('formatTime', () => {
   test('affiche le temps restant en m:ss', () => {
-    expect(formatTime(0)).toBe('1:00')
-    expect(formatTime(30)).toBe('0:59')
+    expect(formatTime(0)).toBe('2:30')
+    expect(formatTime(30)).toBe('2:29')
+    expect(formatTime(60 * 30)).toBe('1:30')
     expect(formatTime(RAID_MAX_TICKS - 1)).toBe('0:01')
     expect(formatTime(RAID_MAX_TICKS)).toBe('0:00')
     expect(formatTime(RAID_MAX_TICKS + 500)).toBe('0:00')
@@ -14,7 +15,8 @@ describe('formatTime', () => {
 
 describe('secondsLeft', () => {
   test('secondes restantes, arrondies au-dessus, jamais négatives', () => {
-    expect(secondsLeft(0)).toBe(60)
+    expect(secondsLeft(0)).toBe(150)
+    expect(RAID_MAX_SECONDS).toBe(150)
     expect(secondsLeft(RAID_MAX_TICKS - 1)).toBe(1)
     expect(secondsLeft(RAID_MAX_TICKS + 100)).toBe(0)
   })
@@ -79,7 +81,7 @@ describe('Hud (jsdom)', () => {
     state.tick = 300
     hud.update(state)
     expect(parseFloat(q('.hp-fill').style.width)).toBeCloseTo((40 / max) * 100, 2)
-    expect(q('.time').textContent).toBe('0:50')
+    expect(q('.time').textContent).toBe('2:20')
   })
 
   test('barre de vie et chrono ont une icône SVG et passent en alerte', () => {

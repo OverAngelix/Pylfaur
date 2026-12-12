@@ -5,7 +5,7 @@ import type { Profile } from '../../client/src/profile-api.ts'
 import WorkshopScreen from '../../client/src/screens/WorkshopScreen.vue'
 
 const profile = (extra: Partial<Profile> = {}): Profile => ({
-  username: 'Alice', hero: 'sword', gold: 6000, materials: 500, materialsCap: 250, trophies: 100, level: 5, castle: null, ...extra,
+  username: 'Alice', hero: 'sword', gold: 20000, materials: 500, materialsCap: 250, trophies: 100, level: 5, castle: null, ...extra,
 })
 const show = (p: Profile, props: { busy?: boolean; error?: string; done?: string } = {}) => mount(WorkshopScreen, { props: { profile: p, ...props } })
 const text = (wrapper: ReturnType<typeof show>, selector: string) => wrapper.get(selector).text().replace(/\s+/g, ' ')
@@ -31,7 +31,7 @@ describe('WorkshopScreen : niveau suivant', () => {
   test('prix, apports (avant → après) et contenu débloqué', () => {
     const wrapper = show(profile({ level: 3, gold: 9999, materials: 999 }))
     expect(text(wrapper, '[data-test="next"] h3')).toBe('Niveau 4')
-    expect(text(wrapper, '[data-test="price-gold"]')).toBe('2000 or')
+    expect(text(wrapper, '[data-test="price-gold"]')).toBe('3500 or')
     expect(text(wrapper, '[data-test="price-materials"]')).toBe('70 matériaux')
     expect(text(wrapper, '[data-test="next"] [data-fact="rooms"]')).toBe('6 salles')
     expect(text(wrapper, '[data-test="next"] [data-fact="budget"]')).toBe('80 → 95 points de défense')
@@ -46,7 +46,7 @@ describe('WorkshopScreen : niveau suivant', () => {
   })
 
   test('assez d’or et de matériaux : le bouton est actif et envoie l’amélioration', async () => {
-    const wrapper = show(profile())
+    const wrapper = show(profile({ gold: 20000 }))
     const button = wrapper.get('[data-action="upgrade"]')
     expect(button.text()).toBe('Passer au niveau 6')
     expect(button.attributes('disabled')).toBeUndefined()
@@ -56,7 +56,7 @@ describe('WorkshopScreen : niveau suivant', () => {
   })
 
   test('pas assez d’or : bouton grisé, manque dit, prix en rouge', async () => {
-    const wrapper = show(profile({ gold: 5000 }))
+    const wrapper = show(profile({ level: 3, gold: 3000, materials: 500 }))
     expect(wrapper.get('[data-action="upgrade"]').attributes('disabled')).toBeDefined()
     expect(text(wrapper, '[data-test="blocker"]')).toBe('Il te manque 500 or.')
     expect(wrapper.get('[data-test="price-gold"]').classes()).toContain('chip-short')
@@ -66,7 +66,7 @@ describe('WorkshopScreen : niveau suivant', () => {
   })
 
   test('manque d’or et de matériaux : les deux sont dits', () => {
-    const wrapper = show(profile({ gold: 5400, materials: 100 }))
+    const wrapper = show(profile({ level: 3, gold: 3400, materials: 10 }))
     expect(text(wrapper, '[data-test="blocker"]')).toBe('Il te manque 100 or et 60 matériaux.')
   })
 
