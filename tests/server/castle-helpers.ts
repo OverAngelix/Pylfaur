@@ -1,4 +1,4 @@
-import { emptyCastle, runRaid, validateCastle } from '@castle-raid/sim'
+import { PLAYABLE_LIMITS, emptyCastle, runRaid, validateCastle } from '@castle-raid/sim'
 import type { DatabaseSync } from 'node:sqlite'
 import type { CastlePlan, Replay } from '@castle-raid/sim'
 
@@ -32,7 +32,7 @@ export function diagonalProof(seed = 1): Replay {
 }
 
 export function roomOf(plan: CastlePlan) {
-  const v = validateCastle(plan)
+  const v = validateCastle(plan, PLAYABLE_LIMITS)
   if (!v.ok) throw new Error(`château de test invalide : ${v.errors[0]?.message}`)
   return v.room
 }

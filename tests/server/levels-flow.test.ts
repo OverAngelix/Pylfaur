@@ -179,6 +179,25 @@ describe('publication selon le niveau', () => {
     expect(validateCastle((json(await call(ALICE, 'GET', '/api/castles/mine'))).plan, { ...limitsForLevel(1), unlocked: new Set(p.limits.unlocked) }).ok).toBe(true)
   })
 
+  test('un château riche (plus de 60 points) de niveau 5 se publie, puis un autre joueur peut le piller', async () => {
+    setAccount(ALICE, { level: 5 })
+    const base = emptyModularCastle()
+    // Quatorze pointes en haut des salles, hors du chemin : 84 points.
+    const rows = base.rows.map((r, y) => (y === 1 ? r.slice(0, 1) + '^'.repeat(7) + r.slice(8, 9) + '^'.repeat(7) + r.slice(16) : r))
+    const plan: CastlePlan = { ...base, rows }
+    const v = validateCastle(plan, limitsForLevel(5))
+    if (!v.ok) throw new Error(JSON.stringify(v.errors))
+    expect(v.cost).toBeGreaterThan(60)
+    expect((await call(ALICE, 'POST', '/api/castles', { plan, proof: playBot(v.room, 1).replay })).statusCode).toBe(201)
+    const started = await call(BOB, 'POST', '/api/raids/start', { castleId: json(await call(ALICE, 'GET', '/api/castles/mine')).id })
+    expect(started.statusCode).toBe(201)
+    const room = roomOf(json(started).plan)
+    const bot = playBot(room, json(started).seed)
+    const done = await call(BOB, 'POST', `/api/raids/${json(started).raidId}/finish`, { replay: bot.replay, claimed: bot.result })
+    expect(done.statusCode).toBe(200)
+    expect(json(done).match).toBe(true)
+  })
+
   test('un château neuf a le trésor plein de son niveau', async () => {
     setAccount(ALICE, { level: 5 })
     await publish(ALICE)

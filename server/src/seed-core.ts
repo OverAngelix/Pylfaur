@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { limitsForLevel, playBot, treasureCapOf, validateCastle } from '@castle-raid/sim'
+import { REPLAY_VERSION, limitsForLevel, playBot, treasureCapOf, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, Replay } from '@castle-raid/sim'
 import { AccountStore } from './accounts.ts'
 import { CastleStore } from './castle-store.ts'
@@ -25,9 +25,11 @@ export interface SeedReport {
 }
 
 // Preuve de victoire fabriquée par le robot, vérifiée avant l'enregistrement : le plan doit être valide et gagnable.
-function proofFor(plan: CastlePlan, label: string, level: number): { cost: number; replay: Replay } {
+function proofFor(plan: CastlePlan, label: string, level: number, hard = false): { cost: number; replay: Replay } {
   const validation = validateCastle(plan, limitsForLevel(level))
   if (!validation.ok) throw new Error(`château de ${label} invalide : ${validation.errors[0]?.message}`)
+  // Un château volontairement imbattable garde une preuve vide : le serveur ne la rejoue qu'à la publication par l'API, pas ici.
+  if (hard) return { cost: validation.cost, replay: { version: REPLAY_VERSION, hero: 'sword', seed: 1, inputs: [] } }
   const bot = playBot(validation.room, 1)
   if (bot.result.status !== 'won') throw new Error(`le robot ne gagne pas le château de ${label}`)
   return { cost: validation.cost, replay: bot.replay }
@@ -63,7 +65,7 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
   // Un même hachage pour tous les faux comptes : seul le mot de passe de test compte, et scrypt est lent.
   const testerHash = await hashPassword(options.password)
   for (const tester of TESTERS) {
-    const { cost, replay } = proofFor(tester.plan, tester.username, tester.level)
+    const { cost, replay } = proofFor(tester.plan, tester.username, tester.level, tester.hard)
 
     const existing = accounts.findByUsername(tester.username)
     const account = existing ?? accounts.create(tester.username, testerHash)

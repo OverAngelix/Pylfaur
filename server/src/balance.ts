@@ -1,4 +1,4 @@
-import { HERO_IDS, HEROES, SCENARIOS, benchmark, validateCastle, winRate } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, PLAYABLE_LIMITS, SCENARIOS, benchmark, validateCastle, winRate } from '@castle-raid/sim'
 import type { BotStyle, Report, Scenario } from '@castle-raid/sim'
 import { TESTERS } from './seed-data.ts'
 
@@ -30,7 +30,7 @@ table('Robots « rush » (ignorent les gardiens)', SCENARIOS, 'rush')
 if (withTesters) {
   const testers: Scenario[] = []
   for (const t of TESTERS) {
-    const v = validateCastle(t.plan)
+    const v = validateCastle(t.plan, PLAYABLE_LIMITS)
     if (v.ok) testers.push({ id: t.username, label: `${t.username} (niv. ${t.level})`, room: v.room, cost: v.cost })
   }
   table('Faux joueurs, robots « combat »', testers, 'fight')

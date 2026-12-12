@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CASTLE_BUDGET, CASTLE_VERSION, MAX_LEVEL, limitsForLevel, treasureCapOf, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, occupiedSlots, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
+import { CASTLE_BUDGET, CASTLE_VERSION, HERO_IDS, PLAYABLE_LIMITS, levelDef, playStyled, MAX_LEVEL, limitsForLevel, treasureCapOf, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, occupiedSlots, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { AccountStore } from '../../server/src/accounts.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -24,7 +24,8 @@ describe('données des faux joueurs', () => {
     const validation = validateCastle(tester.plan, limitsForLevel(tester.level))
     expect(validation.ok, JSON.stringify(validation.errors)).toBe(true)
     if (!validation.ok) return
-    expect(validation.cost).toBeLessThanOrEqual(CASTLE_BUDGET)
+    expect(validation.cost).toBeLessThanOrEqual(tester.hard ? levelDef(tester.level).budget : CASTLE_BUDGET)
+    if (tester.hard) return
     for (const seed of [1, 2, 3, 4, 5]) {
       const { result } = playBot(validation.room, seed)
       expect(result.status, `graine ${seed}`).toBe('won')
@@ -34,6 +35,22 @@ describe('données des faux joueurs', () => {
     expect(tester.trophies).toBeGreaterThanOrEqual(0)
     expect(tester.treasure ?? 0).toBeGreaterThanOrEqual(0)
     expect(tester.treasure ?? 0).toBeLessThanOrEqual(treasureCapOf(tester.level))
+  })
+
+  test('un donjon très dur (au moins 100 points) que le robot de preuve ne bat jamais et les robots de classe rarement (35 % au plus)', () => {
+    const hard = TESTERS.filter((t) => t.hard)
+    expect(hard.length).toBeGreaterThanOrEqual(1)
+    for (const t of hard) {
+      const v = validateCastle(t.plan, limitsForLevel(t.level))
+      if (!v.ok) throw new Error('plan invalide')
+      expect(v.cost, t.username).toBeGreaterThanOrEqual(100)
+      const seeds = Array.from({ length: 10 }, (_, i) => i + 1)
+      for (const seed of seeds) expect(playBot(v.room, seed).result.status, `playBot ${seed}`).not.toBe('won')
+      for (const hero of HERO_IDS) {
+        const wins = seeds.filter((seed) => playStyled(v.room, seed, hero, 'fight').result.status === 'won').length
+        expect(wins / seeds.length, hero).toBeLessThanOrEqual(0.35)
+      }
+    }
   })
 
   test('chacun a des pièges ou des barricades (pas de château vide)', () => {
@@ -110,8 +127,11 @@ describe('seedDatabase', () => {
   test('la preuve enregistrée gagne bien le château publié', async () => {
     const db = openDatabase(':memory:')
     await seedDatabase(db, { password: PASSWORD })
-    for (const row of db.prepare('SELECT plan, proof FROM castles').all() as { plan: string; proof: string }[]) {
-      const validation = validateCastle(JSON.parse(row.plan))
+    const hard = new Set(TESTERS.filter((t) => t.hard).map((t) => t.username))
+    const rows = db.prepare('SELECT c.plan, c.proof, a.username FROM castles c JOIN accounts a ON a.id = c.owner_id').all() as { plan: string; proof: string; username: string }[]
+    for (const row of rows) {
+      if (hard.has(row.username)) continue // donjon imbattable : preuve vide
+      const validation = validateCastle(JSON.parse(row.plan), PLAYABLE_LIMITS)
       if (!validation.ok) throw new Error('plan invalide')
       expect(runRaid(validation.room, JSON.parse(row.proof)).status).toBe('won')
     }

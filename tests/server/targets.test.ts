@@ -1,3 +1,4 @@
+import { MATCH_LIST_SIZE } from '@castle-raid/sim'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { START_TROPHIES } from '@castle-raid/sim'
 import type { CastlePlan, RaidInput } from '@castle-raid/sim'
@@ -142,10 +143,10 @@ describe('GET /api/castles : liste des adversaires', () => {
     expect((await list(BOB)).map((c) => c.id)).toEqual([newer, older])
   })
 
-  test('la liste est limitée à 10 châteaux', async () => {
+  test('la liste est limitée à MATCH_LIST_SIZE châteaux', async () => {
     await player(BOB, { publish: false })
-    for (let i = 0; i < 12; i++) await player(`defender${i}`)
-    expect(await list(BOB)).toHaveLength(10)
+    for (let i = 0; i < MATCH_LIST_SIZE + 2; i++) await player(`defender${i}`)
+    expect(await list(BOB)).toHaveLength(MATCH_LIST_SIZE)
   })
 
   test('aucun autre château : liste vide', async () => {

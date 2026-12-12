@@ -18,6 +18,8 @@ export interface Tester {
   // Ce que le château a de particulier, pour s'y retrouver en test.
   note: string
   plan: CastlePlan
+  // Château volontairement imbattable par les robots (test à la main) : pas de preuve de victoire à fabriquer.
+  hard?: boolean
 }
 
 // Château modulable (version 5) : salles posées sur la grille de 4 × 3 (null = case vide, numérotées de gauche à droite puis de haut en bas),
@@ -149,5 +151,16 @@ export const TESTERS: readonly Tester[] = [
       ['corridors', 'chicane', 'arena', 'square', N, N, N, 'pillars', N, N, 'alcoves', 'nave'],
       [[12, 3, '1'], [20, 3, '2'], [28, 3, '3'], [29, 9, '^'], [31, 15, '.'], [20, 15, 'T']],
     ),
+  },
+  {
+    username: 'Gontran_Forteresse',
+    level: 6,
+    trophies: 250,
+    gold: 3000,
+    note: 'DONJON TRÈS DUR (119 points) : bouclier derrière la porte, archer, mage noir et mage blanc au milieu, deux soldats et un archer devant le trésor, pointes, brasier et mine. Aucun robot ne le bat.',
+    hard: true,
+    plan: modularPlan(row('square', 'square', 'square'), [
+      [9, 3, '4'], [12, 2, '2'], [13, 4, '3'], [14, 3, '1'], [11, 3, '6'], [4, 3, '^'], [5, 2, '^'], [20, 3, 'F'], [21, 2, '1'], [21, 4, '1'], [22, 3, '2'], [6, 3, 'X'],
+    ]),
   },
 ]

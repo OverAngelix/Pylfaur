@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
   MATCH_LIST_SIZE,
+  PLAYABLE_LIMITS,
   DEFAULT_HERO,
   QUOTA_WINDOW_HOURS,
   RAID_VALIDITY_MINUTES,
@@ -128,7 +129,7 @@ export class RaidStore {
     const castle = this.castles.get(castleId)
     if (!castle) return { ok: false, reason: 'castle-not-found' }
     if (castle.ownerId === attackerId) return { ok: false, reason: 'own-castle' }
-    if (!validateCastle(castle.plan).ok) return { ok: false, reason: 'unreadable-castle' }
+    if (!validateCastle(castle.plan, PLAYABLE_LIMITS).ok) return { ok: false, reason: 'unreadable-castle' }
 
     return inTransaction(this.db, () => {
       this.sweepExpired()
@@ -231,7 +232,7 @@ export class RaidStore {
       if (replay.seed !== row.seed) return { ok: false, reason: 'seed-mismatch' }
       if ((replay.hero ?? DEFAULT_HERO) !== row.hero) return { ok: false, reason: 'hero-mismatch' }
 
-      const validation = validateCastle(JSON.parse(row.plan))
+      const validation = validateCastle(JSON.parse(row.plan), PLAYABLE_LIMITS)
       if (!validation.ok) throw new Error(`plan du raid ${row.id} illisible`)
       const result = runRaid(validation.room as Room, replay)
       const won = result.status === 'won'

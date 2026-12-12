@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { HERO_IDS, ROOM_CASTLE_VERSION, MODULAR_CASTLE_VERSION, emptyModularCastle, emptyRoomCastle, planCost, playBot, runRaid, validateCastle } from '@castle-raid/sim'
-import type { CastlePlan, HeroId } from '@castle-raid/sim'
+import type { CastlePlan, HeroId, RoomTemplateId } from '@castle-raid/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
 import { ALICE, BOB, bearer, diagonalProof, maxOutLevels, registerAccount, roomOf } from './castle-helpers.ts'
@@ -21,25 +21,25 @@ afterEach(() => app.close())
 const call = (who: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) =>
   app.inject({ method, url, headers: bearer(tokens[who] as string), payload: payload as object })
 
-function build(cells: [number, number, string][], rooms = ['pillars', 'chicane', 'nave', 'alcoves'] as const): CastlePlan {
+function build(cells: [number, number, string][], rooms: readonly RoomTemplateId[] = ['pillars', 'chicane', 'nave', 'alcoves']): CastlePlan {
   const base = emptyRoomCastle([...rooms])
   const rows = base.rows.map((r) => r.split(''))
   for (const [x, y, t] of cells) (rows[y] as string[])[x] = t
   return { ...base, rows: rows.map((r) => r.join('')) }
 }
 
-// Une pointe, un soldat dans la chicane, une mine, un mur ajouté et la porte du haut fermée : 6 + 10 + 6 + 3 + 10 = 35 points.
+// Une pointe, un soldat dans la chicane, une mine, un mur ajouté et la porte du haut fermée : 6 + 10 + 6 + 1 + 10 = 33 points.
 const castle = () => build([[4, 2, '^'], [12, 3, '1'], [6, 8, 'X'], [3, 3, '#'], [8, 3, '#']])
 
 describe('publier un château en salles', () => {
   test('publié en version 4 avec son coût (contenus, murs et porte fermée), plan et salles conservés', async () => {
     const plan = castle()
-    expect(planCost(plan)).toBe(35)
+    expect(planCost(plan)).toBe(33)
     const v = validateCastle(plan)
     if (!v.ok) throw new Error(JSON.stringify(v.errors))
     const res = await call(ALICE, 'POST', '/api/castles', { plan, proof: playBot(v.room, 1).replay })
     expect(res.statusCode).toBe(201)
-    expect(json(res).cost).toBe(35)
+    expect(json(res).cost).toBe(33)
     const stored = json(await call(ALICE, 'GET', '/api/castles/mine'))
     expect(stored.plan.version).toBe(ROOM_CASTLE_VERSION)
     expect(stored.plan.rooms).toEqual(['pillars', 'chicane', 'nave', 'alcoves'])
@@ -61,9 +61,8 @@ describe('publier un château en salles', () => {
 
   test('trop de murs payants : budget dépassé', async () => {
     db.prepare('UPDATE accounts SET level = 1').run()
-    const walls: [number, number, string][] = []
-    for (let x = 1; x <= 15; x++) if (x !== 8) walls.push([x, 11, '#'], [x, 1, '#'])
-    const res = await call(ALICE, 'POST', '/api/castles', { plan: build(walls.slice(0, 22)), proof: diagonalProof() })
+    const walls = [...[1, 2, 10, 11].flatMap((y) => [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, y])), ...[9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, 4])].map(([x, y]): [number, number, string] => [x, y, '#'])
+    const res = await call(ALICE, 'POST', '/api/castles', { plan: build(walls.slice(0, 62), ['square', 'square', 'square', 'square']), proof: diagonalProof() })
     expect(json(res).errors.map((e: { code: string }) => e.code)).toContain('budget')
   })
 
