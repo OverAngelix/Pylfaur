@@ -13,13 +13,13 @@ const FLOOR_COST = 1
 // Coût de traversée de chaque piège : le robot préfère contourner, mais passe quand il le faut.
 const TRAP_PATH_COST: Record<TrapKind, number> = { spikes: 5, fire: 8, glue: 3, gate: 4, 'blade-h': 8, 'blade-v': 8, mine: 6 }
 const BARRICADE_COST = 14
-const NEIGHBOURS: readonly (readonly [number, number])[] = [[0, -1], [0, 1], [-1, 0], [1, 0]]
+export const NEIGHBOURS: readonly (readonly [number, number])[] = [[0, -1], [0, 1], [-1, 0], [1, 0]]
 const INFINITY = 1_000_000
 // Distance (unités) à laquelle le robot se met à frapper un gardien.
 const GUARDIAN_ENGAGE = 6 * UNIT
 
 // Distance de chaque case au trésor (Dijkstra sur une petite grille, sans structure fancy : la grille fait 15 × 9).
-function distanceField(room: Room, state: RaidState): number[] {
+export function distanceField(room: Room, state: RaidState): number[] {
   const { width, height } = room
   const dist = new Array<number>(width * height).fill(INFINITY)
   const done = new Array<boolean>(width * height).fill(false)
@@ -50,7 +50,40 @@ function distanceField(room: Room, state: RaidState): number[] {
   }
 }
 
-const clampAxis = (v: number) => Math.max(-INPUT_AXIS_MAX, Math.min(INPUT_AXIS_MAX, Math.trunc(v)))
+export const clampAxis = (v: number) => Math.max(-INPUT_AXIS_MAX, Math.min(INPUT_AXIS_MAX, Math.trunc(v)))
+
+// Un pas le long du champ de distance : la case voisine la plus proche du trésor, et l'entrée de déplacement pour l'atteindre.
+// On avance vers le centre de la case suivante en recentrant l'axe perpendiculaire pour ne pas frotter les murs.
+export function followField(room: Room, state: RaidState, field: readonly number[]): { input: RaidInput; next: readonly [number, number] } {
+  const tx = Math.floor(state.hero.x / UNIT)
+  const ty = Math.floor(state.hero.y / UNIT)
+  let next: readonly [number, number] = [tx, ty]
+  let bestDist = field[ty * room.width + tx] as number
+  for (const [dx, dy] of NEIGHBOURS) {
+    const nx = tx + dx
+    const ny = ty + dy
+    if (nx < 0 || ny < 0 || nx >= room.width || ny >= room.height) continue
+    const d = field[ny * room.width + nx] as number
+    if (d < bestDist) {
+      bestDist = d
+      next = [nx, ny]
+    }
+  }
+  return { input: headTo(state, tx, ty, next), next }
+}
+
+// Entrée de déplacement pour passer de la case (tx, ty) à la case voisine `next` (ou se recentrer si c'est la même).
+export function headTo(state: RaidState, tx: number, ty: number, next: readonly [number, number]): RaidInput {
+  const cx = next[0] * UNIT + UNIT / 2
+  const cy = next[1] * UNIT + UNIT / 2
+  const sx = Math.sign(next[0] - tx)
+  const sy = Math.sign(next[1] - ty)
+  if (sx === 0 && sy === 0) {
+    return { mx: clampAxis(((cx - state.hero.x) * INPUT_AXIS_MAX) / 300), my: clampAxis(((cy - state.hero.y) * INPUT_AXIS_MAX) / 300), attack: false }
+  }
+  if (sx !== 0) return { mx: sx * INPUT_AXIS_MAX, my: clampAxis(((cy - state.hero.y) * INPUT_AXIS_MAX) / 300), attack: false }
+  return { mx: clampAxis(((cx - state.hero.x) * INPUT_AXIS_MAX) / 300), my: sy * INPUT_AXIS_MAX, attack: false }
+}
 
 export interface BotRaid {
   replay: Replay
@@ -73,34 +106,8 @@ export function playBot(room: Room, seed: number, hero: HeroId = DEFAULT_HERO): 
       field = distanceField(room, state)
     }
 
-    const tx = Math.floor(state.hero.x / UNIT)
-    const ty = Math.floor(state.hero.y / UNIT)
-    let next: readonly [number, number] = [tx, ty]
-    let bestDist = field[ty * room.width + tx] as number
-    for (const [dx, dy] of NEIGHBOURS) {
-      const nx = tx + dx
-      const ny = ty + dy
-      if (nx < 0 || ny < 0 || nx >= room.width || ny >= room.height) continue
-      const d = field[ny * room.width + nx] as number
-      if (d < bestDist) {
-        bestDist = d
-        next = [nx, ny]
-      }
-    }
-
-    // On avance vers le centre de la case suivante en recentrant l'axe perpendiculaire pour ne pas frotter les murs.
-    const cx = next[0] * UNIT + UNIT / 2
-    const cy = next[1] * UNIT + UNIT / 2
-    const sx = Math.sign(next[0] - tx)
-    const sy = Math.sign(next[1] - ty)
-    let input: RaidInput
-    if (sx === 0 && sy === 0) {
-      input = { mx: clampAxis(((cx - state.hero.x) * INPUT_AXIS_MAX) / 300), my: clampAxis(((cy - state.hero.y) * INPUT_AXIS_MAX) / 300), attack: false }
-    } else if (sx !== 0) {
-      input = { mx: sx * INPUT_AXIS_MAX, my: clampAxis(((cy - state.hero.y) * INPUT_AXIS_MAX) / 300), attack: false }
-    } else {
-      input = { mx: clampAxis(((cx - state.hero.x) * INPUT_AXIS_MAX) / 300), my: sy * INPUT_AXIS_MAX, attack: false }
-    }
+    const { input: moveInput, next } = followField(room, state, field)
+    let input: RaidInput = moveInput
     // Barricade en travers : on pousse contre elle et on frappe.
     const blocking = state.barricades.some((b) => b.hp > 0 && b.x === next[0] && b.y === next[1])
     // Un gardien dans les parages : on frappe sans cesser d'avancer (l'attaque vise toute seule, sans effet si rien n'est à portée).

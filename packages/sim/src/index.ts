@@ -5,6 +5,10 @@ export {
 } from './castle.ts'
 export type { CastleError, CastleErrorCode, CastleLimits, CastlePlan, CastleValidation } from './castle.ts'
 export { playBot } from './bot.ts'
+export { playStyled } from './bots.ts'
+export type { BotStyle } from './bots.ts'
+export { SCENARIOS, benchmark, winRate } from './balance.ts'
+export type { Report, Scenario, Tally } from './balance.ts'
 export type { BotRaid } from './bot.ts'
 export * from './config.ts'
 export {
