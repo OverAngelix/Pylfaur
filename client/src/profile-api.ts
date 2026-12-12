@@ -1,4 +1,4 @@
-import { isHeroId } from '@castle-raid/sim'
+import { isHeroId, isValidLevel } from '@castle-raid/sim'
 import type { HeroId } from '@castle-raid/sim'
 import { ApiError, callApi } from './api.ts'
 import { bearer } from './auth-api.ts'
@@ -11,23 +11,45 @@ export interface Profile {
   // Héros choisi pour les prochains raids.
   hero: HeroId
   gold: number
+  // Matériaux (revenu passif compris) et plafond du revenu passif à ce niveau.
+  materials: number
+  materialsCap: number
   trophies: number
-  // Mon château publié : trésor et fin du bouclier (une date passée = plus protégé).
-  castle: { id: string; treasure: number; shieldUntil: string | null } | null
+  // Niveau du château (1 à 10) : ce qu'il permet se lit dans le sim (`limitsForLevel`, `nextUpgrade`).
+  level: number
+  // Mon château publié : trésor, plafond du trésor et fin du bouclier (une date passée = plus protégé).
+  castle: { id: string; treasure: number; treasureCap: number; shieldUntil: string | null } | null
+}
+
+const unexpected = (status?: number) => new ApiError('Réponse inattendue du serveur', status)
+
+export function parseProfile(body: unknown, status?: number): Profile {
+  const p = (body ?? {}) as Partial<Profile>
+  if (
+    typeof p.username !== 'string' || !isHeroId(p.hero) || typeof p.gold !== 'number' || typeof p.trophies !== 'number' ||
+    typeof p.materials !== 'number' || typeof p.materialsCap !== 'number' || !isValidLevel(p.level)
+  ) {
+    throw unexpected(status)
+  }
+  const base = { username: p.username, hero: p.hero, gold: p.gold, materials: p.materials, materialsCap: p.materialsCap, trophies: p.trophies, level: p.level }
+  const c = p.castle
+  if (c === null || c === undefined) return { ...base, castle: null }
+  if (typeof c.id !== 'string' || typeof c.treasure !== 'number' || typeof c.treasureCap !== 'number' || (c.shieldUntil !== null && typeof c.shieldUntil !== 'string')) {
+    throw unexpected(status)
+  }
+  return { ...base, castle: { id: c.id, treasure: c.treasure, treasureCap: c.treasureCap, shieldUntil: c.shieldUntil } }
 }
 
 export async function fetchProfile(token: string, fetchImpl: FetchFn = defaultFetch): Promise<Profile> {
   const { status, body } = await callApi(fetchImpl, '/api/profile', { headers: bearer(token) })
-  const p = (body ?? {}) as Partial<Profile>
-  if (typeof p.username !== 'string' || !isHeroId(p.hero) || typeof p.gold !== 'number' || typeof p.trophies !== 'number') {
-    throw new ApiError('Réponse inattendue du serveur', status)
-  }
-  const c = p.castle
-  if (c === null || c === undefined) return { username: p.username, hero: p.hero, gold: p.gold, trophies: p.trophies, castle: null }
-  if (typeof c.id !== 'string' || typeof c.treasure !== 'number' || (c.shieldUntil !== null && typeof c.shieldUntil !== 'string')) {
-    throw new ApiError('Réponse inattendue du serveur', status)
-  }
-  return { username: p.username, hero: p.hero, gold: p.gold, trophies: p.trophies, castle: { id: c.id, treasure: c.treasure, shieldUntil: c.shieldUntil } }
+  return parseProfile(body, status)
+}
+
+// Monte le château d'un niveau (or et matériaux débités) ; renvoie le profil à jour. Un refus (pas assez d'or, de matériaux, niveau maximum)
+// est une ApiError (409) dont le message dit quoi faire.
+export async function upgradeCastle(token: string, fetchImpl: FetchFn = defaultFetch): Promise<Profile> {
+  const { status, body } = await callApi(fetchImpl, '/api/castle/upgrade', { method: 'POST', headers: bearer(token) })
+  return parseProfile(body, status)
 }
 
 // Choisit le héros des prochains raids ; renvoie celui que le serveur a retenu.

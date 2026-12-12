@@ -56,6 +56,7 @@ function lockedText(castle: CastleSummary): string {
               <span class="list-item-icon" aria-hidden="true"><Icon :name="castle.available ? 'swords' : 'shield'" /></span>
               {{ castle.owner.username }}
               <span class="list-item-trophies chip chip-trophy"><Icon name="trophy" />{{ castle.owner.trophies }}</span>
+              <span class="list-item-level chip" title="Niveau de son château"><Icon name="castle" />Niv. {{ castle.owner.level }}</span>
             </span>
             <span v-if="castle.available" class="list-item-info">
               Butin : ~{{ castle.loot }} or · Défense : {{ castle.cost }} pts · publié {{ timeAgo(castle.updatedAt, now) }}

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import {
   BARRICADE_COST, CASTLE_BUDGET, CASTLE_VERSION, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, START_CELL, TRAPS, TRAP_KINDS,
-  DEFAULT_CASTLE_LIMITS, MODULAR_CASTLE_VERSION, ROOM_CASTLE_VERSION, WALL_COST, emptyCastle, emptyModularCastle, emptyRoomCastle,
+  DEFAULT_CASTLE_LIMITS, MODULAR_CASTLE_VERSION, limitsForLevel, ROOM_CASTLE_VERSION, WALL_COST, emptyCastle, emptyModularCastle, emptyRoomCastle,
 } from '@castle-raid/sim'
 import { CastleEditor, cellsOnLine } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
@@ -834,5 +834,80 @@ describe('disposition modulable', () => {
     editor.removeRoom(0) // la première salle devient la case 1
     expect(paint('treasure', 12, 3)).toBe('zone')
     expect(paint('treasure', 4, 9)).toBe('changed') // case 4
+  })
+})
+
+describe('limites du niveau', () => {
+  test('setLimits : budget, salles et contenus suivent le niveau, et l’éditeur prévient', () => {
+    let calls = 0
+    editor.subscribe(() => calls++)
+    editor.setLimits(limitsForLevel(1))
+    expect(calls).toBe(1)
+    expect([editor.budget, editor.maxRooms]).toEqual([60, 4])
+    editor.setLimits(limitsForLevel(5))
+    expect([editor.budget, editor.maxRooms, editor.remaining]).toEqual([110, 8, 110])
+  })
+
+  test('niveau 1 : brasier, archer, herse et chef sont verrouillés, pas barricade, pointes, toile ni soldat', () => {
+    editor.setLimits(limitsForLevel(1))
+    for (const tool of ['fire', 'bowman', 'gate', 'chief', 'mine', 'priest', 'shield', 'blade-h', 'blade-v'] as const) expect(editor.isLocked(tool), tool).toBe(true)
+    for (const tool of ['barricade', 'spikes', 'glue', 'soldier', 'wall', 'erase', 'treasure', 'room'] as const) expect(editor.isLocked(tool), tool).toBe(false)
+  })
+
+  test('un outil verrouillé ne pose rien : refus locked, ni coût ni pas d’annulation', () => {
+    editor.setLimits(limitsForLevel(1))
+    expect(paint('fire', 12, 3)).toBe('locked')
+    expect(editor.lastRefusal).toBe('locked')
+    expect(tile(12, 3)).toBe('.')
+    expect(editor.cost).toBe(0)
+    expect(editor.canUndo).toBe(false)
+    expect(paint('spikes', 12, 3)).toBe('changed')
+  })
+
+  test('une fois le niveau atteint, l’outil pose', () => {
+    editor.setLimits(limitsForLevel(1))
+    expect(paint('chief', 12, 3)).toBe('locked')
+    editor.setLimits(limitsForLevel(8))
+    expect(editor.isLocked('chief')).toBe(false)
+    expect(paint('chief', 12, 3)).toBe('changed')
+  })
+
+  test('sans limites de niveau (éditeur par défaut), rien n’est verrouillé', () => {
+    for (const tool of ['fire', 'chief', 'blade-v'] as const) expect(editor.isLocked(tool)).toBe(false)
+  })
+
+  test('le budget du niveau 1 est de 60 : au-delà, la pose est refusée', () => {
+    editor.setLimits(limitsForLevel(1))
+    for (let x = 9; x <= 14; x++) paint('spikes', x, 3)
+    expect(editor.cost).toBe(60)
+    expect(paint('spikes', 15, 3)).toBe('budget')
+    editor.setLimits(limitsForLevel(2))
+    expect(paint('spikes', 15, 3)).toBe('changed')
+  })
+
+  test('nombre de salles : quatre au niveau 1, la cinquième est refusée ; six au niveau 3', () => {
+    editor.setLimits(limitsForLevel(1))
+    expect(editor.addTargets).toEqual([])
+    expect(editor.addRoom(2)).toBe(false)
+    expect(editor.lastRefusal).toBe('rooms-max')
+    editor.setLimits(limitsForLevel(3))
+    expect(editor.addTargets).toEqual([2, 6, 8, 9])
+    expect(editor.addRoom(2)).toBe(true)
+    expect(editor.addRoom(6)).toBe(true)
+    expect(editor.addRoom(8)).toBe(false) // sept salles : trop pour le niveau 3
+    expect(editor.roomCount).toBe(6)
+  })
+
+  test('un plan qui dépasse un niveau est invalide, et valide au bon niveau', () => {
+    editor.setLimits(limitsForLevel(5))
+    editor.addRoom(2)
+    editor.addRoom(6)
+    paint('blade-h', 12, 3)
+    expect(editor.validation.ok).toBe(true)
+    editor.setLimits(limitsForLevel(2))
+    expect(editor.validation.ok).toBe(false)
+    expect(editor.validation.errors.map((e) => e.code)).toEqual(['rooms']) // trop de salles : refusé avant de regarder le contenu
+    editor.setLimits(limitsForLevel(3))
+    expect(editor.validation.errors.map((e) => e.code)).toContain('locked') // six salles tiennent, pas la lame
   })
 })

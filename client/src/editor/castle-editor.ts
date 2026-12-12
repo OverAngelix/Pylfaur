@@ -1,5 +1,5 @@
 import {
-  CASTLE_VERSION, DEFAULT_CASTLE_LIMITS, GUARDIANS, GUARDIAN_KINDS, MODULAR_SLOTS, TRAPS, TRAP_KINDS, emptyModularCastle, emptyRoomRows, gridOf,
+  CASTLE_VERSION, CONTENT_UNLOCKS, DEFAULT_CASTLE_LIMITS, GUARDIANS, GUARDIAN_KINDS, MODULAR_SLOTS, TRAPS, TRAP_KINDS, emptyModularCastle, emptyRoomRows, gridOf,
   isRoomTemplateId, occupiedSlots, planCost, roomLayout, roomSlotAt, startCellOf, tileCostAt, validateCastle,
 } from '@castle-raid/sim'
 import type { CastleLimits, CastlePlan, CastleValidation, CellInfo, GuardianKind, RoomSlot, RoomTemplateId, TrapKind } from '@castle-raid/sim'
@@ -24,9 +24,9 @@ export const TOOL_TILE: Readonly<Record<Tool, string>> = {
 
 // 'fixed' : un mur de la salle ; 'floor' : pas sur le sol d'une salle (porte) ; 'zone' : trésor dans la salle du départ ;
 // 'rooms-max' : plus de salle permise ; 'rooms-min' : il en faut deux ; 'rooms-apart' : la salle doit toucher le château ;
-// 'rooms-cut' : cela couperait le château en deux.
+// 'rooms-cut' : cela couperait le château en deux ; 'locked' : contenu pas encore débloqué par le niveau.
 export type PaintResult =
-  | 'changed' | 'unchanged' | 'outside' | 'border' | 'protected' | 'budget' | 'fixed' | 'floor' | 'zone'
+  | 'locked' | 'changed' | 'unchanged' | 'outside' | 'border' | 'protected' | 'budget' | 'fixed' | 'floor' | 'zone'
   | 'rooms-max' | 'rooms-min' | 'rooms-apart' | 'rooms-cut'
 
 export type Refusal = Exclude<PaintResult, 'changed' | 'unchanged' | 'outside'>
@@ -100,13 +100,26 @@ export class CastleEditor {
 
   constructor(
     plan: CastlePlan = emptyModularCastle(),
-    readonly limits: CastleLimits = DEFAULT_CASTLE_LIMITS,
+    public limits: CastleLimits = DEFAULT_CASTLE_LIMITS,
   ) {
     ;({ rooms: this.rooms, rows: this.rows } = this.checked(plan))
   }
 
   get plan(): CastlePlan {
     return { version: CASTLE_VERSION, rooms: [...this.rooms], rows: [...this.rows] }
+  }
+
+  // Change les limites (le niveau du château a changé, ou vient d'être connu) : coût, validation et outils suivent.
+  setLimits(limits: CastleLimits): void {
+    this.limits = limits
+    this.validationCache = null
+    this.notify()
+  }
+
+  // Un outil de contenu (barricade, piège, gardien) est verrouillé tant que le niveau ne le permet pas.
+  isLocked(tool: Tool): boolean {
+    const char = TOOL_TILE[tool]
+    return CONTENT_UNLOCKS[char] !== undefined && this.limits.unlocked !== undefined && !this.limits.unlocked.has(char)
   }
 
   // Le modèle de chaque case de salle de la grille de 4 × 3 (null : case vide).
@@ -499,6 +512,7 @@ export class CastleEditor {
     if ((x === start.x && y === start.y) || current === 'T') return this.refuse('protected')
     if (this.tool === 'treasure' && (info.kind === 'door' || info.slot === occupiedSlots(this.rooms)[0])) return this.refuse('zone')
     const isContent = this.tool !== 'wall' && this.tool !== 'erase' && this.tool !== 'treasure'
+    if (isContent && this.isLocked(this.tool)) return this.refuse('locked')
     if (isContent && info.kind !== 'floor') return this.refuse('floor')
 
     const delta = tileCostAt(next, info.kind) - tileCostAt(current, info.kind)

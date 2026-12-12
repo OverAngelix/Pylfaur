@@ -9,7 +9,7 @@ const labels = (wrapper: ReturnType<typeof buttons>) => wrapper.findAll('.menu-b
 describe('MenuScreen', () => {
   test('propose les cinq entrées', () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
-    expect(labels(wrapper)).toEqual(['Piller un château', 'Éditer mon château', 'Mon héros', 'Journal des raids', 'Jouer la démo'])
+    expect(labels(wrapper)).toEqual(['Piller un château', 'Éditer mon château', 'Atelier', 'Mon héros', 'Journal des raids', 'Jouer la démo'])
   })
 
   test('piller est la case principale, chaque case a une icône SVG', () => {
@@ -76,7 +76,7 @@ describe('MenuScreen', () => {
 
   describe('profil', () => {
     const now = new Date('2026-12-08T12:00:00.000Z')
-    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, trophies: 125 }
+    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, materials: 42, materialsCap: 250, level: 5, trophies: 125 }
     const show = (profile: Profile | null) => buttons({ canEdit: true, canRaidOthers: true, username: 'Alice', profile, now })
 
     test('trophées et or affichés', () => {
@@ -87,6 +87,22 @@ describe('MenuScreen', () => {
       expect(wrapper.find('.menu-gold svg[data-icon="coin"]').exists()).toBe(true)
     })
 
+    test('niveau du château et matériaux affichés', () => {
+      const wrapper = show({ ...base, castle: null })
+      expect(wrapper.find('.menu-level').text()).toBe('Niv. 5')
+      expect(wrapper.find('.menu-materials').text()).toBe('42')
+      expect(wrapper.find('.menu-materials svg[data-icon="materials"]').exists()).toBe(true)
+    })
+
+    test('l’Atelier annonce le niveau, est grisé sans profil, et envoie son événement', async () => {
+      const wrapper = show({ ...base, castle: null })
+      const button = wrapper.get('[data-action="workshop"]')
+      expect(button.text()).toContain('Niveau 5')
+      await button.trigger('click')
+      expect(wrapper.emitted('workshop')).toHaveLength(1)
+      expect(show(null).get('[data-action="workshop"]').attributes('disabled')).toBeDefined()
+    })
+
     test('pas encore de château publié', () => {
       const wrapper = show({ ...base, castle: null })
       expect(wrapper.find('.menu-castle').attributes('data-kind')).toBe('none')
@@ -94,16 +110,16 @@ describe('MenuScreen', () => {
     })
 
     test('château protégé : bouclier et temps restant', () => {
-      const wrapper = show({ ...base, castle: { id: 'a', treasure: 800, shieldUntil: '2026-12-08T12:06:00.000Z' } })
+      const wrapper = show({ ...base, castle: { id: 'a', treasure: 800, treasureCap: 6000, shieldUntil: '2026-12-08T12:06:00.000Z' } })
       expect(wrapper.find('.menu-castle').attributes('data-kind')).toBe('shielded')
       expect(wrapper.find('.menu-castle svg[data-icon="shield"]').exists()).toBe(true)
       expect(wrapper.find('.menu-castle').text()).toContain('Ton château est protégé encore 6 min')
-      expect(wrapper.find('.menu-castle').text()).toContain('trésor du château : 800 or')
+      expect(wrapper.find('.menu-castle').text()).toContain('trésor du château : 800 / 6000 or')
     })
 
     test('bouclier terminé ou jamais posé : château exposé', () => {
       for (const shieldUntil of [null, '2026-12-08T11:59:00.000Z', '2026-12-08T12:00:00.000Z']) {
-        const wrapper = show({ ...base, castle: { id: 'a', treasure: 1000, shieldUntil } })
+        const wrapper = show({ ...base, castle: { id: 'a', treasure: 1000, treasureCap: 6000, shieldUntil } })
         expect(wrapper.find('.menu-castle').attributes('data-kind'), String(shieldUntil)).toBe('exposed')
         expect(wrapper.find('.menu-castle').text()).toContain('exposé')
         expect(wrapper.find('.menu-castle svg[data-icon="swords"]').exists()).toBe(true)
@@ -113,7 +129,7 @@ describe('MenuScreen', () => {
     test('profil pas encore chargé : rien d’affiché, le menu reste utilisable', () => {
       const wrapper = show(null)
       expect(wrapper.find('.menu-profile').exists()).toBe(false)
-      expect(wrapper.findAll('.menu-button')).toHaveLength(5)
+      expect(wrapper.findAll('.menu-button')).toHaveLength(6)
     })
 
     test('l’avatar prend la couleur du héros choisi', () => {
@@ -122,7 +138,7 @@ describe('MenuScreen', () => {
   })
 
   describe('Mon héros', () => {
-    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, trophies: 100, castle: null })
+    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, castle: null })
 
     test('la case affiche le héros choisi et ouvre l’écran de choix', async () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: profile('mage') })

@@ -7,7 +7,7 @@ import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 
 const props = defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }>()
-defineEmits<{ playDemo: []; edit: []; raidOthers: []; journal: []; hero: []; settings: []; logout: [] }>()
+defineEmits<{ playDemo: []; edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; logout: [] }>()
 
 const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const satisfies Record<string, IconName>
 
@@ -17,8 +17,8 @@ const castleStatus = computed(() => {
   if (props.profile === undefined || props.profile === null) return null
   if (!castle) return { kind: 'none', icon: 'castle', text: 'Tu n’as pas encore publié de château.' } as const
   const left = castle.shieldUntil === null ? 0 : Date.parse(castle.shieldUntil) - (props.now ?? new Date()).getTime()
-  if (left > 0) return { kind: 'shielded', icon: 'shield', text: `Ton château est protégé encore ${formatDuration(left)} · trésor du château : ${castle.treasure} or` } as const
-  return { kind: 'exposed', icon: 'swords', text: `Ton château est exposé · trésor du château : ${castle.treasure} or` } as const
+  if (left > 0) return { kind: 'shielded', icon: 'shield', text: `Ton château est protégé encore ${formatDuration(left)} · trésor du château : ${castle.treasure} / ${castle.treasureCap} or` } as const
+  return { kind: 'exposed', icon: 'swords', text: `Ton château est exposé · trésor du château : ${castle.treasure} / ${castle.treasureCap} or` } as const
 })
 
 const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : null))
@@ -55,9 +55,11 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
           <div v-if="profile" class="menu-profile">
             <p class="menu-stats">
               <span class="menu-trophies chip chip-trophy" title="Tes trophées"><Icon name="trophy" />{{ profile.trophies }}</span>
+              <span class="menu-level chip" title="Le niveau de ton château : plus de salles, plus de défense, plus de trésor"><Icon name="castle" />Niv. {{ profile.level }}</span>
               <span class="menu-gold chip chip-gold" title="Ta bourse : l’or volé aux autres châteaux, à toi seul"><Icon name="coin" />{{ profile.gold }} or</span>
+              <span class="menu-materials chip chip-materials" title="Matériaux : ton château en produit chaque heure, les raids gagnés en rapportent"><Icon name="materials" />{{ profile.materials }}</span>
             </p>
-            <p v-if="castleStatus" class="menu-castle" :data-kind="castleStatus.kind" title="Le trésor du château est l’or que les autres peuvent te voler : il se reconstitue de 100 or par heure">
+            <p v-if="castleStatus" class="menu-castle" :data-kind="castleStatus.kind" title="Le trésor du château est l’or que les autres peuvent te voler : il se reconstitue chaque heure">
               <Icon :name="castleStatus.icon" /><span>{{ castleStatus.text }}</span>
             </p>
           </div>
@@ -76,6 +78,13 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
             <span class="menu-button-text">
               <span class="menu-button-label">Éditer mon château</span>
               <span class="menu-button-desc">Pose murs et pièges.</span>
+            </span>
+          </button>
+          <button type="button" class="menu-button" data-action="workshop" data-tone="green" :disabled="!profile" @click="$emit('workshop')">
+            <span class="menu-button-icon"><Icon name="anvil" /></span>
+            <span class="menu-button-text">
+              <span class="menu-button-label">Atelier</span>
+              <span class="menu-button-desc">{{ profile ? `Niveau ${profile.level} : améliore ton château.` : 'Améliore ton château.' }}</span>
             </span>
           </button>
           <button type="button" class="menu-button" data-action="hero" data-tone="blue" :disabled="!profile" @click="$emit('hero')">

@@ -10,7 +10,7 @@ describe('décor 3D selon l’écran', () => {
     expect(backdropFor('menu', true)).toEqual({ blurred: false, focus: 'left' })
   })
 
-  test.each(['hero', 'list', 'journal', 'settings'])('écran « %s » : décor flou', (screen) => {
+  test.each(['hero', 'workshop', 'list', 'journal', 'settings'])('écran « %s » : décor flou', (screen) => {
     expect(backdropFor(screen, true)).toEqual({ blurred: true, focus: 'center' })
   })
 

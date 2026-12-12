@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { BARRICADE_COST, CASTLE_BUDGET, DOOR_CLOSE_COST, GUARDIANS, emptyModularCastle, GUARDIAN_KINDS, ROOM_TEMPLATE_IDS, TRAPS, TRAP_COST, TRAP_KINDS, WALL_COST } from '@castle-raid/sim'
+import { BARRICADE_COST, CASTLE_BUDGET, DOOR_CLOSE_COST, GUARDIANS, emptyModularCastle, limitsForLevel, GUARDIAN_KINDS, ROOM_TEMPLATE_IDS, TRAPS, TRAP_COST, TRAP_KINDS, WALL_COST } from '@castle-raid/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 import { REFUSAL_MESSAGES, ROOM_CHOICES, TOOL_LIST, readEditorState, slotName } from '../../client/src/editor/editor-ui-state.ts'
@@ -40,7 +40,7 @@ describe('readEditorState', () => {
       tool: 'wall', cost: 0, budget: CASTLE_BUDGET, remaining: CASTLE_BUDGET,
       valid: true, errors: [], canUndo: false, canRedo: false, refusal: null,
       rooms: emptyModularCastle().rooms, roomCount: 4, maxRooms: 12, freeCells: [34, 35, 0, 0, 35, 34, 0, 0, 0, 0, 0, 0], focusSlot: null,
-      canRemoveFocus: false, movingSlot: null,
+      canRemoveFocus: false, movingSlot: null, lockedTools: [],
     })
   })
 
@@ -83,6 +83,28 @@ describe('readEditorState', () => {
     expect(readEditorState(editor).refusal).not.toBeNull()
     editor.paintOnce(5, 5)
     expect(readEditorState(editor).refusal).toBeNull()
+  })
+})
+
+describe('outils verrouillés dans l’état', () => {
+  test('aucun sans limites de niveau ; au niveau 1, les contenus avancés ; le message de refus existe', () => {
+    expect(readEditorState(editor).lockedTools).toEqual([])
+    editor.setLimits(limitsForLevel(1))
+    const locked = readEditorState(editor).lockedTools
+    expect(locked).toContain('fire')
+    expect(locked).toContain('chief')
+    expect(locked).not.toContain('spikes')
+    expect(locked).not.toContain('barricade')
+    editor.setTool('fire')
+    editor.paintOnce(12, 3)
+    expect(readEditorState(editor).refusal).toBe(REFUSAL_MESSAGES.locked)
+  })
+
+  test('chaque outil connaît son niveau de déblocage (1 pour les outils de base)', () => {
+    for (const info of TOOL_LIST) expect(info.unlockLevel, info.tool).toBeGreaterThanOrEqual(1)
+    expect(TOOL_LIST.find((t) => t.tool === 'chief')?.unlockLevel).toBe(8)
+    expect(TOOL_LIST.find((t) => t.tool === 'fire')?.unlockLevel).toBe(2)
+    expect(TOOL_LIST.find((t) => t.tool === 'wall')?.unlockLevel).toBe(1)
   })
 })
 

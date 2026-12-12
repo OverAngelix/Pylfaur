@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { CASTLE_VERSION, DEFAULT_HERO, demoRoom, emptyModularCastle, validateCastle } from '@castle-raid/sim'
+import { CASTLE_VERSION, DEFAULT_HERO, demoRoom, emptyModularCastle, limitsForLevel, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, HeroId, Room } from '@castle-raid/sim'
 import { ApiError, verifyRaid } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
@@ -8,7 +8,7 @@ import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts
 import type { CastleSummary } from './castles-api.ts'
 import { fetchReceivedRaids, fetchSentRaids } from './journal-api.ts'
 import type { ReceivedRaid, SentRaid } from './journal-api.ts'
-import { fetchProfile, setHero } from './profile-api.ts'
+import { fetchProfile, setHero, upgradeCastle } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
 import { CastleEditor } from './editor/castle-editor.ts'
@@ -24,12 +24,13 @@ import AuthScreen from './screens/AuthScreen.vue'
 import HeroScreen from './screens/HeroScreen.vue'
 import JournalScreen from './screens/JournalScreen.vue'
 import SettingsScreen from './screens/SettingsScreen.vue'
+import WorkshopScreen from './screens/WorkshopScreen.vue'
 import EditorScreen from './screens/EditorScreen.vue'
 import MenuScreen from './screens/MenuScreen.vue'
 import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 
-type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'hero' | 'settings'
+type Screen = 'menu' | 'demo' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'hero' | 'settings' | 'workshop'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
@@ -169,6 +170,8 @@ async function openEditor(): Promise<void> {
     editorLoaded = true
     loading.value = false
   }
+  // L'éditeur suit le niveau du château : salles, budget et contenus débloqués.
+  if (profile.value) editor.setLimits(limitsForLevel(profile.value.level))
   screen.value = 'editor'
 }
 
@@ -237,6 +240,36 @@ async function chooseHero(hero: HeroId): Promise<void> {
   }
 }
 
+// Atelier : monter le château d'un niveau. Le serveur débite l'or et les matériaux ; un refus s'affiche tel quel.
+const workshopBusy = ref(false)
+const workshopError = ref<string | undefined>(undefined)
+const workshopDone = ref<string | undefined>(undefined)
+
+async function openWorkshop(): Promise<void> {
+  if (!profile.value) return
+  workshopError.value = undefined
+  workshopDone.value = undefined
+  screen.value = 'workshop'
+  await refreshProfile()
+}
+
+async function upgrade(): Promise<void> {
+  if (workshopBusy.value) return
+  workshopBusy.value = true
+  workshopError.value = undefined
+  workshopDone.value = undefined
+  try {
+    const updated = await withToken((token) => upgradeCastle(token))
+    profile.value = updated
+    workshopDone.value = `Ton château passe au niveau ${updated.level} !`
+  } catch (error) {
+    workshopError.value = errorText(error)
+    await refreshProfile()
+  } finally {
+    workshopBusy.value = false
+  }
+}
+
 async function openJournal(): Promise<void> {
   screen.value = 'journal'
   received.value = null
@@ -295,6 +328,7 @@ async function raidCastle(id: string): Promise<void> {
     @play-demo="screen = 'demo'"
     @edit="openEditor"
     @raid-others="openList"
+    @workshop="openWorkshop"
     @journal="openJournal"
     @hero="openHero"
     @settings="screen = 'settings'"
@@ -312,6 +346,15 @@ async function raidCastle(id: string): Promise<void> {
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" @test="startTest" @back="screen = 'menu'" />
   <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :busy="heroBusy" :error="heroError" @select="chooseHero" @back="screen = 'menu'" />
+  <WorkshopScreen
+    v-else-if="screen === 'workshop' && profile"
+    :profile="profile"
+    :busy="workshopBusy"
+    :error="workshopError"
+    :done="workshopDone"
+    @upgrade="upgrade"
+    @back="screen = 'menu'"
+  />
   <SettingsScreen v-else-if="screen === 'settings'" :settings="settings" @change="updateSettings" @back="screen = 'menu'" />
   <JournalScreen
     v-else-if="screen === 'journal'"

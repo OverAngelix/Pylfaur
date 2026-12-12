@@ -79,12 +79,12 @@ describe('listOtherCastles', () => {
   test('renvoie les résumés, avec mon jeton en en-tête', async () => {
     const capture: { url?: string; init?: RequestInit } = {}
     const castles = [
-      { id: 'AbCdEfGh', cost: 40, updatedAt: '2026-12-07T18:00:00.000Z', owner: { username: 'Alice', trophies: 110 }, loot: 200, available: true },
+      { id: 'AbCdEfGh', cost: 40, updatedAt: '2026-12-07T18:00:00.000Z', owner: { username: 'Alice', trophies: 110, level: 4 }, loot: 200, available: true },
       {
         id: 'ZyXwVuTs',
         cost: 0,
         updatedAt: '2026-12-07T18:00:00.000Z',
-        owner: { username: 'Carol', trophies: 90 },
+        owner: { username: 'Carol', trophies: 90, level: 2 },
         loot: 160,
         available: false,
         reason: 'shielded',
@@ -106,7 +106,7 @@ describe('listOtherCastles', () => {
   })
 
   test('une raison inconnue est ignorée plutôt que de casser la liste', async () => {
-    const castle = { id: 'a', cost: 0, updatedAt: 't', owner: { username: 'A', trophies: 1 }, loot: 1, available: false, reason: 'autre-chose' }
+    const castle = { id: 'a', cost: 0, updatedAt: 't', owner: { username: 'A', trophies: 1, level: 1 }, loot: 1, available: false, reason: 'autre-chose' }
     const [out] = await listOtherCastles('x', fakeFetch(200, { castles: [castle] }))
     expect(out?.available).toBe(false)
     expect(out?.reason).toBeUndefined()

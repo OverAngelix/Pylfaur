@@ -46,7 +46,8 @@ export function verificationText(v: Verification): string {
 export function settlementText(s: Settlement): string {
   const loot = s.loot > 0 ? `Butin : +${s.loot} or` : 'Aucun butin'
   const trophies = s.attackerDelta === 0 ? `Trophées inchangés (${s.attackerTrophies})` : `Trophées : ${signed(s.attackerDelta)} (${s.attackerTrophies} au total)`
-  return `${loot} · ${trophies}`
+  const materials = s.materials > 0 ? ` · +${s.materials} matériaux` : ''
+  return `${loot}${materials} · ${trophies}`
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {

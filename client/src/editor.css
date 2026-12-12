@@ -40,6 +40,8 @@
 }
 .tool:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(148, 102, 43, 0.5); }
 .tool:focus-visible, .category-head:focus-visible, .panel-actions button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 5px #2c5fb0; }
+.tool-locked { opacity: 0.55; filter: grayscale(0.8); cursor: not-allowed; }
+.tool-locked .tool-cost { color: #a0541a; font-weight: 800; }
 .tool-active { border-color: #e0a010; background: linear-gradient(#fffbe6, #ffeeb0); box-shadow: 0 3px 0 #b97f00, 0 0 0 3px rgba(255, 200, 61, 0.55); }
 .tool-label { font-size: 12px; font-weight: 800; }
 .tool-cost { font-size: 10px; font-weight: 700; color: var(--ink-soft); }

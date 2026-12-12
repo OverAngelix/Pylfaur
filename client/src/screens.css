@@ -123,3 +123,20 @@
 }
 .switch[data-on='true'] { background: linear-gradient(#8bde70, #3f9f38); }
 .switch[data-on='true']::after { transform: translateX(24px); }
+
+/* --- Atelier --- */
+.workshop-stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.chip-materials .icon { color: #8a5a2b; }
+.chip-short { border-color: #d6453a; background: #ffe9e5; }
+.workshop-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
+.workshop-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; font-weight: 900; }
+.workshop-title .icon { width: 24px; height: 24px; color: #8a5a2b; }
+.workshop-max { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.workshop-facts { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; }
+.workshop-facts strong { font-weight: 900; font-variant-numeric: tabular-nums; }
+.workshop-unlock { display: flex; align-items: center; gap: 6px; color: #2f7d2a; }
+.workshop-unlock .icon { width: 18px; height: 18px; color: #e0a010; }
+.workshop-next { border-color: #e0a010; }
+.workshop-price { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 0; }
+.workshop-blocker { margin: 0; font-size: 14px; font-weight: 700; color: #a0541a; }
+.workshop-upgrade { align-self: stretch; margin-top: 4px; }

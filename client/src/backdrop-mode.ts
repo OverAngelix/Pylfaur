@@ -10,6 +10,6 @@ export interface BackdropMode {
 export function backdropFor(screen: string, signedIn: boolean): BackdropMode | null {
   if (!signedIn) return { blurred: false, focus: 'top' }
   if (screen === 'menu') return { blurred: false, focus: 'left' }
-  if (screen === 'hero' || screen === 'list' || screen === 'journal' || screen === 'settings') return { blurred: true, focus: 'center' }
+  if (screen === 'hero' || screen === 'workshop' || screen === 'list' || screen === 'journal' || screen === 'settings') return { blurred: true, focus: 'center' }
   return null
 }

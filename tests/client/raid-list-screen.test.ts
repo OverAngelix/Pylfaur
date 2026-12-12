@@ -5,11 +5,11 @@ import RaidListScreen from '../../client/src/screens/RaidListScreen.vue'
 
 const now = new Date('2026-12-08T12:00:00.000Z')
 const castles: CastleSummary[] = [
-  { id: 'AbCdEfGh', cost: 40, updatedAt: '2026-12-08T11:55:00.000Z', owner: { username: 'Alice', trophies: 110 }, loot: 200, available: true },
-  { id: 'ZyXwVuTs', cost: 0, updatedAt: '2026-12-06T12:00:00.000Z', owner: { username: 'Carol', trophies: 95 }, loot: 150, available: true },
+  { id: 'AbCdEfGh', cost: 40, updatedAt: '2026-12-08T11:55:00.000Z', owner: { username: 'Alice', trophies: 110, level: 4 }, loot: 200, available: true },
+  { id: 'ZyXwVuTs', cost: 0, updatedAt: '2026-12-06T12:00:00.000Z', owner: { username: 'Carol', trophies: 95, level: 1 }, loot: 150, available: true },
 ]
 const locked = (extra: Partial<CastleSummary>): CastleSummary => ({
-  id: 'LoCkEd01', cost: 20, updatedAt: '2026-12-08T11:00:00.000Z', owner: { username: 'Dave', trophies: 100 }, loot: 180, available: false, ...extra,
+  id: 'LoCkEd01', cost: 20, updatedAt: '2026-12-08T11:00:00.000Z', owner: { username: 'Dave', trophies: 100, level: 7 }, loot: 180, available: false, ...extra,
 })
 const show = (props: { castles: CastleSummary[] | null; error?: string; busy?: boolean }) => mount(RaidListScreen, { props: { now, ...props } })
 

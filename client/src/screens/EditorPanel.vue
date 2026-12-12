@@ -46,7 +46,10 @@ const current = computed(() => {
   return (group: Group): ToolInfo | null => (active?.group === group ? active : null)
 })
 
+const isLocked = (tool: Tool): boolean => props.state.lockedTools.includes(tool)
+
 function pick(tool: Tool): void {
+  if (isLocked(tool)) return
   emit('selectTool', tool)
   open.value = null
 }
@@ -128,15 +131,17 @@ function pick(tool: Tool): void {
         :key="info.tool"
         type="button"
         class="tool tool-base"
-        :class="{ 'tool-active': state.tool === info.tool }"
+        :class="{ 'tool-active': state.tool === info.tool, 'tool-locked': isLocked(info.tool) }"
         :aria-pressed="state.tool === info.tool"
-        :title="info.hint"
+        :aria-disabled="isLocked(info.tool)"
+        :title="isLocked(info.tool) ? `Niveau ${info.unlockLevel} requis` : info.hint"
         :data-tool="info.tool"
         @click="pick(info.tool)"
       >
-        <span class="tool-icon"><Icon :name="TOOL_ICON[info.tool]" /></span>
+        <span class="tool-icon"><Icon :name="isLocked(info.tool) ? 'lock' : TOOL_ICON[info.tool]" /></span>
         <span class="tool-label">{{ info.label }}</span>
-        <span v-if="info.cost > 0" class="tool-cost">{{ info.cost }} pts</span>
+        <span v-if="isLocked(info.tool)" class="tool-cost">Niv. {{ info.unlockLevel }}</span>
+        <span v-else-if="info.cost > 0" class="tool-cost">{{ info.cost }} pts</span>
       </button>
     </section>
 
@@ -168,15 +173,16 @@ function pick(tool: Tool): void {
           :key="info.tool"
           type="button"
           class="tool"
-          :class="[category.group === 'trap' ? 'tool-trap' : 'tool-guardian', { 'tool-active': state.tool === info.tool }]"
+          :class="[category.group === 'trap' ? 'tool-trap' : 'tool-guardian', { 'tool-active': state.tool === info.tool, 'tool-locked': isLocked(info.tool) }]"
           :aria-pressed="state.tool === info.tool"
-          :title="info.hint"
+          :aria-disabled="isLocked(info.tool)"
+          :title="isLocked(info.tool) ? `Niveau ${info.unlockLevel} requis` : info.hint"
           :data-tool="info.tool"
           @click="pick(info.tool)"
         >
-          <span class="tool-icon"><Icon :name="TOOL_ICON[info.tool]" /></span>
+          <span class="tool-icon"><Icon :name="isLocked(info.tool) ? 'lock' : TOOL_ICON[info.tool]" /></span>
           <span class="tool-label">{{ info.label }}</span>
-          <span class="tool-cost">{{ info.cost }} pts</span>
+          <span class="tool-cost">{{ isLocked(info.tool) ? `Niv. ${info.unlockLevel}` : `${info.cost} pts` }}</span>
         </button>
       </div>
     </section>

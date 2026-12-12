@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { CASTLE_BUDGET, TRAP_COST } from '@castle-raid/sim'
-import { emptyModularCastle } from '@castle-raid/sim'
+import { emptyModularCastle, limitsForLevel } from '@castle-raid/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import { readEditorState } from '../../client/src/editor/editor-ui-state.ts'
 import EditorPanel from '../../client/src/screens/EditorPanel.vue'
@@ -283,5 +283,41 @@ describe('EditorPanel : icônes', () => {
 
   test('les libellés des actions restent dans le DOM (masqués en CSS sur téléphone)', () => {
     expect(panel().findAll('.action-label').map((l) => l.text())).toEqual(['Annuler', 'Refaire', 'Main', 'Recentrer', 'Tout effacer'])
+  })
+})
+
+describe('EditorPanel : outils verrouillés par le niveau', () => {
+  const lockedPanel = () => {
+    const editor = new CastleEditor()
+    editor.setLimits(limitsForLevel(1))
+    return { editor, wrapper: panel(editor) }
+  }
+
+  test('un outil verrouillé affiche un cadenas et son niveau, et prévient par son infobulle', async () => {
+    const { wrapper } = lockedPanel()
+    await wrapper.get('[data-category="trap"]').trigger('click')
+    const fire = wrapper.get('[data-tool="fire"]')
+    expect(fire.classes()).toContain('tool-locked')
+    expect(fire.attributes('aria-disabled')).toBe('true')
+    expect(fire.text()).toContain('Niv. 2')
+    expect(fire.attributes('title')).toBe('Niveau 2 requis')
+    expect(fire.find('svg[data-icon="lock"]').exists()).toBe(true)
+    const spikes = wrapper.get('[data-tool="spikes"]')
+    expect(spikes.classes()).not.toContain('tool-locked')
+    expect(spikes.text()).toContain('pts')
+  })
+
+  test('toucher un outil verrouillé n’envoie rien ; un outil libre l’envoie', async () => {
+    const { wrapper } = lockedPanel()
+    await wrapper.get('[data-category="guardian"]').trigger('click')
+    await wrapper.get('[data-tool="chief"]').trigger('click')
+    expect(wrapper.emitted('selectTool')).toBeUndefined()
+    expect(wrapper.get('[data-tool="chief"]').text()).toContain('Niv. 8')
+    await wrapper.get('[data-tool="soldier"]').trigger('click')
+    expect(wrapper.emitted('selectTool')).toEqual([['soldier']])
+  })
+
+  test('sans limites de niveau, rien n’est verrouillé', () => {
+    expect(panel(new CastleEditor()).findAll('.tool-locked')).toHaveLength(0)
   })
 })

@@ -36,10 +36,16 @@ describe('verificationText', () => {
 })
 
 describe('settlementText', () => {
-  const base = { loot: 0, attackerDelta: 0, attackerTrophies: 0, gold: 0, shielded: false }
+  const base = { loot: 0, attackerDelta: 0, attackerTrophies: 0, gold: 0, materials: 0, materialsTotal: 0, shielded: false }
 
   test('victoire : butin et trophées gagnés', () => {
     expect(settlementText({ ...base, loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, shielded: true })).toBe('Butin : +200 or · Trophées : +25 (125 au total)')
+  })
+
+  test('les matériaux gagnés s’ajoutent au butin', () => {
+    expect(settlementText({ ...base, loot: 600, materials: 8, materialsTotal: 30, attackerDelta: 25, attackerTrophies: 125 })).toBe(
+      'Butin : +600 or · +8 matériaux · Trophées : +25 (125 au total)',
+    )
   })
 
   test('échec : aucun butin, trophées perdus avec un vrai signe moins', () => {

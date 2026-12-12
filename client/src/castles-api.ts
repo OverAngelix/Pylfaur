@@ -1,3 +1,4 @@
+import { isValidLevel } from '@castle-raid/sim'
 import type { CastlePlan, Replay } from '@castle-raid/sim'
 import { ApiError, callApi } from './api.ts'
 import { bearer } from './auth-api.ts'
@@ -17,7 +18,7 @@ export interface CastleSummary {
   id: string
   cost: number
   updatedAt: string
-  owner: { username: string; trophies: number }
+  owner: { username: string; trophies: number; level: number }
   // Butin qu'un raid réussi rapporterait maintenant.
   loot: number
   available: boolean
@@ -78,6 +79,7 @@ export async function listOtherCastles(token: string, fetchImpl: FetchFn = defau
       typeof updatedAt !== 'string' ||
       typeof owner?.username !== 'string' ||
       typeof owner.trophies !== 'number' ||
+      !isValidLevel(owner.level) ||
       typeof loot !== 'number' ||
       typeof available !== 'boolean'
     ) {
@@ -88,7 +90,7 @@ export async function listOtherCastles(token: string, fetchImpl: FetchFn = defau
       id,
       cost,
       updatedAt,
-      owner: { username: owner.username, trophies: owner.trophies },
+      owner: { username: owner.username, trophies: owner.trophies, level: owner.level },
       loot,
       available,
       ...(reason && known.includes(reason) ? { reason } : {}),
