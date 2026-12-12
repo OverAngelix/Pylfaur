@@ -59,7 +59,7 @@ describe('état initial', () => {
 })
 
 describe('murs payants', () => {
-  test('un mur sur un sol vaut 3 points ; la gomme le retire et rembourse', () => {
+  test('un mur sur un sol vaut 1 point ; la gomme le retire et rembourse', () => {
     expect(paint('wall', 3, 2)).toBe('changed')
     expect(tile(3, 2)).toBe('#')
     expect(editor.cost).toBe(WALL_COST)
@@ -77,7 +77,7 @@ describe('murs payants', () => {
     expect(tile(8, 3)).toBe('.')
   })
 
-  test('un mur sur un sol vaut 3 points', () => {
+  test('un mur sur un sol vaut 1 point', () => {
     paint('wall', 1, 1)
     expect(editor.cost).toBe(WALL_COST)
   })
@@ -245,14 +245,13 @@ describe('budget en direct', () => {
     expect(paint('glue', 11, 1)).toBe('budget')
   })
 
-  test('vingt murs passent (60), le vingt et unième est refusé', () => {
-    const cells: [number, number][] = []
-    for (let x = 9; x <= 15; x++) cells.push([x, 1], [x, 11])
-    for (let x = 1; x <= 7; x++) cells.push([x, 11])
+  test('soixante murs passent (60), le soixante et unième est refusé', () => {
+    // Rangées du haut et du bas des salles : elles ne coupent aucun chemin.
+    const cells = [...[1, 2, 10, 11].flatMap((y) => [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, y])), ...[9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, 4])]
     editor.setTool('wall')
     const results = cells.map(([x, y]) => editor.paintOnce(x, y))
-    expect(results.slice(0, 20).every((r) => r === 'changed')).toBe(true)
-    expect(results[20]).toBe('budget')
+    expect(results.slice(0, 60).every((r) => r === 'changed')).toBe(true)
+    expect(results[60]).toBe('budget')
     expect(editor.cost).toBe(CASTLE_BUDGET)
     expect(editor.validation.ok).toBe(true)
   })
@@ -264,7 +263,7 @@ describe('gestes et historique', () => {
     editor.beginStroke()
     for (const x of [3, 4, 5]) editor.paintTo(x, 2)
     editor.endStroke()
-    expect(editor.cost).toBe(9)
+    expect(editor.cost).toBe(3 * WALL_COST)
     expect(editor.undo()).toBe(true)
     expect(editor.cost).toBe(0)
     expect(editor.canUndo).toBe(false)
@@ -340,14 +339,15 @@ describe('gestes et historique', () => {
   test('un geste partiellement refusé par le budget garde ce qui a pu être posé, en un seul pas', () => {
     paint('chief', 12, 3)
     paint('chief', 14, 3)
+    for (const x of [9, 10, 11]) paint('barricade', x, 1) // 59 points : il reste de la place pour un seul mur
     editor.setTool('wall')
     editor.beginStroke()
     for (let x = 3; x <= 8; x++) editor.paintTo(x, 2)
     editor.endStroke()
-    expect(editor.remaining).toBeGreaterThanOrEqual(0)
-    expect(editor.remaining).toBeLessThan(WALL_COST)
+    expect(editor.cost).toBe(CASTLE_BUDGET)
+    expect([3, 4, 5, 6, 7].filter((x) => tile(x, 2) === '#')).toEqual([3])
     editor.undo()
-    expect(editor.cost).toBe(50)
+    expect(editor.cost).toBe(59)
   })
 })
 

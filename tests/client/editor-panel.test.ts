@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { CASTLE_BUDGET, TRAP_COST } from '@castle-raid/sim'
+import { CASTLE_BUDGET, TRAP_COST, WALL_COST } from '@castle-raid/sim'
 import { emptyModularCastle, limitsForLevel } from '@castle-raid/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import { readEditorState } from '../../client/src/editor/editor-ui-state.ts'
@@ -18,7 +18,7 @@ describe('EditorPanel : contenu', () => {
     expect(tools.map((t) => t.attributes('data-tool'))).toEqual(['room', 'wall', 'barricade', 'treasure', 'erase', 'spikes', 'fire', 'glue', 'gate', 'blade-h', 'blade-v', 'mine', 'soldier', 'bowman', 'priest', 'shield', 'chief', 'darkmage'])
     expect(wrapper.get('[data-tool="chief"]').text()).toContain('25 pts')
     expect(wrapper.get('[data-tool="spikes"]').text()).toContain(`${TRAP_COST} pts`)
-    expect(wrapper.get('[data-tool="wall"]').text()).toContain('3 pts')
+    expect(wrapper.get('[data-tool="wall"]').text()).toContain(`${WALL_COST} pts`)
     expect(wrapper.get('[data-tool="room"]').text()).not.toContain('pts')
   })
 

@@ -280,11 +280,13 @@ describe('outils pilotés par les gestes', () => {
     editor.setTool('chief')
     editor.paintOnce(12, 3)
     editor.paintOnce(14, 3)
+    editor.setTool('barricade')
+    for (const x of [9, 10, 11]) editor.paintOnce(x, 1) // 59 points
     editor.setTool('wall')
     down(1, 1, 2)
     move(1, 7, 2)
     gestures.pointerUp(1)
-    expect(editor.cost).toBe(59) // deux chefs 50 + trois murs ; le quatrième dépasse
+    expect(editor.cost).toBe(60) // deux chefs, trois barricades et un seul mur ; le deuxième dépasse
     expect(editor.lastRefusal).toBe('budget')
   })
 })

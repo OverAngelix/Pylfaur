@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { CASTLE_VERSION, DEFAULT_HERO, demoRoom, emptyModularCastle, limitsForLevel, validateCastle } from '@castle-raid/sim'
+import { CASTLE_VERSION, DEFAULT_HERO, PLAYABLE_LIMITS, demoRoom, emptyModularCastle, limitsForLevel, validateCastle } from '@castle-raid/sim'
 import type { CastlePlan, HeroId, Room } from '@castle-raid/sim'
 import { ApiError, verifyRaid } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
@@ -291,7 +291,7 @@ async function raidCastle(id: string): Promise<void> {
   listError.value = undefined
   try {
     const raid = await withToken((token) => startRaid(token, id))
-    const validation = validateCastle(raid.plan)
+    const validation = validateCastle(raid.plan, PLAYABLE_LIMITS)
     if (!validation.ok) {
       listError.value = 'Ce château est illisible.'
       return
