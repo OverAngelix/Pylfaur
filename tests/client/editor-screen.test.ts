@@ -10,45 +10,64 @@ const show = () => {
 }
 
 describe('EditorScreen : choix de salle et d’outil', () => {
-  test('toucher une salle du panneau active l’outil Salle et montre ses modèles', async () => {
+  test('l’outil Salle puis une salle touchée sur le plateau montrent ses modèles', async () => {
     const { editor, wrapper } = show()
     await wrapper.get('[data-tool="wall"]').trigger('click')
-    expect(editor.tool).toBe('wall')
-    await wrapper.get('[data-slot="1"]').trigger('click')
+    expect(wrapper.find('[data-model]').exists()).toBe(false)
+    await wrapper.get('[data-tool="room"]').trigger('click')
     expect(editor.tool).toBe('room')
+    editor.paintOnce(12, 3) // un toucher sur le plateau désigne la salle
+    await wrapper.vm.$nextTick()
     expect(editor.focusSlot).toBe(1)
     expect(wrapper.findAll('[data-model]')).toHaveLength(8)
-    expect(wrapper.get('[data-slot="1"]').classes()).toContain('tool-active')
   })
 
   test('choisir ensuite un mur ou une barricade referme le choix de modèle et retire la salle désignée', async () => {
     const { editor, wrapper } = show()
-    await wrapper.get('[data-slot="2"]').trigger('click')
-    expect(wrapper.find('[data-model]').exists()).toBe(true)
     for (const tool of ['wall', 'barricade'] as const) {
-      await wrapper.get('[data-slot="2"]').trigger('click')
+      await wrapper.get('[data-tool="room"]').trigger('click')
+      editor.focus(4)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[data-model]').exists()).toBe(true)
       await wrapper.get(`[data-tool="${tool}"]`).trigger('click')
       expect(editor.tool).toBe(tool)
       expect(editor.focusSlot).toBeNull()
       expect(wrapper.find('[data-model]').exists()).toBe(false)
-      expect(wrapper.get('[data-slot="2"]').classes()).not.toContain('tool-active')
     }
   })
 
   test('un outil de piège ou de gardien choisi dans un sous-menu fait de même', async () => {
     const { editor, wrapper } = show()
-    await wrapper.get('[data-slot="0"]').trigger('click')
+    await wrapper.get('[data-tool="room"]').trigger('click')
+    editor.focus(0)
     await wrapper.get('[data-category="trap"]').trigger('click')
     await wrapper.get('[data-tool="spikes"]').trigger('click')
     expect(editor.focusSlot).toBeNull()
     expect(wrapper.find('[data-model]').exists()).toBe(false)
   })
 
-  test('choisir un modèle fonctionne toujours tant que l’outil Salle est actif', async () => {
+  test('choisir un modèle fonctionne tant que l’outil Salle est actif', async () => {
     const { editor, wrapper } = show()
-    await wrapper.get('[data-slot="3"]').trigger('click')
+    await wrapper.get('[data-tool="room"]').trigger('click')
+    editor.focus(5)
+    await wrapper.vm.$nextTick()
     await wrapper.get('[data-model="chicane"]').trigger('click')
-    expect(editor.roomTemplates[3]).toBe('chicane')
-    expect(editor.focusSlot).toBe(3)
+    expect(editor.roomTemplates[5]).toBe('chicane')
+    expect(editor.focusSlot).toBe(5)
+  })
+
+  test('Déplacer arme le déplacement, Retirer retire la salle, le compteur suit', async () => {
+    const { editor, wrapper } = show()
+    await wrapper.get('[data-tool="room"]').trigger('click')
+    editor.addRoom(2)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-test="room-count"]').text()).toBe('5 / 12')
+    await wrapper.get('[data-action="move-room"]').trigger('click')
+    expect(editor.movingSlot).toBe(2)
+    await wrapper.get('[data-action="move-room"]').trigger('click')
+    expect(editor.movingSlot).toBeNull()
+    await wrapper.get('[data-action="remove-room"]').trigger('click')
+    expect(editor.roomCount).toBe(4)
+    expect(wrapper.get('[data-test="room-count"]').text()).toBe('4 / 12')
   })
 })

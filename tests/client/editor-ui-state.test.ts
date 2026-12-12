@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { BARRICADE_COST, CASTLE_BUDGET, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, ROOM_TEMPLATE_IDS, TRAPS, TRAP_COST, TRAP_KINDS, WALL_COST } from '@castle-raid/sim'
+import { BARRICADE_COST, CASTLE_BUDGET, DOOR_CLOSE_COST, GUARDIANS, emptyModularCastle, GUARDIAN_KINDS, ROOM_TEMPLATE_IDS, TRAPS, TRAP_COST, TRAP_KINDS, WALL_COST } from '@castle-raid/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
-import { REFUSAL_MESSAGES, ROOM_CHOICES, SLOT_NAMES, TOOL_LIST, readEditorState } from '../../client/src/editor/editor-ui-state.ts'
+import { REFUSAL_MESSAGES, ROOM_CHOICES, TOOL_LIST, readEditorState, slotName } from '../../client/src/editor/editor-ui-state.ts'
 
 let editor: CastleEditor
 beforeEach(() => {
@@ -39,7 +39,8 @@ describe('readEditorState', () => {
     expect(readEditorState(editor)).toEqual({
       tool: 'wall', cost: 0, budget: CASTLE_BUDGET, remaining: CASTLE_BUDGET,
       valid: true, errors: [], canUndo: false, canRedo: false, refusal: null,
-      rooms: ['square', 'square', 'square', 'square'], freeCells: [34, 35, 35, 34], focusSlot: null,
+      rooms: emptyModularCastle().rooms, roomCount: 4, maxRooms: 12, freeCells: [34, 35, 0, 0, 35, 34, 0, 0, 0, 0, 0, 0], focusSlot: null,
+      canRemoveFocus: false, movingSlot: null,
     })
   })
 
@@ -86,17 +87,37 @@ describe('readEditorState', () => {
 })
 
 describe('salles dans l’état', () => {
-  test('les modèles et la salle désignée suivent l’éditeur', () => {
-    editor.setRoom(2, 'arena')
-    editor.focus(2)
+  test('les salles, leur nombre, la salle désignée et le déplacement suivent l’éditeur', () => {
+    editor.setRoom(4, 'arena')
+    editor.setTool('room')
+    editor.focus(4)
     const state = readEditorState(editor)
-    expect(state.rooms).toEqual(['square', 'square', 'arena', 'square'])
-    expect(state.focusSlot).toBe(2)
+    expect(state.rooms).toEqual(['square', 'square', null, null, 'arena', 'square', null, null, null, null, null, null])
+    expect([state.roomCount, state.maxRooms]).toEqual([4, 12])
+    expect(state.focusSlot).toBe(4)
+    expect(state.canRemoveFocus).toBe(true)
+    expect(state.movingSlot).toBeNull()
+    editor.startMove(4)
+    expect(readEditorState(editor).movingSlot).toBe(4)
   })
 
-  test('huit modèles proposés, avec nom et nombre de cases de sol ; quatre salles nommées', () => {
+  test('les cases libres suivent le contenu et les salles ajoutées', () => {
+    editor.addRoom(2)
+    editor.setTool('spikes')
+    editor.paintOnce(20, 3)
+    expect(readEditorState(editor).freeCells).toEqual([34, 35, 34, 0, 35, 34, 0, 0, 0, 0, 0, 0])
+  })
+
+  test('on ne peut pas retirer la salle désignée quand il n’en reste que deux', () => {
+    const two = new CastleEditor(emptyModularCastle(['square', 'square', ...Array<null>(10).fill(null)]))
+    two.focus(0)
+    expect(readEditorState(two).canRemoveFocus).toBe(false)
+  })
+
+  test('huit modèles proposés, avec nom et nombre de cases de sol ; les cases se nomment par colonne et ligne', () => {
     expect(ROOM_CHOICES.map((c) => c.id)).toEqual([...ROOM_TEMPLATE_IDS])
     expect(ROOM_CHOICES.every((c) => c.label.length > 2 && c.cells >= 20)).toBe(true)
-    expect(SLOT_NAMES).toHaveLength(4)
+    expect(slotName(0)).toBe('colonne 1, ligne 1')
+    expect(slotName(11)).toBe('colonne 4, ligne 3')
   })
 })

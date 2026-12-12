@@ -1,5 +1,5 @@
 import { DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, TILE_COSTS, TRAPS, TRAP_KINDS, WALL_COST, freeCellsPerRoom, roomFloorCells } from '@castle-raid/sim'
-import type { RoomTemplateId } from '@castle-raid/sim'
+import type { RoomSlot } from '@castle-raid/sim'
 import { GUARDIAN_LABEL } from '../scene/guardian-style.ts'
 import { TRAP_LABEL } from '../scene/trap-style.ts'
 import type { CastleEditor, Refusal, Tool } from './castle-editor.ts'
@@ -31,7 +31,11 @@ export const REFUSAL_MESSAGES: Readonly<Record<Refusal, string>> = {
   protected: 'Le départ est fixe. Pour déplacer le trésor, utilise l’outil Trésor.',
   fixed: 'Ce mur fait partie de la salle : il ne se retire pas.',
   floor: 'Pose ça sur le sol d’une salle, pas sur une porte.',
-  zone: 'Le trésor se pose dans l’une des trois dernières salles, pas sur une porte.',
+  zone: 'Le trésor se pose dans une autre salle que celle du départ, pas sur une porte.',
+  'rooms-max': 'Ton château a déjà toutes les salles que son niveau permet.',
+  'rooms-min': 'Il faut au moins deux salles : le départ et le trésor.',
+  'rooms-apart': 'Une salle se pose contre une autre salle, sur une case marquée +.',
+  'rooms-cut': 'Les salles doivent rester d’un seul bloc : cela couperait le château en deux.',
   budget: 'Budget de défense épuisé : efface un mur, un piège, un gardien ou une barricade pour en poser un autre.',
 }
 
@@ -46,11 +50,16 @@ export interface EditorUiState {
   canUndo: boolean
   canRedo: boolean
   refusal: string | null
-  // Les modèles de chaque salle et la salle désignée (outil « Salle »).
-  rooms: RoomTemplateId[]
-  // Cases de sol encore vides dans chaque salle.
+  // Les salles de la grille de 4 × 3 (null : case vide), leur nombre et le maximum permis.
+  rooms: RoomSlot[]
+  roomCount: number
+  maxRooms: number
+  // Cases de sol encore vides dans chaque salle (0 pour une case vide).
   freeCells: number[]
+  // Salle désignée (outil « Salle »), si on peut la retirer, et salle en cours de déplacement.
   focusSlot: number | null
+  canRemoveFocus: boolean
+  movingSlot: number | null
 }
 
 export function readEditorState(editor: CastleEditor): EditorUiState {
@@ -66,8 +75,12 @@ export function readEditorState(editor: CastleEditor): EditorUiState {
     canRedo: editor.canRedo,
     refusal: editor.lastRefusal ? REFUSAL_MESSAGES[editor.lastRefusal] : null,
     rooms: [...editor.roomTemplates],
+    roomCount: editor.roomCount,
+    maxRooms: editor.maxRooms,
     freeCells: freeCellsPerRoom(editor.roomTemplates, editor.plan.rows),
     focusSlot: editor.focusSlot,
+    canRemoveFocus: editor.focusSlot !== null && editor.canRemove(editor.focusSlot),
+    movingSlot: editor.movingSlot,
   }
 }
 
@@ -78,4 +91,5 @@ export const ROOM_CHOICES = ROOM_TEMPLATE_IDS.map((id) => ({
   cells: roomFloorCells(id),
 }))
 
-export const SLOT_NAMES = ['Haut gauche', 'Haut droite', 'Bas gauche', 'Bas droite'] as const
+// Nom d'une case de la grille de salles, pour l'interface : colonne et ligne, à partir de 1.
+export const slotName = (slot: number): string => `colonne ${(slot % 4) + 1}, ligne ${Math.floor(slot / 4) + 1}`

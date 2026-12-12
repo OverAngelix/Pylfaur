@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ROOM_CHOICES, SLOT_NAMES, TOOL_LIST } from '../editor/editor-ui-state.ts'
+import { ROOM_CHOICES, TOOL_LIST, slotName } from '../editor/editor-ui-state.ts'
 import type { EditorUiState, ToolInfo } from '../editor/editor-ui-state.ts'
 import type { Tool } from '../editor/castle-editor.ts'
 import { TOOL_ICON } from '../editor/tool-icons.ts'
@@ -11,8 +11,10 @@ import type { IconName } from '../ui/icons.ts'
 const props = defineProps<{ state: EditorUiState; handMode: boolean; notice?: string }>()
 const emit = defineEmits<{
   selectTool: [tool: Tool]
-  focusSlot: [slot: number]
   chooseRoom: [slot: number, template: RoomTemplateId]
+  removeRoom: [slot: number]
+  startMove: [slot: number]
+  cancelMove: []
   undo: []
   redo: []
   clear: []
@@ -68,37 +70,55 @@ function pick(tool: Tool): void {
     </section>
 
     <section class="panel-rooms panel-card" aria-label="Salles">
-      <h3 class="panel-subtitle">Salles</h3>
-      <div class="panel-tools">
-        <button
-          v-for="(name, slot) in SLOT_NAMES"
-          :key="name"
-          type="button"
-          class="tool tool-room"
-          :class="{ 'tool-active': state.focusSlot === slot }"
-          :aria-pressed="state.focusSlot === slot"
-          :data-slot="slot"
-          @click="$emit('focusSlot', slot)"
-        >
-          <span class="tool-cost">{{ name }}</span>
-          <span class="tool-label">{{ ROOM_CHOICES.find((c) => c.id === state.rooms[slot])?.label }}</span>
-          <span class="tool-cost room-free">{{ state.freeCells[slot] }} cases libres</span>
-        </button>
-      </div>
-      <div v-if="state.focusSlot !== null" class="panel-tools panel-room-models" aria-label="Modèles de salle">
-        <button
-          v-for="choice in ROOM_CHOICES"
-          :key="choice.id"
-          type="button"
-          class="tool tool-model"
-          :class="{ 'tool-active': state.rooms[state.focusSlot] === choice.id }"
-          :aria-pressed="state.rooms[state.focusSlot] === choice.id"
-          :data-model="choice.id"
-          @click="$emit('chooseRoom', state.focusSlot, choice.id)"
-        >
-          <span class="tool-label">{{ choice.label }}</span>
-          <span class="tool-cost">{{ choice.cells }} cases</span>
-        </button>
+      <h3 class="panel-subtitle">Salles <span class="room-count" data-test="room-count">{{ state.roomCount }} / {{ state.maxRooms }}</span></h3>
+      <p v-if="state.tool === 'room' && state.focusSlot === null" class="panel-room-hint" data-test="room-hint">
+        Touche une salle pour la modifier, ou une case verte + pour en ajouter une.
+      </p>
+      <p v-else-if="state.tool !== 'room' && state.focusSlot === null" class="panel-room-hint">
+        Choisis l’outil « Salle » pour ajouter, déplacer ou retirer des salles.
+      </p>
+      <div v-if="state.focusSlot !== null" class="panel-room-focus" data-test="room-focus">
+        <p class="panel-room-title">
+          {{ ROOM_CHOICES.find((c) => c.id === state.rooms[state.focusSlot!])?.label }} ({{ slotName(state.focusSlot) }}) ·
+          {{ state.freeCells[state.focusSlot] }} cases libres
+        </p>
+        <div class="panel-tools panel-room-models" aria-label="Modèles de salle">
+          <button
+            v-for="choice in ROOM_CHOICES"
+            :key="choice.id"
+            type="button"
+            class="tool tool-model"
+            :class="{ 'tool-active': state.rooms[state.focusSlot] === choice.id }"
+            :aria-pressed="state.rooms[state.focusSlot] === choice.id"
+            :data-model="choice.id"
+            @click="$emit('chooseRoom', state.focusSlot, choice.id)"
+          >
+            <span class="tool-label">{{ choice.label }}</span>
+            <span class="tool-cost">{{ choice.cells }} cases</span>
+          </button>
+        </div>
+        <div class="panel-tools panel-room-actions">
+          <button
+            type="button"
+            class="tool"
+            :class="{ 'tool-active': state.movingSlot === state.focusSlot }"
+            :aria-pressed="state.movingSlot === state.focusSlot"
+            data-action="move-room"
+            @click="state.movingSlot === state.focusSlot ? $emit('cancelMove') : $emit('startMove', state.focusSlot)"
+          >
+            <span class="tool-label">{{ state.movingSlot === state.focusSlot ? 'Annuler le déplacement' : 'Déplacer' }}</span>
+          </button>
+          <button
+            type="button"
+            class="tool"
+            :class="{ 'action-unavailable': !state.canRemoveFocus }"
+            data-action="remove-room"
+            @click="$emit('removeRoom', state.focusSlot)"
+          >
+            <span class="tool-label">Retirer</span>
+          </button>
+        </div>
+        <p v-if="state.movingSlot !== null" class="panel-room-hint" data-test="move-hint">Touche une case bleue pour y poser la salle avec son contenu.</p>
       </div>
     </section>
 

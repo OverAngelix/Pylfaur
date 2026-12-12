@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import {
   BARRICADE_COST, CASTLE_BUDGET, CASTLE_VERSION, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, START_CELL, TRAPS, TRAP_KINDS,
-  WALL_COST, emptyCastle, emptyRoomCastle,
+  DEFAULT_CASTLE_LIMITS, MODULAR_CASTLE_VERSION, ROOM_CASTLE_VERSION, WALL_COST, emptyCastle, emptyModularCastle, emptyRoomCastle,
 } from '@castle-raid/sim'
 import { CastleEditor, cellsOnLine } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 
-// Quatre salles carrées : tout le sol reçoit un contenu. (8,3) est la porte entre la première et la deuxième salle,
+// Quatre salles carrées en carré dans l'angle de la grille de 4 × 3 (cases 0, 1, 4 et 5) : tout le sol reçoit un contenu. (8,3) est la porte entre la première et la deuxième salle,
 // (8,5) un mur de séparation, (1,3) le départ.
 let editor: CastleEditor
 beforeEach(() => {
@@ -25,9 +25,9 @@ describe('état initial', () => {
     expect(editor.cost).toBe(0)
     expect(editor.budget).toBe(CASTLE_BUDGET)
     expect(editor.remaining).toBe(CASTLE_BUDGET)
-    expect([editor.width, editor.height]).toEqual([17, 13])
+    expect([editor.width, editor.height]).toEqual([33, 19])
     expect(editor.canUndo).toBe(false)
-    expect(editor.plan).toEqual(emptyRoomCastle())
+    expect(editor.plan).toEqual(emptyModularCastle())
     expect(editor.plan.version).toBe(CASTLE_VERSION)
     expect(tile(START_CELL.x, START_CELL.y)).toBe('S')
     expect(tile(DEFAULT_TREASURE_CELL.x, DEFAULT_TREASURE_CELL.y)).toBe('T')
@@ -35,16 +35,17 @@ describe('état initial', () => {
 
   test('refuse un plan de l’ancien format libre ou de mauvaise taille', () => {
     expect(() => new CastleEditor(emptyCastle())).toThrow(RangeError)
-    expect(() => new CastleEditor({ ...emptyRoomCastle(), rows: ['###'] })).toThrow(RangeError)
-    expect(() => new CastleEditor({ ...emptyRoomCastle(), rooms: ['square'] })).toThrow(RangeError)
-    expect(() => new CastleEditor({ ...emptyRoomCastle(), rooms: ['square', 'square', 'square', 'donjon'] })).toThrow(RangeError)
+    expect(() => new CastleEditor(emptyRoomCastle())).toThrow(RangeError) // la version 4 ne s'édite plus
+    expect(() => new CastleEditor({ ...emptyModularCastle(), rows: ['###'] })).toThrow(RangeError)
+    expect(() => new CastleEditor({ ...emptyModularCastle(), rooms: ['square'] })).toThrow(RangeError)
+    expect(() => new CastleEditor({ ...emptyModularCastle(), rooms: [...emptyModularCastle().rooms!.slice(0, 11), 'donjon'] })).toThrow(RangeError)
   })
 
   test('le plan renvoyé est une copie', () => {
     const plan = editor.plan
     plan.rows[3] = 'x'
     plan.rooms![0] = 'arena'
-    expect(editor.plan).toEqual(emptyRoomCastle())
+    expect(editor.plan).toEqual(emptyModularCastle())
   })
 
   test('cellInfo décrit chaque case : sol, porte, mur', () => {
@@ -97,15 +98,15 @@ describe('murs payants', () => {
   })
 
   test('le contour est intouchable', () => {
-    for (const [x, y] of [[0, 0], [16, 5], [4, 12], [0, 6]] as const) expect(paint('wall', x, y), `${x},${y}`).toBe('border')
+    for (const [x, y] of [[0, 0], [32, 5], [4, 18], [0, 6]] as const) expect(paint('wall', x, y), `${x},${y}`).toBe('border')
     expect(editor.lastRefusal).toBe('border')
     expect(editor.cost).toBe(0)
   })
 
   test('hors de la grille, rien ne se passe', () => {
     expect(paint('wall', -1, 2)).toBe('outside')
-    expect(paint('wall', 17, 2)).toBe('outside')
-    expect(paint('wall', 2, 13)).toBe('outside')
+    expect(paint('wall', 33, 2)).toBe('outside')
+    expect(paint('wall', 2, 19)).toBe('outside')
   })
 
   test('murer le chemin le rend invalide, l’effacer le répare', () => {
@@ -423,17 +424,18 @@ describe('salles', () => {
     expect(editor.canUndo).toBe(false)
   })
 
-  test('si le trésor était dans la salle changée, il est reposé dans une autre', () => {
-    editor.setRoom(3, 'arena')
+  test('si le trésor était dans la salle changée, il est reposé au milieu du côté droit de la dernière salle', () => {
+    paint('treasure', 12, 3) // dans la deuxième salle (case 1)
+    editor.setRoom(1, 'arena')
     expect(editor.plan.rows.join('').split('T')).toHaveLength(2)
-    expect(tile(7, 9)).toBe('T') // milieu du côté droit de la troisième salle
+    expect(tile(15, 9)).toBe('T') // dernière salle (case 5)
     expect(editor.validation.ok).toBe(true)
     editor.undo()
-    expect(tile(15, 9)).toBe('T')
+    expect(tile(12, 3)).toBe('T')
   })
 
   test.each(['square', 'pillars', 'cross', 'chicane', 'corridors', 'arena', 'nave', 'alcoves'] as const)('château valide avec la salle « %s » partout', (id) => {
-    for (let slot = 0; slot < 4; slot++) editor.setRoom(slot, id)
+    for (const slot of [0, 1, 4, 5]) editor.setRoom(slot, id)
     expect(editor.validation.ok).toBe(true)
     expect(editor.cost).toBe(0)
   })
@@ -441,9 +443,9 @@ describe('salles', () => {
   test('l’outil Salle désigne la salle touchée sans rien peindre ; hors salle, rien', () => {
     expect(editor.focusSlot).toBeNull()
     expect(paint('room', 10, 8)).toBe('unchanged')
-    expect(editor.focusSlot).toBe(3)
+    expect(editor.focusSlot).toBe(5)
     paint('room', 8, 5) // séparation
-    expect(editor.focusSlot).toBe(3)
+    expect(editor.focusSlot).toBe(5)
     paint('room', 2, 2)
     expect(editor.focusSlot).toBe(0)
     expect(editor.canUndo).toBe(false)
@@ -463,7 +465,7 @@ describe('salles', () => {
 
   test('changer d’outil avec une salle désignée ne prévient qu’une fois', () => {
     editor.setTool('room')
-    editor.focus(2)
+    editor.focus(4)
     let calls = 0
     editor.subscribe(() => calls++)
     editor.setTool('barricade')
@@ -474,10 +476,13 @@ describe('salles', () => {
   test('focus prévient seulement quand la salle désignée change', () => {
     let calls = 0
     editor.subscribe(() => calls++)
-    editor.focus(2)
-    editor.focus(2)
+    editor.focus(4)
+    editor.focus(4)
     expect(calls).toBe(1)
     editor.focus(null)
+    expect(calls).toBe(2)
+    editor.focus(7) // une case vide ne se désigne pas
+    expect(editor.focusSlot).toBeNull()
     expect(calls).toBe(2)
   })
 })
@@ -541,12 +546,17 @@ describe('abonnements, chargement', () => {
 
   test('load remplace le plan et vide l’historique', () => {
     paint('wall', 3, 2)
-    editor.focus(2)
-    const other = emptyRoomCastle(['arena', 'nave', 'alcoves', 'cross'])
+    editor.focus(4)
+    const other = emptyModularCastle(['arena', 'nave', null, null, 'alcoves', 'cross', null, null, null, null, null, null])
     editor.load(other)
     expect(editor.plan).toEqual(other)
     expect(editor.canUndo).toBe(false)
     expect(editor.focusSlot).toBeNull()
+  })
+
+  test('load d’un château de la version 4 est refusé aussi : il n’y a pas de conversion', () => {
+    expect(editor.plan.version).not.toBe(ROOM_CASTLE_VERSION)
+    expect(() => editor.load(emptyRoomCastle())).toThrow(RangeError)
   })
 
   test('load d’un ancien château libre est refusé (RangeError) et ne change rien', () => {
@@ -559,11 +569,11 @@ describe('abonnements, chargement', () => {
     editor.setRoom(0, 'arena')
     paint('wall', 3, 2)
     editor.reset()
-    expect(editor.plan).toEqual(emptyRoomCastle())
+    expect(editor.plan).toEqual(emptyModularCastle())
   })
 
   test('accepte un plan invalide chargé, et le dit', () => {
-    const broken = emptyRoomCastle()
+    const broken = emptyModularCastle()
     broken.rows[9] = broken.rows[9]!.replace('T', '.')
     editor.load(broken)
     expect(editor.validation.ok).toBe(false)
@@ -597,10 +607,11 @@ describe('les sept pièges', () => {
     }
   })
 
-  test('le plan produit est valide, en version 4, avec ses salles', () => {
+  test('le plan produit est valide, en version 5, avec ses salles', () => {
     paint('fire', 12, 3)
     expect(editor.plan.version).toBe(CASTLE_VERSION)
-    expect(editor.plan.rooms).toEqual(['square', 'square', 'square', 'square'])
+    expect(editor.plan.version).toBe(MODULAR_CASTLE_VERSION)
+    expect(editor.plan.rooms).toEqual(emptyModularCastle().rooms)
   })
 })
 
@@ -623,5 +634,205 @@ describe('les cinq gardiens', () => {
     expect(editor.validation.errors.map((x) => x.code)).toEqual(['guardian-near-start'])
     editor.undo()
     expect(editor.validation.ok).toBe(true)
+  })
+})
+
+describe('disposition modulable', () => {
+  // Cases de la grille (numérotées de gauche à droite puis de haut en bas) : 0 1 2 3 / 4 5 6 7 / 8 9 10 11.
+  // Neuf : la case 2 commence à (17,1), la 6 à (17,7), la 8 à (1,13), la 9 à (9,13).
+  test('château neuf : repères d’ajout sur les cases vides qui touchent le château', () => {
+    expect(editor.roomCount).toBe(4)
+    expect(editor.maxRooms).toBe(12)
+    expect(editor.addTargets).toEqual([2, 6, 8, 9])
+    expect(editor.moveTargets).toEqual([])
+  })
+
+  test('ajouter une salle : elle est carrée, désignée, ouvre ses portes, garde le contenu et le coût', () => {
+    paint('spikes', 12, 3)
+    expect(editor.addRoom(2)).toBe(true)
+    expect(editor.roomTemplates[2]).toBe('square')
+    expect(editor.roomCount).toBe(5)
+    expect(editor.focusSlot).toBe(2)
+    expect(editor.cellInfo(20, 3)).toEqual({ kind: 'floor', slot: 2 })
+    expect(editor.cellInfo(16, 3)).toEqual({ kind: 'door', slot: -1 })
+    expect(tile(16, 3)).toBe('.')
+    expect(tile(12, 3)).toBe('^')
+    expect(editor.cost).toBe(TRAPS.spikes.cost)
+    expect(editor.validation.ok).toBe(true)
+    editor.undo()
+    expect(editor.roomCount).toBe(4)
+    expect(editor.roomTemplates[2]).toBeNull()
+    expect(tile(12, 3)).toBe('^')
+  })
+
+  test('ajout refusé : case occupée, case isolée, limite du niveau', () => {
+    expect(editor.addRoom(1)).toBe(false)
+    expect(editor.addRoom(3)).toBe(false)
+    expect(editor.lastRefusal).toBe('rooms-apart')
+    expect(editor.roomCount).toBe(4)
+    expect(editor.canUndo).toBe(false)
+    const limited = new CastleEditor(emptyModularCastle(), { ...DEFAULT_CASTLE_LIMITS, maxRooms: 4 })
+    expect(limited.addRoom(2)).toBe(false)
+    expect(limited.lastRefusal).toBe('rooms-max')
+    expect(limited.addTargets).toEqual([])
+  })
+
+  test('une salle ajoutée avant la première déplace le départ avec elle', () => {
+    const line = new CastleEditor(emptyModularCastle([null, 'square', null, null, 'square', 'square', ...Array<null>(6).fill(null)]))
+    expect(line.startCell).toEqual({ x: 9, y: 3 })
+    expect(line.tileAt(9, 3)).toBe('S')
+    expect(line.addRoom(0)).toBe(true)
+    expect(line.startCell).toEqual({ x: 1, y: 3 })
+    expect(line.tileAt(1, 3)).toBe('S')
+    expect(line.tileAt(9, 3)).toBe('.')
+    expect(line.plan.rows.join('').split('S')).toHaveLength(2)
+    expect(line.validation.ok).toBe(true)
+  })
+
+  test('retirer une salle : son contenu et ses portes disparaissent, le trésor est reposé', () => {
+    paint('spikes', 12, 3)
+    expect(editor.removeRoom(5)).toBe(true) // la salle du trésor
+    expect(editor.roomCount).toBe(3)
+    expect(tile(12, 9)).toBe('#')
+    expect(tile(12, 6)).toBe('#') // la porte vers la salle retirée est un mur
+    expect(tile(7, 9)).toBe('T') // milieu du côté droit de la dernière salle restante (case 4)
+    expect(tile(12, 3)).toBe('^')
+    expect(editor.cost).toBe(TRAPS.spikes.cost)
+    expect(editor.validation.ok).toBe(true)
+    editor.undo()
+    expect(editor.roomCount).toBe(4)
+    expect(tile(15, 9)).toBe('T')
+  })
+
+  test('retrait refusé : deux salles au minimum, château d’un seul bloc', () => {
+    const line = new CastleEditor(emptyModularCastle(['square', 'square', 'square', ...Array<null>(9).fill(null)]))
+    expect(line.removeRoom(1)).toBe(false)
+    expect(line.lastRefusal).toBe('rooms-cut')
+    expect(line.removeRoom(2)).toBe(true)
+    expect(line.removeRoom(1)).toBe(false)
+    expect(line.lastRefusal).toBe('rooms-min')
+    expect(line.removeRoom(5)).toBe(false) // case vide
+    expect(line.roomCount).toBe(2)
+  })
+
+  test('déplacer une salle : son contenu la suit, le départ passe à la première salle', () => {
+    paint('spikes', 4, 2) // dans la salle 0
+    expect(editor.moveTargets).toEqual([])
+    expect(editor.startMove(0)).toBe(true)
+    expect(editor.movingSlot).toBe(0)
+    expect(editor.moveTargets).toEqual([2, 6, 8, 9])
+    expect(editor.moveRoom(0, 8)).toBe(true)
+    expect(editor.movingSlot).toBeNull()
+    expect(editor.roomTemplates[0]).toBeNull()
+    expect(editor.roomTemplates[8]).toBe('square')
+    expect(tile(4, 14)).toBe('^') // (4,2) + origine de la case 8 (1,13) - origine de la case 0 (1,1)
+    expect(tile(4, 2)).toBe('#')
+    expect(editor.cost).toBe(TRAPS.spikes.cost)
+    expect(editor.startCell).toEqual({ x: 9, y: 3 })
+    expect(tile(9, 3)).toBe('S')
+    expect(editor.focusSlot).toBe(8)
+    expect(editor.validation.ok).toBe(true)
+    editor.undo()
+    expect(editor.roomTemplates[0]).toBe('square')
+    expect(tile(4, 2)).toBe('^')
+    expect(tile(1, 3)).toBe('S')
+  })
+
+  test('déplacement refusé : case isolée ou château coupé en deux', () => {
+    expect(editor.moveRoom(0, 3)).toBe(false)
+    expect(editor.lastRefusal).toBe('rooms-apart')
+    expect(editor.moveRoom(0, 1)).toBe(false) // case occupée
+    const line = new CastleEditor(emptyModularCastle(['square', 'square', 'square', ...Array<null>(9).fill(null)]))
+    expect(line.moveRoom(1, 4)).toBe(false) // la salle du milieu part : les deux autres se séparent
+    expect(line.lastRefusal).toBe('rooms-cut')
+    expect(line.roomCount).toBe(3)
+  })
+
+  test('changer le modèle d’une salle garde les autres et les portes fermées', () => {
+    paint('wall', 12, 6) // porte entre les cases 1 et 5
+    editor.addRoom(2)
+    editor.setRoom(2, 'arena')
+    expect(tile(12, 6)).toBe('#')
+    expect(editor.roomTemplates[2]).toBe('arena')
+  })
+
+  test('une porte fermée par le joueur le reste quand on ajoute une salle ailleurs', () => {
+    paint('wall', 8, 3)
+    editor.addRoom(9)
+    expect(tile(8, 3)).toBe('#')
+  })
+
+  test('outil Salle : toucher une case vide voisine ajoute une salle, en un pas d’annulation', () => {
+    editor.setTool('room')
+    expect(paint('room', 20, 3)).toBe('changed')
+    expect(editor.roomTemplates[2]).toBe('square')
+    expect(editor.focusSlot).toBe(2)
+    editor.undo()
+    expect(editor.roomTemplates[2]).toBeNull()
+    expect(editor.canUndo).toBe(false)
+  })
+
+  test('outil Salle : une case isolée est refusée, une salle existante est désignée', () => {
+    expect(paint('room', 28, 3)).toBe('rooms-apart') // case 3, loin du château
+    expect(editor.lastRefusal).toBe('rooms-apart')
+    expect(editor.roomCount).toBe(4)
+    expect(paint('room', 12, 3)).toBe('unchanged')
+    expect(editor.focusSlot).toBe(1)
+  })
+
+  test('outil Salle : glisser le doigt n’ajoute qu’une salle', () => {
+    editor.setTool('room')
+    editor.beginStroke()
+    editor.paintTo(20, 3) // case 2 : ajoutée
+    editor.paintTo(28, 3) // case 3 : touche maintenant la case 2, mais c'est le même geste
+    editor.endStroke()
+    expect(editor.roomCount).toBe(5)
+    expect(editor.roomTemplates[3]).toBeNull()
+    editor.undo()
+    expect(editor.roomCount).toBe(4)
+  })
+
+  test('outil Salle en déplacement : une case valide reçoit la salle, ailleurs on annule', () => {
+    editor.startMove(0)
+    expect(paint('room', 28, 3)).toBe('rooms-apart') // case 3 : refusée, le déplacement reste armé ? non, il est remis à zéro
+    editor.startMove(0)
+    expect(paint('room', 8, 5)).toBe('unchanged') // une séparation : on annule
+    expect(editor.movingSlot).toBeNull()
+    editor.startMove(0)
+    expect(paint('room', 4, 15)).toBe('changed') // case 8
+    expect(editor.roomTemplates[8]).toBe('square')
+    expect(editor.roomTemplates[0]).toBeNull()
+  })
+
+  test('changer d’outil ou annuler arrête le déplacement', () => {
+    editor.startMove(0)
+    editor.setTool('wall')
+    expect(editor.movingSlot).toBeNull()
+    editor.startMove(0)
+    editor.cancelMove()
+    expect(editor.movingSlot).toBeNull()
+    expect(editor.tool).toBe('room')
+    expect(editor.startMove(7)).toBe(false) // case vide
+  })
+
+  test('tout effacer garde la disposition des salles', () => {
+    editor.addRoom(2)
+    paint('spikes', 12, 3)
+    expect(editor.clear()).toBe(true)
+    expect(editor.roomCount).toBe(5)
+    expect(editor.cost).toBe(0)
+  })
+
+  test('une case de salle vide ne se peint pas', () => {
+    expect(paint('spikes', 20, 3)).toBe('fixed')
+    expect(paint('erase', 20, 3)).toBe('fixed')
+    expect(paint('wall', 20, 3)).toBe('unchanged') // c'est déjà un mur
+    expect(editor.cost).toBe(0)
+  })
+
+  test('le trésor ne se pose pas dans la salle du départ, même après une disposition différente', () => {
+    editor.removeRoom(0) // la première salle devient la case 1
+    expect(paint('treasure', 12, 3)).toBe('zone')
+    expect(paint('treasure', 4, 9)).toBe('changed') // case 4
   })
 })

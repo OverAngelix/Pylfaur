@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyRoomCastle } from '@castle-raid/sim'
+import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyModularCastle, emptyRoomCastle, MODULAR_SLOTS, gridOf } from '@castle-raid/sim'
 import { EditorScene } from '../../client/src/editor/editor-scene.ts'
 
 let scene: EditorScene
@@ -165,5 +165,78 @@ describe('EditorScene.sync : salles', () => {
     const after = Array.from(scene.floor.instanceColor!.array)
     expect(after).not.toEqual(before)
     expect(after.filter((v, i) => v !== before[i]).length).toBeGreaterThan(0)
+  })
+})
+
+describe('EditorScene.sync : château modulable', () => {
+  const grid = gridOf(MODULAR_SLOTS)!
+  const modularScene = () => new EditorScene(grid.width, grid.height)
+  const N = null
+
+  test('une case de salle vide n’est ni mur ni sol : rien n’est dessiné à l’intérieur', () => {
+    const plan = emptyModularCastle()
+    const scene = modularScene()
+    scene.sync(plan.rows, plan.rooms as never)
+    const full = emptyModularCastle(Array(12).fill('square') as never)
+    const fullScene = modularScene()
+    fullScene.sync(full.rows, full.rooms as never)
+    expect(scene.floor.count).toBe(4 * 35 + 4) // le sol des quatre salles et leurs quatre portes
+    expect(fullScene.floor.count).toBe(12 * 35 + 17) // douze salles et dix-sept portes
+    // Le contour de la grille et les séparations restent dessinés : on voit la place disponible. Pas les cases vides elles-mêmes.
+    expect(scene.walls.count).toBeGreaterThan(2 * (grid.width + grid.height) - 4)
+    expect(scene.walls.count + scene.floor.count).toBeLessThan(grid.width * grid.height - 3 * 35 * 2)
+  })
+
+  test('les murs ajoutés restent distingués dans un château modulable', () => {
+    const plan = emptyModularCastle()
+    const rows = plan.rows.map((r, y) => (y === 2 ? r.slice(0, 3) + '##' + r.slice(5) : r))
+    const scene = modularScene()
+    scene.sync(plan.rows, plan.rooms as never)
+    expect(scene.extraWalls.count).toBe(0)
+    scene.sync(rows, plan.rooms as never)
+    expect(scene.extraWalls.count).toBe(2)
+  })
+
+  test('repères d’ajout : un plan au sol et un « + » (deux barres) par case, aucun sans cible', () => {
+    const plan = emptyModularCastle()
+    const scene = modularScene()
+    scene.sync(plan.rows, plan.rooms as never)
+    expect([scene.ghostFloor.count, scene.ghostPlus.count]).toEqual([0, 0])
+    scene.sync(plan.rows, plan.rooms as never, null, { add: [2, 6, 8, 9] })
+    expect([scene.ghostFloor.count, scene.ghostPlus.count]).toEqual([4, 8])
+    scene.sync(plan.rows, plan.rooms as never, null, { add: [2], move: [6, 8] })
+    expect([scene.ghostFloor.count, scene.ghostPlus.count]).toEqual([3, 6])
+    scene.sync(plan.rows, plan.rooms as never)
+    expect([scene.ghostFloor.count, scene.ghostPlus.count]).toEqual([0, 0])
+  })
+
+  test('les repères d’ajout et de déplacement ont deux couleurs distinctes, centrés sur leur case', () => {
+    const plan = emptyModularCastle()
+    const scene = modularScene()
+    scene.sync(plan.rows, plan.rooms as never, null, { add: [2], move: [8] })
+    const colors = scene.ghostFloor.instanceColor!.array
+    expect(Array.from(colors.slice(0, 3))).not.toEqual(Array.from(colors.slice(3, 6)))
+    const matrix = scene.ghostFloor.instanceMatrix.array
+    expect([matrix[12], matrix[14]]).toEqual([17 + 3.5, 1 + 2.5]) // case 2 : origine (17,1), salle de 7 × 5
+    expect([matrix[16 + 12], matrix[16 + 14]]).toEqual([1 + 3.5, 13 + 2.5]) // case 8 : origine (1,13)
+  })
+
+  test('la teinte d’une salle dépend de sa place, deux voisines de haut en bas n’ont pas la même', () => {
+    const plan = emptyModularCastle()
+    const scene = modularScene()
+    scene.sync(plan.rows, plan.rooms as never)
+    const colors = scene.floor.instanceColor!.array
+    expect(colors.length).toBeGreaterThan(0)
+    const full = emptyModularCastle(Array(12).fill('square') as never)
+    scene.sync(full.rows, full.rooms as never, null)
+    const tints = new Set<number>()
+    for (let i = 0; i < scene.floor.count; i++) tints.add(Math.round((scene.floor.instanceColor!.array[i * 3] ?? 0) * 255))
+    expect(tints.size).toBeGreaterThan(4)
+  })
+
+  test('dispose libère aussi les repères', () => {
+    const scene = modularScene()
+    scene.dispose()
+    expect(scene.ghostFloor.count).toBe(0)
   })
 })

@@ -60,7 +60,10 @@ export class EditorCanvas {
   }
 
   private sync(): void {
-    this.scene.sync(this.editor.plan.rows, this.editor.roomTemplates, this.editor.focusSlot)
+    this.scene.sync(this.editor.plan.rows, this.editor.roomTemplates, this.editor.focusSlot, {
+      add: this.editor.movingSlot === null && this.editor.tool === 'room' ? this.editor.addTargets : [],
+      move: this.editor.moveTargets,
+    })
   }
 
   // Recentre et recadre toute la grille.

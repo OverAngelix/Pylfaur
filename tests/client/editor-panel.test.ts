@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { CASTLE_BUDGET, TRAP_COST } from '@castle-raid/sim'
+import { emptyModularCastle } from '@castle-raid/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import { readEditorState } from '../../client/src/editor/editor-ui-state.ts'
 import EditorPanel from '../../client/src/screens/EditorPanel.vue'
@@ -123,30 +124,63 @@ describe('EditorPanel : actions', () => {
 })
 
 describe('EditorPanel : salles', () => {
-  test('quatre salles nommées avec leur modèle ; la liste des modèles n’apparaît qu’une fois une salle désignée', () => {
+  test('compteur de salles, et l’aide change selon l’outil ; les modèles n’apparaissent qu’une fois une salle désignée', () => {
+    const editor = new CastleEditor()
+    let wrapper = panel(editor)
+    expect(wrapper.get('[data-test="room-count"]').text()).toBe('4 / 12')
+    expect(wrapper.find('[data-test="room-hint"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Choisis l’outil « Salle »')
+    expect(wrapper.find('[data-model]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="room-focus"]').exists()).toBe(false)
+    editor.setTool('room')
+    wrapper = panel(editor)
+    expect(wrapper.get('[data-test="room-hint"]').text()).toContain('case verte +')
+    editor.addRoom(2)
+    wrapper = panel(editor)
+    expect(wrapper.get('[data-test="room-count"]').text()).toBe('5 / 12')
+  })
+
+  test('la salle désignée : son modèle, ses cases libres, les huit modèles, Déplacer et Retirer', () => {
     const editor = new CastleEditor()
     editor.setRoom(1, 'chicane')
-    let wrapper = panel(editor)
-    expect(wrapper.findAll('[data-slot]').map((b) => b.text())).toEqual([
-      'Haut gaucheCarrée34 cases libres', 'Haut droiteChicane23 cases libres', 'Bas gaucheCarrée35 cases libres', 'Bas droiteCarrée34 cases libres',
-    ])
-    expect(wrapper.find('[data-model]').exists()).toBe(false)
+    editor.setTool('room')
     editor.focus(1)
-    wrapper = panel(editor)
+    const wrapper = panel(editor)
+    expect(wrapper.get('[data-test="room-focus"]').text()).toContain('Chicane')
+    expect(wrapper.get('[data-test="room-focus"]').text()).toContain('colonne 2, ligne 1')
+    expect(wrapper.get('[data-test="room-focus"]').text()).toContain('23 cases libres')
     expect(wrapper.findAll('[data-model]')).toHaveLength(8)
     expect(wrapper.get('[data-model="chicane"]').attributes('aria-pressed')).toBe('true')
     expect(wrapper.get('[data-model="square"]').attributes('aria-pressed')).toBe('false')
-    expect(wrapper.get('[data-slot="1"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-action="move-room"]').text()).toBe('Déplacer')
+    expect(wrapper.get('[data-action="remove-room"]').classes()).not.toContain('action-unavailable')
   })
 
-  test('toucher une salle ou un modèle envoie son événement', async () => {
+  test('toucher un modèle, Déplacer, Retirer ou Annuler envoie son événement', async () => {
     const editor = new CastleEditor()
-    editor.focus(3)
-    const wrapper = panel(editor)
-    await wrapper.get('[data-slot="2"]').trigger('click')
+    editor.setTool('room')
+    editor.focus(5)
+    let wrapper = panel(editor)
     await wrapper.get('[data-model="arena"]').trigger('click')
-    expect(wrapper.emitted('focusSlot')).toEqual([[2]])
-    expect(wrapper.emitted('chooseRoom')).toEqual([[3, 'arena']])
+    await wrapper.get('[data-action="move-room"]').trigger('click')
+    await wrapper.get('[data-action="remove-room"]').trigger('click')
+    expect(wrapper.emitted('chooseRoom')).toEqual([[5, 'arena']])
+    expect(wrapper.emitted('startMove')).toEqual([[5]])
+    expect(wrapper.emitted('removeRoom')).toEqual([[5]])
+    editor.startMove(5)
+    wrapper = panel(editor)
+    expect(wrapper.get('[data-action="move-room"]').text()).toBe('Annuler le déplacement')
+    expect(wrapper.get('[data-action="move-room"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-test="move-hint"]').text()).toContain('case bleue')
+    await wrapper.get('[data-action="move-room"]').trigger('click')
+    expect(wrapper.emitted('cancelMove')).toHaveLength(1)
+  })
+
+  test('Retirer est grisé quand le retrait est impossible (deux salles seulement)', () => {
+    const editor = new CastleEditor(emptyModularCastle(['square', 'square', ...Array<null>(10).fill(null)]))
+    editor.setTool('room')
+    editor.focus(0)
+    expect(panel(editor).get('[data-action="remove-room"]').classes()).toContain('action-unavailable')
   })
 })
 

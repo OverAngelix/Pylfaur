@@ -36,6 +36,8 @@ export const COLORS = {
   extraWall: 0xb59a6a,
   slotTint: [0x4a5566, 0x56515f, 0x4d5a52, 0x5a5649],
   slotFocus: 0x5f6f96,
+  ghostAdd: 0x4ca36a,
+  ghostMove: 0x4a7fd0,
   guardianHit: 0xffffff,
   // Barre de vie et marque d'alerte au-dessus des gardiens.
   hpBack: 0x000000,

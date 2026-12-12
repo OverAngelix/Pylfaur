@@ -287,3 +287,42 @@ describe('outils pilotés par les gestes', () => {
     expect(editor.lastRefusal).toBe('budget')
   })
 })
+
+describe('outil Salle : toucher et glisser', () => {
+  test('un toucher sur une case vide voisine ajoute une salle, en un pas d’annulation', () => {
+    editor.setTool('room')
+    down(1, 20, 3) // case de salle 2, à droite de la deuxième salle
+    gestures.pointerUp(1)
+    expect(editor.roomTemplates[2]).toBe('square')
+    expect(editor.focusSlot).toBe(2)
+    editor.undo()
+    expect(editor.roomTemplates[2]).toBeNull()
+    expect(editor.canUndo).toBe(false)
+  })
+
+  test('glisser sur plusieurs cases vides n’ajoute qu’une salle', () => {
+    editor.setTool('room')
+    down(1, 20, 3)
+    move(1, 28, 3)
+    move(1, 28, 9)
+    gestures.pointerUp(1)
+    expect(editor.roomCount).toBe(5)
+  })
+
+  test('un deuxième doigt annule l’ajout du premier (pincement)', () => {
+    editor.setTool('room')
+    down(1, 20, 3)
+    down(2, 28, 3)
+    expect(gestures.mode).toBe('navigate')
+    expect(editor.roomCount).toBe(4)
+    expect(editor.canUndo).toBe(false)
+  })
+
+  test('un toucher sur une salle la désigne sans rien changer', () => {
+    editor.setTool('room')
+    down(1, 12, 9)
+    gestures.pointerUp(1)
+    expect(editor.focusSlot).toBe(5)
+    expect(editor.canUndo).toBe(false)
+  })
+})
