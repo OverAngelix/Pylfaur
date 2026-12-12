@@ -8,8 +8,9 @@
 - [x] Configuration réelle du VPS dans `real-deploiement/`, ignoré par git (le dépôt est public)
 - [x] Serveur : `tsx` en dépendance de production, arrêt immédiat à la demande du conteneur (`SIGTERM`)
 - [x] Vérifié sans Docker (absent de la machine) : les étapes des deux Dockerfiles rejouées à la main (serveur démarré, santé, arrêt ; build du client), type-check et tests sur une copie propre, commandes d'exploitation du guide, syntaxe des manifestes
-- [ ] Premier passage du workflow sur GitHub (construit les images sous Linux Alpine pour la première fois)
-- [ ] Mise en ligne sur le VPS et validation de l'utilisateur
+- [x] Premier passage du workflow sur GitHub : type-check, tests et les deux images construites et poussées
+- [x] Mise en ligne sur le VPS (2026-12-13) : `/api/health` répond, la page s'affiche, HTTP redirige vers HTTPS, certificat Let's Encrypt valide
+- [ ] Validation de l'utilisateur : créer un compte, publier un château, le piller depuis un second compte, sur ordinateur et téléphone
 
 ## À revoir avant d'ouvrir au public
 
