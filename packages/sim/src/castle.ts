@@ -2,7 +2,7 @@ import { BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, CASTLE_WIDTH } from './co
 import { GUARDIANS, GUARDIAN_KINDS, TRAPS, TRAP_KINDS } from './content.ts'
 import { parseRoom } from './room.ts'
 import {
-  DOOR_CLOSE_COST, MODULAR_SLOTS, ROOM_SLOTS, WALL_COST, emptyRoomRows, gridOf, isRoomTemplateId, occupiedSlots, roomLayout, roomsConnected, startCellOf,
+  DEFAULT_MODULAR_ROOMS, DOOR_CLOSE_COST, MODULAR_SLOTS, ROOM_SLOTS, WALL_COST, emptyRoomRows, gridOf, isRoomTemplateId, occupiedSlots, roomLayout, roomsConnected, startCellOf,
 } from './rooms.ts'
 import type { RoomSlot, RoomTemplateId } from './rooms.ts'
 import type { Room } from './types.ts'
@@ -15,8 +15,8 @@ import type { Room } from './types.ts'
 export const FREE_CASTLE_VERSION = 3
 export const ROOM_CASTLE_VERSION = 4
 export const MODULAR_CASTLE_VERSION = 5
-// Version produite par l'éditeur.
-export const CASTLE_VERSION = ROOM_CASTLE_VERSION
+// Version produite par l'éditeur : seule la version 5 est créée à partir de l'étape 4f.
+export const CASTLE_VERSION = MODULAR_CASTLE_VERSION
 const SUPPORTED_VERSIONS: readonly number[] = [1, 2, 3, 4, 5]
 // Plus petit château modulable : le départ et le trésor, chacun dans sa salle.
 export const MIN_ROOMS = 2
@@ -116,11 +116,11 @@ export function emptyCastle(limits: CastleLimits = DEFAULT_CASTLE_LIMITS): Castl
 
 // Château neuf de la version 4 : quatre salles carrées, aucun coût.
 export function emptyRoomCastle(rooms: readonly RoomTemplateId[] = ['square', 'square', 'square', 'square']): CastlePlan {
-  return { version: CASTLE_VERSION, rooms: [...rooms], rows: emptyRoomRows(rooms) }
+  return { version: ROOM_CASTLE_VERSION, rooms: [...rooms], rows: emptyRoomRows(rooms) }
 }
 
 // Château neuf modulable (version 5) : les salles données, les autres cases vides, aucun coût.
-export function emptyModularCastle(rooms: readonly RoomSlot[]): CastlePlan {
+export function emptyModularCastle(rooms: readonly RoomSlot[] = DEFAULT_MODULAR_ROOMS): CastlePlan {
   return { version: MODULAR_CASTLE_VERSION, rooms: [...rooms], rows: emptyRoomRows(rooms) }
 }
 

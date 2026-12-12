@@ -78,6 +78,17 @@ export function slotOrigin(slot: number, cols: number = ROOM_COLS): { x: number;
   return { x: 1 + (slot % cols) * (ROOM_W + 1), y: 1 + Math.floor(slot / cols) * (ROOM_H + 1) }
 }
 
+// Château neuf de la version 5 : quatre salles carrées en carré, dans l'angle haut gauche de la grille.
+export const DEFAULT_MODULAR_ROOMS: readonly RoomSlot[] = ['square', 'square', null, null, 'square', 'square', null, null, null, null, null, null]
+
+// Case de salle (intérieur compris) qui contient la case (x, y) du château, ou -1 sur un contour, une séparation ou hors de la grille.
+export function roomSlotAt(x: number, y: number, slots: number): number {
+  const grid = gridOf(slots)
+  if (!grid || x < 1 || y < 1 || x >= grid.width - 1 || y >= grid.height - 1) return -1
+  if ((x - 1) % (ROOM_W + 1) === ROOM_W || (y - 1) % (ROOM_H + 1) === ROOM_H) return -1
+  return Math.floor((y - 1) / (ROOM_H + 1)) * grid.cols + Math.floor((x - 1) / (ROOM_W + 1))
+}
+
 // Salles occupées, dans l'ordre de lecture (de haut en bas, de gauche à droite).
 export function occupiedSlots(rooms: readonly RoomSlot[]): number[] {
   return rooms.flatMap((room, slot) => (room === null ? [] : [slot]))

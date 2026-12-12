@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import {
-  CASTLE_VERSION, HERO_IDS, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, RAID_MAX_TICKS, ROOM_CASTLE_VERSION, ROOM_SLOTS, START_CELL, DEFAULT_TREASURE_CELL,
+  CASTLE_VERSION, DEFAULT_MODULAR_ROOMS, HERO_IDS, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, RAID_MAX_TICKS, ROOM_CASTLE_VERSION, ROOM_SLOTS, START_CELL, DEFAULT_TREASURE_CELL,
   defaultTreasureCellOf, emptyModularCastle, emptyRoomCastle, freeCellsPerRoom, gridOf, occupiedSlots, planCost, playBot, roomLayout, roomsConnected,
-  startCellOf, validateCastle,
+  roomSlotAt, startCellOf, validateCastle,
 } from '@castle-raid/sim'
 import type { CastlePlan, RoomSlot } from '@castle-raid/sim'
 
@@ -82,9 +82,30 @@ describe('château neuf de la version 5', () => {
     if (validation.ok) expect([validation.room.width, validation.room.height]).toEqual([33, 19])
   })
 
-  test('la version courante de l’éditeur reste la 4, la 5 s’y ajoute', () => {
-    expect([CASTLE_VERSION, ROOM_CASTLE_VERSION, MODULAR_CASTLE_VERSION]).toEqual([4, 4, 5])
+  test('la version produite par l’éditeur est la 5 ; la 4 reste lisible', () => {
+    expect([CASTLE_VERSION, ROOM_CASTLE_VERSION, MODULAR_CASTLE_VERSION]).toEqual([5, 4, 5])
+    expect(emptyRoomCastle().version).toBe(ROOM_CASTLE_VERSION)
     expect(validateCastle(emptyRoomCastle()).ok).toBe(true)
+  })
+
+  test('château neuf par défaut : quatre salles carrées en carré dans l’angle de la grille', () => {
+    const plan = emptyModularCastle()
+    expect(plan.rooms).toEqual([...DEFAULT_MODULAR_ROOMS])
+    expect(occupiedSlots(plan.rooms as never)).toEqual([0, 1, 4, 5])
+    expect(validateCastle(plan).ok).toBe(true)
+  })
+
+  test('roomSlotAt : la salle qui contient une case, y compris vide ; -1 sur contour et séparations', () => {
+    expect(roomSlotAt(1, 1, 12)).toBe(0)
+    expect(roomSlotAt(7, 5, 12)).toBe(0)
+    expect(roomSlotAt(8, 3, 12)).toBe(-1) // séparation (une porte)
+    expect(roomSlotAt(12, 6, 12)).toBe(-1)
+    expect(roomSlotAt(9, 1, 12)).toBe(1)
+    expect(roomSlotAt(25, 13, 12)).toBe(11) // dernière case, même vide
+    expect(roomSlotAt(0, 0, 12)).toBe(-1)
+    expect(roomSlotAt(32, 18, 12)).toBe(-1)
+    expect(roomSlotAt(9, 7, 4)).toBe(3)
+    expect(roomSlotAt(1, 1, 5)).toBe(-1)
   })
 
   test('toutes les formes de deux à douze salles sont acceptées', () => {

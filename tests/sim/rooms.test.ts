@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  CASTLE_BUDGET, CASTLE_VERSION, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, FREE_CASTLE_VERSION, HERO_IDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_H,
+  CASTLE_BUDGET, ROOM_CASTLE_VERSION, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, FREE_CASTLE_VERSION, HERO_IDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_H,
   ROOM_SLOTS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, castleCost, emptyCastle, emptyRoomCastle, emptyRoomRows,
   freeCellsPerRoom, isRoomTemplateId, planCost, playBot, roomFloorCells, roomLayout, runRaid, slotOrigin, validateCastle,
 } from '@castle-raid/sim'
@@ -90,7 +90,7 @@ describe('disposition du château', () => {
 describe('château neuf de la version 4', () => {
   test('valide, gratuit, départ et trésor à leur place', () => {
     const plan = emptyRoomCastle()
-    expect(plan.version).toBe(CASTLE_VERSION)
+    expect(plan.version).toBe(ROOM_CASTLE_VERSION)
     expect(plan.rooms).toEqual(['square', 'square', 'square', 'square'])
     expect(plan.rows[START_CELL.y]![START_CELL.x]).toBe('S')
     expect(plan.rows[DEFAULT_TREASURE_CELL.y]![DEFAULT_TREASURE_CELL.x]).toBe('T')
@@ -127,7 +127,7 @@ describe('validation des salles', () => {
   test('le modèle de chaque salle doit exister : quatre salles, des identifiants connus', () => {
     expect(codes({ ...base, rooms: ['square', 'square', 'square'] })).toEqual(['rooms'])
     expect(codes({ ...base, rooms: ['square', 'square', 'square', 'donjon'] })).toEqual(['rooms'])
-    expect(codes({ version: CASTLE_VERSION, rows: base.rows })).toEqual(['rooms'])
+    expect(codes({ version: ROOM_CASTLE_VERSION, rows: base.rows })).toEqual(['rooms'])
     expect(codes({ ...base, rooms: 'square' })).toEqual(['rooms'])
   })
 
@@ -214,7 +214,7 @@ describe('coût des murs et des portes', () => {
   })
 
   test('un plan de version 4 sans rooms valides garde un coût lisible (contenus seulement)', () => {
-    expect(planCost({ version: CASTLE_VERSION, rows: put(base, [[1, 1, '^']]).rows })).toBe(10)
+    expect(planCost({ version: ROOM_CASTLE_VERSION, rows: put(base, [[1, 1, '^']]).rows })).toBe(10)
   })
 })
 
