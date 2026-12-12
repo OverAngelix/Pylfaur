@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { HERO_IDS, HEROES, TRAP_PERIOD, UNIT, createRaid, demoRoom, emptyModularCastle, parseRoom, step, validateCastle } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, TRAP_PERIOD, UNIT, createRaid, demoRoom, emptyModularCastle, parseRoom, step, validateCastle } from '@burgle-burg/sim'
 import { VIEW_DEPTH, VIEW_MAX_WIDTH, VIEW_MIN_WIDTH, createCamera, fitCamera, fitFollowCamera, followHero, viewWindow } from '../../client/src/scene/camera.ts'
 import { COLORS, SKILL_FLASH_TICKS, buildRoomScene, trapLook, updateRoomScene } from '../../client/src/scene/room-scene.ts'
 

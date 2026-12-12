@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { RaidResult, Replay } from '@castle-raid/sim'
+import type { RaidResult, Replay } from '@burgle-burg/sim'
 import { ApiError, callApi, verifyRaid } from '../../client/src/api.ts'
 
 const replay: Replay = { version: 1, seed: 1, inputs: [] }

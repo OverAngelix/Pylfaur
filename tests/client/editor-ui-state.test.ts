@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { BARRICADE_COST, CASTLE_BUDGET, DOOR_CLOSE_COST, GUARDIANS, emptyModularCastle, limitsForLevel, GUARDIAN_KINDS, ROOM_TEMPLATE_IDS, TRAPS, TRAP_COST, TRAP_KINDS, WALL_COST } from '@castle-raid/sim'
+import { BARRICADE_COST, CASTLE_BUDGET, DOOR_CLOSE_COST, GUARDIANS, emptyModularCastle, limitsForLevel, GUARDIAN_KINDS, ROOM_TEMPLATE_IDS, TRAPS, TRAP_COST, TRAP_KINDS, WALL_COST } from '@burgle-burg/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 import { REFUSAL_MESSAGES, ROOM_CHOICES, TOOL_LIST, readEditorState, slotName } from '../../client/src/editor/editor-ui-state.ts'

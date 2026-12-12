@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MATERIALS_PER_HOUR_PER_LEVEL, MAX_LEVEL, TREASURE_INCOME_PERCENT_PER_HOUR, levelDef, newContentAt, nextUpgrade } from '@castle-raid/sim'
+import { MATERIALS_PER_HOUR_PER_LEVEL, MAX_LEVEL, TREASURE_INCOME_PERCENT_PER_HOUR, levelDef, newContentAt, nextUpgrade } from '@burgle-burg/sim'
 import type { Profile } from '../profile-api.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'

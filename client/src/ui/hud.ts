@@ -1,5 +1,5 @@
-import { HEROES, RAID_MAX_TICKS, TICK_RATE } from '@castle-raid/sim'
-import type { RaidState, RaidStatus } from '@castle-raid/sim'
+import { HEROES, RAID_MAX_TICKS, TICK_RATE } from '@burgle-burg/sim'
+import type { RaidState, RaidStatus } from '@burgle-burg/sim'
 import type { Settlement } from '../api.ts'
 import { signed } from '../format.ts'
 import { iconSvg } from './icon-dom.ts'

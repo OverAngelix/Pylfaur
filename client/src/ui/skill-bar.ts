@@ -1,5 +1,5 @@
-import { HEROES, SKILL_COUNT, TICK_RATE } from '@castle-raid/sim'
-import type { HeroId, RaidState } from '@castle-raid/sim'
+import { HEROES, SKILL_COUNT, TICK_RATE } from '@burgle-burg/sim'
+import type { HeroId, RaidState } from '@burgle-burg/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import { iconSvg } from './icon-dom.ts'
 

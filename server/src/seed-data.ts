@@ -1,5 +1,5 @@
-import { emptyModularCastle } from '@castle-raid/sim'
-import type { CastlePlan, RoomSlot, RoomTemplateId } from '@castle-raid/sim'
+import { emptyModularCastle } from '@burgle-burg/sim'
+import type { CastlePlan, RoomSlot, RoomTemplateId } from '@burgle-burg/sim'
 
 // Compte du propriétaire du projet : recréé à chaque remise à zéro avec son château (OWNER_PLAN) et son mot de passe conservé.
 export const OWNER_USERNAME = 'OverAngelix'

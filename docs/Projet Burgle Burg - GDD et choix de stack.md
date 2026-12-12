@@ -1,4 +1,4 @@
-# Projet Castle Raid - GDD et choix de stack
+# Projet Burgle Burg - GDD et choix de stack
 
 Dec 5, 2026 · @Steven Copin
 
@@ -48,7 +48,7 @@ The Mighty Quest for Epic Loot (MQ) tenait sur une idée forte : chaque joueur e
 
 ## Game Design Document (GDD)
 
-Castle Raid (titre de travail, à remplacer) est un jeu gratuit où chaque joueur conçoit un château piégé, puis pille ceux des autres lors de raids courts en temps réel. Tous les noms, héros, monstres et univers ci-dessous sont originaux et proposés à titre de base de travail.
+Burgle Burg est un jeu gratuit où chaque joueur conçoit un château piégé, puis pille ceux des autres lors de raids courts en temps réel. Tous les noms, héros, monstres et univers ci-dessous sont originaux et proposés à titre de base de travail.
 
 ### Vision et piliers
 

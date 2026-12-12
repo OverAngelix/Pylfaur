@@ -1,5 +1,5 @@
-import { isHeroId, isValidLevel } from '@castle-raid/sim'
-import type { HeroId } from '@castle-raid/sim'
+import { isHeroId, isValidLevel } from '@burgle-burg/sim'
+import type { HeroId } from '@burgle-burg/sim'
 import { ApiError, callApi } from './api.ts'
 import { bearer } from './auth-api.ts'
 

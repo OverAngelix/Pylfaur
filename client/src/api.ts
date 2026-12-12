@@ -1,4 +1,4 @@
-import type { RaidResult, Replay } from '@castle-raid/sim'
+import type { RaidResult, Replay } from '@burgle-burg/sim'
 
 // Ce que le serveur a réglé à la fin d'un raid sur un château (absent pour la démo).
 export interface Settlement {

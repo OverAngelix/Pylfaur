@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { isqrt } from '@castle-raid/sim'
+import { isqrt } from '@burgle-burg/sim'
 
 describe('isqrt', () => {
   test('carrés parfaits', () => {

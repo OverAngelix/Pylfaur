@@ -1,5 +1,5 @@
-import { HERO_IDS, HEROES, PLAYABLE_LIMITS, SCENARIOS, benchmark, validateCastle, winRate } from '@castle-raid/sim'
-import type { BotStyle, Report, Scenario } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, PLAYABLE_LIMITS, SCENARIOS, benchmark, validateCastle, winRate } from '@burgle-burg/sim'
+import type { BotStyle, Report, Scenario } from '@burgle-burg/sim'
 import { TESTERS } from './seed-data.ts'
 
 // `npm run balance` : taux de victoire des robots de chaque classe, en tableaux Markdown à coller dans le suivi.

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { demoRoom } from '@castle-raid/sim'
+import { demoRoom } from '@burgle-burg/sim'
 
 // Le rendu WebGL n'existe pas en jsdom : on remplace RaidGame pour lire les options que l'écran lui donne.
 const created: { options: Record<string, unknown>; disposed: boolean }[] = []

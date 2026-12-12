@@ -1,5 +1,5 @@
-import { TRAPS } from '@castle-raid/sim'
-import type { TrapKind } from '@castle-raid/sim'
+import { TRAPS } from '@burgle-burg/sim'
+import type { TrapKind } from '@burgle-burg/sim'
 
 // Forme et couleur brutes de chaque piège, partagées par la scène de jeu et celle de l'éditeur.
 // `size` : largeur (x), hauteur (y), profondeur (z), en cases.

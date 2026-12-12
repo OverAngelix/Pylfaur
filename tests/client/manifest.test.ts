@@ -8,7 +8,7 @@ const indexHtml = readFileSync(resolve(clientDir, 'index.html'), 'utf8')
 
 describe('manifest de l\'application', () => {
   test('champs requis pour être installable', () => {
-    expect(manifest.name).toBe('Castle Raid')
+    expect(manifest.name).toBe('Burgle Burg')
     expect(manifest.short_name).toBeTruthy()
     expect(manifest.start_url).toBe('/')
     expect(['standalone', 'fullscreen', 'minimal-ui']).toContain(manifest.display)

@@ -4,7 +4,7 @@ import type { Session } from '../../client/src/session.ts'
 
 function memoryStorage(initial?: string) {
   const data = new Map<string, string>()
-  if (initial !== undefined) data.set('castle-raid:session', initial)
+  if (initial !== undefined) data.set('burgle-burg:session', initial)
   return {
     data,
     getItem: (k: string) => data.get(k) ?? null,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MAX_RAIDS_PER_CASTLE_PER_WINDOW, QUOTA_WINDOW_HOURS } from '@castle-raid/sim'
+import { MAX_RAIDS_PER_CASTLE_PER_WINDOW, QUOTA_WINDOW_HOURS } from '@burgle-burg/sim'
 import type { CastleSummary } from '../castles-api.ts'
 import { formatDuration, timeAgo } from '../format.ts'
 import Banner from '../components/Banner.vue'

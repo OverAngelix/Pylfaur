@@ -1,5 +1,5 @@
-import { INPUT_AXIS_MAX } from '@castle-raid/sim'
-import type { RaidInput } from '@castle-raid/sim'
+import { INPUT_AXIS_MAX } from '@burgle-burg/sim'
+import type { RaidInput } from '@burgle-burg/sim'
 import { iconSvg } from '../ui/icon-dom.ts'
 
 // Convertit un déplacement du doigt (en pixels, depuis le centre) en axes entiers.

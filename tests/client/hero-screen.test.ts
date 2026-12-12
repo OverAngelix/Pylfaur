@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { HERO_IDS, HEROES } from '@castle-raid/sim'
+import { HERO_IDS, HEROES } from '@burgle-burg/sim'
 import HeroScreen from '../../client/src/screens/HeroScreen.vue'
 import { HERO_INFO } from '../../client/src/hero-info.ts'
 

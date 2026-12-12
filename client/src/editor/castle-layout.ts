@@ -1,5 +1,5 @@
-import { MIN_ROOMS, ROOM_H, ROOM_W, defaultTreasureCellOf, emptyRoomRows, gridOf, occupiedSlots, roomLayout, roomSlotAt, roomsConnected, slotOrigin, startCellOf } from '@castle-raid/sim'
-import type { RoomSlot } from '@castle-raid/sim'
+import { MIN_ROOMS, ROOM_H, ROOM_W, defaultTreasureCellOf, emptyRoomRows, gridOf, occupiedSlots, roomLayout, roomSlotAt, roomsConnected, slotOrigin, startCellOf } from '@burgle-burg/sim'
+import type { RoomSlot } from '@burgle-burg/sim'
 
 // D'où vient une salle du nouveau château : de quelle salle de l'ancien (`from`, null si elle est neuve) et si son contenu
 // (pièges, gardiens, barricades, murs ajoutés) la suit. Les portes gardent leur état seulement si la salle n'a pas bougé.

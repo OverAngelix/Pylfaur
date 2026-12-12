@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { emptyCastle } from '@castle-raid/sim'
+import { emptyCastle } from '@burgle-burg/sim'
 import { CastleStore } from '../../server/src/castle-store.ts'
 import { openDatabase } from '../../server/src/db.ts'
 import { ALICE, BOB, castleWithObstacles, diagonalProof } from './castle-helpers.ts'

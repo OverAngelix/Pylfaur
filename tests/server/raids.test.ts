@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { runRaid } from '@castle-raid/sim'
-import type { CastlePlan, RaidInput, Replay } from '@castle-raid/sim'
+import { runRaid } from '@burgle-burg/sim'
+import type { CastlePlan, RaidInput, Replay } from '@burgle-burg/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { CastleStore } from '../../server/src/castle-store.ts'
 import { inTransaction, openDatabase } from '../../server/src/db.ts'

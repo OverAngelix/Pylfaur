@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { emptyModularCastle, validateCastle } from '@castle-raid/sim'
-import type { CastlePlan, RoomSlot } from '@castle-raid/sim'
+import { emptyModularCastle, validateCastle } from '@burgle-burg/sim'
+import type { CastlePlan, RoomSlot } from '@burgle-burg/sim'
 import { NEW_ROOM, canAddRoom, canMoveRoom, canRemoveRoom, neighbourSlots, relayout } from '../../client/src/editor/castle-layout.ts'
 import type { RoomSource } from '../../client/src/editor/castle-layout.ts'
 

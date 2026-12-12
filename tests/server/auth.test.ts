@@ -74,7 +74,7 @@ describe('inscription', () => {
     ['xX_Moderateur_Xx', 'réservé'],
     ['Ad_m1n', 'réservé'],
     ['Support42', 'réservé'],
-    ['CastleRaid', 'réservé'],
+    ['BurgleBurg', 'réservé'],
     ['null', 'réservé'],
     ['NULL', 'réservé'],
     ['Null_42', 'réservé'],
@@ -262,7 +262,7 @@ describe('jeton', () => {
 describe('comptes et châteaux', () => {
   test('le château d’un compte le suit sur un autre appareil (autre connexion)', async () => {
     const { diagonalProof } = await import('./castle-helpers.ts')
-    const { emptyCastle } = await import('@castle-raid/sim')
+    const { emptyCastle } = await import('@burgle-burg/sim')
     const first = json(await register('alice')).token
     const id = json(await app.inject({ method: 'POST', url: '/api/castles', headers: bearer(first), payload: { plan: emptyCastle(), proof: diagonalProof() } })).id
     const second = json(await login('alice')).token

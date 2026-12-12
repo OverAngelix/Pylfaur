@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import {
   DEFAULT_HERO, InvalidReplayError, RAID_MAX_TICKS, REPLAY_VERSION, createInputRecorder, createRaid, demoRoom,
   hashState, runRaid, step,
-} from '@castle-raid/sim'
-import type { InputChange, RaidInput, Replay } from '@castle-raid/sim'
+} from '@burgle-burg/sim'
+import type { InputChange, RaidInput, Replay } from '@burgle-burg/sim'
 import { scriptedWin } from './scripts.ts'
 
 const room = demoRoom()

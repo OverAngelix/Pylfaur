@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { TICK_RATE } from '@castle-raid/sim'
+import { TICK_RATE } from '@burgle-burg/sim'
 import { buildApp } from '../../server/src/app.ts'
 
 test('GET /api/health répond avec la cadence du paquet sim partagé', async () => {

@@ -3,7 +3,7 @@
 const FORMAT = /^[A-Za-z0-9_-]{3,20}$/
 
 // Mots qui ne doivent pas apparaître dans un pseudo (comparés sans séparateurs ni leet : « Ad_m1n » = « admin »).
-const RESERVED = ['admin', 'moderat', 'modo', 'support', 'staff', 'system', 'official', 'officiel', 'castleraid', 'anonymous']
+const RESERVED = ['admin', 'moderat', 'modo', 'support', 'staff', 'system', 'official', 'officiel', 'burgleburg', 'anonymous']
 // Mots techniques ou génériques, refusés seuls (avec ou sans chiffres et séparateurs : « null », « NULL_42 », « n-u-l-l »).
 // Comparés en entier pour ne pas bloquer des mots qui les contiennent (« banane » contient « nan »).
 const GENERIC = ['null', 'undefined', 'unknown', 'none', 'nan', 'nil', 'void', 'root', 'guest', 'user', 'player', 'joueur', 'anonyme', 'inconnu', 'nobody', 'everyone', 'bot']

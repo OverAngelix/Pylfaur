@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { demoRoom, emptyCastle, runRaid } from '@castle-raid/sim'
-import type { CastlePlan } from '@castle-raid/sim'
+import { demoRoom, emptyCastle, runRaid } from '@burgle-burg/sim'
+import type { CastlePlan } from '@burgle-burg/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
 import { ALICE, BOB, bearer, castleBlockingTheDiagonal, castleWithObstacles, diagonalProof, expectWins, registerAccount, roomOf } from './castle-helpers.ts'
@@ -187,7 +187,7 @@ describe('lecture des châteaux', () => {
 })
 
 describe('persistance', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'castle-raid-api-'))
+  const dir = mkdtempSync(join(tmpdir(), 'burgle-burg-api-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   test('un château publié survit à un redémarrage du serveur', async () => {

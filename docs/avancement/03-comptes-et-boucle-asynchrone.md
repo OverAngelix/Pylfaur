@@ -126,7 +126,7 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 
 #### Règles des pseudos (à la création du compte uniquement)
 - 3 à 20 caractères parmi lettres, chiffres, `_` et `-` ; commence et finit par une lettre ou un chiffre ; pas deux `_` ou `-` de suite ; au moins 2 lettres.
-- Mots réservés interdits dans le pseudo (admin, modérateur, support, staff, system, officiel, castleraid…), repérés même écrits en « leet » ou avec des séparateurs (`Ad_m1n`).
+- Mots réservés interdits dans le pseudo (admin, modérateur, support, staff, system, officiel, burgleburg…), repérés même écrits en « leet » ou avec des séparateurs (`Ad_m1n`).
 - Mots génériques ou techniques refusés seuls, avec ou sans chiffres et séparateurs : `null`, `undefined`, `unknown`, `none`, `nan`, `root`, `guest`, `anonyme`, `bot`… (comparés en entier : « Banane » reste permis).
 - Liste courte de mots injurieux interdits, à compléter pendant la bêta (`server/src/usernames.ts`).
 - Les comptes existants ne sont pas touchés, la connexion ne revérifie pas le pseudo.

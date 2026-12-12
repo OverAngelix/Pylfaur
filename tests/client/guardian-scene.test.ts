@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { GUARDIANS, UNIT, createRaid, parseRoom, step } from '@castle-raid/sim'
+import { GUARDIANS, UNIT, createRaid, parseRoom, step } from '@burgle-burg/sim'
 import { GUARDIAN_LABEL, GUARDIAN_STYLE } from '../../client/src/scene/guardian-style.ts'
 import { COLORS, SHOT_SPEED, buildRoomScene, updateRoomScene } from '../../client/src/scene/room-scene.ts'
 

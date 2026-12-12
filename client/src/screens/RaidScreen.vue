@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import type { HeroId, RaidResult, Replay, Room } from '@castle-raid/sim'
+import type { HeroId, RaidResult, Replay, Room } from '@burgle-burg/sim'
 import type { VerifyResponse } from '../api.ts'
 import { RaidGame } from '../game/raid-game.ts'
 import type { RaidAction } from '../game/raid-game.ts'

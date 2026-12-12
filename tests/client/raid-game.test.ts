@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { HEROES, demoRoom } from '@castle-raid/sim'
-import type { HeroId } from '@castle-raid/sim'
+import { HEROES, demoRoom } from '@burgle-burg/sim'
+import type { HeroId } from '@burgle-burg/sim'
 
 // Pas de WebGL en jsdom : on remplace seulement le moteur de rendu, tout le reste (scène, HUD, commandes) est réel.
 vi.mock('three', async (importOriginal) => {

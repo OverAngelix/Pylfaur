@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, getSettings, parseSettings, SettingsStore } from '../
 
 function memoryStorage(initial?: string) {
   const data = new Map<string, string>()
-  if (initial !== undefined) data.set('castle-raid:settings', initial)
+  if (initial !== undefined) data.set('burgle-burg:settings', initial)
   return {
     data,
     getItem: (k: string) => data.get(k) ?? null,
@@ -46,7 +46,7 @@ describe('SettingsStore', () => {
   test('set enregistre et un nouveau store retrouve la valeur', () => {
     const storage = memoryStorage()
     new SettingsStore(storage).set({ showFps: false })
-    expect(JSON.parse(storage.data.get('castle-raid:settings') ?? '{}')).toEqual({ ...DEFAULT_SETTINGS, showFps: false })
+    expect(JSON.parse(storage.data.get('burgle-burg:settings') ?? '{}')).toEqual({ ...DEFAULT_SETTINGS, showFps: false })
     expect(new SettingsStore(storage).get().showFps).toBe(false)
   })
 

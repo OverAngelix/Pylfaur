@@ -1,5 +1,5 @@
-import { DEFAULT_HERO, REPLAY_VERSION, createInputRecorder, createRaid, hashState, step } from '@castle-raid/sim'
-import type { HeroId, RaidInput, RaidResult, RaidState, Replay, Room } from '@castle-raid/sim'
+import { DEFAULT_HERO, REPLAY_VERSION, createInputRecorder, createRaid, hashState, step } from '@burgle-burg/sim'
+import type { HeroId, RaidInput, RaidResult, RaidState, Replay, Room } from '@burgle-burg/sim'
 
 // Un raid en cours côté client : la simulation, l'enregistreur d'entrées et la position
 // précédente du héros (le rendu s'en sert pour interpoler entre deux ticks).

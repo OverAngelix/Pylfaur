@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { RAID_MAX_TICKS, createRng, demoRoom, nextU32, runRaid } from '@castle-raid/sim'
-import type { RaidInput } from '@castle-raid/sim'
+import { RAID_MAX_TICKS, createRng, demoRoom, nextU32, runRaid } from '@burgle-burg/sim'
+import type { RaidInput } from '@burgle-burg/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { scriptedTrapRoute, scriptedWin } from '../sim/scripts.ts'
 import { playLikeClient, randomPlayer } from './client-play.ts'

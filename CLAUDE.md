@@ -4,9 +4,9 @@ Ce fichier guide Claude Code (claude.ai/code) pour travailler dans ce dépôt.
 
 ## Projet
 
-Castle Raid (titre de travail) : jeu gratuit en 3D, dans le navigateur (ordinateur et mobile). Chaque joueur conçoit un château piégé, puis pille ceux des autres lors de raids courts (2 à 3 minutes). Jeu **asynchrone** : le défenseur est hors ligne pendant le raid, le client joue contre un instantané du plan et le serveur **rejoue le raid** pour valider score et butin.
+Burgle Burg : jeu gratuit en 3D, dans le navigateur (ordinateur et mobile). Chaque joueur conçoit un château piégé, puis pille ceux des autres lors de raids courts (2 à 3 minutes). Jeu **asynchrone** : le défenseur est hors ligne pendant le raid, le client joue contre un instantané du plan et le serveur **rejoue le raid** pour valider score et butin.
 
-Référence complète : [docs/Projet Castle Raid - GDD et choix de stack.md](docs/Projet%20Castle%20Raid%20-%20GDD%20et%20choix%20de%20stack.md) (GDD, stack, risques, feuille de route en 6 étapes). En cas de doute sur une règle de jeu, le GDD fait foi ; si on s'en écarte, le dire et mettre le GDD ou [docs/avancement/](docs/avancement/README.md) à jour.
+Référence complète : [docs/Projet Burgle Burg - GDD et choix de stack.md](docs/Projet%20Burgle%20Burg%20-%20GDD%20et%20choix%20de%20stack.md) (GDD, stack, risques, feuille de route en 6 étapes). En cas de doute sur une règle de jeu, le GDD fait foi ; si on s'en écarte, le dire et mettre le GDD ou [docs/avancement/](docs/avancement/README.md) à jour.
 
 ## Façon de travailler (à respecter)
 
@@ -39,7 +39,7 @@ Outils retenus (à confirmer dans le plan de l'étape 1) : Vitest pour tous les 
 
 ## Base de données
 
-**SQLite** via `node:sqlite` intégré à Node, un fichier de base créé au premier démarrage avec ses tables par migrations ; en production, fichier sur un volume persistant (PVC K3s). Ça remplace PostgreSQL prévu dans le GDD : même besoin, moins d'infrastructure. La base arrive à l'étape 2b (châteaux publiés) ; le propriétaire d'un château est un compte (étape 3a : pseudo + mot de passe haché `scrypt`, sans e-mail ; jeton de session `Authorization: Bearer` valable 90 jours, stocké haché ; 5 échecs de connexion au maximum puis blocage de 15 min ; horloge injectée dans `buildApp` pour les tests ; étape 4f : niveau du château et matériaux par compte, `POST /api/castle/upgrade`, publication validée avec les limites du niveau). Fichier `server/data/castle-raid.db` (variable `DB_PATH` pour le changer) ignoré par git, base en mémoire dans les tests. Évolutions du schéma : ajouter une migration à la fin de `server/src/db.ts`, jamais modifier une migration existante. Chaque migration a un nom, affiché au démarrage du serveur avec la version du schéma.
+**SQLite** via `node:sqlite` intégré à Node, un fichier de base créé au premier démarrage avec ses tables par migrations ; en production, fichier sur un volume persistant (PVC K3s). Ça remplace PostgreSQL prévu dans le GDD : même besoin, moins d'infrastructure. La base arrive à l'étape 2b (châteaux publiés) ; le propriétaire d'un château est un compte (étape 3a : pseudo + mot de passe haché `scrypt`, sans e-mail ; jeton de session `Authorization: Bearer` valable 90 jours, stocké haché ; 5 échecs de connexion au maximum puis blocage de 15 min ; horloge injectée dans `buildApp` pour les tests ; étape 4f : niveau du château et matériaux par compte, `POST /api/castle/upgrade`, publication validée avec les limites du niveau). Fichier `server/data/burgle-burg.db` (variable `DB_PATH` pour le changer) ignoré par git, base en mémoire dans les tests. Évolutions du schéma : ajouter une migration à la fin de `server/src/db.ts`, jamais modifier une migration existante. Chaque migration a un nom, affiché au démarrage du serveur avec la version du schéma.
 
 ## Règles techniques non négociables
 

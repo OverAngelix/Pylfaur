@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { BARRICADE_HP, HERO_IDS, RAID_MAX_TICKS, createRng, demoRoom, emptyCastle, nextU32, playBot, runRaid, validateCastle } from '@castle-raid/sim'
-import type { CastlePlan, Room } from '@castle-raid/sim'
+import { BARRICADE_HP, HERO_IDS, RAID_MAX_TICKS, createRng, demoRoom, emptyCastle, nextU32, playBot, runRaid, validateCastle } from '@burgle-burg/sim'
+import type { CastlePlan, Room } from '@burgle-burg/sim'
 
 function roomOf(plan: CastlePlan): Room {
   const v = validateCastle(plan)

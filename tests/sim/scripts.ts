@@ -1,5 +1,5 @@
-import { DEFAULT_HERO, REPLAY_VERSION } from '@castle-raid/sim'
-import type { HeroId, Replay } from '@castle-raid/sim'
+import { DEFAULT_HERO, REPLAY_VERSION } from '@burgle-burg/sim'
+import type { HeroId, Replay } from '@burgle-burg/sim'
 
 // Raid scripté dans la salle de démonstration : descend à la barricade, la détruit,
 // puis traverse la salle jusqu'au trésor.

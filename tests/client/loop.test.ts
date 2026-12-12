@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { TICK_RATE } from '@castle-raid/sim'
+import { TICK_RATE } from '@burgle-burg/sim'
 import { FixedStepClock } from '../../client/src/game/loop.ts'
 
 const STEP = 1000 / TICK_RATE

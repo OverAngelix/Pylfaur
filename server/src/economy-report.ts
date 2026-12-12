@@ -1,4 +1,4 @@
-import { CASTLE_LEVELS, MAX_RAIDS_PER_WINDOW, simulateProgression } from '@castle-raid/sim'
+import { CASTLE_LEVELS, MAX_RAIDS_PER_WINDOW, simulateProgression } from '@burgle-burg/sim'
 
 // `npm run economy` : en combien de jours un joueur atteint chaque niveau, selon son rythme (tableau Markdown pour le suivi).
 // Options : --win=0.7 (part de raids gagnés), --fill=0.6 (part du plafond que contient un trésor pillé).

@@ -1,6 +1,6 @@
 import { BoxGeometry, CylinderGeometry } from 'three'
 import type { BufferGeometry } from 'three'
-import type { GuardianKind } from '@castle-raid/sim'
+import type { GuardianKind } from '@burgle-burg/sim'
 
 // Forme et couleur brutes de chaque gardien, partagées par la scène de jeu et celle de l'éditeur.
 // Les couleurs évitent celles des héros (bleu, vert, violet) pour qu'on ne les confonde pas.

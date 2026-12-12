@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import {
   InvalidReplayError, assertValidReplay, isHeroId, levelDef, limitsForLevel, materialsCapOf, newContentAt, nextUpgrade, republishWaitMs, runRaid,
   treasureCapOf, unlockedChars, validateCastle,
-} from '@castle-raid/sim'
+} from '@burgle-burg/sim'
 import type { AccountStore } from './accounts.ts'
 import { accountOf, requireAccount } from './auth.ts'
 import type { CastleStore } from './castle-store.ts'

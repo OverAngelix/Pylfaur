@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import {
   FREE_CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, GUARDIAN_MIN_START_DISTANCE, GUARDIAN_VISION, HEROES, RAID_MAX_TICKS, TICK_RATE, UNIT, castleCost,
   emptyCastle, hashState, isGuardianKind, matchup, runRaid, scaleDamage, validateCastle,
-} from '@castle-raid/sim'
-import type { GuardianKind, HeroId, RaidInput } from '@castle-raid/sim'
+} from '@burgle-burg/sim'
+import type { GuardianKind, HeroId, RaidInput } from '@burgle-burg/sim'
 import { IDLE, newRaid, runTicks } from './helpers.ts'
 
 const sec = (s: number) => s * TICK_RATE

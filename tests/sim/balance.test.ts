@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { GUARDIANS, GUARDIAN_KINDS, HEROES, HERO_IDS, SCENARIOS, benchmark, winRate } from '@castle-raid/sim'
-import type { HeroId } from '@castle-raid/sim'
+import { GUARDIANS, GUARDIAN_KINDS, HEROES, HERO_IDS, SCENARIOS, benchmark, winRate } from '@burgle-burg/sim'
+import type { HeroId } from '@burgle-burg/sim'
 
 // Critère de l'étape 4 : aucune classe ne domine. Ces tests lisent le banc d'essai (robots par classe, châteaux de référence) :
 // si un réglage futur fait dominer une classe ou rend le « rush » gagnant, ils échouent. Les seuils viennent du plan de 4g.

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { HERO_IDS, HEROES, RAID_MAX_TICKS, SCENARIOS, benchmark, playBot, playStyled, runRaid, winRate } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, RAID_MAX_TICKS, SCENARIOS, benchmark, playBot, playStyled, runRaid, winRate } from '@burgle-burg/sim'
 
 const scenario = (id: string) => SCENARIOS.find((s) => s.id === id)!.room
 

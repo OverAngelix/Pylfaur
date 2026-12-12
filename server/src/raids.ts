@@ -8,8 +8,8 @@ import {
   assertValidReplay,
   demoRoom,
   runRaid,
-} from '@castle-raid/sim'
-import type { RaidResult } from '@castle-raid/sim'
+} from '@burgle-burg/sim'
+import type { RaidResult } from '@burgle-burg/sim'
 import type { AccountStore } from './accounts.ts'
 import { requireAccount } from './auth.ts'
 import { BODY_LIMIT } from './limits.ts'

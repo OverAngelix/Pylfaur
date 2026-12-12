@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { HERO_IDS, HEROES, TICK_RATE } from '@castle-raid/sim'
+import { HERO_IDS, HEROES, TICK_RATE } from '@burgle-burg/sim'
 import { ICONS } from '../../client/src/ui/icons.ts'
 import { HERO_INFO, cooldownSeconds, speedInTiles } from '../../client/src/hero-info.ts'
 

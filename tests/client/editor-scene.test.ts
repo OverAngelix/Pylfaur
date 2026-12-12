@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyModularCastle, emptyRoomCastle, MODULAR_SLOTS, gridOf } from '@castle-raid/sim'
+import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyModularCastle, emptyRoomCastle, MODULAR_SLOTS, gridOf } from '@burgle-burg/sim'
 import { EditorScene } from '../../client/src/editor/editor-scene.ts'
 
 let scene: EditorScene

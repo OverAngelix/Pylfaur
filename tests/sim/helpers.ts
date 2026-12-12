@@ -1,5 +1,5 @@
-import { createRaid, parseRoom, step } from '@castle-raid/sim'
-import type { HeroId, RaidInput, RaidState, Room } from '@castle-raid/sim'
+import { createRaid, parseRoom, step } from '@burgle-burg/sim'
+import type { HeroId, RaidInput, RaidState, Room } from '@burgle-burg/sim'
 
 export const IDLE: RaidInput = { mx: 0, my: 0, attack: false }
 export const RIGHT: RaidInput = { mx: 127, my: 0, attack: false }

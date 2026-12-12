@@ -1,5 +1,5 @@
-import { isValidLevel } from '@castle-raid/sim'
-import type { CastlePlan, Replay } from '@castle-raid/sim'
+import { isValidLevel } from '@burgle-burg/sim'
+import type { CastlePlan, Replay } from '@burgle-burg/sim'
 import { ApiError, callApi } from './api.ts'
 import { bearer } from './auth-api.ts'
 

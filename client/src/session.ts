@@ -1,5 +1,5 @@
 // Session du joueur : jeton de connexion (valable 3 mois côté serveur) conservé dans le navigateur.
-const STORAGE_KEY = 'castle-raid:session'
+const STORAGE_KEY = 'burgle-burg:session'
 
 export interface Session {
   token: string

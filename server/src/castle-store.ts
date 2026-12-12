@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { regenerateTreasure, treasureCapOf } from '@castle-raid/sim'
-import type { CastlePlan, Replay } from '@castle-raid/sim'
+import { regenerateTreasure, treasureCapOf } from '@burgle-burg/sim'
+import type { CastlePlan, Replay } from '@burgle-burg/sim'
 
 export interface StoredCastle {
   id: string

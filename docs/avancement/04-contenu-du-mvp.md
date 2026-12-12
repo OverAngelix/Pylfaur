@@ -50,7 +50,7 @@ Mot de passe de tous les faux joueurs : `castle-test-1234` (variable `SEED_PASSW
 
 `OverAngelix` : compte du propriétaire, 100 trophées, mot de passe inchangé ; sans château à l'origine, avec un château neuf en version 5 depuis 4f-2.
 
-Commandes : `npm run seed` (rafraîchit les châteaux des faux joueurs sans toucher à leur progression ni au compte OverAngelix) et `npm run seed:reset` (sauvegarde `castle-raid.db.sauvegarde-<date>`, vide tout, recrée OverAngelix et les faux joueurs). À relancer au fil des sous-étapes pour que les faux châteaux utilisent les nouveaux contenus.
+Commandes : `npm run seed` (rafraîchit les châteaux des faux joueurs sans toucher à leur progression ni au compte OverAngelix) et `npm run seed:reset` (sauvegarde `burgle-burg.db.sauvegarde-<date>`, vide tout, recrée OverAngelix et les faux joueurs). À relancer au fil des sous-étapes pour que les faux châteaux utilisent les nouveaux contenus.
 
 ### 4b · Héros (validée)
 

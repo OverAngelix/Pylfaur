@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { FREE_CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, HERO_IDS, castleCost, emptyCastle, playBot, runRaid, validateCastle } from '@castle-raid/sim'
-import type { CastlePlan, HeroId } from '@castle-raid/sim'
+import { FREE_CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, HERO_IDS, castleCost, emptyCastle, playBot, runRaid, validateCastle } from '@burgle-burg/sim'
+import type { CastlePlan, HeroId } from '@burgle-burg/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
 import { ALICE, BOB, bearer, diagonalProof, maxOutLevels, registerAccount, roomOf } from './castle-helpers.ts'

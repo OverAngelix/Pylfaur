@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { CASTLE_LEVELS } from '@castle-raid/sim'
+import { CASTLE_LEVELS } from '@burgle-burg/sim'
 import type { Profile } from '../../client/src/profile-api.ts'
 import WorkshopScreen from '../../client/src/screens/WorkshopScreen.vue'
 

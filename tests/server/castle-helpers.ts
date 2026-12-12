@@ -1,6 +1,6 @@
-import { PLAYABLE_LIMITS, emptyCastle, runRaid, validateCastle } from '@castle-raid/sim'
+import { PLAYABLE_LIMITS, emptyCastle, runRaid, validateCastle } from '@burgle-burg/sim'
 import type { DatabaseSync } from 'node:sqlite'
-import type { CastlePlan, Replay } from '@castle-raid/sim'
+import type { CastlePlan, Replay } from '@burgle-burg/sim'
 
 export const ALICE = 'alice'
 export const BOB = 'bobby'

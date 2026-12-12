@@ -9,7 +9,7 @@ import { OWNER_STATE, OWNER_USERNAME, TESTERS } from './seed-data.ts'
 // (après l'avoir sauvegardée) et recrée le compte du propriétaire avec un château neuf (anneau de huit salles).
 const reset = process.argv.includes('--reset')
 const password = process.env.SEED_PASSWORD ?? 'castle-test-1234'
-const dbPath = process.env.DB_PATH ?? fileURLToPath(new URL('../data/castle-raid.db', import.meta.url))
+const dbPath = process.env.DB_PATH ?? fileURLToPath(new URL('../data/burgle-burg.db', import.meta.url))
 mkdirSync(dirname(dbPath), { recursive: true })
 
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, '-')

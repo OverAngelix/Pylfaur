@@ -1,5 +1,5 @@
 {
-  "name": "@castle-raid/server",
+  "name": "@burgle-burg/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "economy": "tsx --disable-warning=ExperimentalWarning src/economy-report.ts"
   },
   "dependencies": {
-    "@castle-raid/sim": "*",
+    "@burgle-burg/sim": "*",
     "fastify": "^5.12.8"
   },
   "devDependencies": {
