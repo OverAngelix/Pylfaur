@@ -263,7 +263,7 @@ Plan validé par l'utilisateur, avec ces changements : **pas de fontaines de soi
 
 #### Découpage
 - **4g-1 · Robots par classe et banc d'essai** : validée (aucune valeur de jeu changée).
-- **4g-2 · Réglage des valeurs et test de seuil** : faite, à valider (gardiens solides et plus rapides, coûts réduits, mage noir, test `balance.test.ts`).
+- **4g-2 · Réglage des valeurs et test de seuil** : validée (gardiens solides et plus rapides, coûts réduits, mage noir, test `balance.test.ts`).
 - **4g-3 · Durée du raid (120 à 180 s) et économie** : durée maximale entre 120 et 180 s, chronomètre, script de progression et prix de l'Atelier.
 
 #### Seuils visés (4g-2)
@@ -363,7 +363,7 @@ Points de vie : sword 130, archer 80, mage 100 · 10 graines par cas
 - **Le triangle n'a pas d'effet pour l'épéiste** : le seul gardien de magie est le prêtre, qui n'inflige aucun dégât. L'épéiste n'a donc pas de gardien qu'il bat « grâce » au triangle. À traiter en 4g-2.
 - Les raids du robot durent de 3 à 32 s : la limite de 60 s n'est jamais atteinte ; la durée sera décidée en 4g-3.
 
-#### 4g-2 · Réglage des valeurs et test de seuil (faite, à valider)
+#### 4g-2 · Réglage des valeurs et test de seuil (validée)
 Demandes de l'utilisateur prises en compte : plus d'ennemis et de pièges possibles (coûts réduits), gardiens plus rapides, un **mage blanc** (le prêtre actuel, qui soigne) et un **mage noir** (nouveau).
 - [x] **Changement de règle principal : tous les gardiens sont solides.** Un gardien posé dans une porte (une case de large) la barre tant qu'il n'est pas vaincu, comme le bouclier avant. C'est ce qui empêche de « rusher » : le robot qui ignore les gardiens ne passe plus jamais un gardien de porte. Les pièges seuls se contournent toujours en fonçant (rien ne bloque).
 - [x] **Mage noir** (`6`, niveau 6) : tire des sorts de magie à 4 cases (15 de dégâts, un tir toutes les 2 s), fragile (30 PV). Fort contre l'archer, faible contre l'épéiste. Son sort est violet. **Mage blanc** : nom du prêtre (`3`, identifiant `priest` inchangé), soigne 2 PV toutes les 2 s dans 3 cases au lieu de 3 : à 3 PV, aucun héros à distance ne pouvait le dépasser.
@@ -375,7 +375,7 @@ Demandes de l'utilisateur prises en compte : plus d'ennemis et de pièges possib
 - [x] **Test de seuil** (`tests/sim/balance.test.ts`, 18 tests) : chaque classe 60 à 90 % de victoires sur les châteaux gardés (« meilleur des deux » robots : combat ou rush), 15 points d'écart au plus, chacune a un point fort (plus de 90 %) et un point faible (moins de 60 %), le triangle se voit (épéiste contre archers gardiens, archer contre mages noirs, mage contre le chef), le rush gagne au plus 55 % des châteaux gardés, un gardien de porte arrête toujours le rush
 - [x] Scénarios de référence refaits (14, de 45 à 119 points) pour remplir les budgets, avec des gardes de porte ; la forteresse (119 points) reste trop dure pour les robots, c'est voulu (contenu de fin de partie)
 - [x] Tests existants mis à jour aux nouvelles valeurs (coûts, dégâts, vision, PV, résultats figés)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur (« niveau 6 contre un niveau 6 : je galère » : difficulté jugée bonne)
 
 ##### Mesure après réglage, 10 graines par cas, victoires · PV restants · secondes
 Points de vie : sword 120, archer 95, mage 100 · 10 graines par cas
