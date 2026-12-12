@@ -35,7 +35,7 @@ describe('POST /api/castles', () => {
     expectWins(plan, proof)
     const res = await publish(ALICE, { plan, proof })
     expect(res.statusCode).toBe(201)
-    expect(asJson(res)).toMatchObject({ cost: 40, result: { status: 'won' } })
+    expect(asJson(res)).toMatchObject({ cost: 24, result: { status: 'won' } })
     expect(asJson(res).id).toMatch(/^[A-Za-z0-9_-]{8}$/)
   })
 
@@ -46,7 +46,7 @@ describe('POST /api/castles', () => {
     const res = await publish(ALICE, { plan: castleWithObstacles(), proof })
     expect(res.statusCode).toBe(200)
     expect(asJson(res).id).toBe(first.id)
-    expect(asJson(await get(`/api/castles/${first.id}`)).cost).toBe(40)
+    expect(asJson(await get(`/api/castles/${first.id}`)).cost).toBe(24)
   })
 
   test('republier trop vite est refusé (429) avec le temps d’attente, puis accepté au bout de 10 minutes', async () => {
@@ -145,7 +145,7 @@ describe('lecture des châteaux', () => {
   test('GET /api/castles/:id renvoie le plan sans jamais révéler le propriétaire', async () => {
     const res = await get(`/api/castles/${aliceId}`, BOB)
     expect(res.statusCode).toBe(200)
-    expect(asJson(res)).toMatchObject({ id: aliceId, plan: castleWithObstacles(), cost: 40, mine: false })
+    expect(asJson(res)).toMatchObject({ id: aliceId, plan: castleWithObstacles(), cost: 24, mine: false })
     expect(JSON.stringify(asJson(res))).not.toContain(ALICE)
     expect(JSON.stringify(asJson(res))).not.toContain(tokens[ALICE] as string)
     expect(Object.keys(asJson(res)).sort()).toEqual(['cost', 'id', 'mine', 'plan', 'updatedAt'])
@@ -164,7 +164,7 @@ describe('lecture des châteaux', () => {
     expect((await get('/api/castles/mine', BOB)).statusCode).toBe(404)
     const res = await get('/api/castles/mine', ALICE)
     expect(res.statusCode).toBe(200)
-    expect(asJson(res)).toMatchObject({ id: aliceId, plan: castleWithObstacles(), cost: 40 })
+    expect(asJson(res)).toMatchObject({ id: aliceId, plan: castleWithObstacles(), cost: 24 })
     expect((await get('/api/castles/mine')).statusCode).toBe(401)
   })
 

@@ -32,7 +32,7 @@ describe('POST /api/raids/verify : replays croisés client / serveur', () => {
     const { status, body } = await verify(played)
     expect(status).toBe(200)
     expect(body.result).toEqual(played.claimed)
-    expect(body.result).toMatchObject({ status: 'won', ticks: 120, hp: 130 })
+    expect(body.result).toMatchObject({ status: 'won', ticks: 120, hp: 120 })
     expect(body.match).toBe(true)
   })
 

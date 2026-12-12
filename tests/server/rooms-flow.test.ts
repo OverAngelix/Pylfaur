@@ -28,18 +28,18 @@ function build(cells: [number, number, string][], rooms = ['pillars', 'chicane',
   return { ...base, rows: rows.map((r) => r.join('')) }
 }
 
-// Une pointe, un soldat dans la chicane, une mine, un mur ajouté et la porte du haut fermée : 10 + 15 + 10 + 3 + 10 = 48 points.
+// Une pointe, un soldat dans la chicane, une mine, un mur ajouté et la porte du haut fermée : 6 + 10 + 6 + 3 + 10 = 35 points.
 const castle = () => build([[4, 2, '^'], [12, 3, '1'], [6, 8, 'X'], [3, 3, '#'], [8, 3, '#']])
 
 describe('publier un château en salles', () => {
   test('publié en version 4 avec son coût (contenus, murs et porte fermée), plan et salles conservés', async () => {
     const plan = castle()
-    expect(planCost(plan)).toBe(48)
+    expect(planCost(plan)).toBe(35)
     const v = validateCastle(plan)
     if (!v.ok) throw new Error(JSON.stringify(v.errors))
     const res = await call(ALICE, 'POST', '/api/castles', { plan, proof: playBot(v.room, 1).replay })
     expect(res.statusCode).toBe(201)
-    expect(json(res).cost).toBe(48)
+    expect(json(res).cost).toBe(35)
     const stored = json(await call(ALICE, 'GET', '/api/castles/mine'))
     expect(stored.plan.version).toBe(ROOM_CASTLE_VERSION)
     expect(stored.plan.rooms).toEqual(['pillars', 'chicane', 'nave', 'alcoves'])
@@ -111,7 +111,7 @@ describe('château modulable (version 5)', () => {
     if (!v.ok) throw new Error(JSON.stringify(v.errors))
     const res = await call(ALICE, 'POST', '/api/castles', { plan, proof: playBot(v.room, 1).replay })
     expect(res.statusCode).toBe(201)
-    expect(json(res).cost).toBe(25)
+    expect(json(res).cost).toBe(16)
     const stored = json(await call(ALICE, 'GET', '/api/castles/mine'))
     expect(stored.plan.version).toBe(MODULAR_CASTLE_VERSION)
     expect(stored.plan.rooms).toEqual([...CROSS])

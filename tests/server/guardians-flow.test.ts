@@ -27,7 +27,7 @@ const withGuardian = (char: string, x = 8, y = 4): CastlePlan => ({
   rows: emptyCastle().rows.map((r, yy) => (yy === y ? r.slice(0, x) + char + r.slice(x + 1) : r)),
 })
 
-// Soldat + archer + prêtre + deux barricades = 15 + 20 + 15 + 10 = 60 points : tout le budget.
+// Soldat + archer + mage blanc + deux barricades (10 + 12 + 10 + 6 = 38 points) : tout le budget.
 const garrison = (): CastlePlan => ({
   version: FREE_CASTLE_VERSION,
   rows: [
@@ -67,7 +67,7 @@ describe('publier un château gardé', () => {
   })
 
   test('une preuve qui ne gagne pas le château gardé est refusée', async () => {
-    expect(castleCost(garrison().rows)).toBe(60)
+    expect(castleCost(garrison().rows)).toBe(38)
     const res = await call(ALICE, 'POST', '/api/castles', { plan: garrison(), proof: { version: 2, hero: 'sword', seed: 1, inputs: [] } })
     expect(res.statusCode).toBe(400)
   })

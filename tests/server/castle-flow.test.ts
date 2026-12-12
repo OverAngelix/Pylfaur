@@ -41,7 +41,7 @@ function fetchOverApp(): typeof fetch {
   }) as typeof fetch
 }
 
-// Un château dessiné avec l'éditeur du client : quatre pointes sur des emplacements (40 points), hors du chemin du robot.
+// Un château dessiné avec l'éditeur du client : quatre pointes sur des emplacements (24 points), hors du chemin du robot.
 function drawCastle(): CastleEditor {
   const editor = new CastleEditor()
   editor.setTool('spikes')
@@ -89,15 +89,15 @@ describe('publier puis piller, deux identités', () => {
     expect(test.state.status).toBe('won')
 
     const published = await publishCastle(ALICE, plan, test.replay(), fetchImpl)
-    expect(published).toMatchObject({ cost: 40, created: true })
+    expect(published).toMatchObject({ cost: 24, created: true })
 
     expect(await listOtherCastles(ALICE, fetchImpl)).toEqual([])
     const forBob = await listOtherCastles(BOB, fetchImpl)
     expect(forBob).toHaveLength(1)
-    expect(forBob[0]).toMatchObject({ id: published.id, cost: 40 })
+    expect(forBob[0]).toMatchObject({ id: published.id, cost: 24 })
 
     const castle = await fetchCastle(published.id, BOB, fetchImpl)
-    expect(castle).toMatchObject({ id: published.id, plan, cost: 40, mine: false })
+    expect(castle).toMatchObject({ id: published.id, plan, cost: 24, mine: false })
     expect((await fetchCastle(published.id, ALICE, fetchImpl))?.mine).toBe(true)
 
     // Bob pille 12 fois : à chaque fois le serveur donne la graine, le client joue, le serveur rejoue et règle.
@@ -157,7 +157,7 @@ describe('publier puis piller, deux identités', () => {
     const reopened = new CastleEditor()
     reopened.load(mine!.plan)
     expect(reopened.plan).toEqual(plan)
-    expect(reopened.cost).toBe(40)
+    expect(reopened.cost).toBe(24)
   })
 
   test('publier à nouveau remplace le château et garde son identifiant', async () => {
@@ -169,7 +169,7 @@ describe('publier puis piller, deux identités', () => {
     edited.setTool('erase')
     edited.paintOnce(6, 1)
     const second = await publishCastle(ALICE, edited.plan, winTheCastle(edited.plan).replay(), fetchImpl)
-    expect(second).toMatchObject({ id: created.id, cost: 30, created: false })
+    expect(second).toMatchObject({ id: created.id, cost: 18, created: false })
     expect((await fetchCastle(created.id, BOB, fetchImpl))?.plan).toEqual(edited.plan)
   })
 

@@ -63,7 +63,7 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
     const plan = withTrap('^', 1)
     const res = await call(ALICE, 'POST', '/api/castles', { plan, proof: diagonalProof() })
     expect(res.statusCode).toBe(201)
-    expect(json(res).cost).toBe(10)
+    expect(json(res).cost).toBe(6)
     expect(json(await call(ALICE, 'GET', '/api/castles/mine')).plan.version).toBe(1)
   })
 
@@ -81,7 +81,7 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
 
   test('la preuve est rejouée avec les nouveaux pièges : une preuve qui ne gagne pas le château est refusée', async () => {
     const plan = mixed()
-    expect(castleCost(plan.rows)).toBe(55)
+    expect(castleCost(plan.rows)).toBe(33)
     const res = await call(ALICE, 'POST', '/api/castles', { plan, proof: { version: 2, hero: 'sword', seed: 1, inputs: [] } })
     expect(res.statusCode).toBe(400)
     expect(json(res).error).toContain('gagner')

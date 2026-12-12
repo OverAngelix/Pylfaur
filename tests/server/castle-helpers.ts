@@ -37,7 +37,7 @@ export function roomOf(plan: CastlePlan) {
   return v.room
 }
 
-// Château avec pièges et barricades, hors de la trajectoire de la course en diagonale (coût 40).
+// Château avec pièges et barricades, hors de la trajectoire de la course en diagonale (coût 24).
 export function castleWithObstacles(): CastlePlan {
   return put(emptyCastle(), [[10, 2, '^'], [11, 2, '^'], [12, 2, '^'], [3, 6, 'B'], [4, 6, 'B']])
 }

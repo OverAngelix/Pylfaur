@@ -54,7 +54,7 @@ describe('GET /api/castles : liste des adversaires', () => {
     expect((await list(BOB)).map((c) => c.id)).toEqual([alice])
     expect((await list(ALICE))[0]).toEqual({
       id: bob,
-      cost: 40,
+      cost: 24,
       updatedAt: new Date(clock).toISOString(),
       owner: { username: BOB, trophies: START_TROPHIES, level: 1 },
       loot: 200,

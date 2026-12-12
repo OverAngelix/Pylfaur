@@ -164,12 +164,12 @@ describe('publication selon le niveau', () => {
 
   test('budget du niveau : 60 au niveau 1, 70 au niveau 2', async () => {
     const plan = emptyModularCastle()
-    const spikes = (n: number) => plan.rows.map((r, y) => (y === 2 ? r.slice(0, 1) + '^'.repeat(n) + r.slice(1 + n) : r))
-    const withSpikes = (n: number): CastlePlan => ({ ...plan, rows: spikes(n) })
-    expect(json(await post(ALICE, withSpikes(7))).errors.map((e: { code: string }) => e.code)).toContain('budget')
+    // Onze pointes (66 points) : sept sur la ligne 2, quatre sur la ligne 4.
+    const withSpikes: CastlePlan = { ...plan, rows: plan.rows.map((r, y) => (y === 2 ? r.slice(0, 1) + '^'.repeat(7) + r.slice(8) : y === 4 ? r.slice(0, 1) + '^'.repeat(4) + r.slice(5) : r)) }
+    expect(json(await post(ALICE, withSpikes)).errors.map((e: { code: string }) => e.code)).toContain('budget')
     setAccount(ALICE, { level: 2 })
-    // sept pointes (70 points) tiennent dans le budget du niveau 2 ; la preuve fausse est refusée plus loin, pas pour le budget
-    const res = await post(ALICE, withSpikes(7))
+    // 66 points tiennent dans le budget du niveau 2 ; la preuve fausse est refusée plus loin, pas pour le budget
+    const res = await post(ALICE, withSpikes)
     expect(json(res).errors ?? []).toEqual([])
   })
 

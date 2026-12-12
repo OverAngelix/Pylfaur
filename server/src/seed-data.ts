@@ -78,8 +78,8 @@ export const TESTERS: readonly Tester[] = [
     trophies: 60,
     gold: 510,
     treasure: 400,
-    note: 'Quatre salles carrées : un archer, un soldat, une lame verticale et une pointe ; trésor presque vidé (400).',
-    plan: roomPlan(['square', 'square', 'square', 'square'], [[4, 3, '^'], [12, 2, '2'], [12, 9, '1'], [13, 8, 'V']]),
+    note: 'Quatre salles carrées : un archer, un soldat, un mage noir, une lame verticale et une pointe ; trésor presque vidé (400).',
+    plan: roomPlan(['square', 'square', 'square', 'square'], [[4, 3, '^'], [12, 2, '2'], [12, 9, '1'], [13, 8, 'V'], [10, 8, '6']]),
   },
   {
     username: 'Roland_Acier',
@@ -87,7 +87,7 @@ export const TESTERS: readonly Tester[] = [
     trophies: 180,
     gold: 1200,
     shieldHours: 24,
-    note: 'Trésor gardé par un soldat entre deux barricades, un prêtre devant ; protégé par un bouclier (grisé dans la liste).',
+    note: 'Trésor gardé par un soldat entre deux barricades, un mage blanc devant ; protégé par un bouclier (grisé dans la liste).',
     plan: roomPlan(
       ['square', 'pillars', 'square', 'arena'],
       [[15, 9, '.'], [12, 3, 'T'], [11, 3, 'B'], [13, 3, 'B'], [10, 3, '3'], [12, 2, '1'], [4, 2, '^'], [4, 4, '^']],
@@ -144,7 +144,7 @@ export const TESTERS: readonly Tester[] = [
     level: 5,
     trophies: 210,
     gold: 1500,
-    note: 'Version 5 : serpent de sept salles. Le trésor est au bout, dans la dernière salle ; prêtre, soldat, archer et pointe sur le chemin.',
+    note: 'Version 5 : serpent de sept salles. Le trésor est au bout, dans la dernière salle ; mage blanc, soldat, archer et pointe sur le chemin.',
     plan: modularPlan(
       ['corridors', 'chicane', 'arena', 'square', N, N, N, 'pillars', N, N, 'alcoves', 'nave'],
       [[12, 3, '1'], [20, 3, '2'], [28, 3, '3'], [29, 9, '^'], [31, 15, '.'], [20, 15, 'T']],
