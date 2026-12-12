@@ -57,6 +57,10 @@ export interface CastleLimits {
 
 export const DEFAULT_CASTLE_LIMITS: Readonly<CastleLimits> = { width: CASTLE_WIDTH, height: CASTLE_HEIGHT, budget: CASTLE_BUDGET }
 
+// Un château déjà publié se rejoue quel que soit son prix : le budget, le nombre de salles et les contenus débloqués se vérifient à la publication,
+// avec le niveau de son propriétaire. Au raid, seules les règles de forme comptent (plan lisible, chemin jusqu'au trésor…).
+export const PLAYABLE_LIMITS: Readonly<CastleLimits> = { ...DEFAULT_CASTLE_LIMITS, budget: Number.POSITIVE_INFINITY }
+
 // `cost` est toujours renseigné (0 si le format est illisible) : l'éditeur l'affiche même pour un plan incomplet.
 export type CastleValidation =
   | { ok: true; errors: []; cost: number; room: Room }

@@ -40,7 +40,7 @@ describe('définitions des gardiens', () => {
     expect([...GUARDIAN_KINDS]).toEqual(['soldier', 'bowman', 'priest', 'shield', 'chief', 'darkmage'])
     expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].char)).toEqual(['1', '2', '3', '4', '5', '6'])
     expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].cost)).toEqual([10, 12, 10, 12, 25, 16])
-    expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].hp)).toEqual([40, 40, 40, 120, 180, 35])
+    expect(GUARDIAN_KINDS.map((k) => GUARDIANS[k].hp)).toEqual([40, 45, 40, 120, 180, 30])
     expect(isGuardianKind('shield')).toBe(true)
     expect(isGuardianKind('dragon')).toBe(false)
   })
@@ -219,9 +219,9 @@ describe('archer gardien et projectiles', () => {
     expect([firstHit('mage'), firstHit('archer')]).toEqual([8, 10])
   })
 
-  test('le mage noir tire des sorts de magie : 11 contre l’épéiste (mêlée > magie), 17 contre l’archer (magie > distance), 14 contre le mage', () => {
-    expect(GUARDIANS.darkmage).toMatchObject({ affinity: 'magic', role: 'ranged', damage: 14 })
-    expect([firstHit('sword', '6'), firstHit('archer', '6'), firstHit('mage', '6')]).toEqual([11, 17, 14])
+  test('le mage noir tire des sorts de magie : 12 contre l’épéiste (mêlée > magie), 18 contre l’archer (magie > distance), 15 contre le mage', () => {
+    expect(GUARDIANS.darkmage).toMatchObject({ affinity: 'magic', role: 'ranged', damage: 15 })
+    expect([firstHit('sword', '6'), firstHit('archer', '6'), firstHit('mage', '6')]).toEqual([12, 18, 15])
   })
 
   test('le projectile du mage noir porte son affinité, celui de l’archer ennemi aussi', () => {

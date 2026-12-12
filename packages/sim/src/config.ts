@@ -60,6 +60,6 @@ export const REPUBLISH_COOLDOWN_MINUTES = 10
 // Trophées d'un nouveau compte (de quoi voir une défaite se traduire par un recul).
 export const START_TROPHIES = 100
 // Nombre de châteaux affichés dans la liste des adversaires (disponibles d'abord, trophées proches en premier).
-export const MATCH_LIST_SIZE = 10
+export const MATCH_LIST_SIZE = 15
 // Un raid lancé doit être terminé dans ce délai, sinon il est abandonné (compté comme un échec pour l'attaquant).
 export const RAID_VALIDITY_MINUTES = 5

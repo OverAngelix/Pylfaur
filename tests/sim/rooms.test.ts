@@ -174,13 +174,13 @@ describe('validation des salles', () => {
 describe('coût des murs et des portes', () => {
   const base = emptyRoomCastle()
 
-  test('un mur ajouté sur un sol vaut 3 points', () => {
+  test('un mur ajouté sur un sol vaut 1 point', () => {
     const plan = put(base, [[3, 2, '#'], [4, 2, '#']])
     expect(planCost(plan)).toBe(2 * WALL_COST)
-    expect(validateCastle(plan).cost).toBe(6)
+    expect(validateCastle(plan).cost).toBe(2 * WALL_COST)
   })
 
-  test('un mur sur un sol vaut 3 points, comme ailleurs dans la salle', () => {
+  test('un mur sur un sol vaut 1 point, comme ailleurs dans la salle', () => {
     expect(planCost(put(base, [[1, 1, '#']]))).toBe(WALL_COST)
   })
 
@@ -195,15 +195,13 @@ describe('coût des murs et des portes', () => {
     expect(castleCost(plan.rows)).toBe(16) // castleCost ne compte que les contenus
   })
 
-  test('le budget de 60 s’applique aux murs : vingt murs passent, le vingt et unième dépasse', () => {
-    const cells: [number, number, string][] = []
-    for (const y of [1, 11]) for (let x = 1; x <= 15; x++) if (x !== 8) cells.push([x, y, '#'])
-    const row = (y: number) => cells.filter((c) => c[1] === y)
-    const walls = [...row(1).filter((c) => c[0] >= 9), ...row(11)] // coins sans effet sur le chemin : rangées du haut de la salle 1 et du bas des salles 2 et 3
-    const plan = put(base, walls.slice(0, 20))
+  test('le budget de 60 s’applique aux murs : soixante murs passent, le soixante et unième dépasse', () => {
+    // Rangées du haut et du bas des salles : elles ne coupent aucun chemin.
+    const cells = [...[1, 2, 10, 11].flatMap((y) => [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, y])), ...[9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, 4])].map(([x, y]): [number, number, string] => [x, y, '#'])
+    const plan = put(base, cells.slice(0, 60))
     expect(planCost(plan)).toBe(60)
     expect(codes(plan)).not.toContain('budget')
-    expect(codes(put(base, walls.slice(0, 21)))).toContain('budget')
+    expect(codes(put(base, cells.slice(0, 61)))).toContain('budget')
     expect(CASTLE_BUDGET).toBe(60)
   })
 

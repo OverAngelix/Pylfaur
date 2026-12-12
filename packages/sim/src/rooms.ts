@@ -11,7 +11,7 @@ export const ROOM_CASTLE_WIDTH = ROOM_COLS * (ROOM_W + 1) + 1
 export const ROOM_CASTLE_HEIGHT = ROOM_ROWS * (ROOM_H + 1) + 1
 
 // Murs ajoutés par le joueur : sur une case libre, ou pour fermer une porte entre deux salles.
-export const WALL_COST = 3
+export const WALL_COST = 1
 export const DOOR_CLOSE_COST = 10
 
 export const ROOM_TEMPLATE_IDS = ['square', 'pillars', 'cross', 'chicane', 'corridors', 'arena', 'nave', 'alcoves'] as const

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  CASTLE_VERSION, DEFAULT_MODULAR_ROOMS, HERO_IDS, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, RAID_MAX_TICKS, ROOM_CASTLE_VERSION, ROOM_SLOTS, START_CELL, DEFAULT_TREASURE_CELL,
+  WALL_COST, CASTLE_VERSION, DEFAULT_MODULAR_ROOMS, HERO_IDS, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, RAID_MAX_TICKS, ROOM_CASTLE_VERSION, ROOM_SLOTS, START_CELL, DEFAULT_TREASURE_CELL,
   defaultTreasureCellOf, emptyModularCastle, emptyRoomCastle, freeCellsPerRoom, gridOf, occupiedSlots, planCost, playBot, roomLayout, roomsConnected,
   roomSlotAt, startCellOf, validateCastle,
 } from '@castle-raid/sim'
@@ -167,8 +167,8 @@ describe('validation de la version 5', () => {
     expect(codes(put(base, [[20, 3, '^']]))).toContain('layout')
   })
 
-  test('coûts : mur ajouté 3 points, porte fermée 10 points, contenus au budget', () => {
-    expect(planCost(put(base, [[12, 10, '#']]))).toBe(3)
+  test('coûts : mur ajouté 1 point, porte fermée 10 points, contenus au budget', () => {
+    expect(planCost(put(base, [[12, 10, '#']]))).toBe(WALL_COST)
     expect(planCost(put(base, [[12, 6, '#']]))).toBe(10)
     expect(planCost(put(base, [[12, 10, '^'], [13, 10, '1']]))).toBe(6 + 10)
     expect(codes(put(base, [[12, 6, '#']]))).toEqual(['no-path']) // la croix n'a qu'un chemin : fermer sa porte coupe le château

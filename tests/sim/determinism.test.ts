@@ -19,11 +19,10 @@ describe('déterminisme du paquet sim', () => {
     expect(runRaid(demoRoom(), scriptedWin(1))).toEqual({ status: 'won', ticks: 120, hp: 120, hash: 1191629283 })
   })
 
-  // Le mage a les valeurs de base du prototype (vitesse 130, 100 points de vie) : ces résultats sont ceux d'avant l'arrivée
-  // des héros et des compétences. Qu'ils n'aient pas bougé prouve que la mécanique commune n'a pas changé.
+  // Résultats figés du mage (vitesse 130, 115 points de vie depuis 4g-2 ; 100 avant). Seuls les points de vie ont changé : ticks identiques.
   test('raid figé par le piège (mage) : la graine décide si le piège touche, résultats identiques à ceux d’avant les héros', () => {
-    expect(runRaid(demoRoom(), scriptedTrapRoute(0, 'mage'))).toEqual({ status: 'won', ticks: 127, hp: 100, hash: 2978975118 })
-    expect(runRaid(demoRoom(), scriptedTrapRoute(1, 'mage'))).toEqual({ status: 'won', ticks: 127, hp: 90, hash: 1242025950 })
+    expect(runRaid(demoRoom(), scriptedTrapRoute(0, 'mage'))).toEqual({ status: 'won', ticks: 127, hp: 115, hash: 2697288265 })
+    expect(runRaid(demoRoom(), scriptedTrapRoute(1, 'mage'))).toEqual({ status: 'won', ticks: 127, hp: 105, hash: 757478237 })
   })
 
   test.each(HERO_IDS)('chaque héros (%s) rejoue exactement le même raid, plusieurs fois', (hero) => {

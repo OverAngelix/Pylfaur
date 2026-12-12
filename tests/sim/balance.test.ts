@@ -43,13 +43,13 @@ describe('équilibre des classes (châteaux gardés)', () => {
 })
 
 describe('le triangle se voit dans les résultats', () => {
-  test('l’épéiste craint les archers gardiens, l’archer les mages noirs, le mage la mêlée solide (chef)', () => {
+  test('l’épéiste craint les archers gardiens, l’archer le chef, le mage les deux boucliers', () => {
     expect(winRate(fight, 'sword', ['bowmen'])).toBeLessThan(0.5)
-    expect(winRate(fight, 'archer', ['darkmages'])).toBeLessThan(0.5)
-    expect(winRate(fight, 'mage', ['chief'])).toBeLessThan(0.5)
+    expect(winRate(fight, 'archer', ['chief'])).toBeLessThan(0.5)
+    expect(winRate(fight, 'mage', ['shield-wall'])).toBeLessThan(0.5)
   })
 
-  test('et chacun domine son contraire : épéiste contre mages noirs, archer contre archers gardiens, mage contre archers gardiens', () => {
+  test('et chacun domine son contraire : épéiste contre mages noirs, archer et mage contre archers gardiens', () => {
     expect(winRate(fight, 'sword', ['darkmages'])).toBeGreaterThanOrEqual(0.9)
     expect(winRate(fight, 'archer', ['bowmen'])).toBeGreaterThanOrEqual(0.9)
     expect(winRate(fight, 'mage', ['bowmen'])).toBeGreaterThanOrEqual(0.9)

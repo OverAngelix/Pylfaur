@@ -87,7 +87,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   // Polyvalent : dégâts de zone, déplacement instantané, bouclier d'énergie. Reprend les valeurs de base du prototype.
   mage: {
     id: 'mage',
-    maxHp: HERO_MAX_HP,
+    maxHp: 115,
     speed: HERO_SPEED,
     half: HERO_HALF,
     attack: { range: 3 * UNIT, damage: 1, cooldown: 24, targets: 'nearest', splash: UNIT },
@@ -222,7 +222,7 @@ export const GUARDIANS: Record<GuardianKind, GuardianDef> = {
     damage: 10, reach: 800, cooldown: seconds(1), healAmount: 0, healRadius: 0, solid: true,
   },
   bowman: {
-    id: 'bowman', char: '2', cost: 12, hp: 40, speed: 80, half: 300, affinity: 'ranged', role: 'ranged',
+    id: 'bowman', char: '2', cost: 12, hp: 45, speed: 80, half: 300, affinity: 'ranged', role: 'ranged',
     damage: 10, reach: 3500, cooldown: seconds(1.5), healAmount: 0, healRadius: 0, solid: true,
   },
   priest: {
@@ -235,8 +235,8 @@ export const GUARDIANS: Record<GuardianKind, GuardianDef> = {
   },
   // Mage noir : tire de loin des projectiles de magie (le « mage blanc » est le prêtre, qui soigne).
   darkmage: {
-    id: 'darkmage', char: '6', cost: 16, hp: 35, speed: 90, half: 300, affinity: 'magic', role: 'ranged',
-    damage: 14, reach: 4000, cooldown: seconds(2), healAmount: 0, healRadius: 0, solid: true,
+    id: 'darkmage', char: '6', cost: 16, hp: 30, speed: 90, half: 300, affinity: 'magic', role: 'ranged',
+    damage: 15, reach: 4000, cooldown: seconds(2), healAmount: 0, healRadius: 0, solid: true,
   },
   chief: {
     id: 'chief', char: '5', cost: 25, hp: 180, speed: 100, half: 400, affinity: 'neutral', role: 'melee',
