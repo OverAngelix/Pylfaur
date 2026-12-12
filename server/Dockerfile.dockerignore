@@ -1,0 +1,13 @@
+# Lu par BuildKit pour server/Dockerfile (contexte = racine du dépôt) : on n'envoie que le nécessaire.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages
+!client/package.json
+!server
+**/node_modules
+# Jamais la base locale (comptes, châteaux) ni les secrets dans une image.
+server/data
+**/.env*
+**/.DS_Store

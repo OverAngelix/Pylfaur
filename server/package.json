@@ -14,9 +14,7 @@
   },
   "dependencies": {
     "@burgle-burg/sim": "*",
-    "fastify": "^5.12.8"
-  },
-  "devDependencies": {
+    "fastify": "^5.12.8",
     "tsx": "^4.23.15"
   }
 }
