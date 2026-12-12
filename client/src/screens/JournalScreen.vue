@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { timeAgo } from '../format.ts'
 import { describeReceived, describeSent } from '../journal.ts'
 import type { ReceivedRaid, SentRaid } from '../journal-api.ts'
+import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 
 // `received` et `sent` valent null tant qu'ils se chargent.
@@ -32,10 +33,15 @@ const tab = ref<Tab>('received')
       </button>
     </div>
 
-    <p v-if="error" class="list-error" role="alert">{{ error }}</p>
+    <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
 
     <template v-if="tab === 'received'">
-      <p v-if="received === null && !error" class="list-note">Chargement…</p>
+      <template v-if="received === null && !error">
+        <p class="list-note"><span class="spinner" aria-hidden="true"></span>Chargement…</p>
+        <ul class="skeleton-list" aria-hidden="true">
+          <li v-for="n in 3" :key="n" class="skeleton-card"><span class="skeleton skeleton-icon"></span><span class="skeleton-lines"><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-short"></span></span></li>
+        </ul>
+      </template>
       <ul v-else-if="received && received.length > 0" class="list-items">
         <li v-for="raid in received" :key="raid.id" class="journal-line" :data-tone="describeReceived(raid).tone">
           <span class="journal-icon" aria-hidden="true"><Icon :name="TONE_ICON[describeReceived(raid).tone]" /></span>
@@ -47,7 +53,12 @@ const tab = ref<Tab>('received')
     </template>
 
     <template v-else>
-      <p v-if="sent === null && !error" class="list-note">Chargement…</p>
+      <template v-if="sent === null && !error">
+        <p class="list-note"><span class="spinner" aria-hidden="true"></span>Chargement…</p>
+        <ul class="skeleton-list" aria-hidden="true">
+          <li v-for="n in 3" :key="n" class="skeleton-card"><span class="skeleton skeleton-icon"></span><span class="skeleton-lines"><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-short"></span></span></li>
+        </ul>
+      </template>
       <ul v-else-if="sent && sent.length > 0" class="list-items">
         <li v-for="raid in sent" :key="raid.id" class="journal-line" :data-tone="describeSent(raid).tone">
           <span class="journal-icon" aria-hidden="true"><Icon :name="TONE_ICON[describeSent(raid).tone]" /></span>

@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { login, registerAccount } from '../auth-api.ts'
 import type { Session } from '../session.ts'
+import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 
 const props = defineProps<{ notice?: string }>()
@@ -47,7 +48,7 @@ async function submit(): Promise<void> {
       <h1 class="menu-title">Castle Raid</h1>
       <p class="menu-subtitle">Connecte-toi pour jouer.</p>
     </header>
-    <p v-if="props.notice" class="auth-notice" role="status">{{ props.notice }}</p>
+    <Banner v-if="props.notice" kind="info" class="auth-notice">{{ props.notice }}</Banner>
 
     <div class="auth-card card">
     <div class="auth-tabs" role="tablist">
@@ -82,7 +83,7 @@ async function submit(): Promise<void> {
       <p v-if="mode === 'register'" class="auth-hint">
         Pseudo visible des autres joueurs : 3 à 20 caractères (lettres, chiffres, _ et -), au moins 2 lettres, sans mot réservé ni grossier. Mot de passe : 8 caractères minimum. Pas d’e-mail : un mot de passe perdu ne se récupère pas.
       </p>
-      <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
+      <Banner v-if="error" kind="error" class="auth-error">{{ error }}</Banner>
       <button type="submit" class="btn btn-primary" :disabled="busy">{{ mode === 'register' ? 'Créer mon compte' : 'Se connecter' }}</button>
     </form>
     </div>

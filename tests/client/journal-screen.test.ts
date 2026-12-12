@@ -39,6 +39,14 @@ describe('JournalScreen', () => {
     const wrapper = show({ received: null, sent: null })
     expect(wrapper.get('.list-note').text()).toBe('Chargement…')
     expect(wrapper.get('[data-action="refresh"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('.skeleton-card')).toHaveLength(3)
+  })
+
+  test('chargement : squelettes aussi sur l’onglet des raids lancés, plus rien une fois chargé', async () => {
+    const loading = show({ received: [], sent: null })
+    await loading.get('[data-tab="sent"]').trigger('click')
+    expect(loading.findAll('.skeleton-card')).toHaveLength(3)
+    expect(show({ received, sent }).find('.skeleton-list').exists()).toBe(false)
   })
 
   test('journal vide : un message par onglet', async () => {
@@ -51,7 +59,9 @@ describe('JournalScreen', () => {
   test('erreur affichée, sans « Chargement… » qui tourne', () => {
     const wrapper = show({ received: null, sent: null, error: 'Serveur injoignable' })
     expect(wrapper.get('.list-error').text()).toBe('Serveur injoignable')
+    expect(wrapper.get('.list-error').attributes('data-kind')).toBe('error')
     expect(wrapper.find('.list-note').exists()).toBe(false)
+    expect(wrapper.find('.skeleton-list').exists()).toBe(false)
   })
 
   test('Actualiser et Menu envoient leur événement', async () => {

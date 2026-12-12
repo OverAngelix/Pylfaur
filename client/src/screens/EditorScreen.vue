@@ -4,6 +4,7 @@ import type { RoomTemplateId } from '@castle-raid/sim'
 import type { CastleEditor, Tool } from '../editor/castle-editor.ts'
 import { EditorCanvas } from '../editor/editor-canvas.ts'
 import { readEditorState } from '../editor/editor-ui-state.ts'
+import Banner from '../components/Banner.vue'
 import EditorPanel from './EditorPanel.vue'
 
 const props = defineProps<{ editor: CastleEditor; notice?: string }>()
@@ -51,7 +52,7 @@ function selectTool(tool: Tool): void {
 <template>
   <div class="screen editor-layout">
     <div ref="container" class="editor-view" :class="{ 'editor-view-hand': handMode }">
-      <p v-if="error" class="screen-error">{{ error }}</p>
+      <div v-if="error" class="screen-error"><Banner kind="error">{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
     </div>
     <EditorPanel
       :state="state"

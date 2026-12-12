@@ -2,6 +2,7 @@
 import { MAX_RAIDS_PER_CASTLE_PER_WINDOW, QUOTA_WINDOW_HOURS } from '@castle-raid/sim'
 import type { CastleSummary } from '../castles-api.ts'
 import { formatDuration, timeAgo } from '../format.ts'
+import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 
 // `castles` vaut null tant que la liste se charge.
@@ -31,8 +32,13 @@ function lockedText(castle: CastleSummary): string {
       <button type="button" class="list-refresh" data-action="refresh" :disabled="castles === null || busy" @click="$emit('refresh')"><Icon name="refresh" /><span class="list-refresh-text">Actualiser</span></button>
     </header>
 
-    <p v-if="error" class="list-error" role="alert">{{ error }}</p>
-    <p v-if="castles === null && !error" class="list-note">Chargement…</p>
+    <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
+    <template v-if="castles === null && !error">
+      <p class="list-note"><span class="spinner" aria-hidden="true"></span>Chargement…</p>
+      <ul class="skeleton-list" aria-hidden="true">
+        <li v-for="n in 3" :key="n" class="skeleton-card"><span class="skeleton skeleton-icon"></span><span class="skeleton-lines"><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-short"></span></span></li>
+      </ul>
+    </template>
 
     <template v-else-if="castles && castles.length > 0">
       <ul class="list-items">

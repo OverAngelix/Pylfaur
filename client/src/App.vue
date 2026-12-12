@@ -16,8 +16,10 @@ import { clearSession, loadSession, saveSession } from './session.ts'
 import type { Session } from './session.ts'
 import type { RaidAction } from './game/raid-game.ts'
 import { backdropFor } from './backdrop-mode.ts'
+import { useBoot } from './boot.ts'
 import { applyMotionSetting, useSettings } from './use-settings.ts'
 import BackdropLayer from './components/BackdropLayer.vue'
+import SplashScreen from './components/SplashScreen.vue'
 import AuthScreen from './screens/AuthScreen.vue'
 import HeroScreen from './screens/HeroScreen.vue'
 import JournalScreen from './screens/JournalScreen.vue'
@@ -34,6 +36,8 @@ const session = ref<Session | null>(loadSession())
 const authNotice = ref<string | undefined>(undefined)
 const { settings, update: updateSettings } = useSettings()
 applyMotionSetting(settings)
+// Le splash reste affiché tant que le serveur, le profil et le décor ne sont pas prêts.
+const { complete: completeBoot, progress: bootProgress, label: bootLabel, finished: bootFinished } = useBoot()
 const backdrop = computed(() => backdropFor(screen.value, session.value !== null))
 // Or, trophées et état de mon château, affichés dans le menu.
 const profile = ref<Profile | null>(null)
@@ -65,17 +69,24 @@ function pickSeed(): number {
 
 // Au démarrage, on vérifie que le jeton est encore accepté. Serveur injoignable : on garde la session, les appels diront l'erreur.
 onMounted(async () => {
-  const current = session.value
-  if (!current) return
   try {
-    if (!(await checkSession(current.token))) {
-      expireSession('Ta session a expiré, reconnecte-toi.')
-      return
+    const current = session.value
+    if (!current) return
+    try {
+      if (!(await checkSession(current.token))) {
+        expireSession('Ta session a expiré, reconnecte-toi.')
+        return
+      }
+    } catch {
+      // hors ligne : on n'efface pas une session peut-être valable
     }
-  } catch {
-    // hors ligne : on n'efface pas une session peut-être valable
+    completeBoot('session')
+    await refreshProfile()
+  } finally {
+    // Sans session (ou session expirée), il n'y a ni serveur à attendre ni profil à charger.
+    completeBoot('session')
+    completeBoot('profile')
   }
-  void refreshProfile()
 })
 
 // Le menu montre un profil à jour : relu à chaque retour au menu. Une erreur ne bloque rien (le profil reste celui d'avant).
@@ -265,7 +276,15 @@ async function raidCastle(id: string): Promise<void> {
 </script>
 
 <template>
-  <BackdropLayer v-if="backdrop" :blurred="backdrop.blurred" :focus="backdrop.focus" :enabled="settings.backdrop3d" :reduced-motion="settings.reduceMotion" />
+  <BackdropLayer
+    v-if="backdrop"
+    :blurred="backdrop.blurred"
+    :focus="backdrop.focus"
+    :enabled="settings.backdrop3d"
+    :reduced-motion="settings.reduceMotion"
+    @ready="completeBoot('scene')"
+  />
+  <Transition name="screen" mode="out-in">
   <AuthScreen v-if="!session" :notice="authNotice" @authenticated="startSession" />
   <MenuScreen
     v-else-if="screen === 'menu'"
@@ -332,4 +351,8 @@ async function raidCastle(id: string): Promise<void> {
     :action="publishAction"
     @exit="screen = 'editor'"
   />
+  </Transition>
+  <Transition name="splash">
+    <SplashScreen v-if="!bootFinished" :progress="bootProgress" :label="bootLabel" />
+  </Transition>
 </template>

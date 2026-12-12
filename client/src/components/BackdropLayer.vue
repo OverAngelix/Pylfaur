@@ -13,6 +13,9 @@ const props = withDefaults(defineProps<{ blurred?: boolean; focus?: BackdropFocu
   reducedMotion: false,
 })
 
+// `ready` : le décor est monté (première image dessinée, ou pas de rendu 3D) ; le splash s'en sert pour savoir quand se retirer.
+const emit = defineEmits<{ ready: [] }>()
+
 const container = ref<HTMLElement | null>(null)
 // Le rendu vit hors de la réactivité de Vue.
 let backdrop: MenuBackdrop | null = null
@@ -37,6 +40,7 @@ function stop(): void {
 
 onMounted(() => {
   if (props.enabled) start()
+  emit('ready')
 })
 
 watch(() => props.enabled, (enabled) => (enabled ? start() : stop()))

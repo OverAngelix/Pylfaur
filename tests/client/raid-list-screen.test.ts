@@ -17,6 +17,9 @@ describe('RaidListScreen', () => {
   test('chargement : message et bouton Actualiser grisé', () => {
     const wrapper = show({ castles: null })
     expect(wrapper.get('.list-note').text()).toBe('Chargement…')
+    expect(wrapper.find('.list-note .spinner').exists()).toBe(true)
+    expect(wrapper.findAll('.skeleton-card')).toHaveLength(3)
+    expect(wrapper.get('.skeleton-list').attributes('aria-hidden')).toBe('true')
     expect(wrapper.get('[data-action="refresh"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('.list-items').exists()).toBe(false)
   })
@@ -87,6 +90,12 @@ describe('RaidListScreen', () => {
     expect(wrapper.get('.list-note').text()).toContain('Publie le tien')
   })
 
+  test('une fois la liste chargée, plus de squelettes', () => {
+    const wrapper = show({ castles })
+    expect(wrapper.find('.skeleton-list').exists()).toBe(false)
+    expect(wrapper.find('.spinner').exists()).toBe(false)
+  })
+
   test('erreur affichée sans masquer la liste', () => {
     const wrapper = show({ castles, error: 'Serveur injoignable' })
     expect(wrapper.get('.list-error').text()).toBe('Serveur injoignable')
@@ -96,7 +105,10 @@ describe('RaidListScreen', () => {
   test('erreur de chargement : pas de « Chargement… » qui tourne', () => {
     const wrapper = show({ castles: null, error: 'Serveur injoignable' })
     expect(wrapper.find('.list-note').exists()).toBe(false)
+    expect(wrapper.find('.skeleton-list').exists()).toBe(false)
     expect(wrapper.find('.list-error').exists()).toBe(true)
+    expect(wrapper.get('.list-error').attributes('role')).toBe('alert')
+    expect(wrapper.find('.list-error svg[data-icon="alert"]').exists()).toBe(true)
   })
 
   test('occupé (château en cours de lecture) : les choix sont grisés', async () => {

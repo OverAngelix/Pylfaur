@@ -3,12 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#14161c" />
+    <meta name="theme-color" content="#4aa6f0" />
     <link rel="icon" href="data:," />
     <title>Castle Raid</title>
+    <style>
+      /* Écran d'attente affiché avant que le JavaScript ne soit chargé : Vue le remplace au montage. */
+      .boot-splash {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+        background: radial-gradient(circle at 78% 10%, #fffbe0 0, rgba(255, 251, 224, 0) 26%), linear-gradient(#4aa6f0 0%, #86cdfb 45%, #d9f1ff 100%);
+        font-family: ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+      }
+      .boot-title {
+        font-size: clamp(38px, 9vw, 68px); font-weight: 900; line-height: 1; letter-spacing: 0.02em; color: #ffd24a;
+        -webkit-text-stroke: 9px #7b3f10; paint-order: stroke fill; text-shadow: 0 6px 0 #5b2d0a, 0 10px 18px rgba(0, 0, 0, 0.3);
+      }
+      .boot-bar { width: min(320px, 80vw); height: 16px; box-sizing: border-box; padding: 2px; border-radius: 999px; background: rgba(255, 248, 230, 0.9); border: 3px solid #c99a52; }
+      .boot-bar i { display: block; height: 100%; width: 30%; border-radius: 999px; background: linear-gradient(#ffe27a, #e0a010); animation: boot-slide 1.1s ease-in-out infinite alternate; }
+      @keyframes boot-slide { to { transform: translateX(230%); } }
+      @media (prefers-reduced-motion: reduce) { .boot-bar i { animation: none; width: 60%; } }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="boot-splash" role="status" aria-label="Chargement">
+        <div class="boot-title">Castle Raid</div>
+        <div class="boot-bar"><i></i></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

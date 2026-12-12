@@ -90,6 +90,7 @@ describe('AuthScreen', () => {
   test('affiche le message d’information (session expirée)', () => {
     const wrapper = mount(AuthScreen, { props: { notice: 'Ta session a expiré, reconnecte-toi.' } })
     expect(wrapper.find('.auth-notice').text()).toContain('expiré')
+    expect(wrapper.get('.auth-notice').attributes('data-kind')).toBe('info')
   })
 
   test('changer d’onglet efface l’erreur', async () => {

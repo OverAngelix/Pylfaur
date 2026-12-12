@@ -216,6 +216,17 @@ describe('BackdropLayer', () => {
     wrapper.unmount()
   })
 
+  test('prévient le splash quand le décor est monté, avec ou sans rendu 3D', () => {
+    const on = mount(BackdropLayer)
+    expect(on.emitted('ready')).toHaveLength(1)
+    const off = mount(BackdropLayer, { props: { enabled: false } })
+    expect(off.emitted('ready')).toHaveLength(1)
+    webgl = false
+    const broken = mount(BackdropLayer)
+    expect(broken.emitted('ready')).toHaveLength(1)
+    for (const w of [on, off, broken]) w.unmount()
+  })
+
   test('sans WebGL, la couche reste affichée sans erreur', () => {
     webgl = false
     const wrapper = mount(BackdropLayer)

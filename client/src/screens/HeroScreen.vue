@@ -2,6 +2,7 @@
 import { HERO_IDS, HEROES } from '@castle-raid/sim'
 import type { HeroId } from '@castle-raid/sim'
 import { HERO_INFO, cooldownSeconds, speedInTiles } from '../hero-info.ts'
+import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 
 const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const
@@ -20,7 +21,7 @@ defineEmits<{ select: [hero: HeroId]; back: [] }>()
     </header>
 
     <p class="list-note hero-note">Le héros choisi sert pour tous tes prochains raids. Tu peux en changer à tout moment.</p>
-    <p v-if="error" class="list-error" role="alert">{{ error }}</p>
+    <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
 
     <ul class="list-items hero-cards">
       <li v-for="id in HERO_IDS" :key="id">
