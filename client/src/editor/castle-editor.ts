@@ -1,8 +1,8 @@
 import {
   CASTLE_VERSION, CONTENT_UNLOCKS, DEFAULT_CASTLE_LIMITS, GUARDIANS, GUARDIAN_KINDS, MODULAR_SLOTS, TRAPS, TRAP_KINDS, emptyModularCastle, emptyRoomRows, gridOf,
   isRoomTemplateId, occupiedSlots, planCost, roomLayout, roomSlotAt, startCellOf, tileCostAt, validateCastle,
-} from '@burgle-burg/sim'
-import type { CastleLimits, CastlePlan, CastleValidation, CellInfo, GuardianKind, RoomSlot, RoomTemplateId, TrapKind } from '@burgle-burg/sim'
+} from '@pylfaur/sim'
+import type { CastleLimits, CastlePlan, CastleValidation, CellInfo, GuardianKind, RoomSlot, RoomTemplateId, TrapKind } from '@pylfaur/sim'
 import { NEW_ROOM, canAddRoom, canMoveRoom, canRemoveRoom, neighbourSlots, relayout } from './castle-layout.ts'
 import type { RoomSource } from './castle-layout.ts'
 

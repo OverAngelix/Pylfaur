@@ -4,7 +4,7 @@ import { ROOM_CHOICES, TOOL_LIST, slotName } from '../editor/editor-ui-state.ts'
 import type { EditorUiState, ToolInfo } from '../editor/editor-ui-state.ts'
 import type { Tool } from '../editor/castle-editor.ts'
 import { TOOL_ICON } from '../editor/tool-icons.ts'
-import type { RoomTemplateId } from '@burgle-burg/sim'
+import type { RoomTemplateId } from '@pylfaur/sim'
 import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 

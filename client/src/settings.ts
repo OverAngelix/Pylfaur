@@ -10,7 +10,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true, reduceMotion: false, backdrop3d: true }
 
-const STORAGE_KEY = 'burgle-burg:settings'
+const STORAGE_KEY = 'pylfaur:settings'
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 

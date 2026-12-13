@@ -1,4 +1,4 @@
-import type { RaidResult } from '@burgle-burg/sim'
+import type { RaidResult } from '@pylfaur/sim'
 
 // Ce que le serveur a réglé à la fin d'un raid sur un château.
 export interface Settlement {

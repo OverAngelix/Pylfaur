@@ -1,5 +1,5 @@
-import { CONTENT_UNLOCKS, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, TILE_COSTS, TRAPS, TRAP_KINDS, WALL_COST, freeCellsPerRoom, roomFloorCells } from '@burgle-burg/sim'
-import type { RoomSlot } from '@burgle-burg/sim'
+import { CONTENT_UNLOCKS, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, TILE_COSTS, TRAPS, TRAP_KINDS, WALL_COST, freeCellsPerRoom, roomFloorCells } from '@pylfaur/sim'
+import type { RoomSlot } from '@pylfaur/sim'
 import { GUARDIAN_LABEL } from '../scene/guardian-style.ts'
 import { TRAP_LABEL } from '../scene/trap-style.ts'
 import type { CastleEditor, Refusal, Tool } from './castle-editor.ts'

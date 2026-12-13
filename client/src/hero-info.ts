@@ -1,5 +1,5 @@
-import { HEROES, TICK_RATE, UNIT } from '@burgle-burg/sim'
-import type { HeroId } from '@burgle-burg/sim'
+import { HEROES, TICK_RATE, UNIT } from '@pylfaur/sim'
+import type { HeroId } from '@pylfaur/sim'
 import type { IconName } from './ui/icons.ts'
 
 // Textes d'interface des héros. Les chiffres (points de vie, vitesse, recharges) viennent des définitions de la simulation.

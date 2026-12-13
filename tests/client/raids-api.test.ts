@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { emptyCastle } from '@burgle-burg/sim'
+import { emptyCastle } from '@pylfaur/sim'
 import { ApiError } from '../../client/src/api.ts'
 import { finishRaid, startRaid } from '../../client/src/raids-api.ts'
 

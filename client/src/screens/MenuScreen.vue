@@ -29,7 +29,7 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
     <div class="menu-shell">
       <header class="menu-header">
         <span class="menu-crest" aria-hidden="true"><Icon name="castle" /></span>
-        <h1 class="menu-title">Burgle Burg</h1>
+        <h1 class="menu-title">Pylfaur</h1>
         <p class="menu-subtitle">Construis ton château, pille celui des autres.</p>
       </header>
 

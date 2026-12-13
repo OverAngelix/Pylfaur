@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { HERO_IDS, HEROES } from '@burgle-burg/sim'
-import type { HeroId } from '@burgle-burg/sim'
+import { HERO_IDS, HEROES } from '@pylfaur/sim'
+import type { HeroId } from '@pylfaur/sim'
 import { HERO_INFO, cooldownSeconds, speedInTiles } from '../hero-info.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'

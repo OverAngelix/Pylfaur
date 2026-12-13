@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { HEROES, demoRoom, parseRoom, runRaid } from '@burgle-burg/sim'
+import { HEROES, demoRoom, parseRoom, runRaid } from '@pylfaur/sim'
 
 const HERO_SPEED = HEROES.sword.speed
-import type { RaidInput } from '@burgle-burg/sim'
+import type { RaidInput } from '@pylfaur/sim'
 import { RaidSession } from '../../client/src/game/session.ts'
 import { scriptedWin } from '../sim/scripts.ts'
 

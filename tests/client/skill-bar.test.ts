@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { HERO_IDS, HEROES, TICK_RATE, createRaid, demoRoom } from '@burgle-burg/sim'
+import { HERO_IDS, HEROES, TICK_RATE, createRaid, demoRoom } from '@pylfaur/sim'
 import { HERO_INFO } from '../../client/src/hero-info.ts'
 import { SkillBar } from '../../client/src/ui/skill-bar.ts'
 

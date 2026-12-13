@@ -2,8 +2,8 @@ import {
   AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, InstancedMesh, Matrix4, Mesh,
   MeshLambertMaterial, Scene,
 } from 'three'
-import { GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAP_BY_CHAR, TRAP_KINDS, gridOf, roomLayout, roomSlotAt, slotOrigin } from '@burgle-burg/sim'
-import type { GuardianKind, RoomSlot, TrapKind } from '@burgle-burg/sim'
+import { GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAP_BY_CHAR, TRAP_KINDS, gridOf, roomLayout, roomSlotAt, slotOrigin } from '@pylfaur/sim'
+import type { GuardianKind, RoomSlot, TrapKind } from '@pylfaur/sim'
 import { GUARDIAN_STYLE, guardianGeometry } from '../scene/guardian-style.ts'
 import { COLORS } from '../scene/room-scene.ts'
 import { TRAP_STYLE } from '../scene/trap-style.ts'

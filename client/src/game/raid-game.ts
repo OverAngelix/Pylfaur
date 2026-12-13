@@ -1,6 +1,6 @@
 import { WebGLRenderer } from 'three'
-import { DEFAULT_HERO, TICK_RATE } from '@burgle-burg/sim'
-import type { HeroId, RaidResult, Replay, Room } from '@burgle-burg/sim'
+import { DEFAULT_HERO, TICK_RATE } from '@pylfaur/sim'
+import type { HeroId, RaidResult, Replay, Room } from '@pylfaur/sim'
 import { ApiError } from '../api.ts'
 import type { VerifyResponse } from '../api.ts'
 import { combineInputs, TouchControls } from '../input/joystick.ts'

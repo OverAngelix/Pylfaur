@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { GUARDIAN_KINDS, TRAP_KINDS } from '@burgle-burg/sim'
+import { GUARDIAN_KINDS, TRAP_KINDS } from '@pylfaur/sim'
 import { TOOL_LIST } from '../../client/src/editor/editor-ui-state.ts'
 import { TOOL_ICON } from '../../client/src/editor/tool-icons.ts'
 import { ICONS } from '../../client/src/ui/icons.ts'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import type { RoomTemplateId } from '@burgle-burg/sim'
+import type { RoomTemplateId } from '@pylfaur/sim'
 import type { CastleEditor, Tool } from '../editor/castle-editor.ts'
 import { EditorCanvas } from '../editor/editor-canvas.ts'
 import { readEditorState } from '../editor/editor-ui-state.ts'

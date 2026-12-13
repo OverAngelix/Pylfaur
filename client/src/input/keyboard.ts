@@ -1,5 +1,5 @@
-import { INPUT_AXIS_MAX } from '@burgle-burg/sim'
-import type { RaidInput } from '@burgle-burg/sim'
+import { INPUT_AXIS_MAX } from '@pylfaur/sim'
+import type { RaidInput } from '@pylfaur/sim'
 
 // `code` désigne la touche physique : WASD ici correspond à ZQSD sur un clavier AZERTY.
 const LEFT = ['KeyA', 'ArrowLeft']

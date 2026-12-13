@@ -2,8 +2,8 @@ import {
   AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RingGeometry, Scene, SphereGeometry, Sprite, SpriteMaterial,
 } from 'three'
-import { GUARDIANS, HEROES, TRAPS, UNIT, bladeCenter } from '@burgle-burg/sim'
-import type { GuardianKind, HeroId, RaidState, Room, Trap } from '@burgle-burg/sim'
+import { GUARDIANS, HEROES, TRAPS, UNIT, bladeCenter } from '@pylfaur/sim'
+import type { GuardianKind, HeroId, RaidState, Room, Trap } from '@pylfaur/sim'
 import { GUARDIAN_STYLE, guardianGeometry } from './guardian-style.ts'
 import { TRAP_STYLE } from './trap-style.ts'
 

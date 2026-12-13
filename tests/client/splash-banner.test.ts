@@ -8,7 +8,7 @@ import SplashScreen from '../../client/src/components/SplashScreen.vue'
 describe('SplashScreen', () => {
   test('affiche le titre, l’étape en cours et la progression', () => {
     const wrapper = mount(SplashScreen, { props: { progress: 0.5, label: 'Chargement de ton profil…' } })
-    expect(wrapper.get('.menu-title').text()).toBe('Burgle Burg')
+    expect(wrapper.get('.menu-title').text()).toBe('Pylfaur')
     expect(wrapper.get('.splash-label').text()).toBe('Chargement de ton profil…')
     expect(wrapper.get('.splash-bar-fill').attributes('style')).toContain('width: 50%')
     const bar = wrapper.get('[role="progressbar"]')
@@ -56,7 +56,7 @@ describe('index.html', () => {
   test('un écran d’attente statique remplit #app avant le JavaScript, avec le même titre que le splash', () => {
     const app = html.slice(html.indexOf('<div id="app">'), html.indexOf('<script type="module"'))
     expect(app).toContain('boot-splash')
-    expect(app).toContain('Burgle Burg')
+    expect(app).toContain('Pylfaur')
     expect(app).toContain('role="status"')
   })
 

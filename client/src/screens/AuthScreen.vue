@@ -45,7 +45,7 @@ async function submit(): Promise<void> {
   <main class="screen auth-screen themed">
     <header class="menu-header">
       <span class="menu-crest" aria-hidden="true"><Icon name="castle" /></span>
-      <h1 class="menu-title">Burgle Burg</h1>
+      <h1 class="menu-title">Pylfaur</h1>
       <p class="menu-subtitle">Connecte-toi pour jouer.</p>
     </header>
     <Banner v-if="props.notice" kind="info" class="auth-notice">{{ props.notice }}</Banner>

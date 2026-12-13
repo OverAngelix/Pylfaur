@@ -1,5 +1,5 @@
-import { isHeroId } from '@burgle-burg/sim'
-import type { CastlePlan, HeroId, RaidResult, Replay } from '@burgle-burg/sim'
+import { isHeroId } from '@pylfaur/sim'
+import type { CastlePlan, HeroId, RaidResult, Replay } from '@pylfaur/sim'
 import { ApiError, callApi } from './api.ts'
 import type { VerifyResponse } from './api.ts'
 import { bearer } from './auth-api.ts'

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { HERO_IDS, HEROES, RAID_MAX_SECONDS, RAID_MAX_TICKS, TICK_RATE, createRaid, demoRoom } from '@burgle-burg/sim'
+import { HERO_IDS, HEROES, RAID_MAX_SECONDS, RAID_MAX_TICKS, TICK_RATE, createRaid, demoRoom } from '@pylfaur/sim'
 import { Hud, LOW_HP_RATIO, URGENT_SECONDS, formatTime, secondsLeft, settlementText, verificationText } from '../../client/src/ui/hud.ts'
 
 describe('formatTime', () => {

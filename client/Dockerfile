@@ -1,5 +1,5 @@
 # Contexte de build : la racine du dépôt, car le client importe packages/sim (espaces de travail npm).
-# docker build -f client/Dockerfile -t burgle-burg-client .
+# docker build -f client/Dockerfile -t pylfaur-client .
 FROM node:24-alpine AS builder
 
 WORKDIR /app

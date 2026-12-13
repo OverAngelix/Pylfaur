@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import {
   BARRICADE_COST, CASTLE_BUDGET, CASTLE_VERSION, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, START_CELL, TRAPS, TRAP_KINDS,
   DEFAULT_CASTLE_LIMITS, MODULAR_CASTLE_VERSION, limitsForLevel, ROOM_CASTLE_VERSION, WALL_COST, emptyCastle, emptyModularCastle, emptyRoomCastle,
-} from '@burgle-burg/sim'
+} from '@pylfaur/sim'
 import { CastleEditor, cellsOnLine } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
 

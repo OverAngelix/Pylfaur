@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { CASTLE_VERSION, DEFAULT_HERO, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@burgle-burg/sim'
-import type { CastlePlan, HeroId, Room } from '@burgle-burg/sim'
+import { CASTLE_VERSION, DEFAULT_HERO, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
+import type { CastlePlan, HeroId, Room } from '@pylfaur/sim'
 import { ApiError } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
 import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'

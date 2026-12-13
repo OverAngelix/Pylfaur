@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { Vector3 } from 'three'
-import { createRng, nextU32 } from '@burgle-burg/sim'
+import { createRng, nextU32 } from '@pylfaur/sim'
 import { applyViewToCamera, createEditorCamera } from '../../client/src/editor/camera.ts'
 import { EditorView } from '../../client/src/editor/view.ts'
 
