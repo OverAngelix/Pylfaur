@@ -6,6 +6,7 @@ import { getSoundPlayer } from '../audio/sound-player.ts'
 import type { SoundOutput } from '../audio/sound-player.ts'
 import type { RaidReplay } from '../replay-api.ts'
 import { createCamera, fitFollowCamera, fitOverviewCamera, followHero } from '../scene/camera.ts'
+import { RaidEffects, motionReduced } from '../scene/effects.ts'
 import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import { getSettings } from '../settings.ts'
 import { Hud } from '../ui/hud.ts'
@@ -44,6 +45,8 @@ export class ReplayViewer {
   private readonly controls: ReplayControls
   private readonly playback: ReplayPlayback
   private readonly audio: RaidAudio
+  private readonly effects: RaidEffects
+  private drawnTick = 0
   private overview = false
   private frameId = 0
   private last = performance.now()
@@ -70,6 +73,7 @@ export class ReplayViewer {
     this.fog = document.createElement('div')
     this.fog.className = 'fog-of-war'
     stage.append(this.fog)
+    this.effects = new RaidEffects(stage, this.refs, { reducedMotion: () => motionReduced(getSettings()) })
     this.hud = new Hud(stage)
     this.controls = new ReplayControls(bar, {
       title: replayTitle(raid),
@@ -95,6 +99,7 @@ export class ReplayViewer {
     window.removeEventListener('resize', this.resize)
     this.controls.dispose()
     this.hud.dispose()
+    this.effects.dispose()
     this.fog.remove()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
@@ -122,14 +127,19 @@ export class ReplayViewer {
     this.fitView()
   }
 
-  private draw(): void {
+  private draw(delta = 0): void {
     const { state, prevHero, alpha, playing, speed, finished } = this.playback
+    // Retour en arrière : les effets en cours (héros à terre compris) n'ont plus lieu d'être.
+    if (state.tick < this.drawnTick) this.effects.reset()
+    this.drawnTick = state.tick
     updateRoomScene(this.refs, state, prevHero, alpha)
     this.hud.update(state)
     this.controls.update({ tick: state.tick, playing, speed, overview: this.overview })
     this.showOutcome(finished)
     if (!this.overview) followHero(this.camera, this.cameraOffset, this.refs.hero.position.x, this.refs.hero.position.z)
-    this.renderer.render(this.refs.scene, this.camera)
+    // En pause, les effets se figent aussi ; à la fin du raid, ils vont jusqu'au bout.
+    this.effects.update(playing || finished ? delta * speed : 0, this.camera)
+    this.effects.shaken(this.camera, () => this.renderer.render(this.refs.scene, this.camera))
   }
 
   private showOutcome(finished: boolean): void {
@@ -151,8 +161,14 @@ export class ReplayViewer {
     if (this.disposed) return
     const delta = now - this.last
     this.last = now
-    if (!this.controls.scrubbing) this.playback.advance(delta, (events) => this.audio.handle(events, this.playback.state.hero))
-    this.draw()
+    if (!this.controls.scrubbing) {
+      this.playback.advance(delta, (events) => {
+        this.audio.handle(events, this.playback.state.hero)
+        // Pas d'arrêt sur image en replay : la barre de lecture garde son rythme.
+        this.effects.handle(events, this.playback.state)
+      })
+    }
+    this.draw(delta)
     this.frameId = requestAnimationFrame(this.frame)
   }
 }

@@ -2,6 +2,7 @@ import { WebGLRenderer } from 'three'
 import { DEFAULT_HERO, TICK_RATE } from '@pylfaur/sim'
 import type { HeroId, RaidInput, RaidResult, Replay, Room } from '@pylfaur/sim'
 import { ApiError } from '../api.ts'
+import type { Settlement } from '../api.ts'
 import { RaidAudio, browserVibrate } from '../audio/raid-audio.ts'
 import { getSoundPlayer } from '../audio/sound-player.ts'
 import type { SoundOutput } from '../audio/sound-player.ts'
@@ -9,6 +10,7 @@ import type { VerifyResponse } from '../api.ts'
 import { combineInputs, TouchControls } from '../input/joystick.ts'
 import { KeyboardInput } from '../input/keyboard.ts'
 import { createCamera, fitFollowCamera, followHero } from '../scene/camera.ts'
+import { RaidEffects, motionReduced } from '../scene/effects.ts'
 import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
@@ -44,6 +46,10 @@ export interface RaidGameOptions {
   onFinished?: (session: RaidSession) => void
 }
 
+// Le butin se compte sous les yeux du joueur, une fois le verdict apparu (voir le délai dans raid.css).
+export const LOOT_COUNT_DELAY_MS = 900
+export const LOOT_COUNT_MS = 900
+
 // Un raid jouable : rendu, entrées, boucle à pas fixe, interface. Tout ce qu'il crée est retiré par dispose().
 export class RaidGame {
   private readonly renderer: WebGLRenderer
@@ -55,6 +61,11 @@ export class RaidGame {
   private readonly skills: SkillBar
   private readonly fps: FpsCounter
   private readonly audio: RaidAudio
+  private readonly effects: RaidEffects
+  // Arrêt sur image restant à l'impact, et interpolation gardée pendant ce temps.
+  private freezeMs = 0
+  private alpha = 1
+  private counting: { settlement: Settlement; elapsed: number } | null = null
   private readonly keyboard = new KeyboardInput()
   private readonly touch: TouchControls
   private readonly clock = new FixedStepClock(1000 / TICK_RATE)
@@ -83,6 +94,8 @@ export class RaidGame {
     this.fog = document.createElement('div')
     this.fog.className = 'fog-of-war'
     container.append(this.fog)
+    // Sous l'interface : les flashs ne doivent pas masquer le HUD.
+    this.effects = new RaidEffects(container, this.refs, { reducedMotion: () => motionReduced(options.settings) })
     this.hud = new Hud(container, options.exitLabel)
     this.hud.setReplayVisible(options.replayable !== false)
     this.fps = new FpsCounter(container)
@@ -113,6 +126,7 @@ export class RaidGame {
     this.skills.dispose()
     this.hud.dispose()
     this.fps.dispose()
+    this.effects.dispose()
     this.fog.remove()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
@@ -133,6 +147,10 @@ export class RaidGame {
     this.session = new RaidSession(this.options.room, this.options.seed(), this.options.hero)
     this.started = false
     this.verdictShown = false
+    this.freezeMs = 0
+    this.alpha = 1
+    this.counting = null
+    this.effects.reset()
     this.clock.reset()
     this.hud.hideVerdict()
     this.hud.setHint('Déplace-toi pour commencer')
@@ -152,12 +170,28 @@ export class RaidGame {
       .then((answer) => {
         if (this.session !== finished || this.disposed) return
         this.hud.setVerification({ kind: answer.match ? 'match' : 'mismatch' })
-        if (answer.settlement) this.hud.setSettlement(settlementText(answer.settlement))
+        if (answer.settlement) this.showSettlement(answer.settlement)
       })
       .catch((error: unknown) => {
         if (this.session !== finished || this.disposed) return
         this.hud.setVerification({ kind: 'error', message: error instanceof ApiError ? error.message : 'erreur inconnue' })
       })
+  }
+
+  private showSettlement(settlement: Settlement): void {
+    if (settlement.loot > 0 && !motionReduced(this.options.settings)) this.counting = { settlement, elapsed: 0 }
+    this.hud.setSettlement(settlementText(this.counting ? { ...settlement, loot: 1, materials: 0 } : settlement))
+  }
+
+  private countLoot(delta: number): void {
+    if (!this.counting) return
+    this.counting.elapsed += delta
+    const { settlement, elapsed } = this.counting
+    const t = Math.max(0, Math.min(1, (elapsed - LOOT_COUNT_DELAY_MS) / LOOT_COUNT_MS))
+    this.hud.setSettlement(
+      settlementText({ ...settlement, loot: Math.max(1, Math.round(settlement.loot * t)), materials: Math.round(settlement.materials * t) }),
+    )
+    if (t === 1) this.counting = null
   }
 
   private runAction(): void {
@@ -184,7 +218,9 @@ export class RaidGame {
   private tick(input: RaidInput): void {
     const before = snapshotRaid(this.session.state)
     this.session.tick(input)
-    this.audio.handle(raidEvents(before, this.session.state), this.session.state.hero)
+    const events = raidEvents(before, this.session.state)
+    this.audio.handle(events, this.session.state.hero)
+    this.freezeMs = Math.max(this.freezeMs, this.effects.handle(events, this.session.state))
   }
 
   private readonly frame = (now: number): void => {
@@ -201,7 +237,11 @@ export class RaidGame {
     }
 
     let alpha = 1
-    if (this.started && !this.session.finished) {
+    if (this.started && !this.session.finished && this.freezeMs > 0) {
+      // La simulation compte en ticks : un arrêt sur image ne coûte rien au chronomètre du raid.
+      this.freezeMs -= delta
+      alpha = this.alpha
+    } else if (this.started && !this.session.finished) {
       const advance = this.clock.advance(delta)
       for (let i = 0; i < advance.steps; i++) this.tick(input)
       // Un appui trop bref pour avoir croisé un tick de simulation est gardé jusqu'au prochain : il compte une fois.
@@ -212,12 +252,15 @@ export class RaidGame {
       alpha = this.session.finished ? 1 : advance.alpha
     }
 
+    this.alpha = alpha
     updateRoomScene(this.refs, this.session.state, this.session.prevHero, alpha)
     this.hud.update(this.session.state)
     this.skills.update(this.session.state)
     this.fps.frame(now, this.clock.slowFrames)
     followHero(this.camera, this.cameraOffset, this.refs.hero.position.x, this.refs.hero.position.z)
-    this.renderer.render(this.refs.scene, this.camera)
+    this.effects.update(delta, this.camera)
+    this.effects.shaken(this.camera, () => this.renderer.render(this.refs.scene, this.camera))
+    this.countLoot(delta)
 
     if (this.session.finished && !this.verdictShown) {
       this.verdictShown = true

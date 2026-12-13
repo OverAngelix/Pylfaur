@@ -77,6 +77,42 @@ describe('RaidGame : héros', () => {
   })
 })
 
+describe('RaidGame : effets', () => {
+  type Internals = { freezeMs: number; showSettlement: (s: unknown) => void; countLoot: (ms: number) => void }
+  const internals = (g: Game) => g as unknown as Internals
+  const settlement = { loot: 200, materials: 6, attackerDelta: 25, attackerTrophies: 125 }
+  const shown = () => text('.verdict-settlement-text')
+
+  test('pendant un arrêt sur image, la simulation attend, puis reprend', () => {
+    const g = start('sword')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight' }))
+    inner(g).frame(inner(g).last + 100)
+    const tick = inner(g).session.state.tick
+    internals(g).freezeMs = 80
+    inner(g).frame(inner(g).last + 50)
+    inner(g).frame(inner(g).last + 40)
+    expect(inner(g).session.state.tick).toBe(tick)
+    inner(g).frame(inner(g).last + 100)
+    expect(inner(g).session.state.tick).toBeGreaterThan(tick)
+  })
+
+  test('le butin se compte jusqu’à sa vraie valeur', () => {
+    const g = start()
+    internals(g).showSettlement(settlement)
+    expect(shown()).toContain('+1 or')
+    internals(g).countLoot(1350)
+    expect(shown()).toContain('+100 or')
+    internals(g).countLoot(1000)
+    expect(shown()).toBe('Butin : +200 or · +6 matériaux · Trophées : +25 (125 au total)')
+  })
+
+  test('sans butin, le résultat s’affiche tout de suite', () => {
+    const g = start()
+    internals(g).showSettlement({ ...settlement, loot: 0, materials: 0 })
+    expect(shown()).toContain('Aucun butin')
+  })
+})
+
 describe('RaidGame : son', () => {
   test('une compétence jouée s’entend, une seule fois', () => {
     const g = start('sword')

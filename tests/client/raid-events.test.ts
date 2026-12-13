@@ -110,6 +110,19 @@ describe('raidEvents : pièges et gardiens', () => {
   })
 })
 
+describe('raidEvents : montants', () => {
+  test('les dégâts reçus sont chiffrés', () => {
+    const hurt = play(corridor('.X....'), 90, { mx: 127 }).find((e) => e.kind === 'hurt')
+    expect(hurt?.amount).toBe(25)
+  })
+
+  test.each([['sword', 0], ['mage', -1], ['archer', 1]] as const)('%s contre un soldat : dégâts et avantage %i', (hero, advantage) => {
+    const hit = play(corridor('1.....'), TICK_RATE * 3, { attack: true }, hero).find((e) => e.kind === 'enemy-hit')
+    expect(hit).toMatchObject({ guardian: 0, advantage })
+    expect(hit!.amount).toBeGreaterThan(0)
+  })
+})
+
 describe('raidEvents : fin du raid', () => {
   test('victoire', () => {
     const events = play(corridor('..'), 200, { mx: 127 })

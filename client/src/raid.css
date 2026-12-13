@@ -47,18 +47,35 @@
 @keyframes hint-bob { 50% { transform: translateX(-50%) translateY(-4px); } }
 .hint[hidden], .verdict[hidden], .verdict [hidden] { display: none; }
 
+/* --- Effets : flash coloré sur les bords, chiffres de dégâts, couleurs éteintes à la mort --- */
+.fx-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fx-flash {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(var(--fx-color, 255, 40, 40), 0) 30%, rgba(var(--fx-color, 255, 40, 40), 0.9) 80%);
+}
+.fx-number {
+  position: absolute; font: 900 24px/1 var(--font-display); color: #fff; white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.75), 0 0 6px rgba(0, 0, 0, 0.6);
+}
+.fx-number[data-tone='hurt'] { color: #ff6a5a; font-size: 30px; }
+.fx-number[data-tone='strong'] { color: #ffd23c; font-size: 30px; }
+.fx-number[data-tone='weak'] { color: #b9c0cc; font-size: 18px; }
+.screen-canvas canvas { transition: filter 0.7s ease; }
+.raid-lost canvas { filter: grayscale(0.85) brightness(0.75); }
+
 /* --- Verdict de fin de raid --- */
 .verdict {
   position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; overflow-y: auto; box-sizing: border-box;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background: rgba(20, 30, 60, 0.55); backdrop-filter: blur(4px); animation: verdict-in 0.3s ease both;
+  background: rgba(20, 30, 60, 0.55); backdrop-filter: blur(4px); animation: verdict-in 0.3s ease 0.8s both;
 }
-@keyframes verdict-in { from { opacity: 0; } }
+/* Le verdict attend un instant, le temps de voir sa victoire ou sa chute ; caché, il ne reçoit aucun appui. */
+@keyframes verdict-in { from { opacity: 0; visibility: hidden; } }
 .verdict-card {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(420px, 100%); box-sizing: border-box;
   margin: 40px 0 8px; padding: 46px 20px 20px; text-align: center; color: var(--ink);
   background: rgba(255, 248, 230, 0.97); border: 3px solid var(--edge); border-radius: 24px;
-  box-shadow: 0 6px 0 rgba(148, 102, 43, 0.6), 0 18px 36px rgba(0, 0, 0, 0.4); animation: card-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  box-shadow: 0 6px 0 rgba(148, 102, 43, 0.6), 0 18px 36px rgba(0, 0, 0, 0.4); animation: card-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.8s both;
 }
 @keyframes card-in { from { opacity: 0; transform: translateY(16px) scale(0.94); } }
 .verdict-emblem {

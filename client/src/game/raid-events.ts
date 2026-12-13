@@ -1,8 +1,8 @@
-import { GUARDIANS, HEROES, RAID_MAX_SECONDS, TICK_RATE, TRAPS, UNIT, isTrapActive } from '@pylfaur/sim'
+import { GUARDIANS, HERO_AFFINITY, HEROES, RAID_MAX_SECONDS, TICK_RATE, TRAPS, UNIT, isTrapActive, matchup } from '@pylfaur/sim'
 import type { GuardianDef, RaidState, Trap, TrapKind } from '@pylfaur/sim'
 
 // Ce qui vient de se passer dans un raid, déduit de deux états successifs : la simulation n'émet rien.
-// Le son s'en sert, les effets visuels pourront faire de même.
+// Le son et les effets visuels s'en servent.
 export const RAID_EVENT_KINDS = [
   // Héros : attaque, compétences, coups reçus
   'swing', 'arrow', 'bolt',
@@ -22,6 +22,11 @@ export interface RaidEvent {
   kind: RaidEventKind
   // Position en unités, pour ce qui se passe à distance du héros ; absente = sur le héros.
   at?: { x: number; y: number }
+  // Dégâts : en points de vie pour le héros, en dixièmes pour un gardien.
+  amount?: number
+  // Gardien concerné : son rang dans la liste, et l'avantage de classe du héros contre lui.
+  guardian?: number
+  advantage?: -1 | 0 | 1
 }
 
 // Secondes restantes à partir desquelles le chrono se fait entendre.
@@ -105,7 +110,7 @@ export function raidEvents(before: RaidSnapshot, state: RaidState): RaidEvent[] 
     if (skill) events.push({ kind: skill.id as RaidEventKind })
   }
 
-  if (hero.hp < before.hp) events.push({ kind: 'hurt' })
+  if (hero.hp < before.hp) events.push({ kind: 'hurt', amount: before.hp - hero.hp })
   // Une barrière qui expire tombe aussi à zéro : seule une barrière encore en cours a encaissé.
   if (hero.barrier < before.barrier && hero.barrierTicks > 0) events.push({ kind: 'barrier-hit' })
   if (!before.onGlue && onGlue(state)) events.push({ kind: 'glue' })
@@ -119,9 +124,12 @@ export function raidEvents(before: RaidSnapshot, state: RaidState): RaidEvent[] 
     const was = before.guardians[i]
     if (!was) return
     const at = { x: g.x, y: g.y }
-    if (g.hp < was.hp) events.push({ kind: g.hp === 0 ? 'enemy-down' : 'enemy-hit', at })
-    if (g.alerted && !was.alerted && g.hp > 0) events.push({ kind: 'alert', at })
-    if (g.actTick === played) events.push({ kind: GUARDIAN_ACTIONS(GUARDIANS[g.kind]), at })
+    if (g.hp < was.hp) {
+      const advantage = matchup(HERO_AFFINITY[state.heroId], GUARDIANS[g.kind].affinity)
+      events.push({ kind: g.hp === 0 ? 'enemy-down' : 'enemy-hit', at, amount: was.hp - g.hp, guardian: i, advantage })
+    }
+    if (g.alerted && !was.alerted && g.hp > 0) events.push({ kind: 'alert', at, guardian: i })
+    if (g.actTick === played) events.push({ kind: GUARDIAN_ACTIONS(GUARDIANS[g.kind]), at, guardian: i })
   })
 
   state.traps.forEach((t, i) => {
