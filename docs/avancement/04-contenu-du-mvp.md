@@ -1,6 +1,6 @@
 # 04 · Contenu du MVP
 
-Statut : En cours (4a à 4d validées, 4e faite et à valider)
+Statut : Terminé (validé le 13/12/2026)
 
 Critère de passage (GDD) : aucune classe ne domine dans les tests.
 
@@ -264,7 +264,7 @@ Plan validé par l'utilisateur, avec ces changements : **pas de fontaines de soi
 #### Découpage
 - **4g-1 · Robots par classe et banc d'essai** : validée (aucune valeur de jeu changée).
 - **4g-2 · Réglage des valeurs et test de seuil** : validée (gardiens solides et plus rapides, coûts réduits, mage noir, test `balance.test.ts`).
-- **4g-3 · Durée du raid (150 s) et économie** : faite, à valider (durée, chronomètre, script de progression, prix de l'Atelier).
+- **4g-3 · Durée du raid (150 s) et économie** : validée (durée, chronomètre, script de progression, prix de l'Atelier).
 
 #### Seuils visés (4g-2)
 - chaque classe gagne entre 60 % et 90 % de ses raids sur le jeu de référence, avec ses robots « combat » ;
@@ -473,7 +473,7 @@ Points de vie : sword 120, archer 95, mage 100 · 10 graines par cas
 - [x] La liste des adversaires montre jusqu'à 15 châteaux (10 avant), pour voir tous les faux joueurs.
 - Mesure après ces ajustements : épéiste 82 %, archer 75 %, mage 82 % sur les châteaux gardés, rush 0 / 9 / 9 %. Triangle : l'épéiste perd contre les archers gardiens, l'archer contre le chef, le mage contre deux boucliers ; chacun bat son contraire (épéiste contre mages noirs, archer et mage contre archers gardiens).
 
-#### 4g-3 · Durée du raid et économie (faite, à valider)
+#### 4g-3 · Durée du raid et économie (validée)
 Choix de l'utilisateur : durée **fixe de 150 s**, rythme de progression proposé accepté.
 - [x] **Durée maximale 150 s** (`RAID_MAX_SECONDS`, `RAID_MAX_TICKS` = 4 500 ticks). Ce n'est pas que le chronomètre : la limite se lit à quatre endroits, tous dérivés de cette constante : la **fin du raid** dans la simulation (`step.ts`, statut `timeout`), la **validation des replays** par le serveur (`replay.ts` : au plus 4 500 entrées, aucun tick au-delà), le **chronomètre du HUD** (`hud.ts`) et la **limite de taille des requêtes** (`BODY_LIMIT` passe de 128 à 320 Ko : un replay maximal, une entrée par tick comme le fait un joystick analogique, pèse environ 235 Ko). Les replays plus courts restent valides. Le délai de 5 min laissé pour terminer un raid suffit.
 - [x] **Script de progression** : `simulateProgression` (`progression.ts`, fonction pure) et la commande **`npm run economy`** (options `--win=`, `--fill=`) donnent le nombre de jours pour atteindre chaque niveau selon le rythme (3, 8 ou 15 raids par jour). Hypothèses : 70 % de raids gagnés, trésors pillés remplis à 60 %, châteaux pillés du même niveau, amélioration dès qu'on en a les moyens.
@@ -495,7 +495,7 @@ Hypothèses : 70 % de raids gagnés, trésors pillés remplis à 60 %, châteaux
 | 10 | 170000 | 440 | 151 j | 57 j | 30 j |
 
 - Les prix en or des niveaux élevés sont grands parce que les trésors le sont (15 000 au niveau 9) ; le réel dépendra des joueurs (nombre de châteaux, trésors déjà pillés) : à revoir avec de vrais joueurs.
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 #### Bilan de l'étape 4 face au critère du GDD (« aucune classe ne domine »)
-Après 4g-3 : épéiste 82 %, archer 75 %, mage 82 % de victoires sur les châteaux gardés (écart 7 points, seuil 15), le rush 0 / 9 / 9 %, un test de seuil (`balance.test.ts`) protège ces valeurs. L'étape 4 sera terminée à la validation de 4g-3.
+Après 4g-3 : épéiste 82 %, archer 75 %, mage 82 % de victoires sur les châteaux gardés (écart 7 points, seuil 15), le rush 0 / 9 / 9 %, un test de seuil (`balance.test.ts`) protège ces valeurs. Étape 4 terminée le 13/12/2026, à la validation de 4g-3.
