@@ -56,7 +56,7 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 - La pastille se met à jour au retour sur le menu, pas en temps réel.
 - Reculer dans un replay le recalcule depuis le début.
 
-### 5c-1 · Son (à valider)
+### 5c-1 · Son (validée)
 
 - [x] Événements du raid déduits de deux états successifs (`client/src/game/raid-events.ts`) : la simulation ne change pas, le serveur non plus
 - [x] 34 sons fabriqués par le code et rangés en fichiers `.wav` (`client/public/sounds/`, 672 Ko), remplaçables un par un (`client/src/audio/sound-manifest.ts`, [docs/sons.md](../sons.md)) ; `npm run sounds` n'écrase aucun fichier sans qu'on le demande
@@ -64,7 +64,7 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 - [x] Son en raid et dans les replays (muet quand on saute dans le temps) ; vibrations du téléphone en raid seulement
 - [x] Réglages « Sons » et « Vibrations »
 - [x] Tests ; essai dans Chrome sans écran : 34 fichiers décodés et sons déclenchés en raid
-- [ ] Écoute par l'utilisateur, sur ordinateur et téléphone (sons et volumes à ajuster)
+- [x] Validation de l'utilisateur (passage à 5c-2) ; sons et volumes restent ajustables au fil des essais
 
 #### Tester
 1. `npm run dev`, lancer un raid : le son démarre avec le premier geste.
@@ -76,6 +76,25 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 - Pas de musique, ni de sons dans les menus et l'éditeur.
 - Pas de bouton muet pendant le raid : le réglage est dans le menu.
 
-### 5c-2 · Effets visuels (à planifier)
+### 5c-2 · Effets visuels (à valider)
 
-Secousse de caméra, bord rouge, éclats, chiffres de dégâts, court arrêt à l'impact, victoire et mort plus marquées.
+- [x] Effets en formes simples (`client/src/scene/effects.ts`), tirés des mêmes événements que le son ; simulation et serveur inchangés
+- [x] Coup reçu : bord rouge, secousse, chiffre, héros écrasé un instant ; barrière : étincelles
+- [x] Coups donnés : arc d'épée, chiffres sur les gardiens (**doré** avec l'avantage de classe, **gris** avec le désavantage), gardien écrasé, éclats de bois et de gardiens
+- [x] Mine : souffle, onde, flash orange ; brasier, soin, compétences : particules
+- [x] Court arrêt sur image aux gros impacts (25 à 120 ms, jamais deux à moins de 160 ms) ; le chrono, compté en ticks, n'en souffre pas
+- [x] Victoire : flash doré et pluie de pièces, butin qui se compte ; mort : héros à terre et couleurs éteintes ; le verdict attend 0,8 s
+- [x] « Animations réduites » (ou le réglage du système) : ni secousse, ni éclats, ni arrêt sur image ; chiffres fixes et flash atténué
+- [x] Replays : mêmes effets (sans arrêt sur image), figés en pause, remis à zéro au retour en arrière
+- [x] Tests ; captures dans Chrome sans écran (ordinateur et format téléphone)
+- [ ] Essai par l'utilisateur, sur ordinateur et téléphone (intensités à régler, fluidité sur téléphone)
+
+#### Tester
+1. `npm run dev`, piller un château ou tester le sien : frapper un gardien avec chacun des trois héros (couleur des chiffres), marcher sur une mine, gagner, mourir.
+2. Sur téléphone, surveiller le compteur d'images pendant une explosion ou la pluie de pièces.
+3. Menu → Réglages → « Animations réduites » : les effets forts disparaissent.
+4. Journal → « Revoir » : pause, ×4, retour en arrière.
+
+#### Limites assumées
+- Jusqu'à 220 éclats affichés à la fois, un objet chacun : à regrouper (`InstancedMesh`) si un téléphone peine.
+- Le compteur de butin n'apparaît que sur un raid réglé par le serveur.
