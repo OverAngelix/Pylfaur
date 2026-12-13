@@ -20,26 +20,32 @@
 /* --- Liste des châteaux --- */
 .list-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .list-item {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; min-height: 72px; padding: 12px 16px; box-sizing: border-box;
-  font-family: var(--font-display); color: var(--ink); text-align: left; cursor: pointer; touch-action: manipulation;
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 8px 10px; width: 100%; min-height: 72px;
+  padding: 12px 16px; box-sizing: border-box; font-family: var(--font-display); color: var(--ink); text-align: left; cursor: pointer; touch-action: manipulation;
   background: linear-gradient(#fffaf0, #fbeed0); border: 3px solid var(--edge); border-radius: 20px;
   box-shadow: 0 5px 0 rgba(148, 102, 43, 0.65), 0 12px 22px rgba(30, 40, 70, 0.18); transition: transform 0.12s, box-shadow 0.12s;
 }
 .list-item:hover:not(:disabled) { transform: translateY(-2px); }
 .list-item:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(148, 102, 43, 0.65); }
-.list-item-name { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 18px; font-weight: 900; }
+.list-item-username { font-size: 18px; font-weight: 900; overflow-wrap: anywhere; }
+.list-item-stats { display: flex; gap: 8px; }
 .list-item-icon {
-  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: #fff; font-size: 22px;
+  display: grid; place-items: center; grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; color: #fff; font-size: 22px;
   background: linear-gradient(#9a9a9a, #6e6e6e);
 }
-.list-item-trophies { margin-left: auto; }
-.list-item-info { padding-left: 50px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.list-item-info { grid-column: 2 / -1; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 /* Disponible : accent rouge ; indisponible (bouclier, quota) : grisé. */
 .list-item-open { border-color: #d9485a; box-shadow: 0 5px 0 #a8283a, 0 12px 22px rgba(120, 30, 40, 0.22); background: linear-gradient(#fff6f0, #ffe6d8); }
 .list-item-open .list-item-icon { background: linear-gradient(#ff8a7a, #e04a3f); box-shadow: 0 3px 0 #a8281f; }
 .list-item-open:active:not(:disabled) { box-shadow: 0 1px 0 #a8283a; }
 .list-item-locked { filter: saturate(0.5); opacity: 0.85; cursor: default; }
 .list-item-reason { color: #5a6a8a; }
+/* Téléphone : pseudo, pastilles et détail sont empilés à côté de l'icône avec le même écart, et « Actualiser » se réduit à son icône. */
+@media (max-width: 520px) {
+  .list-item-icon { grid-row: span 3; align-self: start; }
+  .list-item-stats { grid-column: 2 / -1; }
+  .list-refresh-text { display: none; }
+}
 
 /* --- Héros --- */
 .hero-screen > * { width: min(1080px, 100%); }

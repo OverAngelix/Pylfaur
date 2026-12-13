@@ -29,7 +29,7 @@ function lockedText(castle: CastleSummary): string {
     <header class="list-header">
       <button type="button" class="panel-back" data-action="back" @click="$emit('back')"><Icon name="back" />Menu</button>
       <h2 class="panel-title">Piller un château</h2>
-      <button type="button" class="list-refresh" data-action="refresh" :disabled="castles === null || busy" @click="$emit('refresh')"><Icon name="refresh" /><span class="list-refresh-text">Actualiser</span></button>
+      <button type="button" class="list-refresh" data-action="refresh" aria-label="Actualiser" :disabled="castles === null || busy" @click="$emit('refresh')"><Icon name="refresh" /><span class="list-refresh-text">Actualiser</span></button>
     </header>
 
     <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
@@ -52,9 +52,9 @@ function lockedText(castle: CastleSummary): string {
             :disabled="busy || !castle.available"
             @click="$emit('select', castle.id)"
           >
-            <span class="list-item-name">
-              <span class="list-item-icon" aria-hidden="true"><Icon :name="castle.available ? 'swords' : 'shield'" /></span>
-              {{ castle.owner.username }}
+            <span class="list-item-icon" aria-hidden="true"><Icon :name="castle.available ? 'swords' : 'shield'" /></span>
+            <span class="list-item-username">{{ castle.owner.username }}</span>
+            <span class="list-item-stats">
               <span class="list-item-trophies chip chip-trophy"><Icon name="trophy" />{{ castle.owner.trophies }}</span>
               <span class="list-item-level chip" title="Niveau de son château"><Icon name="castle" />Niv. {{ castle.owner.level }}</span>
             </span>

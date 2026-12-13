@@ -29,7 +29,7 @@ function show(next: Tab): void {
     <header class="list-header">
       <button type="button" class="panel-back" data-action="back" @click="$emit('back')"><Icon name="back" />Menu</button>
       <h2 class="panel-title">Journal</h2>
-      <button type="button" class="list-refresh" data-action="refresh" :disabled="received === null || sent === null" @click="$emit('refresh')"><Icon name="refresh" /><span class="list-refresh-text">Actualiser</span></button>
+      <button type="button" class="list-refresh" data-action="refresh" aria-label="Actualiser" :disabled="received === null || sent === null" @click="$emit('refresh')"><Icon name="refresh" /><span class="list-refresh-text">Actualiser</span></button>
     </header>
 
     <div class="auth-tabs" role="tablist">

@@ -127,3 +127,20 @@ describe('RaidListScreen', () => {
     expect(wrapper.emitted('back')).toHaveLength(1)
   })
 })
+
+describe('RaidListScreen : écrans étroits', () => {
+  const show = () =>
+    mount(RaidListScreen, {
+      props: { castles: [{ id: 'a', cost: 10, updatedAt: '2026-12-08T11:00:00.000Z', owner: { username: 'Un_Pseudo_De_Vingt_C', trophies: 9999, level: 10 }, loot: 200, available: true }] },
+    })
+
+  test('le pseudo et les pastilles sont deux blocs : les pastilles peuvent passer à la ligne', () => {
+    const card = show().get('.list-item')
+    expect(card.get('.list-item-username').text()).toBe('Un_Pseudo_De_Vingt_C')
+    expect(card.findAll('.list-item-stats .chip')).toHaveLength(2)
+  })
+
+  test('« Actualiser » garde son nom quand seul son icône est affiché', () => {
+    expect(show().get('[data-action="refresh"]').attributes('aria-label')).toBe('Actualiser')
+  })
+})
