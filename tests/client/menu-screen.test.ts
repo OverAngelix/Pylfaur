@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import type { Profile } from '../../client/src/profile-api.ts'
+import { MAX_LEVEL, nextUpgrade } from '@pylfaur/sim'
 import MenuScreen from '../../client/src/screens/MenuScreen.vue'
 
 const buttons = (props: { canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }) => mount(MenuScreen, { props })
@@ -178,5 +179,31 @@ describe('MenuScreen : nouveaux raids', () => {
   ])('%i raid(s) : pastille « %s » et texte', (count, badge, label) => {
     expect(journal(count).get('.menu-badge').text()).toBe(badge)
     expect(journal(count).text()).toContain(label)
+  })
+})
+
+describe('MenuScreen : amélioration possible', () => {
+  const profile = (level: number, gold: number, materials: number): Profile => ({ username: 'Alice', hero: 'sword', gold, materials, materialsCap: 500, level, trophies: 100, newRaids: 0, castle: null })
+  const workshop = (p: Profile) => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, profile: p } }).get('[data-action="workshop"]')
+
+  test('pastille et texte quand l’or et les matériaux suffisent', () => {
+    const next = nextUpgrade(5)!
+    const button = workshop(profile(5, next.gold, next.materials))
+    expect(button.find('.menu-badge svg[data-icon="arrowUp"]').exists()).toBe(true)
+    expect(button.text()).toContain('Ton château peut passer au niveau 6 !')
+  })
+
+  test.each([
+    ['or', 1, 0],
+    ['matériaux', 0, 1],
+  ])('pas de pastille s’il manque un peu de %s', (_, gold, materials) => {
+    const next = nextUpgrade(5)!
+    const button = workshop(profile(5, next.gold - gold, next.materials - materials))
+    expect(button.find('.menu-badge').exists()).toBe(false)
+    expect(button.text()).toContain('Niveau 5 : améliore ton château.')
+  })
+
+  test('pas de pastille au niveau maximum', () => {
+    expect(workshop(profile(MAX_LEVEL, 1_000_000, 500)).find('.menu-badge').exists()).toBe(false)
   })
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MATERIALS_PER_HOUR_PER_LEVEL, MAX_LEVEL, TREASURE_INCOME_PERCENT_PER_HOUR, levelDef, newContentAt, nextUpgrade } from '@pylfaur/sim'
+import { MATERIALS_PER_HOUR_PER_LEVEL, MAX_LEVEL, TREASURE_INCOME_PERCENT_PER_HOUR, canUpgrade, levelDef, newContentAt, nextUpgrade } from '@pylfaur/sim'
 import type { Profile } from '../profile-api.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
@@ -13,7 +13,7 @@ const next = computed(() => nextUpgrade(props.profile.level))
 const nextDef = computed(() => (next.value ? levelDef(next.value.level) : null))
 const missingGold = computed(() => Math.max(0, (next.value?.gold ?? 0) - props.profile.gold))
 const missingMaterials = computed(() => Math.max(0, (next.value?.materials ?? 0) - props.profile.materials))
-const affordable = computed(() => next.value !== null && missingGold.value === 0 && missingMaterials.value === 0)
+const affordable = computed(() => canUpgrade(props.profile.level, props.profile.gold, props.profile.materials))
 const newContent = computed(() => (next.value ? newContentAt(next.value.level) : []))
 
 // Ce qui empêche de monter, dit simplement.

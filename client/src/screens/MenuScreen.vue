@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { canUpgrade } from '@pylfaur/sim'
 import { formatDuration } from '../format.ts'
 import { HERO_INFO } from '../hero-info.ts'
 import type { Profile } from '../profile-api.ts'
@@ -23,6 +24,12 @@ const castleStatus = computed(() => {
 
 const newRaids = computed(() => props.profile?.newRaids ?? 0)
 const newRaidsText = computed(() => (newRaids.value === 1 ? 'Un nouveau raid contre ton château !' : `${newRaids.value} nouveaux raids contre ton château !`))
+
+const upgradable = computed(() => !!props.profile && canUpgrade(props.profile.level, props.profile.gold, props.profile.materials))
+const workshopText = computed(() => {
+  if (!props.profile) return 'Améliore ton château.'
+  return upgradable.value ? `Ton château peut passer au niveau ${props.profile.level + 1} !` : `Niveau ${props.profile.level} : améliore ton château.`
+})
 
 const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : null))
 </script>
@@ -87,8 +94,9 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
             <span class="menu-button-icon"><Icon name="anvil" /></span>
             <span class="menu-button-text">
               <span class="menu-button-label">Atelier</span>
-              <span class="menu-button-desc">{{ profile ? `Niveau ${profile.level} : améliore ton château.` : 'Améliore ton château.' }}</span>
+              <span class="menu-button-desc">{{ workshopText }}</span>
             </span>
+            <span v-if="upgradable" class="menu-badge menu-badge-upgrade" aria-hidden="true"><Icon name="arrowUp" /></span>
           </button>
           <button type="button" class="menu-button" data-action="hero" data-tone="blue" :disabled="!profile" @click="$emit('hero')">
             <span class="menu-button-icon"><Icon name="hero" /></span>

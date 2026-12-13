@@ -250,6 +250,7 @@ Valeurs de départ validées par l'utilisateur avec le plan ; toutes dans `packa
 Validation de 4f-3 et de 4f-4 ensemble, par l'interface (demande de l'utilisateur).
 - [x] **Écran Atelier** (menu, bouton « Atelier ») : niveau actuel (salles, défense, plafond et revenu du trésor, revenu de matériaux), niveau suivant (avant → après, contenu débloqué), prix en or et matériaux (en rouge quand il manque), bouton « Passer au niveau N » grisé avec ce qui manque, message de réussite ou de refus du serveur, niveau maximum
 - [x] **Menu** : puces niveau, or et matériaux ; état du château avec « trésor n / plafond » ; l'Atelier annonce le niveau
+- [~] **Pastille sur « Atelier »** quand l’or et les matériaux suffisent pour monter d’un niveau (`canUpgrade` dans la simulation), avec « Ton château peut passer au niveau N ! » ; à valider
 - [x] **Éditeur limité par le niveau** : budget et nombre de salles du niveau (« Salles n / max », ajout refusé au maximum), outils verrouillés avec cadenas et « Niv. N » (inutilisables, infobulle « Niveau N requis »), refus `locked` en cas de geste direct
 - [x] **Liste des adversaires** : niveau de chaque château ; verdict d'un raid : matériaux gagnés
 - [x] Le client lit seulement niveau, matériaux et plafonds dans le profil : salles, budget, déblocages et prix viennent du sim (`levels.ts`), la même règle que le serveur
