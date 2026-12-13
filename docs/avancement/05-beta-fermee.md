@@ -4,7 +4,7 @@ Statut : En cours
 
 Critère de passage (GDD) : une partie complète sans bug bloquant, sur ordinateur et mobile.
 
-Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. Le découpage commence par les replays ; la suite sera planifiée ensuite.
+Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. Le découpage commence par les replays, puis le ressenti du raid (son, effets) avant de faire essayer le jeu ; la suite sera planifiée ensuite.
 
 ## Décisions actées
 
@@ -55,3 +55,27 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 #### Limites assumées
 - La pastille se met à jour au retour sur le menu, pas en temps réel.
 - Reculer dans un replay le recalcule depuis le début.
+
+### 5c-1 · Son (à valider)
+
+- [x] Événements du raid déduits de deux états successifs (`client/src/game/raid-events.ts`) : la simulation ne change pas, le serveur non plus
+- [x] 34 sons fabriqués par le code et rangés en fichiers `.wav` (`client/public/sounds/`, 672 Ko), remplaçables un par un (`client/src/audio/sound-manifest.ts`, [docs/sons.md](../sons.md)) ; `npm run sounds` n'écrase aucun fichier sans qu'on le demande
+- [x] Lecteur Web Audio (`client/src/audio/sound-player.ts`) : activé au premier geste, volume selon la distance au héros, anti-empilement
+- [x] Son en raid et dans les replays (muet quand on saute dans le temps) ; vibrations du téléphone en raid seulement
+- [x] Réglages « Sons » et « Vibrations »
+- [x] Tests ; essai dans Chrome sans écran : 34 fichiers décodés et sons déclenchés en raid
+- [ ] Écoute par l'utilisateur, sur ordinateur et téléphone (sons et volumes à ajuster)
+
+#### Tester
+1. `npm run dev`, lancer un raid : le son démarre avec le premier geste.
+2. Essayer les trois héros et leurs compétences, des pièges, des gardiens, une victoire et une défaite.
+3. Sur téléphone : les vibrations (pas sur iPhone, où le bouton silencieux coupe aussi le son).
+4. Menu → Réglages : couper « Sons » et « Vibrations ».
+
+#### Limites assumées
+- Pas de musique, ni de sons dans les menus et l'éditeur.
+- Pas de bouton muet pendant le raid : le réglage est dans le menu.
+
+### 5c-2 · Effets visuels (à planifier)
+
+Secousse de caméra, bord rouge, éclats, chiffres de dégâts, court arrêt à l'impact, victoire et mort plus marquées.

@@ -20,7 +20,8 @@
     "seed": "npm run seed -w server",
     "seed:reset": "npm run seed:reset -w server",
     "balance": "npm run balance -w server --",
-    "economy": "npm run economy -w server --"
+    "economy": "npm run economy -w server --",
+    "sounds": "node client/tools/sounds/generate.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
