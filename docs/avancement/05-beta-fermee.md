@@ -17,7 +17,7 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 
 ## Sous-étapes
 
-### 5a · Replays : simulation et serveur (à valider)
+### 5a · Replays : simulation et serveur (validée)
 
 - [x] `createReplayPlayer` (`packages/sim/src/replay.ts`) : déroule un replay tick par tick ; `runRaid` s'en sert, le spectateur voit donc exactement ce que le serveur a validé
 - [x] `GET /api/raids/:id/replay` : plan du raid, replay, résultat, pseudos et rôle (`attacker` ou `defender`), pour les deux seuls concernés
@@ -25,7 +25,7 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 - [x] Migration `add-replays` : marque « vu par le défenseur » (les raids d'avant sont considérés comme vus) et index
 - [x] `newRaids` dans `GET /api/profile` ; `unread` et `replayable` dans le journal
 - [x] Tests : lecteur identique à `runRaid` avec les trois héros, droits d'accès, plan d'origine, replay périmé ou effacé, comptage des nouveaux raids
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
 
 | Route | Réponse |
 |-------|---------|
@@ -33,7 +33,7 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 | `GET /api/raids/received` | ajoute `unread` et `replayable` ; la consultation marque tous les raids subis comme vus |
 | `GET /api/raids/sent` | ajoute `replayable` |
 
-### 5b · Replays : visionneuse (à valider, avec la 5a)
+### 5b · Replays : visionneuse (validée)
 
 - [x] Bouton « Revoir » dans le journal (« Subis » et « Lancés ») ; au retour, l'onglet et les raids signalés « Nouveau » sont retrouvés
 - [x] Écran replay (`screens/ReplayScreen.vue`, `game/replay-viewer.ts`) : la scène du raid, PV et chrono, sans commandes de jeu
@@ -43,8 +43,8 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 - [x] Avertissement si la lecture ne retrouve pas le résultat enregistré (page restée sur une ancienne version)
 - [x] Tests du client, et parcours complet client → serveur (`tests/server/replay-client.test.ts`)
 - [x] Essai dans Chrome sans écran (base temporaire), côté défenseur : ordinateur, téléphone en portrait et en paysage
-- [ ] Essai à la main par l'utilisateur (deux comptes, un vrai téléphone)
-- [ ] Validation de l'utilisateur
+- [x] Validation de l'utilisateur
+- [x] Correctif d'interface signalé à la validation : dans « Piller un château », la pastille de niveau débordait des cartes sur téléphone ; les pastilles passent sous le pseudo et « Actualiser » se réduit à son icône
 
 #### Tester
 1. `npm run dev`, deux comptes (deux navigateurs, ou ordinateur et téléphone), chacun avec un château publié.
