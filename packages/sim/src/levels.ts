@@ -96,3 +96,8 @@ export function nextUpgrade(level: number): { level: number; gold: number; mater
   const next = CASTLE_LEVELS[level]
   return next?.upgrade ? { level: next.level, ...next.upgrade } : null
 }
+
+export function canUpgrade(level: number, gold: number, materials: number): boolean {
+  const next = nextUpgrade(level)
+  return next !== null && gold >= next.gold && materials >= next.materials
+}

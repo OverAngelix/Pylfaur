@@ -21,7 +21,7 @@ export type {
 export {
   checkRaidAllowed, lootOf, materialsCapOf, materialsLoot, regenerateMaterials, regenerateTreasure, republishWaitMs, settleRaid, shieldUntilMs,
 } from './economy.ts'
-export { CASTLE_LEVELS, CONTENT_UNLOCKS, MAX_LEVEL, isValidLevel, levelDef, limitsForLevel, newContentAt, nextUpgrade, treasureCapOf, unlockedChars } from './levels.ts'
+export { CASTLE_LEVELS, CONTENT_UNLOCKS, MAX_LEVEL, canUpgrade, isValidLevel, levelDef, limitsForLevel, newContentAt, nextUpgrade, treasureCapOf, unlockedChars } from './levels.ts'
 export type { LevelDef } from './levels.ts'
 export { simulateProgression } from './progression.ts'
 export type { LevelReached, ProgressionOptions } from './progression.ts'
