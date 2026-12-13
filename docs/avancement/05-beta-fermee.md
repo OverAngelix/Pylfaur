@@ -33,11 +33,25 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 | `GET /api/raids/received` | ajoute `unread` et `replayable` ; la consultation marque tous les raids subis comme vus |
 | `GET /api/raids/sent` | ajoute `replayable` |
 
-### 5b · Replays : visionneuse
+### 5b · Replays : visionneuse (à valider, avec la 5a)
 
-- [ ] Bouton « Revoir » dans le journal (« Subis » et « Lancés »)
-- [ ] Écran replay : scène du raid, PV et chrono, sans commandes de jeu
-- [ ] Lecture, pause, vitesse ×1 ×2 ×4, barre de progression, recommencer
-- [ ] Caméra du héros ; vue d'ensemble pour le défenseur
-- [ ] Pastille sur le bouton du journal dans le menu, nouveaux raids signalés dans la liste
-- [ ] Boutons tactiles, tests du client, essai à deux comptes
+- [x] Bouton « Revoir » dans le journal (« Subis » et « Lancés ») ; au retour, l'onglet et les raids signalés « Nouveau » sont retrouvés
+- [x] Écran replay (`screens/ReplayScreen.vue`, `game/replay-viewer.ts`) : la scène du raid, PV et chrono, sans commandes de jeu
+- [x] Lecture, pause, vitesse ×1 ×2 ×4, barre de progression, recommencer (`game/replay-playback.ts`, `ui/replay-controls.ts`, `replay.css`) ; issue du raid affichée à la fin
+- [x] Caméra du héros ; vue d'ensemble cadrée sur les salles pour le défenseur
+- [x] Pastille sur le bouton du journal dans le menu
+- [x] Avertissement si la lecture ne retrouve pas le résultat enregistré (page restée sur une ancienne version)
+- [x] Tests du client, et parcours complet client → serveur (`tests/server/replay-client.test.ts`)
+- [x] Essai dans Chrome sans écran (base temporaire), côté défenseur : ordinateur, téléphone en portrait et en paysage
+- [ ] Essai à la main par l'utilisateur (deux comptes, un vrai téléphone)
+- [ ] Validation de l'utilisateur
+
+#### Tester
+1. `npm run dev`, deux comptes (deux navigateurs, ou ordinateur et téléphone), chacun avec un château publié.
+2. Avec le premier, piller le château du second.
+3. Avec le second : le menu affiche une pastille sur « Journal des raids » ; ouvrir le journal, « Revoir » ; essayer la pause, ×4, la barre de progression et la vue d'ensemble.
+4. Avec le premier : « Journal des raids », « Lancés », « Revoir » : pas de vue d'ensemble.
+
+#### Limites assumées
+- La pastille se met à jour au retour sur le menu, pas en temps réel.
+- Reculer dans un replay le recalcule depuis le début.
