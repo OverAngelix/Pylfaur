@@ -53,6 +53,10 @@
 .menu-button[data-tone='green'] { --tone-1: #8bde70; --tone-2: #3f9f38; --tone-edge: #2a6e26; }
 .menu-button[data-tone='blue'] { --tone-1: #7db4ff; --tone-2: #2f64d0; --tone-edge: #1f4392; }
 .menu-button[data-tone='violet'] { --tone-1: #c79bff; --tone-2: #7a45d0; --tone-edge: #502a98; }
+.menu-badge {
+  position: absolute; top: -8px; right: -6px; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box;
+  border-radius: 999px; border: 3px solid #fff; background: var(--red); color: #fff; font: 900 14px var(--font-display); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
 .menu-button-icon {
   display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; color: #fff; font-size: 28px;
   background: linear-gradient(var(--tone-1), var(--tone-2)); box-shadow: 0 3px 0 var(--tone-edge), inset 0 2px 0 rgba(255, 255, 255, 0.35);

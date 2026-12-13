@@ -21,6 +21,9 @@ const castleStatus = computed(() => {
   return { kind: 'exposed', icon: 'swords', text: `Ton château est exposé · trésor du château : ${castle.treasure} / ${castle.treasureCap} or` } as const
 })
 
+const newRaids = computed(() => props.profile?.newRaids ?? 0)
+const newRaidsText = computed(() => (newRaids.value === 1 ? 'Un nouveau raid contre ton château !' : `${newRaids.value} nouveaux raids contre ton château !`))
+
 const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : null))
 </script>
 
@@ -98,8 +101,9 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
             <span class="menu-button-icon"><Icon name="scroll" /></span>
             <span class="menu-button-text">
               <span class="menu-button-label">Journal des raids</span>
-              <span class="menu-button-desc">Raids subis et lancés.</span>
+              <span class="menu-button-desc">{{ newRaids > 0 ? newRaidsText : 'Raids subis et lancés.' }}</span>
             </span>
+            <span v-if="newRaids > 0" class="menu-badge" aria-hidden="true">{{ newRaids > 9 ? '9+' : newRaids }}</span>
           </button>
         </nav>
       </div>

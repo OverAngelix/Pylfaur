@@ -11,6 +11,8 @@ import type { ReceivedRaid, SentRaid } from './journal-api.ts'
 import { fetchProfile, setHero, upgradeCastle } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
+import { fetchReplay } from './replay-api.ts'
+import type { RaidReplay } from './replay-api.ts'
 import { CastleEditor } from './editor/castle-editor.ts'
 import { clearSession, loadSession, saveSession } from './session.ts'
 import type { Session } from './session.ts'
@@ -29,8 +31,9 @@ import EditorScreen from './screens/EditorScreen.vue'
 import MenuScreen from './screens/MenuScreen.vue'
 import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
+import ReplayScreen from './screens/ReplayScreen.vue'
 
-type Screen = 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'hero' | 'settings' | 'workshop'
+type Screen = 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'replay' | 'hero' | 'settings' | 'workshop'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
@@ -54,6 +57,10 @@ const listBusy = ref(false)
 const received = ref<ReceivedRaid[] | null>(null)
 const sent = ref<SentRaid[] | null>(null)
 const journalError = ref<string | undefined>(undefined)
+const journalTab = ref<'received' | 'sent'>('received')
+const replayBusy = ref(false)
+// Raid terminé qu'on regarde depuis le journal.
+const watching = ref<{ raid: RaidReplay; room: Room } | null>(null)
 const target = ref<{ raidId: string; seed: number; hero: HeroId; room: Room } | null>(null)
 
 // Le château en cours d'édition vit ici, au-dessus des écrans : on le retrouve en revenant d'un test.
@@ -120,6 +127,10 @@ function resetPlayerState(): void {
   editorLoaded = false
   notice.value = undefined
   list.value = null
+  received.value = null
+  sent.value = null
+  journalTab.value = 'received'
+  watching.value = null
   target.value = null
   testRoom.value = null
   testPlan = null
@@ -278,10 +289,40 @@ async function openJournal(): Promise<void> {
     const [r, s] = await Promise.all([withToken((token) => fetchReceivedRaids(token)), withToken((token) => fetchSentRaids(token))])
     received.value = r
     sent.value = s
+    // Le serveur les a notés comme vus : la pastille du menu n'a plus lieu d'être.
+    if (profile.value) profile.value = { ...profile.value, newRaids: 0 }
   } catch (error) {
     journalError.value = errorText(error)
     received.value = []
     sent.value = []
+  }
+}
+
+// Depuis le menu, le journal s'ouvre sur les raids subis ; en revenant d'un replay, il est retrouvé tel quel.
+function enterJournal(): void {
+  journalTab.value = 'received'
+  void openJournal()
+}
+
+async function openReplay(id: string): Promise<void> {
+  if (replayBusy.value) return
+  replayBusy.value = true
+  journalError.value = undefined
+  try {
+    const raid = await withToken((token) => fetchReplay(token, id))
+    const validation = validateCastle(raid.plan, PLAYABLE_LIMITS)
+    if (!validation.ok) {
+      journalError.value = 'Ce château est illisible.'
+      return
+    }
+    // Le joueur a pu quitter le journal pendant le chargement.
+    if (screen.value !== 'journal') return
+    watching.value = { raid, room: validation.room }
+    screen.value = 'replay'
+  } catch (error) {
+    journalError.value = errorText(error)
+  } finally {
+    replayBusy.value = false
   }
 }
 
@@ -327,7 +368,7 @@ async function raidCastle(id: string): Promise<void> {
     @edit="openEditor"
     @raid-others="openList"
     @workshop="openWorkshop"
-    @journal="openJournal"
+    @journal="enterJournal"
     @hero="openHero"
     @settings="screen = 'settings'"
     @logout="signOut"
@@ -349,8 +390,19 @@ async function raidCastle(id: string): Promise<void> {
     :received="received"
     :sent="sent"
     :error="journalError"
+    :initial-tab="journalTab"
+    :busy="replayBusy"
     @refresh="openJournal"
+    @replay="openReplay"
+    @tab="journalTab = $event"
     @back="screen = 'menu'"
+  />
+  <ReplayScreen
+    v-else-if="screen === 'replay' && watching"
+    :key="`replay-${watching.raid.raidId}`"
+    :room="watching.room"
+    :raid="watching.raid"
+    @exit="screen = 'journal'"
   />
   <RaidListScreen
     v-else-if="screen === 'list'"

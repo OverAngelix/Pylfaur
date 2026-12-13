@@ -1,0 +1,149 @@
+import { WebGLRenderer } from 'three'
+import { DEFAULT_HERO } from '@pylfaur/sim'
+import type { RaidResult, Room } from '@pylfaur/sim'
+import type { RaidReplay } from '../replay-api.ts'
+import { createCamera, fitFollowCamera, fitOverviewCamera, followHero } from '../scene/camera.ts'
+import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import { Hud } from '../ui/hud.ts'
+import { ReplayControls } from '../ui/replay-controls.ts'
+import { ReplayPlayback } from './replay-playback.ts'
+
+export function replayTitle(raid: Pick<RaidReplay, 'role' | 'attacker' | 'target'>): string {
+  return raid.role === 'attacker' ? `Ton raid contre ${raid.target}` : `Raid de ${raid.attacker} contre ton château`
+}
+
+export function replayOutcome(role: RaidReplay['role'], status: RaidResult['status']): { text: string; tone: 'good' | 'bad' } {
+  if (role === 'attacker') {
+    if (status === 'won') return { text: 'Trésor atteint', tone: 'good' }
+    return { text: status === 'dead' ? 'Ton héros est tombé' : 'Temps écoulé', tone: 'bad' }
+  }
+  if (status === 'won') return { text: 'Ton trésor a été pillé', tone: 'bad' }
+  return { text: status === 'dead' ? 'L’attaquant est tombé' : 'Temps écoulé : ton château a tenu', tone: 'good' }
+}
+
+export interface ReplayViewerOptions {
+  room: Room
+  raid: RaidReplay
+}
+
+// Visionnage d'un raid : la même scène qu'en jeu, pilotée par le replay au lieu des commandes.
+// `stage` reçoit le rendu et le HUD, `bar` la barre de lecture. Tout ce qu'il crée est retiré par dispose().
+export class ReplayViewer {
+  private readonly renderer: WebGLRenderer
+  private readonly refs
+  private readonly camera
+  private cameraOffset
+  private readonly fog: HTMLElement
+  private readonly hud: Hud
+  private readonly controls: ReplayControls
+  private readonly playback: ReplayPlayback
+  private overview = false
+  private frameId = 0
+  private last = performance.now()
+  private disposed = false
+
+  constructor(
+    private readonly stage: HTMLElement,
+    bar: HTMLElement,
+    private readonly options: ReplayViewerOptions,
+  ) {
+    const { room, raid } = options
+    this.playback = new ReplayPlayback(room, raid.replay, raid.result.ticks)
+    // Lève une erreur si WebGL est indisponible : l'écran appelant l'affiche.
+    this.renderer = new WebGLRenderer({ antialias: true })
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    stage.append(this.renderer.domElement)
+
+    this.refs = buildRoomScene(room, raid.replay.hero ?? DEFAULT_HERO)
+    const follow = createCamera(this.aspect())
+    this.camera = follow.camera
+    this.cameraOffset = follow.offset
+    this.fog = document.createElement('div')
+    this.fog.className = 'fog-of-war'
+    stage.append(this.fog)
+    this.hud = new Hud(stage)
+    this.controls = new ReplayControls(bar, {
+      title: replayTitle(raid),
+      duration: this.playback.duration,
+      allowOverview: raid.role === 'defender',
+      onToggle: () => this.playback.toggle(),
+      onRestart: () => this.playback.restart(),
+      onSpeed: (speed) => (this.playback.speed = speed),
+      onSeek: (tick) => this.playback.seek(tick),
+      onOverview: (overview) => this.setOverview(overview),
+    })
+    window.addEventListener('resize', this.resize)
+    // Après la barre de lecture : elle prend sa place en bas avant qu'on mesure la scène.
+    this.resize()
+    this.draw()
+    this.frameId = requestAnimationFrame(this.frame)
+  }
+
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    cancelAnimationFrame(this.frameId)
+    window.removeEventListener('resize', this.resize)
+    this.controls.dispose()
+    this.hud.dispose()
+    this.fog.remove()
+    this.renderer.dispose()
+    this.renderer.forceContextLoss()
+    this.renderer.domElement.remove()
+  }
+
+  private aspect(): number {
+    return Math.max(1, this.stage.clientWidth) / Math.max(1, this.stage.clientHeight)
+  }
+
+  private setOverview(overview: boolean): void {
+    this.overview = overview
+    this.fog.hidden = overview
+    this.fitView()
+  }
+
+  private fitView(): void {
+    if (this.overview) fitOverviewCamera(this.camera, this.options.room, this.aspect())
+    else this.cameraOffset = fitFollowCamera(this.camera, this.aspect())
+  }
+
+  private readonly resize = (): void => {
+    this.renderer.setSize(Math.max(1, this.stage.clientWidth), Math.max(1, this.stage.clientHeight))
+    this.camera.aspect = this.aspect()
+    this.fitView()
+  }
+
+  private draw(): void {
+    const { state, prevHero, alpha, playing, speed, finished } = this.playback
+    updateRoomScene(this.refs, state, prevHero, alpha)
+    this.hud.update(state)
+    this.controls.update({ tick: state.tick, playing, speed, overview: this.overview })
+    this.showOutcome(finished)
+    if (!this.overview) followHero(this.camera, this.cameraOffset, this.refs.hero.position.x, this.refs.hero.position.z)
+    this.renderer.render(this.refs.scene, this.camera)
+  }
+
+  private showOutcome(finished: boolean): void {
+    if (!finished) {
+      this.controls.setResult(null)
+      return
+    }
+    const { raid } = this.options
+    // Le serveur a validé ce replay avec son code : un écart ici veut dire que cette page est d'une autre version.
+    if (this.playback.hash !== raid.result.hash) {
+      this.controls.setResult('Ce replay ne correspond pas au raid enregistré : recharge la page.', 'bad')
+      return
+    }
+    const outcome = replayOutcome(raid.role, raid.result.status)
+    this.controls.setResult(outcome.text, outcome.tone)
+  }
+
+  private readonly frame = (now: number): void => {
+    if (this.disposed) return
+    const delta = now - this.last
+    this.last = now
+    if (!this.controls.scrubbing) this.playback.advance(delta)
+    this.draw()
+    this.frameId = requestAnimationFrame(this.frame)
+  }
+}

@@ -14,6 +14,10 @@ export interface ReceivedRaid {
   loot: number
   trophies: number
   at: string
+  // Pas encore vu dans le journal avant cette consultation.
+  unread: boolean
+  // Faux quand le replay a été effacé.
+  replayable: boolean
 }
 
 // Un raid que j'ai lancé, terminé ou abandonné.
@@ -25,6 +29,7 @@ export interface SentRaid {
   loot: number
   trophies: number
   at: string
+  replayable: boolean
 }
 
 const OUTCOMES = ['won', 'dead', 'timeout']
@@ -47,7 +52,7 @@ export const fetchReceivedRaids = (token: string, fetchImpl: FetchFn = defaultFe
     '/api/raids/received',
     token,
     (r) =>
-      typeof r.id === 'string' && typeof r.attacker === 'string' && OUTCOMES.includes(r.outcome as string) && typeof r.loot === 'number' && typeof r.trophies === 'number' && typeof r.at === 'string'
+      typeof r.id === 'string' && typeof r.attacker === 'string' && OUTCOMES.includes(r.outcome as string) && typeof r.loot === 'number' && typeof r.trophies === 'number' && typeof r.at === 'string' && typeof r.unread === 'boolean' && typeof r.replayable === 'boolean'
         ? (r as unknown as ReceivedRaid)
         : null,
     fetchImpl,
@@ -64,7 +69,8 @@ export const fetchSentRaids = (token: string, fetchImpl: FetchFn = defaultFetch)
       (r.outcome === null || OUTCOMES.includes(r.outcome as string)) &&
       typeof r.loot === 'number' &&
       typeof r.trophies === 'number' &&
-      typeof r.at === 'string'
+      typeof r.at === 'string' &&
+      typeof r.replayable === 'boolean'
         ? (r as unknown as SentRaid)
         : null,
     fetchImpl,

@@ -25,6 +25,33 @@ export function fitCamera(camera: PerspectiveCamera, room: { width: number; heig
   }
 }
 
+// Rectangle qui contient tout le sol, mur d'enceinte compris : les emplacements de salle restés vides n'en font pas partie.
+export function floorBounds(room: { width: number; height: number; walls: readonly boolean[] }): { x: number; y: number; width: number; height: number } {
+  let [left, top, right, bottom] = [room.width, room.height, -1, -1]
+  room.walls.forEach((wall, i) => {
+    if (wall) return
+    const x = i % room.width
+    const y = Math.floor(i / room.width)
+    left = Math.min(left, x)
+    top = Math.min(top, y)
+    right = Math.max(right, x)
+    bottom = Math.max(bottom, y)
+  })
+  if (right < 0) return { x: 0, y: 0, width: room.width, height: room.height }
+  const x = Math.max(0, left - 1)
+  const y = Math.max(0, top - 1)
+  return { x, y, width: Math.min(room.width, right + 2) - x, height: Math.min(room.height, bottom + 2) - y }
+}
+
+// Vue d'ensemble d'un château (replay du défenseur), cadrée sur ses salles.
+export function fitOverviewCamera(camera: PerspectiveCamera, room: { width: number; height: number; walls: readonly boolean[] }, aspect: number): void {
+  const bounds = floorBounds(room)
+  fitCamera(camera, bounds, aspect)
+  camera.position.x += bounds.x
+  camera.position.z += bounds.y
+  camera.updateMatrixWorld(true)
+}
+
 // Caméra de raid : elle suit le héros de près et ne montre qu'une fenêtre autour de lui, pour que le joueur découvre le château
 // (sa disposition, la place du trésor) en avançant. La fenêtre fait VIEW_DEPTH cases de profondeur ; sa largeur suit le format
 // de l'écran, bornée pour qu'un écran très large ne montre pas trop et un téléphone en portrait assez.

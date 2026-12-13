@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest'
 import { describeReceived, describeSent } from '../../client/src/journal.ts'
 import type { ReceivedRaid, SentRaid } from '../../client/src/journal-api.ts'
 
-const received = (extra: Partial<ReceivedRaid>): ReceivedRaid => ({ id: 'r1', attacker: 'Bob', outcome: 'won', loot: 200, trophies: -15, at: '2026-12-08T12:00:00.000Z', ...extra })
+const received = (extra: Partial<ReceivedRaid>): ReceivedRaid => ({ id: 'r1', attacker: 'Bob', outcome: 'won', loot: 200, trophies: -15, at: '2026-12-08T12:00:00.000Z', unread: false, replayable: true, ...extra })
 const sent = (extra: Partial<SentRaid>): SentRaid => ({
-  id: 's1', target: 'Alice', status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: '2026-12-08T12:00:00.000Z', ...extra,
+  id: 's1', target: 'Alice', status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: '2026-12-08T12:00:00.000Z', replayable: true, ...extra,
 })
 
 describe('describeReceived', () => {

@@ -9,8 +9,8 @@ function fakeFetch(status: number, body: unknown, capture?: { url?: string; init
   }) as typeof fetch
 }
 
-const received = { id: 'r1', attacker: 'Bob', outcome: 'won', loot: 200, trophies: -15, at: '2026-12-08T12:00:00.000Z' }
-const sent = { id: 's1', target: 'Alice', status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: '2026-12-08T12:00:00.000Z' }
+const received = { id: 'r1', attacker: 'Bob', outcome: 'won', loot: 200, trophies: -15, at: '2026-12-08T12:00:00.000Z', unread: true, replayable: true }
+const sent = { id: 's1', target: 'Alice', status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: '2026-12-08T12:00:00.000Z', replayable: true }
 
 describe('fetchReceivedRaids', () => {
   test('lit les raids subis avec le jeton', async () => {

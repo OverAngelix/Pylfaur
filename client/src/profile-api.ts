@@ -10,6 +10,8 @@ export interface Profile {
   username: string
   // Héros choisi pour les prochains raids.
   hero: HeroId
+  // Raids subis pas encore vus dans le journal.
+  newRaids: number
   gold: number
   // Matériaux (revenu passif compris) et plafond du revenu passif à ce niveau.
   materials: number
@@ -27,11 +29,11 @@ export function parseProfile(body: unknown, status?: number): Profile {
   const p = (body ?? {}) as Partial<Profile>
   if (
     typeof p.username !== 'string' || !isHeroId(p.hero) || typeof p.gold !== 'number' || typeof p.trophies !== 'number' ||
-    typeof p.materials !== 'number' || typeof p.materialsCap !== 'number' || !isValidLevel(p.level)
+    typeof p.materials !== 'number' || typeof p.materialsCap !== 'number' || typeof p.newRaids !== 'number' || !isValidLevel(p.level)
   ) {
     throw unexpected(status)
   }
-  const base = { username: p.username, hero: p.hero, gold: p.gold, materials: p.materials, materialsCap: p.materialsCap, trophies: p.trophies, level: p.level }
+  const base = { username: p.username, hero: p.hero, newRaids: p.newRaids, gold: p.gold, materials: p.materials, materialsCap: p.materialsCap, trophies: p.trophies, level: p.level }
   const c = p.castle
   if (c === null || c === undefined) return { ...base, castle: null }
   if (typeof c.id !== 'string' || typeof c.treasure !== 'number' || typeof c.treasureCap !== 'number' || (c.shieldUntil !== null && typeof c.shieldUntil !== 'string')) {

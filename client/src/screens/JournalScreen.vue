@@ -1,3 +1,7 @@
+<script lang="ts">
+type Tab = 'received' | 'sent'
+</script>
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import { timeAgo } from '../format.ts'
@@ -6,14 +10,18 @@ import type { ReceivedRaid, SentRaid } from '../journal-api.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 
-// `received` et `sent` valent null tant qu'ils se chargent.
-defineProps<{ received: ReceivedRaid[] | null; sent: SentRaid[] | null; error?: string; now?: Date }>()
-defineEmits<{ refresh: []; back: [] }>()
+// `received` et `sent` valent null tant qu'ils se chargent. `busy` : un replay est en cours de chargement.
+const props = defineProps<{ received: ReceivedRaid[] | null; sent: SentRaid[] | null; error?: string; now?: Date; initialTab?: Tab; busy?: boolean }>()
+const emit = defineEmits<{ refresh: []; back: []; replay: [raidId: string]; tab: [tab: Tab] }>()
 
 const TONE_ICON = { good: 'check', bad: 'alert', neutral: 'hourglass' } as const
 
-type Tab = 'received' | 'sent'
-const tab = ref<Tab>('received')
+// On retrouve l'onglet quitté en revenant d'un replay.
+const tab = ref<Tab>(props.initialTab ?? 'received')
+function show(next: Tab): void {
+  tab.value = next
+  emit('tab', next)
+}
 </script>
 
 <template>
@@ -25,10 +33,10 @@ const tab = ref<Tab>('received')
     </header>
 
     <div class="auth-tabs" role="tablist">
-      <button type="button" role="tab" data-tab="received" :aria-selected="tab === 'received'" :class="{ active: tab === 'received' }" @click="tab = 'received'">
+      <button type="button" role="tab" data-tab="received" :aria-selected="tab === 'received'" :class="{ active: tab === 'received' }" @click="show('received')">
         Subis
       </button>
-      <button type="button" role="tab" data-tab="sent" :aria-selected="tab === 'sent'" :class="{ active: tab === 'sent' }" @click="tab = 'sent'">
+      <button type="button" role="tab" data-tab="sent" :aria-selected="tab === 'sent'" :class="{ active: tab === 'sent' }" @click="show('sent')">
         Lancés
       </button>
     </div>
@@ -43,10 +51,11 @@ const tab = ref<Tab>('received')
         </ul>
       </template>
       <ul v-else-if="received && received.length > 0" class="list-items">
-        <li v-for="raid in received" :key="raid.id" class="journal-line" :data-tone="describeReceived(raid).tone">
+        <li v-for="raid in received" :key="raid.id" class="journal-line" :data-tone="describeReceived(raid).tone" :data-unread="raid.unread">
           <span class="journal-icon" aria-hidden="true"><Icon :name="TONE_ICON[describeReceived(raid).tone]" /></span>
           <span class="journal-text">{{ describeReceived(raid).text }}</span>
-          <span class="journal-time">{{ timeAgo(raid.at, now) }}</span>
+          <span class="journal-time"><span v-if="raid.unread" class="journal-new">Nouveau</span>{{ timeAgo(raid.at, now) }}</span>
+          <button v-if="raid.replayable" type="button" class="journal-replay btn btn-small" data-action="replay" :disabled="busy" @click="$emit('replay', raid.id)"><Icon name="play" />Revoir</button>
         </li>
       </ul>
       <p v-else-if="received" class="list-note">Personne n’a encore attaqué ton château.</p>
@@ -64,6 +73,7 @@ const tab = ref<Tab>('received')
           <span class="journal-icon" aria-hidden="true"><Icon :name="TONE_ICON[describeSent(raid).tone]" /></span>
           <span class="journal-text">{{ describeSent(raid).text }}</span>
           <span class="journal-time">{{ timeAgo(raid.at, now) }}</span>
+          <button v-if="raid.replayable" type="button" class="journal-replay btn btn-small" data-action="replay" :disabled="busy" @click="$emit('replay', raid.id)"><Icon name="play" />Revoir</button>
         </li>
       </ul>
       <p v-else-if="sent" class="list-note">Tu n’as pas encore lancé de raid.</p>

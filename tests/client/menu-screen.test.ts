@@ -74,7 +74,7 @@ describe('MenuScreen', () => {
 
   describe('profil', () => {
     const now = new Date('2026-12-08T12:00:00.000Z')
-    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, materials: 42, materialsCap: 250, level: 5, trophies: 125 }
+    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, materials: 42, materialsCap: 250, level: 5, trophies: 125, newRaids: 0 }
     const show = (profile: Profile | null) => buttons({ canEdit: true, canRaidOthers: true, username: 'Alice', profile, now })
 
     test('trophées et or affichés', () => {
@@ -136,7 +136,7 @@ describe('MenuScreen', () => {
   })
 
   describe('Mon héros', () => {
-    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, castle: null })
+    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids: 0, castle: null })
 
     test('la case affiche le héros choisi et ouvre l’écran de choix', async () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: profile('mage') })
@@ -159,5 +159,24 @@ describe('MenuScreen', () => {
       await button.trigger('click')
       expect(wrapper.emitted('hero')).toBeUndefined()
     })
+  })
+})
+
+describe('MenuScreen : nouveaux raids', () => {
+  const profile = (newRaids: number): Profile => ({ username: 'Alice', hero: 'sword', gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids, castle: null })
+  const journal = (newRaids: number) => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, profile: profile(newRaids) } }).get('[data-action="journal"]')
+
+  test('pas de pastille sans nouveau raid', () => {
+    expect(journal(0).find('.menu-badge').exists()).toBe(false)
+    expect(journal(0).text()).toContain('Raids subis et lancés.')
+  })
+
+  test.each([
+    [1, '1', 'Un nouveau raid contre ton château !'],
+    [3, '3', '3 nouveaux raids contre ton château !'],
+    [12, '9+', '12 nouveaux raids contre ton château !'],
+  ])('%i raid(s) : pastille « %s » et texte', (count, badge, label) => {
+    expect(journal(count).get('.menu-badge').text()).toBe(badge)
+    expect(journal(count).text()).toContain(label)
   })
 })

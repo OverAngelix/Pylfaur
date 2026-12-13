@@ -95,6 +95,10 @@
 .journal-line[data-tone='bad'] .journal-icon { background: linear-gradient(#ff8a7a, #e04a3f); }
 .journal-text { font-weight: 800; line-height: 1.3; }
 .journal-time { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.journal-line[data-unread='true'] { border-color: var(--red); }
+.journal-new { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--red); color: #fff; font-weight: 900; }
+.journal-replay { grid-column: 1 / -1; justify-self: end; }
+.journal-replay.btn-small { min-height: 48px; }
 
 /* --- Réglages --- */
 .setting {

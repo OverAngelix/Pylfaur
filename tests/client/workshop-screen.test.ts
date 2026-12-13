@@ -5,7 +5,7 @@ import type { Profile } from '../../client/src/profile-api.ts'
 import WorkshopScreen from '../../client/src/screens/WorkshopScreen.vue'
 
 const profile = (extra: Partial<Profile> = {}): Profile => ({
-  username: 'Alice', hero: 'sword', gold: 20000, materials: 500, materialsCap: 250, trophies: 100, level: 5, castle: null, ...extra,
+  username: 'Alice', hero: 'sword', gold: 20000, materials: 500, materialsCap: 250, trophies: 100, level: 5, newRaids: 0, castle: null, ...extra,
 })
 const show = (p: Profile, props: { busy?: boolean; error?: string; done?: string } = {}) => mount(WorkshopScreen, { props: { profile: p, ...props } })
 const text = (wrapper: ReturnType<typeof show>, selector: string) => wrapper.get(selector).text().replace(/\s+/g, ' ')

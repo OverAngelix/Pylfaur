@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { ApiError } from '../../client/src/api.ts'
 import { fetchProfile, setHero, upgradeCastle } from '../../client/src/profile-api.ts'
 
-const base = { username: 'A', gold: 0, materials: 0, materialsCap: 50, trophies: 100, level: 1 }
+const base = { username: 'A', gold: 0, materials: 0, materialsCap: 50, trophies: 100, level: 1, newRaids: 0 }
 
 function fakeFetch(status: number, body: unknown, capture?: { url?: string; init?: RequestInit }): typeof fetch {
   return (async (url: string, init?: RequestInit) => {
@@ -15,7 +15,7 @@ describe('fetchProfile', () => {
   test('lit or, trophées et état du château avec le jeton', async () => {
     const capture: { url?: string; init?: RequestInit } = {}
     const answer = {
-      username: 'Alice', hero: 'sword', gold: 200, materials: 12, materialsCap: 100, trophies: 125, level: 2,
+      username: 'Alice', hero: 'sword', gold: 200, materials: 12, materialsCap: 100, trophies: 125, level: 2, newRaids: 3,
       castle: { id: 'AbCdEfGh', treasure: 800, treasureCap: 1000, shieldUntil: '2026-12-08T12:10:00.000Z' },
     }
     expect(await fetchProfile('tok', fakeFetch(200, answer, capture))).toEqual(answer)

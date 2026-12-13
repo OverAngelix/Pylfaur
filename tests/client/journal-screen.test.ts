@@ -5,12 +5,12 @@ import type { ReceivedRaid, SentRaid } from '../../client/src/journal-api.ts'
 
 const now = new Date('2026-12-08T12:10:00.000Z')
 const received: ReceivedRaid[] = [
-  { id: 'r1', attacker: 'Bob', outcome: 'won', loot: 200, trophies: -15, at: '2026-12-08T12:05:00.000Z' },
-  { id: 'r2', attacker: 'Carol', outcome: 'timeout', loot: 0, trophies: 10, at: '2026-12-08T09:10:00.000Z' },
+  { id: 'r1', attacker: 'Bob', outcome: 'won', loot: 200, trophies: -15, at: '2026-12-08T12:05:00.000Z', unread: true, replayable: true },
+  { id: 'r2', attacker: 'Carol', outcome: 'timeout', loot: 0, trophies: 10, at: '2026-12-08T09:10:00.000Z', unread: false, replayable: false },
 ]
 const sent: SentRaid[] = [
-  { id: 's1', target: 'Alice', status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: '2026-12-08T12:00:00.000Z' },
-  { id: 's2', target: 'Dave', status: 'expired', outcome: null, loot: 0, trophies: -10, at: '2026-12-07T12:00:00.000Z' },
+  { id: 's1', target: 'Alice', status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: '2026-12-08T12:00:00.000Z', replayable: true },
+  { id: 's2', target: 'Dave', status: 'expired', outcome: null, loot: 0, trophies: -10, at: '2026-12-07T12:00:00.000Z', replayable: false },
 ]
 const show = (props: { received: ReceivedRaid[] | null; sent: SentRaid[] | null; error?: string }) => mount(JournalScreen, { props: { now, ...props } })
 
@@ -70,5 +70,39 @@ describe('JournalScreen', () => {
     await wrapper.get('[data-action="back"]').trigger('click')
     expect(wrapper.emitted('refresh')).toHaveLength(1)
     expect(wrapper.emitted('back')).toHaveLength(1)
+  })
+})
+
+describe('JournalScreen : replays et nouveaux raids', () => {
+  test('« Revoir » seulement quand le replay existe, avec l’identifiant du raid', async () => {
+    const wrapper = show({ received, sent })
+    const lines = wrapper.findAll('.journal-line')
+    expect(lines[1]?.find('[data-action="replay"]').exists()).toBe(false)
+    await lines[0]?.get('[data-action="replay"]').trigger('click')
+    expect(wrapper.emitted('replay')).toEqual([['r1']])
+
+    await wrapper.get('[data-tab="sent"]').trigger('click')
+    expect(wrapper.findAll('[data-action="replay"]')).toHaveLength(1)
+    await wrapper.get('[data-action="replay"]').trigger('click')
+    expect(wrapper.emitted('replay')?.[1]).toEqual(['s1'])
+  })
+
+  test('un raid pas encore vu est signalé', () => {
+    const lines = show({ received, sent }).findAll('.journal-line')
+    expect(lines[0]?.find('.journal-new').text()).toBe('Nouveau')
+    expect(lines[0]?.attributes('data-unread')).toBe('true')
+    expect(lines[1]?.find('.journal-new').exists()).toBe(false)
+  })
+
+  test('pendant le chargement d’un replay, les boutons sont grisés', () => {
+    const wrapper = mount(JournalScreen, { props: { now, received, sent, busy: true } })
+    expect(wrapper.get('[data-action="replay"]').attributes('disabled')).toBeDefined()
+  })
+
+  test('s’ouvre sur l’onglet demandé et annonce le changement d’onglet', async () => {
+    const wrapper = mount(JournalScreen, { props: { now, received, sent, initialTab: 'sent' as const } })
+    expect(wrapper.get('.journal-line').text()).toContain('Tu as pillé Alice')
+    await wrapper.get('[data-tab="received"]').trigger('click')
+    expect(wrapper.emitted('tab')).toEqual([['received']])
   })
 })

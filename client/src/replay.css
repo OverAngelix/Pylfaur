@@ -1,0 +1,48 @@
+/* Visionneuse de replay : la scène du raid au-dessus, la barre de lecture en parchemin en dessous (elle ne cache pas la scène). */
+.replay-screen { display: flex; flex-direction: column; }
+.replay-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.replay-stage canvas { position: absolute; inset: 0; }
+.replay-stage .fog-of-war[hidden] { display: none; }
+
+.replay-controls {
+  display: flex; flex-direction: column; gap: 8px; color: var(--ink); font-family: var(--font-display);
+  background: var(--parchment); border-top: 3px solid var(--edge);
+  padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.replay-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; text-align: center; }
+.replay-title { font-size: 15px; font-weight: 900; }
+.replay-result { padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #ece3cf; border: 2px solid #cfc3a8; }
+.replay-result[data-tone='good'] { background: #dff5d8; border-color: var(--green); color: #1f5a1b; }
+.replay-result[data-tone='bad'] { background: #ffe0dc; border-color: var(--red); color: #7a1f19; }
+.replay-result[hidden] { display: none; }
+
+.replay-progress { display: flex; align-items: center; gap: 10px; width: min(640px, 100%); margin: 0 auto; }
+.replay-range { flex: 1; min-width: 0; height: 32px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; touch-action: none; cursor: pointer; }
+.replay-range::-webkit-slider-runnable-track {
+  height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--gold) var(--progress, 0%), rgba(120, 80, 30, 0.25) var(--progress, 0%));
+}
+.replay-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; border: 3px solid #8a4a12; background: #ffd75a;
+}
+.replay-range::-moz-range-track { height: 10px; border-radius: 999px; background: rgba(120, 80, 30, 0.25); }
+.replay-range::-moz-range-progress { height: 10px; border-radius: 999px; background: var(--gold); }
+.replay-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #8a4a12; background: #ffd75a; }
+.replay-time { flex: none; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.replay-buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.replay-buttons button {
+  display: grid; place-items: center; min-width: 48px; height: 48px; padding: 0 10px; border-radius: 14px; border: 3px solid var(--edge);
+  background: linear-gradient(#fffaf0, #fbeed0); color: var(--ink); font: 800 15px var(--font-display); font-size: 20px;
+  box-shadow: 0 3px 0 rgba(148, 102, 43, 0.65); touch-action: manipulation; cursor: pointer;
+}
+.replay-buttons button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(148, 102, 43, 0.65); }
+.replay-buttons .replay-play { min-width: 64px; font-size: 28px; }
+.replay-speeds { display: flex; gap: 4px; }
+.replay-buttons .replay-speed { font-size: 15px; }
+.replay-buttons button[aria-pressed='true'] { background: linear-gradient(#ffe27a, #ffc83d); border-color: #b97f00; }
+
+/* Écran peu haut : barre compacte pour laisser la place à la scène. */
+@media (max-height: 520px) {
+  .replay-controls { gap: 4px; padding-top: 6px; }
+  .replay-buttons button { height: 40px; min-width: 44px; }
+}
