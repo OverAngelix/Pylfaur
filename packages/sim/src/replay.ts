@@ -3,7 +3,7 @@ import { DEFAULT_HERO, isHeroId } from './content.ts'
 import type { HeroId } from './content.ts'
 import { hashState } from './hash.ts'
 import { IDLE_INPUT, createRaid, normalizeInput, step } from './step.ts'
-import type { RaidInput, RaidStatus, Room } from './types.ts'
+import type { RaidInput, RaidState, RaidStatus, Room } from './types.ts'
 
 // Version 2 : le héros est annoncé et chaque entrée peut porter une compétence. La version 1 (héros par défaut, sans compétence) reste lue.
 export const REPLAY_VERSION = 2
@@ -70,20 +70,37 @@ export function assertValidReplay(value: unknown): asserts value is Replay {
   }
 }
 
-// Rejoue un raid entier : c'est ce que fait le serveur pour valider un résultat.
-export function runRaid(room: Room, replay: Replay): RaidResult {
+export interface ReplayPlayer {
+  readonly state: RaidState
+  // Avance d'un tick ; sans effet une fois le raid terminé.
+  step(): void
+}
+
+// Déroule un replay tick par tick : pour regarder un raid, et pour le valider (`runRaid`).
+export function createReplayPlayer(room: Room, replay: Replay): ReplayPlayer {
   assertValidReplay(replay)
   const state = createRaid(room, replay.seed, replay.hero ?? DEFAULT_HERO)
   let next = 0
   let current: RaidInput = IDLE_INPUT
 
-  while (state.status === 'running') {
-    for (let change = replay.inputs[next]; change && change.tick <= state.tick; change = replay.inputs[next]) {
-      current = change
-      next++
-    }
-    step(room, state, current)
+  return {
+    state,
+    step(): void {
+      if (state.status !== 'running') return
+      for (let change = replay.inputs[next]; change && change.tick <= state.tick; change = replay.inputs[next]) {
+        current = change
+        next++
+      }
+      step(room, state, current)
+    },
   }
+}
+
+// Rejoue un raid entier : c'est ce que fait le serveur pour valider un résultat.
+export function runRaid(room: Room, replay: Replay): RaidResult {
+  const player = createReplayPlayer(room, replay)
+  const { state } = player
+  while (state.status === 'running') player.step()
 
   return {
     status: state.status as RaidResult['status'],

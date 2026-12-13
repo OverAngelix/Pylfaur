@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import {
   DEFAULT_HERO, InvalidReplayError, RAID_MAX_TICKS, REPLAY_VERSION, createInputRecorder, createRaid, demoRoom,
-  hashState, runRaid, step,
+  createReplayPlayer, hashState, runRaid, step, HERO_IDS,
 } from '@pylfaur/sim'
 import type { InputChange, RaidInput, Replay } from '@pylfaur/sim'
-import { scriptedWin } from './scripts.ts'
+import { scriptedTrapRoute, scriptedWin } from './scripts.ts'
 
 const room = demoRoom()
 
@@ -42,6 +42,42 @@ describe('runRaid', () => {
     expect(hashState(state)).toBe(replayed.hash)
     expect(state.tick).toBe(replayed.ticks)
     expect(state.hero.hp).toBe(replayed.hp)
+  })
+})
+
+describe('createReplayPlayer', () => {
+  test('avancer tick par tick jusqu’au bout donne le résultat de runRaid, pour chaque héros', () => {
+    for (const hero of HERO_IDS) {
+      for (const script of [scriptedWin(3, hero), scriptedTrapRoute(3, hero)]) {
+        const player = createReplayPlayer(room, script)
+        while (player.state.status === 'running') player.step()
+        const expected = runRaid(room, script)
+        expect({ status: player.state.status, ticks: player.state.tick, hp: player.state.hero.hp, hash: hashState(player.state) }).toEqual(expected)
+      }
+    }
+  })
+
+  test('une fois le raid terminé, avancer ne change plus rien', () => {
+    const player = createReplayPlayer(room, scriptedWin(1))
+    while (player.state.status === 'running') player.step()
+    const hash = hashState(player.state)
+    player.step()
+    expect(hashState(player.state)).toBe(hash)
+  })
+
+  test('deux lecteurs arrêtés au même tick sont dans le même état (retour en arrière)', () => {
+    const script = scriptedWin(2)
+    const first = createReplayPlayer(room, script)
+    for (let i = 0; i < 40; i++) first.step()
+    const at40 = hashState(first.state)
+    for (let i = 0; i < 20; i++) first.step()
+    const again = createReplayPlayer(room, script)
+    for (let i = 0; i < 40; i++) again.step()
+    expect(hashState(again.state)).toBe(at40)
+  })
+
+  test('refuse un replay invalide', () => {
+    expect(() => createReplayPlayer(room, { ...replay([]), seed: -1 })).toThrow(InvalidReplayError)
   })
 })
 

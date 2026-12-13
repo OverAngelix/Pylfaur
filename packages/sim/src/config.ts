@@ -64,3 +64,5 @@ export const START_TROPHIES = 100
 export const MATCH_LIST_SIZE = 15
 // Un raid lancé doit être terminé dans ce délai, sinon il est abandonné (compté comme un échec pour l'attaquant).
 export const RAID_VALIDITY_MINUTES = 5
+// Passé ce délai, les entrées d'un raid sont effacées : il reste au journal mais ne se revoit plus.
+export const REPLAY_RETENTION_DAYS = 14
