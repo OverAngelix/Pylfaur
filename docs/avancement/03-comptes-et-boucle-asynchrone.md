@@ -145,7 +145,7 @@ Limites assumées : le blocage est par pseudo (quelqu'un peut donc bloquer le co
 | `GET /api/raids/received` | `{ raids: [{ id, attacker, outcome, loot, trophies, at }] }` : or perdu par mon château et variation de mes trophées |
 | `GET /api/raids/sent` | `{ raids: [{ id, target, status, outcome, loot, trophies, at }] }` : `status` vaut `finished`, `expired` ou `abandoned` (alors `outcome` est null) |
 
-Le défenseur voit le pseudo de l'attaquant, jamais son identifiant de compte, ni le plan, ni le replay.
+Le défenseur voit le pseudo de l'attaquant, jamais son identifiant de compte, ni le plan, ni le replay (à l'étape 5, le replay et son plan lui sont ouverts : voir [05-beta-fermee.md](05-beta-fermee.md)).
 
 #### Tester à deux appareils (Mac + téléphone)
 1. `npm run dev`, ouvrir `http://localhost:5190` sur le Mac et l'adresse « Network » de Vite sur le téléphone.
