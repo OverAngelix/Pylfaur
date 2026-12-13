@@ -96,6 +96,7 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
     const next = nextUpgrade(level)
     return {
       username: account.username,
+      newRaids: raids.unreadCount(account.id),
       hero: accounts.hero(account.id),
       gold: profile?.gold ?? 0,
       materials: profile?.materials ?? 0,

@@ -57,8 +57,8 @@ describe('journal des raids', () => {
   test('un pillage réussi : le défenseur voit qui, combien d’or perdu et les trophées perdus ; l’attaquant son butin', async () => {
     const alice = await publish(ALICE)
     const id = await raid(BOB, alice, win)
-    expect(await received(ALICE)).toEqual([{ id, attacker: BOB, outcome: 'won', loot: 200, trophies: -15, at: new Date(clock).toISOString() }])
-    expect(await sent(BOB)).toEqual([{ id, target: ALICE, status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: new Date(clock).toISOString() }])
+    expect(await received(ALICE)).toEqual([{ id, attacker: BOB, outcome: 'won', loot: 200, trophies: -15, at: new Date(clock).toISOString(), unread: true, replayable: true }])
+    expect(await sent(BOB)).toEqual([{ id, target: ALICE, status: 'finished', outcome: 'won', loot: 200, trophies: 25, at: new Date(clock).toISOString(), replayable: true }])
   })
 
   test('une attaque repoussée : le défenseur gagne des trophées, l’attaquant en perd', async () => {
@@ -76,7 +76,7 @@ describe('journal des raids', () => {
     expect(await received(CAROL)).toEqual([])
     expect(await sent(CAROL)).toEqual([])
     const text = JSON.stringify([await received(ALICE), await sent(BOB)])
-    for (const secret of ['plan', 'replay', 'seed', 'rows', tokens[BOB] as string]) expect(text).not.toContain(secret)
+    for (const secret of ['plan', '"replay"', 'inputs', 'seed', 'rows', tokens[BOB] as string]) expect(text).not.toContain(secret)
   })
 
   test('les raids les plus récents d’abord, limités à 20', async () => {
@@ -99,7 +99,7 @@ describe('journal des raids', () => {
     clock += MINUTE
     await call(BOB, 'POST', '/api/raids/start', { castleId: carol }) // abandonne le premier
     const list = await sent(BOB)
-    expect(list).toEqual([{ id: first, target: ALICE, status: 'abandoned', outcome: null, loot: 0, trophies: -10, at: new Date(clock).toISOString() }])
+    expect(list).toEqual([{ id: first, target: ALICE, status: 'abandoned', outcome: null, loot: 0, trophies: -10, at: new Date(clock).toISOString(), replayable: false }])
     expect(await received(ALICE)).toEqual([])
   })
 

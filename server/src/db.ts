@@ -96,6 +96,15 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    ALTER TABLE accounts ADD COLUMN materials_at TEXT NOT NULL DEFAULT '';
    UPDATE accounts SET materials_at = created_at;`,
   },
+  {
+    // Raids subis pas encore consultés (pastille du menu) : ceux d'avant cette migration sont considérés comme vus.
+    // Les index servent à les compter et à effacer les replays trop vieux.
+    name: 'add-replays',
+    sql: `ALTER TABLE raids ADD COLUMN seen_by_defender INTEGER NOT NULL DEFAULT 0;
+   UPDATE raids SET seen_by_defender = 1;
+   CREATE INDEX raids_defender_finished ON raids (defender_id, finished_at);
+   CREATE INDEX raids_replay_age ON raids (finished_at) WHERE replay IS NOT NULL;`,
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).

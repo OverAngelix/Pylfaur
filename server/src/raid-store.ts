@@ -4,8 +4,10 @@ import {
   MATCH_LIST_SIZE,
   PLAYABLE_LIMITS,
   DEFAULT_HERO,
+  InvalidReplayError,
   QUOTA_WINDOW_HOURS,
   RAID_VALIDITY_MINUTES,
+  REPLAY_RETENTION_DAYS,
   checkRaidAllowed,
   isHeroId,
   lootOf,
@@ -24,6 +26,7 @@ import { inTransaction } from './db.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
 
 export interface StartedRaid {
   id: string
@@ -62,6 +65,9 @@ export interface ReceivedRaid {
   // Variation de mes trophées.
   trophies: number
   at: string
+  // Pas encore vu dans le journal avant cette consultation.
+  unread: boolean
+  replayable: boolean
 }
 
 // Un raid que j'ai lancé (je suis l'attaquant), terminé ou abandonné.
@@ -73,7 +79,25 @@ export interface SentRaid {
   loot: number
   trophies: number
   at: string
+  replayable: boolean
 }
+
+// De quoi regarder un raid terminé, pour celui qui l'a lancé ou celui qui l'a subi.
+export interface RaidReplay {
+  raidId: string
+  role: 'attacker' | 'defender'
+  attacker: string
+  target: string
+  // Le plan tel qu'il était au lancement du raid.
+  plan: CastlePlan
+  replay: Replay
+  result: RaidResult
+  at: string
+}
+
+export type ReplayOutcome =
+  | { ok: true; replay: RaidReplay }
+  | { ok: false; reason: 'not-found' | 'replay-deleted' | 'outdated-rules' }
 
 export interface Settlement {
   loot: number
@@ -115,6 +139,18 @@ function sameResult(a: RaidResult, b: RaidResult): boolean {
   return a.status === b.status && a.ticks === b.ticks && a.hp === b.hp && a.hash === b.hash
 }
 
+// Les entrées seules ne suffisent pas : si les règles ont changé depuis, le même replay ne donne plus le même raid.
+function stillReplays(plan: CastlePlan, replay: Replay, recorded: RaidResult): boolean {
+  const validation = validateCastle(plan, PLAYABLE_LIMITS)
+  if (!validation.ok) return false
+  try {
+    return sameResult(runRaid(validation.room as Room, replay), recorded)
+  } catch (error) {
+    if (error instanceof InvalidReplayError) return false
+    throw error
+  }
+}
+
 // Déroulement serveur d'un raid : lancement (graine tirée ici, bouclier et quotas vérifiés), puis règlement
 // (replay rejoué avec cette graine, butin, trophées, bouclier) dans une seule transaction.
 // Tout est synchrone : deux raids ne peuvent pas se régler en même temps sur la même base.
@@ -133,6 +169,7 @@ export class RaidStore {
 
     return inTransaction(this.db, () => {
       this.sweepExpired()
+      this.purgeOldReplays()
       const nowMs = this.now().getTime()
       const windowStart = new Date(nowMs - QUOTA_WINDOW_HOURS * HOUR).toISOString()
       const total = this.db.prepare('SELECT COUNT(*) AS n FROM raids WHERE attacker_id = ? AND started_at > ?').get(attackerId, windowStart) as { n: number }
@@ -288,25 +325,61 @@ export class RaidStore {
     })
   }
 
-  // Journal : les raids terminés contre mon château, les plus récents d'abord.
+  // Journal : les raids terminés contre mon château, les plus récents d'abord. Les consulter les marque comme vus.
   received(accountId: string, limit = 20): ReceivedRaid[] {
-    const rows = this.db
-      .prepare(
-        `SELECT r.id, a.username AS attacker, r.outcome, r.loot, r.defender_delta, r.finished_at
-         FROM raids r JOIN accounts a ON a.id = r.attacker_id
-         WHERE r.defender_id = ? AND r.status = 'finished'
-         ORDER BY r.finished_at DESC, r.id LIMIT ?`,
-      )
-      .all(accountId, limit) as { id: string; attacker: string; outcome: ReceivedRaid['outcome']; loot: number; defender_delta: number; finished_at: string }[]
-    return rows.map((r) => ({ id: r.id, attacker: r.attacker, outcome: r.outcome, loot: r.loot, trophies: r.defender_delta, at: r.finished_at }))
+    return inTransaction(this.db, () => {
+      this.purgeOldReplays()
+      const rows = this.db
+        .prepare(
+          `SELECT r.id, a.username AS attacker, r.outcome, r.loot, r.defender_delta, r.finished_at,
+             r.seen_by_defender, r.replay IS NOT NULL AS replayable
+           FROM raids r JOIN accounts a ON a.id = r.attacker_id
+           WHERE r.defender_id = ? AND r.status = 'finished'
+           ORDER BY r.finished_at DESC, r.id LIMIT ?`,
+        )
+        .all(accountId, limit) as {
+        id: string
+        attacker: string
+        outcome: ReceivedRaid['outcome']
+        loot: number
+        defender_delta: number
+        finished_at: string
+        seen_by_defender: number
+        replayable: number
+      }[]
+      // Tous, y compris ceux au-delà de la limite : ils ne seront jamais affichés.
+      this.db.prepare("UPDATE raids SET seen_by_defender = 1 WHERE defender_id = ? AND status = 'finished' AND seen_by_defender = 0").run(accountId)
+      return rows.map((r) => ({
+        id: r.id,
+        attacker: r.attacker,
+        outcome: r.outcome,
+        loot: r.loot,
+        trophies: r.defender_delta,
+        at: r.finished_at,
+        unread: r.seen_by_defender === 0,
+        replayable: r.replayable === 1,
+      }))
+    })
+  }
+
+  // Nombre de raids subis pas encore vus dans le journal.
+  unreadCount(accountId: string): number {
+    const row = this.db
+      .prepare("SELECT COUNT(*) AS n FROM raids WHERE defender_id = ? AND status = 'finished' AND seen_by_defender = 0")
+      .get(accountId) as { n: number }
+    return row.n
   }
 
   // Journal : mes raids terminés ou abandonnés (un raid encore ouvert n'y figure pas). Les raids expirés sont d'abord constatés.
   sent(accountId: string, limit = 20): SentRaid[] {
-    inTransaction(this.db, () => this.sweepExpired())
+    inTransaction(this.db, () => {
+      this.sweepExpired()
+      this.purgeOldReplays()
+    })
     const rows = this.db
       .prepare(
-        `SELECT r.id, d.username AS target, r.status, r.outcome, r.loot, r.attacker_delta, r.finished_at
+        `SELECT r.id, d.username AS target, r.status, r.outcome, r.loot, r.attacker_delta, r.finished_at,
+           r.replay IS NOT NULL AS replayable
          FROM raids r JOIN accounts d ON d.id = r.defender_id
          WHERE r.attacker_id = ? AND r.status != 'started'
          ORDER BY r.finished_at DESC, r.id LIMIT ?`,
@@ -319,8 +392,68 @@ export class RaidStore {
       loot: number
       attacker_delta: number
       finished_at: string
+      replayable: number
     }[]
-    return rows.map((r) => ({ id: r.id, target: r.target, status: r.status, outcome: r.outcome, loot: r.loot, trophies: r.attacker_delta, at: r.finished_at }))
+    return rows.map((r) => ({
+      id: r.id,
+      target: r.target,
+      status: r.status,
+      outcome: r.outcome,
+      loot: r.loot,
+      trophies: r.attacker_delta,
+      at: r.finished_at,
+      replayable: r.replayable === 1,
+    }))
+  }
+
+  replayOf(accountId: string, raidId: string): ReplayOutcome {
+    inTransaction(this.db, () => this.purgeOldReplays())
+    const row = this.db
+      .prepare(
+        `SELECT r.attacker_id, r.plan, r.outcome, r.ticks, r.hp, r.hash, r.replay, r.finished_at,
+           a.username AS attacker, d.username AS target
+         FROM raids r JOIN accounts a ON a.id = r.attacker_id JOIN accounts d ON d.id = r.defender_id
+         WHERE r.id = ? AND r.status = 'finished' AND (r.attacker_id = ? OR r.defender_id = ?)`,
+      )
+      .get(raidId, accountId, accountId) as
+      | {
+          attacker_id: string
+          plan: string
+          outcome: RaidResult['status']
+          ticks: number
+          hp: number
+          hash: number
+          replay: string | null
+          finished_at: string
+          attacker: string
+          target: string
+        }
+      | undefined
+    if (!row) return { ok: false, reason: 'not-found' }
+    if (row.replay === null) return { ok: false, reason: 'replay-deleted' }
+
+    const plan = JSON.parse(row.plan) as CastlePlan
+    const replay = JSON.parse(row.replay) as Replay
+    const result: RaidResult = { status: row.outcome, ticks: row.ticks, hp: row.hp, hash: row.hash }
+    if (!stillReplays(plan, replay, result)) return { ok: false, reason: 'outdated-rules' }
+    return {
+      ok: true,
+      replay: {
+        raidId,
+        role: row.attacker_id === accountId ? 'attacker' : 'defender',
+        attacker: row.attacker,
+        target: row.target,
+        plan,
+        replay,
+        result,
+        at: row.finished_at,
+      },
+    }
+  }
+
+  private purgeOldReplays(): void {
+    const limit = new Date(this.now().getTime() - REPLAY_RETENTION_DAYS * DAY).toISOString()
+    this.db.prepare('UPDATE raids SET replay = NULL WHERE replay IS NOT NULL AND finished_at <= ?').run(limit)
   }
 
   // Raids lancés dont le délai est passé : abandonnés, comptés comme un échec pour l'attaquant seulement.

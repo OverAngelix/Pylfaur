@@ -4,6 +4,7 @@ import {
   MAX_RAIDS_PER_WINDOW,
   QUOTA_WINDOW_HOURS,
   RAID_VALIDITY_MINUTES,
+  REPLAY_RETENTION_DAYS,
   InvalidReplayError,
   assertValidReplay,
   demoRoom,
@@ -65,6 +66,22 @@ export function registerRaidRoutes(app: FastifyInstance, raids: RaidStore, accou
   app.get('/api/raids/sent', async (request, reply) => {
     const account = requireAccount(request, reply, accounts)
     return account ? { raids: raids.sent(account.id) } : reply
+  })
+
+  // Revoir un raid terminé : réservé à celui qui l'a lancé et à celui qui l'a subi.
+  app.get<{ Params: { id: string } }>('/api/raids/:id/replay', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    const outcome = raids.replayOf(account.id, request.params.id)
+    if (outcome.ok) return outcome.replay
+    switch (outcome.reason) {
+      case 'not-found':
+        return reply.code(404).send({ error: 'Raid introuvable.' })
+      case 'replay-deleted':
+        return reply.code(410).send({ error: `Ce replay a été effacé (il est gardé ${REPLAY_RETENTION_DAYS} jours).`, reason: outcome.reason })
+      case 'outdated-rules':
+        return reply.code(409).send({ error: 'Ce replay date d’une ancienne version des règles.', reason: outcome.reason })
+    }
   })
 
   // Lancement d'un raid sur un château : le serveur tire la graine et la verrouille.
