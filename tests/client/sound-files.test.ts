@@ -1,0 +1,78 @@
+// @vitest-environment node
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, test } from 'vitest'
+import { SOUNDS } from '../../client/src/audio/sound-manifest.ts'
+import { RAID_EVENT_KINDS } from '../../client/src/game/raid-events.ts'
+import { OUTPUT_DIR, generateSounds } from '../../client/tools/sounds/generate.ts'
+import { RECIPES } from '../../client/tools/sounds/recipes.ts'
+import { SAMPLE_RATE, encodeWav, normalize, render } from '../../client/tools/sounds/synth.ts'
+
+describe('fichiers son', () => {
+  test('chaque événement du raid a son fichier, présent et non vide', () => {
+    expect(Object.keys(SOUNDS).sort()).toEqual([...RAID_EVENT_KINDS].sort())
+    for (const { file, volume } of Object.values(SOUNDS)) {
+      // Seule la présence est vérifiée : un fichier remplacé peut avoir n'importe quel format.
+      expect(statSync(join(OUTPUT_DIR, file)).size, file).toBeGreaterThan(500)
+      expect(volume).toBeGreaterThan(0)
+      expect(volume).toBeLessThanOrEqual(1)
+    }
+  })
+})
+
+describe('synthétiseur', () => {
+  test.each(Object.entries(RECIPES))('« %s » : audible, court, sans saturation ni clic final', (_id, layers) => {
+    const samples = normalize(render(layers))
+    const peak = samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0)
+    expect(peak).toBeCloseTo(0.9, 2)
+    expect(samples.every(Number.isFinite)).toBe(true)
+    expect(samples.length / SAMPLE_RATE).toBeLessThan(1.6)
+    expect(Math.abs(samples.at(-1)!)).toBeLessThan(0.05)
+  })
+
+  test('deux fabrications donnent le même son', () => {
+    expect(render(RECIPES.explosion)).toEqual(render(RECIPES.explosion))
+  })
+
+  test('WAV : en-tête, mono 16 bits, bonne taille', () => {
+    const bytes = encodeWav(new Float32Array([0, 1, -1, 2]))
+    const view = new DataView(bytes.buffer)
+    expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe('RIFF')
+    expect(new TextDecoder().decode(bytes.slice(8, 12))).toBe('WAVE')
+    expect([view.getUint16(22, true), view.getUint32(24, true), view.getUint16(34, true), view.getUint32(40, true)]).toEqual([1, SAMPLE_RATE, 16, 8])
+    expect([view.getInt16(46, true), view.getInt16(48, true), view.getInt16(50, true)]).toEqual([32767, -32767, 32767])
+  })
+})
+
+describe('commande sounds', () => {
+  let directory = ''
+  afterEach(() => rmSync(directory, { recursive: true, force: true }))
+  const temp = () => (directory = mkdtempSync(join(tmpdir(), 'pylfaur-sons-')))
+  const read = (id: string) => readFileSync(join(directory, `${id}.wav`), 'utf8')
+
+  test('crée les manquants sans jamais écraser un fichier remplacé', () => {
+    temp()
+    writeFileSync(join(directory, 'hurt.wav'), 'mon son')
+    const written = generateSounds([], directory)
+    expect(written).toHaveLength(Object.keys(RECIPES).length - 1)
+    expect(read('hurt')).toBe('mon son')
+    expect(generateSounds([], directory)).toEqual([])
+  })
+
+  test('nommer un son ne régénère que lui ; --all écrase tout', () => {
+    temp()
+    writeFileSync(join(directory, 'hurt.wav'), 'mon son')
+    writeFileSync(join(directory, 'swing.wav'), 'autre son')
+    expect(generateSounds(['hurt'], directory)).toEqual(['hurt'])
+    expect(read('hurt').startsWith('RIFF')).toBe(true)
+    expect(read('swing')).toBe('autre son')
+    expect(generateSounds(['--all'], directory)).toHaveLength(Object.keys(RECIPES).length)
+    expect(read('swing').startsWith('RIFF')).toBe(true)
+  })
+
+  test('un nom inconnu est refusé', () => {
+    temp()
+    expect(() => generateSounds(['pouet'], directory)).toThrow('Son inconnu : pouet')
+  })
+})

@@ -72,3 +72,18 @@ describe('ReplayPlayback', () => {
     expect(playback.playing).toBe(true)
   })
 })
+
+describe('ReplayPlayback : événements', () => {
+  test('la lecture les annonce sans changer le raid ; un saut dans le temps reste muet', () => {
+    const playback = make()
+    let events = 0
+    for (let t = 0; t < 60_000 && !playback.finished; t += 16) playback.advance(16, (list) => (events += list.length))
+    expect(events).toBeGreaterThan(0)
+    expect(playback.hash).toBe(expected.hash)
+
+    events = 0
+    playback.seek(0)
+    playback.seek(playback.duration)
+    expect(events).toBe(0)
+  })
+})

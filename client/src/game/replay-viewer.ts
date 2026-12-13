@@ -1,9 +1,13 @@
 import { WebGLRenderer } from 'three'
 import { DEFAULT_HERO } from '@pylfaur/sim'
 import type { RaidResult, Room } from '@pylfaur/sim'
+import { RaidAudio } from '../audio/raid-audio.ts'
+import { getSoundPlayer } from '../audio/sound-player.ts'
+import type { SoundOutput } from '../audio/sound-player.ts'
 import type { RaidReplay } from '../replay-api.ts'
 import { createCamera, fitFollowCamera, fitOverviewCamera, followHero } from '../scene/camera.ts'
 import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import { getSettings } from '../settings.ts'
 import { Hud } from '../ui/hud.ts'
 import { ReplayControls } from '../ui/replay-controls.ts'
 import { ReplayPlayback } from './replay-playback.ts'
@@ -24,6 +28,8 @@ export function replayOutcome(role: RaidReplay['role'], status: RaidResult['stat
 export interface ReplayViewerOptions {
   room: Room
   raid: RaidReplay
+  // Sortie sonore ; par défaut celle de l'application.
+  sounds?: SoundOutput
 }
 
 // Visionnage d'un raid : la même scène qu'en jeu, pilotée par le replay au lieu des commandes.
@@ -37,6 +43,7 @@ export class ReplayViewer {
   private readonly hud: Hud
   private readonly controls: ReplayControls
   private readonly playback: ReplayPlayback
+  private readonly audio: RaidAudio
   private overview = false
   private frameId = 0
   private last = performance.now()
@@ -49,6 +56,8 @@ export class ReplayViewer {
   ) {
     const { room, raid } = options
     this.playback = new ReplayPlayback(room, raid.replay, raid.result.ticks)
+    // Sans vibration : on regarde, on ne joue pas.
+    this.audio = new RaidAudio({ sounds: options.sounds ?? getSoundPlayer(), settings: getSettings() })
     // Lève une erreur si WebGL est indisponible : l'écran appelant l'affiche.
     this.renderer = new WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -142,7 +151,7 @@ export class ReplayViewer {
     if (this.disposed) return
     const delta = now - this.last
     this.last = now
-    if (!this.controls.scrubbing) this.playback.advance(delta)
+    if (!this.controls.scrubbing) this.playback.advance(delta, (events) => this.audio.handle(events, this.playback.state.hero))
     this.draw()
     this.frameId = requestAnimationFrame(this.frame)
   }

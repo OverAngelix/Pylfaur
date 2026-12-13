@@ -26,9 +26,13 @@ const inner = (game: Game) => game as unknown as { session: import('../../client
 let container: HTMLElement
 let game: Game | undefined
 
+let played: string[] = []
+
 function start(hero?: HeroId): Game {
   const settings = new SettingsStore(null)
-  game = new RaidGame(container, { room: demoRoom(), hero, settings, seed: () => 5, exitLabel: 'Retour', onExit: () => {} })
+  played = []
+  const sounds = { load: () => {}, play: (id: string) => void played.push(id) }
+  game = new RaidGame(container, { room: demoRoom(), hero, settings, sounds, seed: () => 5, exitLabel: 'Retour', onExit: () => {} })
   return game
 }
 
@@ -70,6 +74,16 @@ describe('RaidGame : héros', () => {
     expect(inner(g).session).not.toBe(before)
     expect(inner(g).session.state.heroId).toBe('mage')
     expect(inner(g).session.replay().hero).toBe('mage')
+  })
+})
+
+describe('RaidGame : son', () => {
+  test('une compétence jouée s’entend, une seule fois', () => {
+    const g = start('sword')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2' }))
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Digit2' }))
+    inner(g).frame(inner(g).last + 100)
+    expect(played.filter((id) => id === 'guard')).toHaveLength(1)
   })
 })
 

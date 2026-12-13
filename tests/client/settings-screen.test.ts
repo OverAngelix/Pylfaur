@@ -5,7 +5,7 @@ import type { Settings } from '../../client/src/settings.ts'
 import SettingsScreen from '../../client/src/screens/SettingsScreen.vue'
 
 const show = (settings: Settings = DEFAULT_SETTINGS) => mount(SettingsScreen, { props: { settings } })
-const KEYS = ['showFps', 'reduceMotion', 'backdrop3d'] as const
+const KEYS = ['sound', 'vibration', 'showFps', 'reduceMotion', 'backdrop3d'] as const
 
 describe('SettingsScreen', () => {
   test('un interrupteur par réglage, avec libellé, explication et icône', () => {
@@ -20,7 +20,7 @@ describe('SettingsScreen', () => {
   })
 
   test('l’état affiché suit les réglages (accessible et visuel)', () => {
-    const wrapper = show({ showFps: true, reduceMotion: false, backdrop3d: false })
+    const wrapper = show({ ...DEFAULT_SETTINGS, backdrop3d: false })
     const state = (key: string) => [wrapper.get(`[data-setting="${key}"]`).attributes('aria-checked'), wrapper.get(`[data-setting="${key}"] .switch`).attributes('data-on')]
     expect(state('showFps')).toEqual(['true', 'true'])
     expect(state('reduceMotion')).toEqual(['false', 'false'])

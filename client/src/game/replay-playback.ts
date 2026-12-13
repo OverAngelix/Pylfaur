@@ -1,6 +1,8 @@
 import { TICK_RATE, createReplayPlayer, hashState } from '@pylfaur/sim'
 import type { Replay, ReplayPlayer, RaidState, Room } from '@pylfaur/sim'
 import { FixedStepClock } from './loop.ts'
+import { raidEvents, snapshotRaid } from './raid-events.ts'
+import type { RaidEvent } from './raid-events.ts'
 
 export const SPEEDS = [1, 2, 4] as const
 export type Speed = (typeof SPEEDS)[number]
@@ -63,12 +65,15 @@ export class ReplayPlayback {
     this.clock.reset()
   }
 
-  advance(deltaMs: number): void {
+  // `observe` reçoit les événements de chaque tick lu (pas ceux sautés par `seek`).
+  advance(deltaMs: number, observe?: (events: RaidEvent[]) => void): void {
     if (!this.playing || this.finished) return
     const { steps, alpha } = this.clock.advance(deltaMs * this.speed)
     for (let i = 0; i < steps && !this.finished; i++) {
       this.prevHero = this.heroPosition()
+      const before = observe ? snapshotRaid(this.state) : null
       this.player.step()
+      if (before) observe?.(raidEvents(before, this.state))
     }
     this.alpha = this.finished ? 1 : alpha
     if (this.finished) this.playing = false

@@ -13,7 +13,7 @@ function memoryStorage(initial?: string) {
 
 describe('parseSettings', () => {
   test('par défaut : FPS affichés, animations et décor 3D actifs', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ showFps: true, reduceMotion: false, backdrop3d: true })
+    expect(DEFAULT_SETTINGS).toEqual({ showFps: true, reduceMotion: false, backdrop3d: true, sound: true, vibration: true })
     expect(parseSettings(undefined)).toEqual(DEFAULT_SETTINGS)
   })
 
@@ -69,7 +69,7 @@ describe('SettingsStore', () => {
     const store = new SettingsStore(memoryStorage())
     store.set({ backdrop3d: false })
     store.set({ reduceMotion: true })
-    expect(store.get()).toEqual({ showFps: true, reduceMotion: true, backdrop3d: false })
+    expect(store.get()).toEqual({ ...DEFAULT_SETTINGS, reduceMotion: true, backdrop3d: false })
   })
 
   test('sans stockage ou avec un stockage qui échoue, les réglages restent utilisables', () => {

@@ -1,7 +1,10 @@
 import { WebGLRenderer } from 'three'
 import { DEFAULT_HERO, TICK_RATE } from '@pylfaur/sim'
-import type { HeroId, RaidResult, Replay, Room } from '@pylfaur/sim'
+import type { HeroId, RaidInput, RaidResult, Replay, Room } from '@pylfaur/sim'
 import { ApiError } from '../api.ts'
+import { RaidAudio, browserVibrate } from '../audio/raid-audio.ts'
+import { getSoundPlayer } from '../audio/sound-player.ts'
+import type { SoundOutput } from '../audio/sound-player.ts'
 import type { VerifyResponse } from '../api.ts'
 import { combineInputs, TouchControls } from '../input/joystick.ts'
 import { KeyboardInput } from '../input/keyboard.ts'
@@ -12,6 +15,7 @@ import { FpsCounter } from '../ui/fps.ts'
 import { Hud, settlementText } from '../ui/hud.ts'
 import { SkillBar } from '../ui/skill-bar.ts'
 import { FixedStepClock } from './loop.ts'
+import { raidEvents, snapshotRaid } from './raid-events.ts'
 import { RaidSession } from './session.ts'
 
 // Action proposée après une victoire (ex. publier le château testé). `run` rend le message à afficher.
@@ -25,6 +29,8 @@ export interface RaidGameOptions {
   // Héros joué (celui du serveur pour un raid sur un château) ; l'épéiste par défaut.
   hero?: HeroId
   settings: SettingsStore
+  // Sortie sonore ; par défaut celle de l'application.
+  sounds?: SoundOutput
   // Graine de chaque raid (le client la tire au hasard ; ?seed=… la fixe pour déboguer).
   seed: () => number
   // Vérification par le serveur à la fin du raid. Sans elle, le verdict ne mentionne pas de vérification
@@ -48,6 +54,7 @@ export class RaidGame {
   private readonly hud: Hud
   private readonly skills: SkillBar
   private readonly fps: FpsCounter
+  private readonly audio: RaidAudio
   private readonly keyboard = new KeyboardInput()
   private readonly touch: TouchControls
   private readonly clock = new FixedStepClock(1000 / TICK_RATE)
@@ -82,6 +89,7 @@ export class RaidGame {
     this.skills = new SkillBar(container, options.hero ?? DEFAULT_HERO)
     this.touch = new TouchControls(container)
     this.session = new RaidSession(options.room, options.seed(), options.hero)
+    this.audio = new RaidAudio({ sounds: options.sounds ?? getSoundPlayer(), settings: options.settings, vibrate: browserVibrate() })
 
     this.fps.setVisible(options.settings.get().showFps)
     this.unsubscribeSettings = options.settings.subscribe((s) => this.fps.setVisible(s.showFps))
@@ -173,6 +181,12 @@ export class RaidGame {
       })
   }
 
+  private tick(input: RaidInput): void {
+    const before = snapshotRaid(this.session.state)
+    this.session.tick(input)
+    this.audio.handle(raidEvents(before, this.session.state), this.session.state.hero)
+  }
+
   private readonly frame = (now: number): void => {
     if (this.disposed) return
     const delta = now - this.last
@@ -189,7 +203,7 @@ export class RaidGame {
     let alpha = 1
     if (this.started && !this.session.finished) {
       const advance = this.clock.advance(delta)
-      for (let i = 0; i < advance.steps; i++) this.session.tick(input)
+      for (let i = 0; i < advance.steps; i++) this.tick(input)
       // Un appui trop bref pour avoir croisé un tick de simulation est gardé jusqu'au prochain : il compte une fois.
       if (advance.steps > 0) {
         this.keyboard.acknowledge()
