@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import {
   BARRICADE_COST, CASTLE_BUDGET, CASTLE_HEIGHT, FREE_CASTLE_VERSION, CASTLE_WIDTH, TRAP_COST, TILE_COSTS,
   castleCost, createRng, emptyCastle, nextInt, runRaid, validateCastle,
-} from '@burgle-burg/sim'
-import type { CastleErrorCode, CastlePlan } from '@burgle-burg/sim'
+} from '@pylfaur/sim'
+import type { CastleErrorCode, CastlePlan } from '@pylfaur/sim'
 
 function put(plan: CastlePlan, cells: [number, number, string][]): CastlePlan {
   const rows = plan.rows.map((r) => r.split(''))

@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import {
   HERO_IDS, HEROES, RAID_MAX_TICKS, TICK_RATE, TRAP_DAMAGE, UNIT, createInputRecorder, createRaid, createRng, demoRoom, hashState,
   isTrapActive, nextInt, runRaid, step,
-} from '@burgle-burg/sim'
-import type { HeroId, RaidInput, RaidState, Replay, Room } from '@burgle-burg/sim'
+} from '@pylfaur/sim'
+import type { HeroId, RaidInput, RaidState, Replay, Room } from '@pylfaur/sim'
 import { IDLE, newRaid, runTicks } from './helpers.ts'
 
 const skill = (n: number): RaidInput => ({ mx: 0, my: 0, attack: false, skill: n })

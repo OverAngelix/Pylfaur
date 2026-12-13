@@ -5,7 +5,7 @@ import { afterAll, describe, expect, test } from 'vitest'
 import { MIGRATION_NAMES, SCHEMA_VERSION, describeMigration, migrate, openDatabase } from '../../server/src/db.ts'
 import { DatabaseSync } from 'node:sqlite'
 
-const dir = mkdtempSync(join(tmpdir(), 'burgle-burg-db-'))
+const dir = mkdtempSync(join(tmpdir(), 'pylfaur-db-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const version = (db: ReturnType<typeof openDatabase>) => (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version

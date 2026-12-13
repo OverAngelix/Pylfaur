@@ -1,5 +1,5 @@
-import { DEFAULT_HERO, REPLAY_VERSION, createInputRecorder, createRaid, createRng, hashState, nextInt, step } from '@burgle-burg/sim'
-import type { HeroId, RaidInput, RaidResult, Replay, Room } from '@burgle-burg/sim'
+import { DEFAULT_HERO, REPLAY_VERSION, createInputRecorder, createRaid, createRng, hashState, nextInt, step } from '@pylfaur/sim'
+import type { HeroId, RaidInput, RaidResult, Replay, Room } from '@pylfaur/sim'
 
 export interface PlayedRaid {
   replay: Replay

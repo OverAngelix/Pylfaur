@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { demoRoom, parseRoom } from '@burgle-burg/sim'
+import { demoRoom, parseRoom } from '@pylfaur/sim'
 
 describe('parseRoom', () => {
   test('décode la salle de démonstration', () => {

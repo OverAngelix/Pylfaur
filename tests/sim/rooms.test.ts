@@ -3,8 +3,8 @@ import {
   CASTLE_BUDGET, ROOM_CASTLE_VERSION, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, FREE_CASTLE_VERSION, HERO_IDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_H,
   ROOM_SLOTS, ROOM_TEMPLATES, ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, castleCost, emptyCastle, emptyRoomCastle, emptyRoomRows,
   freeCellsPerRoom, isRoomTemplateId, planCost, playBot, roomFloorCells, roomLayout, runRaid, slotOrigin, validateCastle,
-} from '@burgle-burg/sim'
-import type { CastlePlan, RoomTemplateId } from '@burgle-burg/sim'
+} from '@pylfaur/sim'
+import type { CastlePlan, RoomTemplateId } from '@pylfaur/sim'
 
 // Pose des caractères dans un plan de la version 4 (coordonnées du château).
 function put(plan: CastlePlan, cells: [number, number, string][]): CastlePlan {

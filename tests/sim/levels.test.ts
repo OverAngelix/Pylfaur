@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import {
   CASTLE_LEVELS, CONTENT_UNLOCKS, GUARDIANS, GUARDIAN_KINDS, MAX_LEVEL, MODULAR_SLOTS, TRAPS, TRAP_KINDS, emptyCastle, emptyModularCastle, isValidLevel,
   levelDef, limitsForLevel, newContentAt, nextUpgrade, treasureCapOf, unlockedChars, validateCastle,
-} from '@burgle-burg/sim'
-import type { CastlePlan, RoomSlot } from '@burgle-burg/sim'
+} from '@pylfaur/sim'
+import type { CastlePlan, RoomSlot } from '@pylfaur/sim'
 
 function put(plan: CastlePlan, cells: [number, number, string][]): CastlePlan {
   const rows = plan.rows.map((r) => r.split(''))

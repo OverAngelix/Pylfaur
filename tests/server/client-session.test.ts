@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { createRng, demoRoom, nextU32 } from '@burgle-burg/sim'
+import { createRng, demoRoom, nextU32 } from '@pylfaur/sim'
 import { RaidSession } from '../../client/src/game/session.ts'
 import { buildApp } from '../../server/src/app.ts'
 import { randomPlayer } from './client-play.ts'

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { playBot, validateCastle } from '@burgle-burg/sim'
-import type { CastlePlan, RaidInput, Replay } from '@burgle-burg/sim'
+import { playBot, validateCastle } from '@pylfaur/sim'
+import type { CastlePlan, RaidInput, Replay } from '@pylfaur/sim'
 import { ApiError } from '../../client/src/api.ts'
 import { fetchCastle, fetchMyCastle, listOtherCastles, publishCastle } from '../../client/src/castles-api.ts'
 import { fetchReceivedRaids, fetchSentRaids } from '../../client/src/journal-api.ts'

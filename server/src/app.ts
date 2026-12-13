@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import Fastify from 'fastify'
-import { TICK_RATE } from '@burgle-burg/sim'
+import { TICK_RATE } from '@pylfaur/sim'
 import { AccountStore } from './accounts.ts'
 import { registerAuthRoutes } from './auth.ts'
 import { CastleStore } from './castle-store.ts'

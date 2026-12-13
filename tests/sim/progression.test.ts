@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CASTLE_LEVELS, MAX_LEVEL, MAX_RAIDS_PER_WINDOW, RAID_MAX_SECONDS, RAID_MAX_TICKS, TICK_RATE, simulateProgression } from '@burgle-burg/sim'
+import { CASTLE_LEVELS, MAX_LEVEL, MAX_RAIDS_PER_WINDOW, RAID_MAX_SECONDS, RAID_MAX_TICKS, TICK_RATE, simulateProgression } from '@pylfaur/sim'
 
 const run = (raidsPerDay: number, winRate = 0.7, treasureFill = 0.6) => simulateProgression({ raidsPerDay, winRate, treasureFill, maxDays: 730 })
 const days = (reached: ReturnType<typeof run>, level: number): number => (reached.find((r) => r.level === level)?.hours ?? Infinity) / 24

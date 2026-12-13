@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { HERO_IDS, HEROES, runRaid } from '@burgle-burg/sim'
-import type { CastlePlan, HeroId, RaidInput } from '@burgle-burg/sim'
+import { HERO_IDS, HEROES, runRaid } from '@pylfaur/sim'
+import type { CastlePlan, HeroId, RaidInput } from '@pylfaur/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
 import { ALICE, BOB, bearer, castleWithObstacles, diagonalProof, registerAccount, roomOf } from './castle-helpers.ts'

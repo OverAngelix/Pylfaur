@@ -1,5 +1,5 @@
-import { DEFAULT_HERO, REPLAY_VERSION } from '@burgle-burg/sim'
-import type { HeroId, Replay } from '@burgle-burg/sim'
+import { DEFAULT_HERO, REPLAY_VERSION } from '@pylfaur/sim'
+import type { HeroId, Replay } from '@pylfaur/sim'
 
 // Raid scripté dans la salle de démonstration : descend à la barricade, la détruit,
 // puis traverse la salle jusqu'au trésor.

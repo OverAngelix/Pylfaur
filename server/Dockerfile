@@ -1,10 +1,10 @@
 # Contexte de build : la racine du dépôt, car le serveur exécute les sources de packages/sim (espaces de travail npm).
-# docker build -f server/Dockerfile -t burgle-burg-server .
+# docker build -f server/Dockerfile -t pylfaur-server .
 FROM node:24-alpine
 
 ENV NODE_ENV=production \
     PORT=3100 \
-    DB_PATH=/app/db/burgle-burg.db
+    DB_PATH=/app/db/pylfaur.db
 
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -12,7 +12,7 @@ COPY packages/sim/package.json packages/sim/
 COPY client/package.json client/
 COPY server/package.json server/
 # Le serveur et la simulation seulement, sans les outils de développement.
-RUN npm ci --omit=dev --workspace=@burgle-burg/server
+RUN npm ci --omit=dev --workspace=@pylfaur/server
 
 COPY tsconfig.base.json ./
 COPY packages/sim/ packages/sim/

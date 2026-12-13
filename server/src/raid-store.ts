@@ -17,8 +17,8 @@ import {
   shieldUntilMs,
   treasureCapOf,
   validateCastle,
-} from '@burgle-burg/sim'
-import type { CastlePlan, HeroId, RaidRefusal, RaidResult, Replay, Room } from '@burgle-burg/sim'
+} from '@pylfaur/sim'
+import type { CastlePlan, HeroId, RaidRefusal, RaidResult, Replay, Room } from '@pylfaur/sim'
 import type { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'
 

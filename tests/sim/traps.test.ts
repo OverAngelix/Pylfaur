@@ -3,8 +3,8 @@ import {
   BLADE_HALF, CASTLE_BUDGET, FREE_CASTLE_VERSION, HERO_IDS, HEROES, RAID_MAX_TICKS, TICK_RATE, TRAPS, TRAP_BY_CHAR, TRAP_INVULN_TICKS, TRAP_KINDS,
   UNIT, bladeCenter, castleCost, createInputRecorder, createRaid, createRng, demoRoom, emptyCastle, hashState, isTrapActive, nextInt, parseRoom,
   playBot, runRaid, step, validateCastle,
-} from '@burgle-burg/sim'
-import type { HeroId, RaidInput, RaidState, Replay, Room, TrapKind } from '@burgle-burg/sim'
+} from '@pylfaur/sim'
+import type { HeroId, RaidInput, RaidState, Replay, Room, TrapKind } from '@pylfaur/sim'
 import { IDLE, RIGHT, newRaid, runTicks } from './helpers.ts'
 
 const sec = (s: number) => s * TICK_RATE

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { HERO_IDS, demoRoom, runRaid } from '@burgle-burg/sim'
+import { HERO_IDS, demoRoom, runRaid } from '@pylfaur/sim'
 import { scriptedTrapRoute, scriptedWin } from './scripts.ts'
 
 const SRC = join(import.meta.dirname, '../../packages/sim/src')

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { DEFAULT_HERO, START_TROPHIES, isHeroId, nextUpgrade, regenerateMaterials, regenerateTreasure, treasureCapOf } from '@burgle-burg/sim'
-import type { HeroId } from '@burgle-burg/sim'
+import { DEFAULT_HERO, START_TROPHIES, isHeroId, nextUpgrade, regenerateMaterials, regenerateTreasure, treasureCapOf } from '@pylfaur/sim'
+import type { HeroId } from '@pylfaur/sim'
 import { inTransaction } from './db.ts'
 import { LOCK_MINUTES, MAX_LOGIN_FAILURES, SESSION_DAYS } from './limits.ts'
 

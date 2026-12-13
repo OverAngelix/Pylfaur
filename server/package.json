@@ -1,5 +1,5 @@
 {
-  "name": "@burgle-burg/server",
+  "name": "@pylfaur/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "economy": "tsx --disable-warning=ExperimentalWarning src/economy-report.ts"
   },
   "dependencies": {
-    "@burgle-burg/sim": "*",
+    "@pylfaur/sim": "*",
     "fastify": "^5.12.8",
     "tsx": "^4.23.15"
   }

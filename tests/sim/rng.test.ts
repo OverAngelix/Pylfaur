@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { createRng, nextInt, nextU32 } from '@burgle-burg/sim'
+import { createRng, nextInt, nextU32 } from '@pylfaur/sim'
 
 function take(seed: number, n: number): number[] {
   const rng = createRng(seed)

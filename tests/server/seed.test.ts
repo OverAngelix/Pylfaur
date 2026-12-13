@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CASTLE_BUDGET, CASTLE_VERSION, HERO_IDS, PLAYABLE_LIMITS, levelDef, playStyled, MAX_LEVEL, limitsForLevel, treasureCapOf, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, occupiedSlots, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@burgle-burg/sim'
+import { CASTLE_BUDGET, CASTLE_VERSION, HERO_IDS, PLAYABLE_LIMITS, levelDef, playStyled, MAX_LEVEL, limitsForLevel, treasureCapOf, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, occupiedSlots, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@pylfaur/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { AccountStore } from '../../server/src/accounts.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -244,7 +244,7 @@ describe('seedDatabase', () => {
       const { tmpdir } = await import('node:os')
       const { join } = await import('node:path')
       const { DatabaseSync } = await import('node:sqlite')
-      const dir = mkdtempSync(join(tmpdir(), 'burgle-burg-seed-'))
+      const dir = mkdtempSync(join(tmpdir(), 'pylfaur-seed-'))
       try {
         const db = openDatabase(join(dir, 'game.db'))
         new AccountStore(db).create('AncienJoueur', await hashPassword('x'.repeat(10)))

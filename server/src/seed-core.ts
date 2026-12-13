@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { REPLAY_VERSION, limitsForLevel, playBot, treasureCapOf, validateCastle } from '@burgle-burg/sim'
-import type { CastlePlan, Replay } from '@burgle-burg/sim'
+import { REPLAY_VERSION, limitsForLevel, playBot, treasureCapOf, validateCastle } from '@pylfaur/sim'
+import type { CastlePlan, Replay } from '@pylfaur/sim'
 import { AccountStore } from './accounts.ts'
 import { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'

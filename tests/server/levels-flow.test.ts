@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_LEVELS, emptyModularCastle, limitsForLevel, playBot, treasureCapOf, validateCastle } from '@burgle-burg/sim'
-import type { CastlePlan, RoomSlot } from '@burgle-burg/sim'
+import { CASTLE_LEVELS, emptyModularCastle, limitsForLevel, playBot, treasureCapOf, validateCastle } from '@pylfaur/sim'
+import type { CastlePlan, RoomSlot } from '@pylfaur/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
 import { ALICE, BOB, bearer, diagonalProof, registerAccount, roomOf } from './castle-helpers.ts'

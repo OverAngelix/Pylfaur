@@ -18,7 +18,7 @@ import {
   republishWaitMs,
   settleRaid,
   shieldUntilMs,
-} from '@burgle-burg/sim'
+} from '@pylfaur/sim'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE

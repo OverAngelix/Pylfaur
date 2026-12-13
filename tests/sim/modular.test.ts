@@ -3,8 +3,8 @@ import {
   WALL_COST, CASTLE_VERSION, DEFAULT_MODULAR_ROOMS, HERO_IDS, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, RAID_MAX_TICKS, ROOM_CASTLE_VERSION, ROOM_SLOTS, START_CELL, DEFAULT_TREASURE_CELL,
   defaultTreasureCellOf, emptyModularCastle, emptyRoomCastle, freeCellsPerRoom, gridOf, occupiedSlots, planCost, playBot, roomLayout, roomsConnected,
   roomSlotAt, startCellOf, validateCastle,
-} from '@burgle-burg/sim'
-import type { CastlePlan, RoomSlot } from '@burgle-burg/sim'
+} from '@pylfaur/sim'
+import type { CastlePlan, RoomSlot } from '@pylfaur/sim'
 
 // Grille de 4 × 3 cases de salle, numérotées de gauche à droite puis de haut en bas :
 //   .  1  .  .

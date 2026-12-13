@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   ATTACK_COOLDOWN, HEROES, RAID_MAX_TICKS, TRAP_PERIOD, UNIT,
   createRaid, demoRoom, isTrapActive, step,
-} from '@burgle-burg/sim'
+} from '@pylfaur/sim'
 
 // Ces tests décrivent la mécanique de base avec le héros par défaut (l'épéiste) : ses valeurs viennent de ses définitions.
 const HERO_SPEED = HEROES.sword.speed
