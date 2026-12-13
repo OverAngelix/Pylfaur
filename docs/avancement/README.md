@@ -14,7 +14,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | À faire | — |
 | 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
 | bonus | Déploiement sur le VPS | Le jeu répond en HTTPS sur son domaine | À valider (en ligne, à essayer) | [bonus-deploiement.md](bonus-deploiement.md) |
-| bonus | Renommage en Pylfaur | Comptes et châteaux retrouvés sur la nouvelle adresse | En cours (reste la migration du VPS) | [bonus-renommage.md](bonus-renommage.md) |
+| bonus | Renommage en Pylfaur | Comptes et châteaux retrouvés sur la nouvelle adresse | Terminé | [bonus-renommage.md](bonus-renommage.md) |
 
 ## Étape 0 · Socle du dépôt
 
