@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: burgle-burg-client
+  name: pylfaur-client
   namespace: dev
   annotations:
     keel.sh/policy: force
@@ -12,18 +12,18 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      app: burgle-burg-client
+      app: pylfaur-client
   template:
     metadata:
       labels:
-        app: burgle-burg-client
+        app: pylfaur-client
     spec:
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: registry-pull-secret
       containers:
-        - name: burgle-burg-client
-          image: <REGISTRE>/burgle-burg-client:latest
+        - name: pylfaur-client
+          image: <REGISTRE>/pylfaur-client:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 80

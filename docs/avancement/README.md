@@ -1,6 +1,6 @@
 # Suivi d'avancement
 
-Une ligne par étape de la feuille de route du [GDD](../Projet%20Burgle%20Burg%20-%20GDD%20et%20choix%20de%20stack.md). Chaque étape a son fichier (créé quand son plan est validé) avec ses sous-tâches : cocher `[x]` quand c'est fait, `[~]` quand c'est en cours, `[ ]` sinon. Mis à jour au fil du développement.
+Une ligne par étape de la feuille de route du [GDD](../Projet%20Pylfaur%20-%20GDD%20et%20choix%20de%20stack.md). Chaque étape a son fichier (créé quand son plan est validé) avec ses sous-tâches : cocher `[x]` quand c'est fait, `[~]` quand c'est en cours, `[ ]` sinon. Mis à jour au fil du développement.
 
 Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la relecture) · Terminé · V2 (reporté).
 
@@ -14,6 +14,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | À faire | — |
 | 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
 | bonus | Déploiement sur le VPS | Le jeu répond en HTTPS sur son domaine | À valider (en ligne, à essayer) | [bonus-deploiement.md](bonus-deploiement.md) |
+| bonus | Renommage en Pylfaur | Comptes et châteaux retrouvés sur la nouvelle adresse | En cours (reste la migration du VPS) | [bonus-renommage.md](bonus-renommage.md) |
 
 ## Étape 0 · Socle du dépôt
 

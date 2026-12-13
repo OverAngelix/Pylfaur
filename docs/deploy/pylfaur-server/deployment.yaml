@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: burgle-burg-server
+  name: pylfaur-server
   namespace: dev
   annotations:
     keel.sh/policy: force
@@ -15,11 +15,11 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: burgle-burg-server
+      app: pylfaur-server
   template:
     metadata:
       labels:
-        app: burgle-burg-server
+        app: pylfaur-server
     spec:
       automountServiceAccountToken: false
       # L'utilisateur « node » de l'image (uid/gid 1000) doit pouvoir écrire dans le volume de la base.
@@ -28,8 +28,8 @@ spec:
       imagePullSecrets:
         - name: registry-pull-secret
       containers:
-        - name: burgle-burg-server
-          image: <REGISTRE>/burgle-burg-server:latest
+        - name: pylfaur-server
+          image: <REGISTRE>/pylfaur-server:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 3100
@@ -58,4 +58,4 @@ spec:
       volumes:
         - name: db
           persistentVolumeClaim:
-            claimName: burgle-burg-db
+            claimName: pylfaur-db

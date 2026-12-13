@@ -45,8 +45,8 @@ EOF
 
 | Image | Contenu | Construite par |
 | --- | --- | --- |
-| `<REGISTRE>/burgle-burg-client:latest` | nginx + build Vite | `client/Dockerfile` |
-| `<REGISTRE>/burgle-burg-server:latest` | Node 24, Fastify, SQLite | `server/Dockerfile` |
+| `<REGISTRE>/pylfaur-client:latest` | nginx + build Vite | `client/Dockerfile` |
+| `<REGISTRE>/pylfaur-server:latest` | Node 24, Fastify, SQLite | `server/Dockerfile` |
 
 Les deux se construisent **depuis la racine du dépôt** (`docker build -f server/Dockerfile .`) : client et serveur partagent `packages/sim`.
 
@@ -67,16 +67,16 @@ Le workflow ne touche jamais au VPS : il s'arrête au `docker push`.
 3. **Manifestes** : copier [`docs/deploy/`](docs/deploy/) sur le VPS en remplaçant `<REGISTRE>` et `<DOMAINE>`, puis :
 
 ```bash
-cd ~/apps-k3s/burgle-burg-server && kubectl apply -f .
-cd ~/apps-k3s/burgle-burg-client && kubectl apply -f .
+cd ~/apps-k3s/pylfaur-server && kubectl apply -f .
+cd ~/apps-k3s/pylfaur-client && kubectl apply -f .
 ```
 
 ## Contrôles
 
 ```bash
-kubectl -n dev get pods | grep burgle-burg
-kubectl -n dev get pvc burgle-burg-db                 # Bound
-kubectl -n dev logs deploy/burgle-burg-server         # « Base … schéma à jour » ou « migrations appliquées »
+kubectl -n dev get pods | grep pylfaur
+kubectl -n dev get pvc pylfaur-db                 # Bound
+kubectl -n dev logs deploy/pylfaur-server         # « Base … schéma à jour » ou « migrations appliquées »
 curl https://<DOMAINE>/api/health                     # {"ok":true,"tickRate":30}
 curl -I http://<DOMAINE>/                             # 301/308 vers https
 ```
@@ -85,25 +85,25 @@ Puis, dans le navigateur : créer un compte, publier un château, le piller depu
 
 ## Base de données
 
-Un fichier SQLite `/app/db/burgle-burg.db` sur le volume `burgle-burg-db`, créé au premier démarrage avec ses tables (les migrations suivantes s'appliquent seules à chaque nouvelle version).
+Un fichier SQLite `/app/db/pylfaur.db` sur le volume `pylfaur-db`, créé au premier démarrage avec ses tables (les migrations suivantes s'appliquent seules à chaque nouvelle version).
 
 **Le volume survit aux déploiements.** Il n'est perdu que s'il est supprimé (`kubectl delete pvc`, `kubectl delete -f .` dans le dossier qui contient `pvc.yaml`, ou suppression du namespace). Pour appliquer, toujours `kubectl apply`.
 
 **Sauvegarde** (copie cohérente, le jeu peut tourner) — à faire régulièrement, les comptes n'existent que là :
 
 ```bash
-kubectl -n dev exec deploy/burgle-burg-server -- node --disable-warning=ExperimentalWarning -e \
-  "new (require('node:sqlite').DatabaseSync)('/app/db/burgle-burg.db').exec(\"VACUUM INTO '/app/db/sauvegarde.db'\")"
-POD=$(kubectl -n dev get pod -l app=burgle-burg-server -o jsonpath='{.items[0].metadata.name}')
-kubectl -n dev cp "$POD":/app/db/sauvegarde.db ./burgle-burg-$(date +%F).db
-kubectl -n dev exec deploy/burgle-burg-server -- rm /app/db/sauvegarde.db
+kubectl -n dev exec deploy/pylfaur-server -- node --disable-warning=ExperimentalWarning -e \
+  "new (require('node:sqlite').DatabaseSync)('/app/db/pylfaur.db').exec(\"VACUUM INTO '/app/db/sauvegarde.db'\")"
+POD=$(kubectl -n dev get pod -l app=pylfaur-server -o jsonpath='{.items[0].metadata.name}')
+kubectl -n dev cp "$POD":/app/db/sauvegarde.db ./pylfaur-$(date +%F).db
+kubectl -n dev exec deploy/pylfaur-server -- rm /app/db/sauvegarde.db
 ```
 
 **Qui joue** (ne jamais sélectionner `password_hash`) :
 
 ```bash
-kubectl -n dev exec deploy/burgle-burg-server -- node --disable-warning=ExperimentalWarning -e "
-const db = new (require('node:sqlite').DatabaseSync)('/app/db/burgle-burg.db', { readOnly: true })
+kubectl -n dev exec deploy/pylfaur-server -- node --disable-warning=ExperimentalWarning -e "
+const db = new (require('node:sqlite').DatabaseSync)('/app/db/pylfaur.db', { readOnly: true })
 console.table(db.prepare('SELECT username, level, gold, trophies, created_at FROM accounts ORDER BY created_at').all())
 console.log(db.prepare('SELECT status, COUNT(*) AS raids FROM raids GROUP BY status').all())
 "
@@ -112,11 +112,11 @@ console.log(db.prepare('SELECT status, COUNT(*) AS raids FROM raids GROUP BY sta
 **Mot de passe perdu** (pas d'e-mail : le joueur vous contacte). Le nouveau fait 8 caractères au moins ; ses sessions sont fermées :
 
 ```bash
-kubectl -n dev exec deploy/burgle-burg-server -- env PSEUDO='<pseudo>' NOUVEAU='<nouveau mot de passe>' \
+kubectl -n dev exec deploy/pylfaur-server -- env PSEUDO='<pseudo>' NOUVEAU='<nouveau mot de passe>' \
   node --disable-warning=ExperimentalWarning --import tsx -e "
 const { DatabaseSync } = require('node:sqlite')
 import('./src/passwords.ts').then(async ({ hashPassword }) => {
-  const db = new DatabaseSync('/app/db/burgle-burg.db')
+  const db = new DatabaseSync('/app/db/pylfaur.db')
   const u = db.prepare('SELECT id, username FROM accounts WHERE username = ?').get(process.env.PSEUDO)
   if (!u) throw new Error('Aucun compte à ce pseudo')
   db.prepare('UPDATE accounts SET password_hash = ? WHERE id = ?').run(await hashPassword(process.env.NOUVEAU), u.id)
@@ -132,7 +132,7 @@ import('./src/passwords.ts').then(async ({ hashPassword }) => {
 Pour que les premiers testeurs aient des châteaux à piller :
 
 ```bash
-kubectl -n dev exec deploy/burgle-burg-server -- env SEED_PASSWORD='<mot de passe long>' \
+kubectl -n dev exec deploy/pylfaur-server -- env SEED_PASSWORD='<mot de passe long>' \
   node --disable-warning=ExperimentalWarning --import tsx src/seed.ts
 ```
 
@@ -144,7 +144,7 @@ kubectl -n dev exec deploy/burgle-burg-server -- env SEED_PASSWORD='<mot de pass
 Pousser sur `main` suffit. Sans attendre Keel :
 
 ```bash
-kubectl -n dev rollout restart deploy/burgle-burg-server deploy/burgle-burg-client
+kubectl -n dev rollout restart deploy/pylfaur-server deploy/pylfaur-client
 ```
 
 Les images sont toujours taguées `latest` : pour revenir à une version précédente, annuler le commit (`git revert`) et pousser. Une migration de base ne se défait pas : sauvegarder avant une version qui en ajoute une.

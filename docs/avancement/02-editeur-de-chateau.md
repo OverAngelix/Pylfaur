@@ -36,7 +36,7 @@ Gardiens, 8 modèles de salle, niveaux de château, comptes, boucliers et butin 
 
 ### 2b · Stockage et API des châteaux (`server`)
 
-- [x] SQLite (`node:sqlite`) avec migrations versionnées (`PRAGMA user_version`), table `castles`, fichier créé au premier démarrage (`DB_PATH`, par défaut `server/data/burgle-burg.db`, ignoré par git)
+- [x] SQLite (`node:sqlite`) avec migrations versionnées (`PRAGMA user_version`), table `castles`, fichier créé au premier démarrage (`DB_PATH`, par défaut `server/data/pylfaur.db`, ignoré par git)
 - [x] `POST /api/castles` : valide le plan, rejoue la preuve de victoire sur le plan reçu, refuse sinon
 - [x] `GET /api/castles/:id`, `GET /api/castles/mine`, `GET /api/castles` (châteaux des autres propriétaires)
 - [x] `POST /api/raids/verify` accepte un `castleId`

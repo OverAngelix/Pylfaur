@@ -1,11 +1,11 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: burgle-burg-client
+  name: pylfaur-client
   namespace: dev
 spec:
   selector:
-    app: burgle-burg-client
+    app: pylfaur-client
   ports:
     - port: 80
       targetPort: 80
