@@ -2,7 +2,7 @@
 import { MeshLambertMaterial, PerspectiveCamera, SkinnedMesh, Vector3 } from 'three'
 import type { Mesh, Object3D } from 'three'
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
-import { HEROES, HERO_IDS, INPUT_AXIS_MAX, TICK_RATE, TRAP_INVULN_TICKS, UNIT, createRaid, demoRoom, step } from '@pylfaur/sim'
+import { HEROES, HERO_IDS, IDLE_INPUT, INPUT_AXIS_MAX, TICK_RATE, TRAP_INVULN_TICKS, UNIT, createRaid, demoRoom, parseRoom, step } from '@pylfaur/sim'
 import type { HeroId, RaidState } from '@pylfaur/sim'
 import { RaidEffects } from '../../client/src/scene/effects.ts'
 import { forgetHeroes, heroModel, heroUrl, instantiateHero, loadHero, parseHeroModel } from '../../client/src/scene/hero-models.ts'
@@ -332,5 +332,26 @@ describe('tirs', () => {
       heroLayers(after(hero, ticks, (s) => (s.hero.attackCooldown = HEROES[hero].attack.cooldown - ticks + 1)), false)[0]!.time!
     expect(at(1)).toBeLessThan(release)
     expect(at(4)).toBeGreaterThan(release)
+  })
+})
+
+describe('tir dans le vide', () => {
+  test.each(['archer', 'mage'] as const)('%s sans cible : le trait part quand même devant lui et s’arrête au mur', (hero) => {
+    const walled = parseRoom(['#######', '#S...T#', '#######'])
+    const refs = buildRoomScene(walled, hero)
+    const state = createRaid(walled, 1, hero)
+    const mesh = hero === 'archer' ? refs.shot.arrow : refs.shot.bolt
+    step(walled, state, { mx: 0, my: 0, attack: true })
+    expect(state.hero.shotTick).toBe(-1)
+    const xs: number[] = []
+    for (let i = 0; i < 20; i++) {
+      updateRoomScene(refs, state, still(state), 0.5, 1 / 30)
+      if (mesh.visible) xs.push(mesh.position.x)
+      step(walled, state, IDLE_INPUT)
+    }
+    expect(xs.length).toBeGreaterThan(2)
+    expect(xs[1]!).toBeGreaterThan(xs[0]!)
+    // Le mur de droite est à x = 6 : le trait ne le traverse pas.
+    expect(Math.max(...xs)).toBeLessThan(6)
   })
 })

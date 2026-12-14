@@ -82,7 +82,7 @@ Choix de l'utilisateur : taille en jeu d'environ 0,8 (murs de 0,86) ; attaque su
 - [x] Neuf compétences à leur durée en jeu (désarmement, charge, roulade raccourcis) ; coup reçu
 - [x] Éclair : rétrécit au départ, regrossit à l'arrivée
 - [x] Tests ; vues dans Chrome sans écran (ordinateur, format téléphone)
-- [x] Retours de l'utilisateur : l'épéiste frappe devant lui, dans un arc de 120° (règle de la simulation, `inFront` ; l'effet visuel balaie cet arc de sa droite vers sa gauche, comme la lame) au lieu de tout autour ; tirs de l'archer et de la mage de nouveau visibles (le geste lâche le projectile au tick du tir, vol un peu plus lent). Les robots d'équilibrage gagnent autant qu'avant ; les replays enregistrés avant ce changement où l'épéiste frappait derrière lui ne correspondent plus
+- [x] Retours de l'utilisateur : l'épéiste frappe devant lui, dans un arc de 120° (règle de la simulation, `inFront` ; l'effet visuel balaie cet arc de sa droite vers sa gauche, comme la lame) au lieu de tout autour ; tirs de l'archer et de la mage de nouveau visibles (le geste lâche le projectile au tick du tir, vol un peu plus lent ; sans cible à portée, un tir dessiné seulement part droit devant jusqu'au premier mur). Les robots d'équilibrage gagnent autant qu'avant ; les replays enregistrés avant ce changement où l'épéiste frappait derrière lui ne correspondent plus
 - [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
 
 Les clips ne sont pas recoupés dans les fichiers : le jeu en joue des passages (table `TIMINGS` de `hero-view.ts`), calés sur l'âge de l'action dans la simulation. Un héros ajoute environ 28 000 triangles et 7 appels de dessin.

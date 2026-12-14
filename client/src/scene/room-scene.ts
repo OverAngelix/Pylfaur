@@ -133,6 +133,9 @@ export interface SceneRefs {
   flash: Mesh<RingGeometry, MeshBasicMaterial>
   walls: InstancedMesh
   floor: InstancedMesh
+  // Tir dans le vide (aucune cible à portée) : rien dans la simulation, on le dessine quand même. Retenu au premier
+  // passage pour que la flèche garde son départ.
+  missedShot: { start: number; fromX: number; fromY: number; toX: number; toY: number } | null
 }
 
 export function toWorld(units: number): number {
@@ -269,7 +272,7 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: M
 
   const refs: SceneRefs = {
     scene, guardians, projectiles: [], shot, fireball, hero, heroBody, heroView: null, treasure, barricades, models, traps, trapZones, room,
-    barrier, flash, walls, floor,
+    barrier, flash, walls, floor, missedShot: null,
   }
   if (heroModel) attachHeroModel(refs, heroModel)
   return refs
@@ -417,10 +420,11 @@ function flight(fromX: number, fromY: number, toX: number, toY: number, age: num
 function updateShots(refs: SceneRefs, state: RaidState, alpha: number): void {
   const { hero } = state
   const ranged = state.heroId === 'archer' || state.heroId === 'mage'
-  const attackShot =
-    ranged && hero.shotTick >= 0
-      ? flight(hero.shotFromX, hero.shotFromY, hero.shotToX, hero.shotToY, state.tick - hero.shotTick + alpha, SHOT_SPEED[state.heroId as 'archer' | 'mage'])
-      : null
+  const speed = SHOT_SPEED[state.heroId as 'archer' | 'mage']
+  let attackShot =
+    ranged && hero.shotTick >= 0 ? flight(hero.shotFromX, hero.shotFromY, hero.shotToX, hero.shotToY, state.tick - hero.shotTick + alpha, speed) : null
+  const missed = ranged && !attackShot ? missedShot(refs, state) : null
+  if (missed) attackShot = flight(missed.fromX, missed.fromY, missed.toX, missed.toY, state.tick - missed.start + alpha, speed)
   const mesh = state.heroId === 'archer' ? refs.shot.arrow : refs.shot.bolt
   refs.shot.arrow.visible = false
   refs.shot.bolt.visible = false
@@ -437,6 +441,33 @@ function updateShots(refs: SceneRefs, state: RaidState, alpha: number): void {
       : null
   refs.fireball.visible = ball !== null
   if (ball) refs.fireball.position.set(ball.x, 0.5, ball.z)
+}
+
+// Tir sans cible : la simulation ne tire pas, mais le héros a fait le geste. Le trait part droit devant, jusqu'à sa
+// portée ou au premier mur.
+function missedShot(refs: SceneRefs, state: RaidState): SceneRefs['missedShot'] {
+  const { hero } = state
+  const def = HEROES[state.heroId].attack
+  if (hero.attackCooldown <= 0 || state.status !== 'running') return null
+  const start = state.tick - 1 - (def.cooldown - hero.attackCooldown)
+  if (hero.shotTick === start) return null
+  if (refs.missedShot?.start === start) return refs.missedShot
+  const length = Math.hypot(hero.faceX, hero.faceY)
+  if (length === 0) return null
+  const { room } = refs
+  const stepX = (hero.faceX / length) * (UNIT / 10)
+  const stepY = (hero.faceY / length) * (UNIT / 10)
+  let x = hero.x
+  let y = hero.y
+  for (let travelled = 0; travelled < def.range; travelled += UNIT / 10) {
+    const tx = Math.floor((x + stepX) / UNIT)
+    const ty = Math.floor((y + stepY) / UNIT)
+    if (tx < 0 || ty < 0 || tx >= room.width || ty >= room.height || room.walls[ty * room.width + tx]) break
+    x += stepX
+    y += stepY
+  }
+  refs.missedShot = { start, fromX: hero.x, fromY: hero.y, toX: x, toY: y }
+  return refs.missedShot
 }
 
 function updateGuardians(refs: SceneRefs, state: RaidState): void {
