@@ -1,0 +1,11 @@
+/* Bouton « 3D / Dessus » posé sur la carte de l'éditeur, en haut à droite. */
+.editor-view-toggle {
+  position: absolute; top: 12px; right: 12px; z-index: 2; min-width: 64px; height: 40px; padding: 0 14px;
+  font: 700 15px/1 'Chakra Petch', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #f4efe6; background: rgba(28, 29, 34, 0.88); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); cursor: pointer;
+  touch-action: manipulation;
+}
+.editor-view-toggle:hover { background: rgba(60, 62, 72, 0.95); }
+.editor-view-toggle[data-mode='tilt'] { color: #ffb347; border-color: #ffb347; }
+.editor-view-toggle:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }

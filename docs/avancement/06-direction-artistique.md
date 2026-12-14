@@ -112,6 +112,17 @@ Choix de l'utilisateur : gardiens au visage caché (masques, casques, capuches),
 - [x] Tests ; vues dans Chrome sans écran (ordinateur)
 - [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
 
+### 4c · Éditeur en 3D (à valider)
+
+Demandé par l'utilisateur : voir et placer les éléments en 3D, les pièges et ennemis bien mis en avant ; la vue de dessus reste pour la précision et la vue de départ.
+
+- [x] Bouton « 3D / Dessus » posé sur la carte ; la vue de dessus (jetons) reste la vue de départ
+- [x] Vue 3D : caméra inclinée en perspective, modèles (pièges déclenchés, gardiens qui respirent, héros sur le départ, coffre, barricades), murs baissés, anneau de couleur sous chaque piège et gardien
+- [x] Placement : rayon du curseur jusqu'au sol, case visée surlignée à la souris
+- [x] Commandes : clic gauche pour l'outil, main ou clic du milieu pour déplacer, clic droit glissé pour tourner et incliner, molette pour zoomer ; au tactile deux doigts pincent, déplacent et tournent (inclinaison fixe)
+- [x] Tests (case sous le curseur à plusieurs angles, caméra, gestes, scène, bascule) ; vues dans Chrome sans écran (ordinateur, format téléphone) : 60 images/s sur ordinateur avec un grand château
+- [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
+
 ## Lot 6 · Interface médiévale futuriste
 
 Demandée par l'utilisateur : revoir toute la DA du jeu, en commençant par le menu. Un premier essai (thème clair repeint en sombre) a été refusé ; parmi trois maquettes (citadelle de nuit, bastion d'aube héraldique, table de guerre holographique), choix de la **citadelle de nuit**, sans l'anneau autour de la lune, avec plus d'éléments futuristes et des boutons bien contrastés (fonds pleins, pas de texte posé sur le décor).

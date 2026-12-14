@@ -1,17 +1,34 @@
 import {
-  AmbientLight, BoxGeometry, BufferGeometry, Color, DirectionalLight, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, Scene,
+  AmbientLight, AnimationMixer, BoxGeometry, BufferGeometry, Color, DirectionalLight, EdgesGeometry, Group, InstancedMesh, LineBasicMaterial,
+  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Scene,
 } from 'three'
 import type { Material, Object3D, Texture } from 'three'
 import { DEFAULT_HERO, GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAP_BY_CHAR, TRAP_KINDS, gridOf, roomLayout, roomSlotAt, slotOrigin } from '@pylfaur/sim'
 import type { GuardianKind, HeroId, RoomSlot, TrapKind } from '@pylfaur/sim'
-import { GAME_MOOD, bakeParts } from '../scene/game-models.ts'
+import { GAME_MOOD, bakeParts, guardianModelId } from '../scene/game-models.ts'
 import type { BakedPart, ModelSet } from '../scene/game-models.ts'
 import { GUARDIAN_STYLE } from '../scene/guardian-style.ts'
+import { GuardianFigure } from '../scene/guardian-view.ts'
+import { heroModel, instantiateHero, loadHero } from '../scene/hero-models.ts'
+import { HERO_SCALE } from '../scene/hero-view.ts'
 import { COLORS } from '../scene/room-scene.ts'
 import { TOKEN_BACK, iconTexture, tokenGeometries, tokenTexture } from '../scene/tokens.ts'
 import { TRAP_STYLE } from '../scene/trap-style.ts'
+import { createTrapView, poseTrap } from '../scene/trap-views.ts'
 import { TOOL_ICON } from './tool-icons.ts'
+import type { ViewMode } from './view.ts'
+
+// En vue 3D, les murs sont baissés à mi-hauteur : ils ne cachent plus les cases derrière eux.
+export const TILT_WALL_SCALE = 0.45
+
+// Pièges montrés déclenchés (vue 3D), pour qu'on les reconnaisse ; le brasier sans ses flammes, qui cacheraient ses voisins.
+function editorTrap(models: ModelSet, kind: TrapKind): BakedPart[] {
+  const view = createTrapView(models, kind)
+  poseTrap(view, { look: kind === 'fire' ? 'inactive' : 'active', tick: 0, offset: { x: 0, z: 0 }, spent: false })
+  return bakeParts(view.root)
+}
+
+type SyncArgs = Parameters<EditorScene['sync']>
 
 // Scène 3D de la grille en cours d'édition. Contrairement à la salle de jeu, elle accepte un plan incomplet
 // ou invalide (pas de départ, pas de trésor…) : on dessine ce qu'il y a.
@@ -34,6 +51,16 @@ export class EditorScene {
   // Jeton du héros sur la case de départ.
   readonly startMarker: Group
   readonly treasureMarker: Object3D
+  // Vue 3D : pièges en modèles (sinon null, et les jetons restent), case visée sous le curseur.
+  readonly trapModels: Record<TrapKind, InstancedMesh> | null
+  readonly hover: LineSegments
+  private mode: ViewMode = 'top'
+  // Fond et image des jetons : cachés en 3D quand les modèles sont là (le liseré reste, en anneau au sol).
+  private readonly faces: InstancedMesh[] = []
+  private readonly figures = new Map<GuardianKind, GuardianFigure[]>()
+  private placed: { kind: GuardianKind; x: number; z: number }[] = []
+  private hero: { root: Object3D; mixer: AnimationMixer } | null = null
+  private lastSync: SyncArgs | null = null
   private readonly disposables: { dispose(): void }[] = []
   private readonly modelled: boolean
   // Un modèle a plusieurs maillages : les suivants recopient les places du premier.
@@ -42,9 +69,10 @@ export class EditorScene {
   constructor(
     private readonly width: number,
     private readonly height: number,
-    models: ModelSet | null = null,
-    hero: HeroId = DEFAULT_HERO,
+    private readonly models: ModelSet | null = null,
+    private readonly heroId: HeroId = DEFAULT_HERO,
   ) {
+    const hero = heroId
     const max = width * height
     this.modelled = models !== null
     this.scene.background = new Color(models ? GAME_MOOD.background : COLORS.background)
@@ -82,6 +110,7 @@ export class EditorScene {
       const image = instanced(shapes.image, 0xffffff, new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }))
       const border = instanced(shapes.border, ring, new MeshBasicMaterial({ color: ring }))
       this.followers.push([back, image], [back, border])
+      this.faces.push(back, image)
       return back
     }
     this.trapMeshes = Object.fromEntries(
@@ -90,6 +119,9 @@ export class EditorScene {
     this.guardianMeshes = Object.fromEntries(
       GUARDIAN_KINDS.map((kind) => [kind, token(tokenTexture(`guardian-${kind}`), GUARDIAN_STYLE[kind].color)]),
     ) as Record<GuardianKind, InstancedMesh>
+    this.trapModels = models
+      ? (Object.fromEntries(TRAP_KINDS.map((kind) => [kind, fromModel(editorTrap(models, kind))])) as Record<TrapKind, InstancedMesh>)
+      : null
     const rail = TRAP_STYLE['blade-h'].color
     this.rails = {
       h: instanced(new BoxGeometry(1, 0.02, 0.08).translate(0, 0.03, 0), rail, new MeshBasicMaterial({ color: rail })),
@@ -114,6 +146,87 @@ export class EditorScene {
     this.treasureMarker.visible = false
     this.startMarker.visible = false
     this.scene.add(this.treasureMarker, this.startMarker)
+
+    const hoverGeometry = new EdgesGeometry(new BoxGeometry(0.96, 0.02, 0.96))
+    const hoverMaterial = new LineBasicMaterial({ color: 0xffffff })
+    this.hover = new LineSegments(hoverGeometry, hoverMaterial)
+    this.hover.visible = false
+    this.scene.add(this.hover)
+    this.disposables.push(hoverGeometry, hoverMaterial)
+    this.applyMode()
+  }
+
+  get viewMode(): ViewMode {
+    return this.mode
+  }
+
+  // Vue de dessus (jetons) ou 3D (modèles, murs baissés) : la scène se redessine avec le dernier plan reçu.
+  setMode(mode: ViewMode): void {
+    this.mode = mode
+    if (this.lastSync) this.sync(...this.lastSync)
+    this.applyMode()
+  }
+
+  // Case visée sous le curseur, ou null.
+  setHover(cell: { x: number; y: number } | null): void {
+    this.hover.visible = cell !== null
+    if (cell) this.hover.position.set(cell.x + 0.5, 0.03, cell.y + 0.5)
+  }
+
+  // Vue 3D : les gardiens et le héros respirent dans leur attente.
+  animate(seconds: number): void {
+    if (this.mode !== 'tilt' || !this.models) return
+    const used = new Map<GuardianKind, number>()
+    for (const { kind, x, z } of this.placed) {
+      const index = used.get(kind) ?? 0
+      used.set(kind, index + 1)
+      this.figure(kind, index).idleAt(x, z, seconds)
+    }
+    for (const [kind, list] of this.figures) list.forEach((figure, i) => (figure.anchor.visible = i < (used.get(kind) ?? 0)))
+    this.hero?.mixer.update(seconds)
+  }
+
+  private figure(kind: GuardianKind, index: number): GuardianFigure {
+    const list = this.figures.get(kind) ?? []
+    this.figures.set(kind, list)
+    while (list.length <= index) {
+      const figure = new GuardianFigure(kind, this.models![guardianModelId(kind)])
+      this.scene.add(figure.anchor)
+      list.push(figure)
+    }
+    return list[index]!
+  }
+
+  private applyMode(): void {
+    const tilt = this.mode === 'tilt' && this.models !== null
+    for (const face of this.faces) face.visible = !tilt
+    this.startMarker.children[0]!.visible = !tilt
+    this.startMarker.children[1]!.visible = !tilt
+    if (this.trapModels) for (const mesh of Object.values(this.trapModels)) mesh.visible = tilt
+    for (const [leader, follower] of this.followers) if (this.trapModels && Object.values(this.trapModels).includes(leader)) follower.visible = tilt
+    for (const list of this.figures.values()) for (const figure of list) figure.anchor.visible = tilt && figure.anchor.visible
+    if (tilt) this.showHero()
+    if (this.hero) this.hero.root.visible = tilt
+    this.animate(0)
+  }
+
+  // Le héros sur le départ, en 3D : son modèle se charge s'il manque, le jeton le remplace en attendant.
+  private showHero(): void {
+    if (this.hero) return
+    const model = heroModel(this.heroId)
+    if (!model) {
+      void loadHero(this.heroId).then((loaded) => {
+        if (loaded && this.mode === 'tilt' && !this.hero) this.showHero()
+      })
+      return
+    }
+    const copy = instantiateHero(model)
+    copy.root.scale.setScalar(HERO_SCALE)
+    const mixer = new AnimationMixer(copy.root)
+    const idle = copy.clips.find((clip) => clip.name === 'idle')
+    if (idle) mixer.clipAction(idle).play()
+    this.hero = { root: copy.root, mixer }
+    this.startMarker.add(copy.root)
   }
 
   // Aligne la scène sur les lignes du plan (légende : # mur, . sol, S départ, T trésor, B barricade, un caractère par piège, un chiffre par gardien).
@@ -125,6 +238,10 @@ export class EditorScene {
     focusSlot: number | null = null,
     targets: { add?: readonly number[]; move?: readonly number[] } = {},
   ): void {
+    this.lastSync = [rows, rooms, focusSlot, targets]
+    const tilt = this.mode === 'tilt'
+    const wallScale = tilt ? TILT_WALL_SCALE : 1
+    const placed: { kind: GuardianKind; x: number; z: number }[] = []
     const layout = rooms ? roomLayout(rooms) : null
     let extraWalls = 0
     const matrix = new Matrix4()
@@ -153,8 +270,9 @@ export class EditorScene {
         }
         if (tile === '#') {
           // Un mur sur un sol ou une porte du modèle est un mur ajouté (payant).
-          if (info && (info.kind === 'floor' || info.kind === 'door')) this.extraWalls.setMatrixAt(extraWalls++, matrix.makeTranslation(cx, 0.4, cz))
-          else this.walls.setMatrixAt(walls++, matrix.makeTranslation(cx, this.modelled ? 0 : 0.5, cz))
+          if (info && (info.kind === 'floor' || info.kind === 'door')) {
+            this.extraWalls.setMatrixAt(extraWalls++, matrix.makeScale(1, wallScale, 1).setPosition(cx, 0.4 * wallScale, cz))
+          } else this.walls.setMatrixAt(walls++, matrix.makeScale(1, wallScale, 1).setPosition(cx, this.modelled ? 0 : 0.5 * wallScale, cz))
           continue
         }
         this.floor.setMatrixAt(floor, matrix.makeTranslation(cx, -0.05, cz))
@@ -165,7 +283,9 @@ export class EditorScene {
         const guardian = GUARDIAN_BY_CHAR[tile]
         if (guardian) {
           this.guardianMeshes[guardian].setMatrixAt(guardianCounts[guardian]++, matrix.makeTranslation(cx, 0, cz))
+          placed.push({ kind: guardian, x: cx, z: cz })
         } else if (trap) {
+          this.trapModels?.[trap].setMatrixAt(trapCounts[trap], matrix.makeTranslation(cx, 0, cz))
           this.trapMeshes[trap].setMatrixAt(trapCounts[trap]++, matrix.makeTranslation(cx, 0, cz))
           if (trap === 'blade-h' || trap === 'blade-v') {
             // Même règle que la simulation (bladeCenter) : une case de chaque côté, sauf si un mur l'arrête.
@@ -210,6 +330,7 @@ export class EditorScene {
       [this.rails.h, railCounts.h], [this.rails.v, railCounts.v],
     ]
     for (const kind of TRAP_KINDS) meshes.push([this.trapMeshes[kind], trapCounts[kind]])
+    if (this.trapModels) for (const kind of TRAP_KINDS) meshes.push([this.trapModels[kind], trapCounts[kind]])
     for (const kind of GUARDIAN_KINDS) meshes.push([this.guardianMeshes[kind], guardianCounts[kind]])
     for (const [mesh, count] of meshes) {
       mesh.count = count
@@ -221,10 +342,14 @@ export class EditorScene {
       follower.instanceMatrix.copyArray(leader.instanceMatrix.array)
       follower.instanceMatrix.needsUpdate = true
     }
+    this.placed = placed
+    this.animate(0)
   }
 
   dispose(): void {
-    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, ...Object.values(this.trapMeshes), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
+    for (const list of this.figures.values()) for (const figure of list) figure.dispose()
+    this.hero?.mixer.stopAllAction()
+    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, ...Object.values(this.trapMeshes), ...Object.values(this.trapModels ?? {}), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
     for (const item of this.disposables) item.dispose()
   }
 }

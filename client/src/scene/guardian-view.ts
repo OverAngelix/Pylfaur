@@ -149,6 +149,16 @@ export class GuardianFigure {
     if (animate || seconds === 0) this.mixer.update(animate ? seconds : 0)
   }
 
+  // Hors d'un raid (éditeur en 3D) : il attend sur place, tourné vers le sud de la grille.
+  idleAt(x: number, z: number, seconds: number): void {
+    this.anchor.position.set(x, 0, z)
+    this.anchor.visible = true
+    this.body.rotation.y = 0
+    for (const material of this.paint) material.emissive.setScalar(0)
+    this.play('idle', seconds)
+    this.mixer.update(seconds)
+  }
+
   private play(clip: GuardianClip, seconds: number): void {
     if (clip === this.current) return
     const next = this.actions.get(clip)

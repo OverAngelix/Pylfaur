@@ -6,7 +6,8 @@ export interface PointerBindingOptions {
 }
 
 // Relaie les événements pointeur d'un élément (canvas) vers les gestes de l'éditeur.
-// Clic droit ou milieu : déplace la vue. Molette : zoom. Renvoie la fonction qui débranche tout.
+// Clic du milieu ou outil « main » : déplace la vue ; clic droit : idem de dessus, tourne la caméra en 3D. Molette : zoom.
+// Renvoie la fonction qui débranche tout.
 export function bindPointerEvents(element: HTMLElement, gestures: EditorGestures, options: PointerBindingOptions): () => void {
   const local = (e: { clientX: number; clientY: number }) => {
     const rect = element.getBoundingClientRect()
@@ -17,8 +18,7 @@ export function bindPointerEvents(element: HTMLElement, gestures: EditorGestures
     e.preventDefault()
     element.setPointerCapture?.(e.pointerId)
     const { x, y } = local(e)
-    const pan = e.button === 1 || e.button === 2 || options.isHandMode()
-    gestures.pointerDown(e.pointerId, x, y, { pan })
+    gestures.pointerDown(e.pointerId, x, y, { pan: e.button === 1 || options.isHandMode(), secondary: e.button === 2 })
   }
   const onMove = (e: PointerEvent) => {
     const { x, y } = local(e)

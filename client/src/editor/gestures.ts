@@ -1,7 +1,11 @@
 import type { CastleEditor } from './castle-editor.ts'
 import type { EditorView } from './view.ts'
 
-type Mode = 'idle' | 'paint' | 'navigate'
+type Mode = 'idle' | 'paint' | 'navigate' | 'orbit'
+
+// Rotation (radians par pixel) et inclinaison de la caméra 3D au clic droit glissé.
+export const ORBIT_SPEED = 0.008
+export const TILT_SPEED = 0.005
 
 interface Point {
   x: number
@@ -9,8 +13,10 @@ interface Point {
 }
 
 export interface PointerOptions {
-  // Un seul pointeur qui déplace la vue au lieu de peindre (clic droit ou milieu, outil « main »).
+  // Un seul pointeur qui déplace la vue au lieu de peindre (clic du milieu, outil « main »).
   pan?: boolean
+  // Clic droit : déplace la vue de dessus, tourne et incline la caméra en 3D.
+  secondary?: boolean
 }
 
 // Traduit des pointeurs (doigts, souris) en actions sur l'éditeur et sa vue, sans rien connaître du DOM :
@@ -19,7 +25,7 @@ export class EditorGestures {
   mode: Mode = 'idle'
   private readonly pointers = new Map<number, Point>()
   // État de la vue au début du pincement : le zoom et le déplacement se calculent depuis cet état, pas pas à pas.
-  private pinch: { zoom: number; distance: number; world: { x: number; z: number } } | null = null
+  private pinch: { zoom: number; distance: number; angle: number; yaw: number; world: { x: number; z: number } } | null = null
 
   constructor(
     private readonly editor: CastleEditor,
@@ -30,7 +36,11 @@ export class EditorGestures {
     this.pointers.set(id, { x, y })
 
     if (this.mode === 'idle') {
-      if (options.pan) {
+      if (options.secondary && this.view.mode === 'tilt') {
+        this.mode = 'orbit'
+        return
+      }
+      if (options.pan || options.secondary) {
         this.mode = 'navigate'
         return
       }
@@ -59,7 +69,9 @@ export class EditorGestures {
     if (this.mode === 'paint') {
       this.paintAt(x, y)
     } else if (this.mode === 'navigate') {
-      this.navigate(dx, dy)
+      this.navigate(dx, dy, pointer)
+    } else if (this.mode === 'orbit') {
+      this.view.orbit(-dx * ORBIT_SPEED, dy * TILT_SPEED)
     }
   }
 
@@ -93,27 +105,31 @@ export class EditorGestures {
 
   private startPinch(): void {
     const now = this.mode === 'navigate' ? this.measure() : null
-    this.pinch = now ? { zoom: this.view.zoom, distance: now.distance, world: this.view.screenToWorld(now.mid.x, now.mid.y) } : null
+    this.pinch = now
+      ? { zoom: this.view.zoom, distance: now.distance, angle: now.angle, yaw: this.view.yaw, world: this.view.screenToWorld(now.mid.x, now.mid.y) }
+      : null
   }
 
-  private navigate(dx: number, dy: number): void {
+  private navigate(dx: number, dy: number, at: Point): void {
     const now = this.measure()
     if (!now) {
-      this.view.panBy(dx, dy)
+      this.view.panBy(dx, dy, at)
       return
     }
     if (!this.pinch) this.startPinch()
     const start = this.pinch
     if (!start) return
+    // En 3D, deux doigts qui tournent font pivoter la vue (l'inclinaison reste fixe au doigt).
+    if (this.view.mode === 'tilt') this.view.setYaw(start.yaw - (now.angle - start.angle))
     // Le point du monde qui était sous le milieu des deux doigts reste sous leur milieu, à l'échelle de leur écartement.
     const zoom = start.distance > 0 ? start.zoom * (now.distance / start.distance) : start.zoom
     this.view.anchor(start.world, now.mid.x, now.mid.y, zoom)
   }
 
   // Distance et milieu des deux premiers pointeurs, ou null s'il n'y en a pas deux.
-  private measure(): { distance: number; mid: Point } | null {
+  private measure(): { distance: number; angle: number; mid: Point } | null {
     if (this.pointers.size < 2) return null
     const [a, b] = [...this.pointers.values()] as [Point, Point]
-    return { distance: Math.hypot(b.x - a.x, b.y - a.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
+    return { distance: Math.hypot(b.x - a.x, b.y - a.y), angle: Math.atan2(b.y - a.y, b.x - a.x), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
   }
 }

@@ -230,7 +230,7 @@ function pick(tool: Tool, fromDrawer = false): void {
       <button type="button" data-action="clear" title="Tout effacer" @click="$emit('clear')"><Icon name="trash" /><span class="action-label">Tout effacer</span></button>
     </section>
 
-    <p class="panel-help">Main : glisse pour déplacer la vue. Autre outil : un doigt peint, deux doigts zooment et déplacent. Souris : clic droit ou molette.</p>
+    <p class="panel-help">Main : glisse pour déplacer la vue. Autre outil : un doigt peint, deux doigts zooment et déplacent. Souris : molette pour zoomer, clic droit pour déplacer ; en 3D, clic droit pour tourner et incliner (deux doigts qui tournent au tactile).</p>
 
     <p v-if="state.refusal" class="panel-refusal" role="status">{{ state.refusal }}</p>
     <ul v-if="!state.valid" class="panel-errors" role="alert">
