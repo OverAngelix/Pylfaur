@@ -2,12 +2,14 @@
 import { MeshLambertMaterial, PerspectiveCamera, SkinnedMesh, Vector3 } from 'three'
 import type { Mesh, Object3D } from 'three'
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
-import { HERO_IDS, INPUT_AXIS_MAX, UNIT, createRaid, demoRoom, step } from '@pylfaur/sim'
+import { HEROES, HERO_IDS, INPUT_AXIS_MAX, TICK_RATE, TRAP_INVULN_TICKS, UNIT, createRaid, demoRoom, step } from '@pylfaur/sim'
 import type { HeroId, RaidState } from '@pylfaur/sim'
 import { RaidEffects } from '../../client/src/scene/effects.ts'
 import { forgetHeroes, heroModel, heroUrl, instantiateHero, loadHero, parseHeroModel } from '../../client/src/scene/hero-models.ts'
 import type { HeroModel } from '../../client/src/scene/hero-models.ts'
-import { HERO_HEIGHT, HeroView, facingAngle, heroClip } from '../../client/src/scene/hero-view.ts'
+import {
+  BLINK_VANISH_SECONDS, HERO_HEIGHT, HeroView, blinkOrigin, currentAction, facingAngle, heroClip, heroFacing, heroLayers, partOf, upperBones,
+} from '../../client/src/scene/hero-view.ts'
 import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomScene } from '../../client/src/scene/room-scene.ts'
 import { readModel } from './glb.ts'
 
@@ -192,5 +194,132 @@ describe('animation selon l’état de la simulation', () => {
     for (let i = 0; i < 100; i++) updateRoomScene(refs, raid, still(raid), 1, 1 / 30)
     expect(refs.heroView!.clip).toBe('death')
     expect(height(refs.hero)).toBeLessThan(standing * 0.4)
+  })
+})
+
+// Un état juste après qu'une action a eu lieu au tick `at` (la simulation a avancé d'un tick depuis).
+function after(hero: HeroId, ticks: number, set: (state: RaidState) => void): RaidState {
+  const state = createRaid(room, 1, hero)
+  state.tick = 100 + ticks
+  set(state)
+  return state
+}
+const skill = (n: number) => (state: RaidState) => {
+  state.hero.fxSkill = n
+  state.hero.fxTick = 99
+}
+
+describe('attaques et compétences', () => {
+  test('l’attaque se joue pendant sa recharge, sur tout le corps à l’arrêt, sur le haut du corps en courant', () => {
+    const cooldown = HEROES.sword.attack.cooldown
+    const attacking = after('sword', 1, (s) => (s.hero.attackCooldown = cooldown))
+    expect(heroLayers(attacking, false)).toEqual([{ clip: 'attack', part: 'full', time: expect.any(Number), start: 100 }])
+    expect(heroLayers(attacking, true).map((l) => `${l.clip}:${l.part}`)).toEqual(['run:lower', 'attack:upper'])
+    const later = after('sword', 6, (s) => (s.hero.attackCooldown = cooldown - 5))
+    expect(heroLayers(later, false)[0]!.time!).toBeGreaterThan(heroLayers(attacking, false)[0]!.time!)
+    expect(heroLayers(after('sword', 1, () => {}), false)).toEqual([{ clip: 'idle', part: 'full' }])
+  })
+
+  test.each(HERO_IDS)('%s : chaque compétence a son clip, le temps de son geste', (hero) => {
+    for (const n of [1, 2, 3]) {
+      expect(heroClip(after(hero, 1, skill(n)), false)).toBe(`skill${n}`)
+      // Fini au bout de quelques secondes : retour à l'attente.
+      expect(heroClip(after(hero, 3 * TICK_RATE, skill(n)), false)).toBe('idle')
+    }
+  })
+
+  test('les gestes qui déplacent (tourbillon, roulade, charge, éclair) restent sur tout le corps en courant', () => {
+    for (const [hero, n] of [['sword', 1], ['sword', 3], ['archer', 1], ['mage', 2]] as const) {
+      expect(heroLayers(after(hero, 1, skill(n)), true)).toHaveLength(1)
+    }
+    expect(heroLayers(after('mage', 1, skill(1)), true)).toHaveLength(2)
+  })
+
+  test('désamorçage : à genoux puis directement relevé, sans les secondes du milieu', () => {
+    const at = (ticks: number) => heroLayers(after('archer', ticks, skill(3)), false)[0]!.time!
+    expect(at(0)).toBe(0)
+    expect(at(0.7 * TICK_RATE)).toBeCloseTo(1, 1)
+    expect(at(0.75 * TICK_RATE)).toBeGreaterThan(4.35)
+  })
+
+  test('coup reçu : le recul, puis retour, sauf protégé par une compétence', () => {
+    const hit = after('mage', 1, (s) => (s.hero.invulnTicks = TRAP_INVULN_TICKS))
+    expect(heroClip(hit, false)).toBe('hurt')
+    expect(heroClip(after('mage', 12, (s) => (s.hero.invulnTicks = TRAP_INVULN_TICKS - 11)), false)).toBe('idle')
+    expect(heroClip(after('mage', 1, (s) => ((s.hero.invulnTicks = 10), (s.hero.invulnFromSkill = true))), false)).toBe('idle')
+  })
+
+  test('éclair : la mage reste au départ le temps de rétrécir, puis apparaît à l’arrivée', () => {
+    const blink = (ticks: number) =>
+      after('mage', ticks, (s) => {
+        skill(2)(s)
+        s.hero.fxX = 1500
+        s.hero.fxY = 1500
+        s.hero.x = 5500
+      })
+    expect(blinkOrigin(blink(1))).toEqual({ x: 1500, y: 1500 })
+    expect(blinkOrigin(blink(1 + Math.ceil(BLINK_VANISH_SECONDS * TICK_RATE)))).toBeNull()
+    expect(blinkOrigin(after('mage', 1, skill(1)))).toBeNull()
+    const refs = buildRoomScene(room, 'mage', null, models.mage)
+    updateRoomScene(refs, blink(1), { x: 5500, y: 1500 }, 1, 0)
+    expect(refs.hero.position.x).toBeCloseTo(1.5)
+  })
+
+  test('l’archer et la mage visent leur cible ; l’épéiste frappe devant lui', () => {
+    const shot = (hero: HeroId) =>
+      after(hero, 1, (s) => {
+        s.hero.attackCooldown = HEROES[hero].attack.cooldown
+        Object.assign(s.hero, { shotTick: 100, shotFromX: 1000, shotFromY: 1000, shotToX: 1000, shotToY: 4000, faceX: INPUT_AXIS_MAX, faceY: 0 })
+      })
+    expect(heroFacing(shot('archer'))).toBeCloseTo(facingAngle(0, 1))
+    expect(heroFacing(shot('mage'))).toBeCloseTo(facingAngle(0, 1))
+    expect(heroFacing(shot('sword'))).toBeCloseTo(facingAngle(1, 0))
+    const fireball = after('mage', 1, (s) => {
+      skill(1)(s)
+      Object.assign(s.hero, { fxFromX: 1000, fxFromY: 1000, fxX: 0, fxY: 1000 })
+    })
+    expect(heroFacing(fireball)).toBeCloseTo(facingAngle(-1, 0))
+    expect(currentAction(fireball)?.clip).toBe('skill1')
+  })
+
+  test('le haut du corps ne touche pas aux jambes, les jambes pas aux bras', () => {
+    const upper = upperBones(models.sword.root)
+    expect(upper.has('hand_r')).toBe(true)
+    expect(upper.has('thigh_l')).toBe(false)
+    const clip = models.sword.clips.find((c) => c.name === 'attack')!
+    const names = (part: 'upper' | 'lower') => partOf(clip, part, upper).tracks.map((t) => t.name.split('.')[0]!)
+    expect(names('upper')).toContain('upperarm_r')
+    expect(names('upper')).not.toContain('thigh_r')
+    expect(names('lower')).toContain('thigh_r')
+    expect(names('lower')).not.toContain('upperarm_r')
+  })
+
+  test('deux attaques de suite : la seconde repart du début, en fondu depuis la première', () => {
+    const view = new HeroView(buildRoomScene(room).hero, instantiateHero(models.sword))
+    const cooldown = HEROES.sword.attack.cooldown
+    const first0 = after('sword', cooldown, (s) => (s.hero.attackCooldown = 1))
+    view.update(first0, still(first0), 1 / 30)
+    const first = view.shown[0]!
+    const second = after('sword', cooldown + 1, (s) => {
+      s.hero.attackCooldown = cooldown
+      s.tick = 100 + cooldown + 1
+    })
+    view.update(second, still(second), 1 / 30)
+    expect(view.shown[0]!.start).not.toBe(first.start)
+    expect(view.shown[0]!.time!).toBeLessThan(first.time!)
+  })
+
+  test('tourbillon dans la scène : l’épéiste décolle du sol au milieu du geste', () => {
+    const refs = buildRoomScene(room, 'sword', null, models.sword)
+    const feet = (ticks: number) => {
+      const state = after('sword', ticks, skill(1))
+      updateRoomScene(refs, state, still(state), 1, 0)
+      refs.hero.updateMatrixWorld(true)
+      return Math.min(...['foot_l', 'foot_r'].map((n) => refs.hero.getObjectByName(n)!.getWorldPosition(new Vector3()).y))
+    }
+    const grounded = feet(1)
+    // Sommet du saut : un peu moins d'une demi-seconde après le début.
+    expect(feet(12)).toBeGreaterThan(grounded + 0.1)
+    expect(feet(30)).toBeCloseTo(grounded, 2)
   })
 })

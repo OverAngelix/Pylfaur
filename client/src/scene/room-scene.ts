@@ -10,7 +10,7 @@ import type { ModelSet } from './game-models.ts'
 import { GUARDIAN_STYLE, guardianGeometry } from './guardian-style.ts'
 import { instantiateHero } from './hero-models.ts'
 import type { HeroModel } from './hero-models.ts'
-import { HeroView } from './hero-view.ts'
+import { HeroView, blinkOrigin } from './hero-view.ts'
 import { buildModelRoom } from './room-models.ts'
 import type { ModelRoom } from './room-models.ts'
 import { TRAP_STYLE } from './trap-style.ts'
@@ -291,8 +291,10 @@ export function attachHeroModel(refs: SceneRefs, model: HeroModel): void {
 // `seconds` est le temps de jeu écoulé depuis l'image précédente (0 en pause), pour les animations.
 export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: number; y: number }, alpha: number, seconds = 0): void {
   const { hero } = state
-  refs.hero.position.x = toWorld(prev.x + (hero.x - prev.x) * alpha)
-  refs.hero.position.z = toWorld(prev.y + (hero.y - prev.y) * alpha)
+  // Éclair du héros animé : il disparaît d'abord là où il était, la simulation l'a déjà déplacé.
+  const origin = refs.heroView ? blinkOrigin(state, alpha) : null
+  refs.hero.position.x = toWorld(origin ? origin.x : prev.x + (hero.x - prev.x) * alpha)
+  refs.hero.position.z = toWorld(origin ? origin.y : prev.y + (hero.y - prev.y) * alpha)
 
   const def = HEROES[state.heroId]
   if (refs.heroBody) {
@@ -302,7 +304,7 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
     const color = attacking ? COLORS.heroAttack : guarded ? COLORS.heroGuard : hurt ? COLORS.heroHurt : COLORS.hero[state.heroId]
     refs.heroBody.material.color.setHex(color)
   }
-  refs.heroView?.update(state, prev, seconds)
+  refs.heroView?.update(state, prev, seconds, alpha)
 
   // Barrière d'énergie : un anneau autour du héros tant qu'elle tient.
   refs.barrier.visible = hero.barrier > 0
