@@ -132,9 +132,12 @@ class Part:
         self.materials = []
         self.smooth = []
 
-    def add(self, bm, color, at=(0, 0, 0), rotate=(0, 0, 0), material='paint', smooth=False, edge=None, ink=None):
+    def add(self, bm, color, at=(0, 0, 0), rotate=(0, 0, 0), material='paint', smooth=False, edge=None, ink=None, scale=None):
         """`edge` colore les tranches d'un prisme (carton) ; `ink` force ou retire le contour encré."""
         transform = Matrix.Translation(at) @ Euler(rotate).to_matrix().to_4x4()
+        if scale:
+            # Mise à l'échelle autour de l'axe vertical de la pièce, avant de la placer (les tours gardent leur hauteur).
+            bmesh.ops.scale(bm, vec=scale, verts=bm.verts)
         bm.transform(transform)
         bm.normal_update()
         bm.verts.index_update()

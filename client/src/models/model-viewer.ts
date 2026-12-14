@@ -5,6 +5,7 @@ import type { AnimationAction, AnimationClip, Material, Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { ModelEntry, Mood } from './model-catalog.ts'
+import { applyToon } from './toon.ts'
 
 export type ViewName = 'game' | 'side' | 'front'
 
@@ -18,6 +19,9 @@ export interface ModelInfo {
 // Plongée et tour de chaque vue, en degrés ; « game » reprend la caméra du raid.
 const ANGLES: Record<ViewName, { tilt: number; turn: number }> = { game: { tilt: 62, turn: 0 }, side: { tilt: 32, turn: 32 }, front: { tilt: 12, turn: 0 } }
 const FIELD_OF_VIEW = 40
+const HERO_BOUNDS = new Box3(new Vector3(-0.38, 0, -0.3), new Vector3(0.38, 1.18, 0.3))
+// Les personnages se jugent sous la lumière du jeu, sans la lampe d'appoint du décor qui fausserait leurs teints.
+const moodOf = ({ style, object }: ModelEntry): Mood => (object.group === 'hero' ? { ...style.mood, lamp: undefined } : style.mood)
 
 interface Loaded {
   root: Object3D
@@ -44,7 +48,7 @@ function sweptBounds(root: Object3D, clips: readonly AnimationClip[]): Box3 {
   return bounds
 }
 
-async function loadModel(url: string): Promise<Loaded> {
+async function loadModel({ url, object }: ModelEntry): Promise<Loaded> {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`Fichier introuvable : ${url}`)
   const data = await response.arrayBuffer()
@@ -57,7 +61,11 @@ async function loadModel(url: string): Promise<Loaded> {
     triangles += (object.geometry.index?.count ?? object.geometry.attributes.position!.count) / 3
   })
   const clips = gltf.animations
-  return { root: gltf.scene, clips, bounds: sweptBounds(gltf.scene, clips), info: { clips: clips.map((c) => c.name), triangles, drawCalls, kilobytes: Math.round(data.byteLength / 1024) } }
+  const hero = object.group === 'hero'
+  if (hero) applyToon(gltf.scene)
+  // Un héros se cadre sur sa stature debout : ni son arme au repos ni sa chute ne doivent le faire paraître minuscule.
+  const bounds = hero ? HERO_BOUNDS.clone() : sweptBounds(gltf.scene, clips)
+  return { root: gltf.scene, clips, bounds, info: { clips: clips.map((c) => c.name), triangles, drawCalls, kilobytes: Math.round(data.byteLength / 1024) } }
 }
 
 function lights(scene: Scene, mood: Mood): void {
@@ -141,20 +149,22 @@ export class ModelViewer {
   // `keepView` : la caméra ne bouge pas, pour comparer le même objet d'un style à l'autre.
   async load(entry: ModelEntry, keepView = false): Promise<ModelInfo | null> {
     const request = ++this.request
-    const loaded = await loadModel(entry.url)
+    const loaded = await loadModel(entry)
     if (request !== this.request) {
       release(loaded.root)
       return null
     }
     if (this.root) release(this.root)
     this.scene = new Scene()
-    lights(this.scene, entry.style.mood)
+    lights(this.scene, moodOf(entry))
     this.scene.add(loaded.root)
     this.root = loaded.root
     this.bounds = loaded.bounds
     this.mixer = new AnimationMixer(loaded.root)
     this.actions = new Map(loaded.clips.map((clip) => [clip.name, this.mixer!.clipAction(clip).setLoop(LoopRepeat, Infinity)]))
-    for (const action of this.actions.values()) action.play()
+    // Le décor joue tout ensemble ; un héros n'a qu'une animation à la fois, à commencer par l'attente.
+    if (entry.object.group === 'hero') this.actions.get('idle')?.play()
+    else for (const action of this.actions.values()) action.play()
     if (!keepView) this.setView(entry.object.id === 'room' ? 'game' : 'side')
     return loaded.info
   }
@@ -164,6 +174,13 @@ export class ModelViewer {
     if (!this.root) return
     this.controls.target.copy(frame(this.camera, this.bounds, view))
     this.controls.update()
+  }
+
+  playOnly(name: string): void {
+    for (const [other, action] of this.actions) {
+      if (other === name) action.reset().play()
+      else action.stop()
+    }
   }
 
   // Une animation arrêtée revient à sa pose de départ.
@@ -209,12 +226,12 @@ export async function renderThumbnails(entries: readonly ModelEntry[], done: (id
   renderer.setSize(480, 320, false)
   try {
     for (const entry of entries) {
-      const loaded = await loadModel(entry.url)
+      const loaded = await loadModel(entry)
       const scene = new Scene()
-      lights(scene, entry.style.mood)
+      lights(scene, moodOf(entry))
       scene.add(loaded.root)
       const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1.5, 0.05, 200)
-      frame(camera, loaded.bounds, 'game')
+      frame(camera, loaded.bounds, entry.object.group === 'hero' ? 'side' : 'game')
       renderer.render(scene, camera)
       done(entry.id, canvas.toDataURL('image/png'))
       release(loaded.root)

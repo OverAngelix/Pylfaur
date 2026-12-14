@@ -5,6 +5,7 @@ export type StyleId = 'a' | 'b' | 'c' | 'd' | 'e'
 export type ObjectId =
   | 'room' | 'chest' | 'wall' | 'floor' | 'entrance' | 'barricade' | 'barricade-broken'
   | 'spikes' | 'fire' | 'glue' | 'gate' | 'blade-h' | 'blade-v' | 'mine'
+  | 'hero-sword' | 'hero-archer' | 'hero-mage'
 export type ModelId = `${StyleId}-${ObjectId}`
 
 // Ambiance du lecteur : un style se juge sous sa lumière.
@@ -22,11 +23,12 @@ export interface ModelStyle {
   mood: Mood
 }
 
-export type ObjectGroup = 'castle' | 'trap'
+export type ObjectGroup = 'castle' | 'trap' | 'hero'
 
 export const GROUPS: readonly { id: ObjectGroup; name: string }[] = [
   { id: 'castle', name: 'Château' },
   { id: 'trap', name: 'Pièges' },
+  { id: 'hero', name: 'Héros' },
 ]
 
 export interface ModelObject {
@@ -68,6 +70,9 @@ export const OBJECTS: readonly ModelObject[] = [
   { id: 'blade-h', name: 'Lame ↔', group: 'trap', maxTriangles: 2_000 },
   { id: 'blade-v', name: 'Lame ↕', group: 'trap', maxTriangles: 2_000 },
   { id: 'mine', name: 'Mine', group: 'trap', maxTriangles: 2_000 },
+  { id: 'hero-sword', name: 'Épéiste', group: 'hero', maxTriangles: 9_000 },
+  { id: 'hero-archer', name: 'Archer', group: 'hero', maxTriangles: 9_000 },
+  { id: 'hero-mage', name: 'Mage', group: 'hero', maxTriangles: 9_000 },
 ]
 
 export const MODELS: readonly ModelEntry[] = STYLES.flatMap((style) =>

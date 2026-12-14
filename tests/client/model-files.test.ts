@@ -13,6 +13,7 @@ interface Gltf {
   materials: { name: string; doubleSided?: boolean }[]
   accessors: { count: number }[]
   animations?: { name: string }[]
+  skins?: unknown[]
 }
 
 function readGlb(id: string): Gltf {
@@ -41,6 +42,16 @@ describe('fichiers de modèles', () => {
     }
     // Le contour encré ne marche que si seule la face avant des triangles est dessinée.
     for (const material of gltf.materials) expect(material.doubleSided ?? false).toBe(false)
+  })
+
+  test.each(STYLES)('style $id : chaque héros a un squelette et ses neuf animations', ({ id }) => {
+    for (const hero of ['sword', 'archer', 'mage']) {
+      const gltf = readGlb(`${id}-hero-${hero}`)
+      expect(gltf.skins, hero).toHaveLength(1)
+      expect(clips(gltf), hero).toEqual(['attack', 'death', 'hurt', 'idle', 'run', 'skill1', 'skill2', 'skill3', 'victory'])
+      // Une seule peau : très peu d'appels de dessin, même animée.
+      expect(primitives(gltf).length, hero).toBeLessThanOrEqual(6)
+    }
   })
 
   test.each(STYLES)('style $id : chaque piège annonce et joue son effet', ({ id }) => {

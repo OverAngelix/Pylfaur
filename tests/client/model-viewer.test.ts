@@ -5,6 +5,7 @@ const viewer = vi.hoisted(() => ({
   load: vi.fn(async () => ({ clips: ['open'], triangles: 1332, drawCalls: 5, kilobytes: 50 })),
   setView: vi.fn(),
   setClip: vi.fn(),
+  playOnly: vi.fn(),
   dispose: vi.fn(),
   thumbnails: vi.fn(async () => {}),
 }))
@@ -14,6 +15,7 @@ vi.mock('../../client/src/models/model-viewer.ts', () => ({
     load = viewer.load
     setView = viewer.setView
     setClip = viewer.setClip
+    playOnly = viewer.playOnly
     dispose = viewer.dispose
   },
   renderThumbnails: viewer.thumbnails,
@@ -50,7 +52,7 @@ describe('lecteur de modèles', () => {
     const wrapper = await open('/model')
     expect(wrapper.findAll('.models-style')).toHaveLength(STYLES.length)
     expect(wrapper.findAll('.models-style nav a')).toHaveLength(MODELS.length)
-    expect(wrapper.findAll('h3').map((h) => h.text())).toEqual(['Château', 'Pièges'])
+    expect(wrapper.findAll('h3').map((h) => h.text())).toEqual(['Château', 'Pièges', 'Héros'])
     expect(viewer.thumbnails).toHaveBeenCalledTimes(1)
     expect(viewer.load).not.toHaveBeenCalled()
   })
@@ -76,6 +78,18 @@ describe('lecteur de modèles', () => {
     await flushPromises()
     expect(location.pathname).toBe('/model/e-blade-h')
     expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-blade-h'), false)
+  })
+
+  test('un héros joue une animation à la fois, ses compétences portent leur nom', async () => {
+    viewer.load.mockResolvedValueOnce({ clips: ['death', 'skill2', 'idle', 'skill1'], triangles: 7000, drawCalls: 4, kilobytes: 580 })
+    const wrapper = await open('/model/e-hero-sword')
+    const buttons = () => wrapper.findAll('[data-clip]')
+    expect(buttons().map((b) => b.text())).toEqual(['Attente', 'Tourbillon', 'Garde', 'Mort'])
+    expect(buttons().map((b) => b.attributes('aria-pressed'))).toEqual(['true', 'false', 'false', 'false'])
+    await wrapper.get('[data-clip="skill2"]').trigger('click')
+    expect(viewer.playOnly).toHaveBeenCalledWith('skill2')
+    expect(viewer.setClip).not.toHaveBeenCalled()
+    expect(buttons().map((b) => b.attributes('aria-pressed'))).toEqual(['false', 'false', 'true', 'false'])
   })
 
   test('un modèle inconnu ou illisible le dit', async () => {

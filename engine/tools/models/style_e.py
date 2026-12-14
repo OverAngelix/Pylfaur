@@ -108,3 +108,6 @@ def barricade():
 
 # Placés après les couleurs : ce module les reprend.
 from style_e_traps import barricade_broken, blade_h, blade_v, entrance, fire, gate, glue, mine, spikes  # noqa: E402,F401
+from hero_archer import build as hero_archer  # noqa: E402,F401
+from hero_mage import build as hero_mage  # noqa: E402,F401
+from hero_sword import build as hero_sword  # noqa: E402,F401

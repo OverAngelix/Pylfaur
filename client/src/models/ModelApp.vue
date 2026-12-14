@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import type { HeroId } from '@pylfaur/sim'
+import { HERO_INFO } from '../hero-info.ts'
 import { GROUPS, MODELS, OBJECTS, STYLES, findModel } from './model-catalog.ts'
 import type { ModelEntry } from './model-catalog.ts'
 import { parseModelPath } from './model-route.ts'
@@ -7,6 +9,7 @@ import { ModelViewer, renderThumbnails } from './model-viewer.ts'
 import type { ModelInfo, ViewName } from './model-viewer.ts'
 
 const CLIP_LABELS: Record<string, string> = { open: 'Ouverture', warning: 'Alerte', active: 'Déclenchement', idle: 'Ambiance' }
+const HERO_CLIPS = ['idle', 'run', 'attack', 'skill1', 'skill2', 'skill3', 'hurt', 'death', 'victory']
 const GROUPED = GROUPS.map((group) => ({ ...group, objects: OBJECTS.filter((o) => o.group === group.id) }))
 
 const path = ref(location.pathname)
@@ -19,6 +22,18 @@ const viewer = shallowRef<ModelViewer | null>(null)
 const info = ref<ModelInfo | null>(null)
 const error = ref<string | undefined>(undefined)
 const stopped = ref(new Set<string>())
+// Animation en cours d'un héros (une seule à la fois).
+const current = ref('idle')
+const isHero = computed(() => entry.value?.object.group === 'hero')
+
+function clipLabel(clip: string): string {
+  if (!isHero.value) return CLIP_LABELS[clip] ?? clip
+  const info = HERO_INFO[entry.value!.object.id.slice('hero-'.length) as HeroId]
+  const skill = /^skill([123])$/.exec(clip)
+  if (skill) return info.skills[Number(skill[1]) - 1]!.name
+  return { idle: 'Attente', run: 'Course', attack: 'Attaque', hurt: 'Touché', death: 'Mort', victory: 'Victoire' }[clip] ?? clip
+}
+const pressed = (clip: string) => (isHero.value ? current.value === clip : !stopped.value.has(clip))
 let shown: ModelEntry | undefined
 const background = computed(() => (entry.value ? `#${entry.value.style.mood.background.toString(16).padStart(6, '0')}` : undefined))
 
@@ -33,6 +48,11 @@ function setView(view: ViewName): void {
 }
 
 function toggle(clip: string): void {
+  if (isHero.value) {
+    current.value = clip
+    viewer.value?.playOnly(clip)
+    return
+  }
   const playing = stopped.value.has(clip)
   if (playing) stopped.value.delete(clip)
   else stopped.value.add(clip)
@@ -44,6 +64,7 @@ async function show(): Promise<void> {
   info.value = null
   error.value = undefined
   stopped.value = new Set()
+  current.value = 'idle'
   if (!next) {
     viewer.value?.dispose()
     viewer.value = null
@@ -60,7 +81,7 @@ async function show(): Promise<void> {
     const loaded = await viewer.value.load(next, keepView)
     if (loaded) {
       // Toujours dans le même ordre : l'alerte précède le déclenchement.
-      const order = Object.keys(CLIP_LABELS)
+      const order = next.object.group === 'hero' ? HERO_CLIPS : Object.keys(CLIP_LABELS)
       info.value = { ...loaded, clips: [...loaded.clips].sort((a, b) => order.indexOf(a) - order.indexOf(b)) }
     }
   } catch (cause) {
@@ -144,12 +165,12 @@ onBeforeUnmount(() => {
             {{ object.name }}
           </button>
         </nav>
-        <nav aria-label="Vue et animations">
+        <nav class="models-strip" aria-label="Vue et animations">
           <button type="button" data-view="game" @click="setView('game')">Vue du jeu</button>
           <button type="button" data-view="side" @click="setView('side')">Vue 3/4</button>
           <button type="button" data-view="front" @click="setView('front')">De face</button>
-          <button v-for="clip in info?.clips ?? []" :key="clip" type="button" :data-clip="clip" :aria-pressed="!stopped.has(clip)" @click="toggle(clip)">
-            {{ CLIP_LABELS[clip] ?? clip }}
+          <button v-for="clip in info?.clips ?? []" :key="clip" type="button" :data-clip="clip" :aria-pressed="pressed(clip)" @click="toggle(clip)">
+            {{ clipLabel(clip) }}
           </button>
         </nav>
       </footer>
