@@ -13,6 +13,7 @@ import { getSoundPlayer } from './audio/sound-player.ts'
 import { listenForClicks } from './audio/ui-sounds.ts'
 import { lockMobileGestures } from './input/mobile.ts'
 import { parseModelPath } from './models/model-route.ts'
+import { preloadModels } from './scene/game-models.ts'
 
 // ?touch affiche les contrôles tactiles sur ordinateur (pour les essayer sans téléphone).
 if (new URLSearchParams(location.search).has('touch')) document.body.classList.add('force-touch')
@@ -21,6 +22,7 @@ if (parseModelPath(location.pathname)) {
   void import('./models/mount.ts').then(({ mountModelViewer }) => mountModelViewer('#app'))
 } else {
   lockMobileGestures()
+  void preloadModels()
   getSoundPlayer().listenForGesture()
   listenForClicks(getSoundPlayer())
   createApp(App).mount('#app')

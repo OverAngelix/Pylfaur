@@ -1,13 +1,14 @@
 import { computed, onScopeDispose, ref } from 'vue'
 
-// Étapes du démarrage que le splash attend : le serveur répond, le profil est là, le décor est prêt.
-export const BOOT_STEPS = ['session', 'profile', 'scene'] as const
+// Étapes du démarrage que le splash attend : le serveur répond, le profil est là, le décor et les modèles sont prêts.
+export const BOOT_STEPS = ['session', 'profile', 'scene', 'models'] as const
 export type BootStep = (typeof BOOT_STEPS)[number]
 
 export const BOOT_LABELS: Readonly<Record<BootStep, string>> = {
   session: 'Connexion au serveur…',
   profile: 'Chargement de ton profil…',
   scene: 'Préparation du décor…',
+  models: 'Chargement des modèles…',
 }
 export const BOOT_DONE_LABEL = 'C’est prêt !'
 

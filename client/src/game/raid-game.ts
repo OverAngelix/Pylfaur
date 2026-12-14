@@ -11,7 +11,8 @@ import { combineInputs, TouchControls } from '../input/joystick.ts'
 import { KeyboardInput } from '../input/keyboard.ts'
 import { createCamera, fitFollowCamera, followHero } from '../scene/camera.ts'
 import { RaidEffects, motionReduced } from '../scene/effects.ts'
-import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import { modelSet } from '../scene/game-models.ts'
+import { buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
 import { Hud, settlementText } from '../ui/hud.ts'
@@ -47,7 +48,7 @@ export interface RaidGameOptions {
 }
 
 // Le butin se compte sous les yeux du joueur, une fois le verdict apparu (voir le délai dans raid.css).
-export const LOOT_COUNT_DELAY_MS = 900
+export const LOOT_COUNT_DELAY_MS = 1800
 export const LOOT_COUNT_MS = 900
 
 // Un raid jouable : rendu, entrées, boucle à pas fixe, interface. Tout ce qu'il crée est retiré par dispose().
@@ -86,7 +87,7 @@ export class RaidGame {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     container.append(this.renderer.domElement)
 
-    this.refs = buildRoomScene(options.room, options.hero ?? DEFAULT_HERO)
+    this.refs = buildRoomScene(options.room, options.hero ?? DEFAULT_HERO, modelSet())
     const follow = createCamera(this.aspect())
     this.camera = follow.camera
     this.cameraOffset = follow.offset
@@ -128,6 +129,7 @@ export class RaidGame {
     this.fps.dispose()
     this.effects.dispose()
     this.fog.remove()
+    disposeRoomScene(this.refs)
     this.renderer.dispose()
     this.renderer.forceContextLoss()
     this.renderer.domElement.remove()

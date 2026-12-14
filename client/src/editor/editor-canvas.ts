@@ -1,5 +1,6 @@
 import { WebGLRenderer } from 'three'
 import type { OrthographicCamera } from 'three'
+import { modelSet } from '../scene/game-models.ts'
 import { applyViewToCamera, createEditorCamera } from './camera.ts'
 import type { CastleEditor } from './castle-editor.ts'
 import { EditorScene } from './editor-scene.ts'
@@ -37,7 +38,7 @@ export class EditorCanvas {
 
     this.view = new EditorView({ width: editor.width, height: editor.height }, this.size())
     this.camera = createEditorCamera(this.view)
-    this.scene = new EditorScene(editor.width, editor.height)
+    this.scene = new EditorScene(editor.width, editor.height, modelSet())
     this.sync()
 
     this.unbindPointers = bindPointerEvents(this.renderer.domElement, new EditorGestures(editor, this.view), options)

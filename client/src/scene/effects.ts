@@ -5,6 +5,7 @@ import type { RaidState } from '@pylfaur/sim'
 import type { RaidEvent } from '../game/raid-events.ts'
 import type { SettingsStore } from '../settings.ts'
 import { GUARDIAN_STYLE } from './guardian-style.ts'
+import { CHEST_OPEN_MS } from './room-models.ts'
 import { COLORS, SHOT_SPEED, toWorld } from './room-scene.ts'
 import type { SceneRefs } from './room-scene.ts'
 
@@ -84,6 +85,7 @@ export class RaidEffects {
   private ringAge = RING_MS
   private heroSquash = 0
   private fallAge: number | null = null
+  private chestMs = 0
   private readonly squashed = new Map<number, number>()
   private sinceHitStop = HIT_STOP_REST_MS
 
@@ -166,6 +168,7 @@ export class RaidEffects {
     this.updateHero(delta)
     this.updateGuardians(delta)
     this.updateTexts(delta, camera)
+    this.updateChest(delta)
   }
 
   // Dessine avec la secousse, puis remet la caméra en place (elle n'est pas replacée à chaque image en vue d'ensemble).
@@ -196,6 +199,8 @@ export class RaidEffects {
     this.shockwave.visible = false
     this.heroSquash = 0
     this.fallAge = null
+    this.chestMs = 0
+    this.refs.models?.chest.open(0)
     this.sinceHitStop = HIT_STOP_REST_MS
     this.refs.hero.rotation.z = 0
     this.refs.hero.position.y = 0.35
@@ -254,11 +259,11 @@ export class RaidEffects {
         burst({ count: 10, colors: [COLORS.barrier, 0xffffff], speed: 2.8, up: 1.5, size: 0.08 })
         return
       case 'wood-hit':
-        burst({ count: 5, colors: [COLORS.barricade, COLORS.barricadeDamaged], speed: 1.8, up: 2.5, height: 0.6 })
+        burst({ count: 5, colors: this.debris(), speed: 1.8, up: 2.5, height: 0.6 })
         return
       case 'wood-break':
         shake(0.07)
-        burst({ count: 18, colors: [COLORS.barricade, COLORS.barricadeDamaged, 0xb98a55], speed: 2.8, up: 3.5, size: 0.17, life: 750, height: 0.5 })
+        burst({ count: 18, colors: this.debris(), speed: 2.8, up: 3.5, size: 0.17, life: 750, height: 0.5 })
         return
       case 'enemy-hit':
       case 'enemy-down': {
@@ -342,6 +347,10 @@ export class RaidEffects {
         burst({ count: 24, colors: [COLORS.hero[state.heroId], 0xd63a30], speed: 2.4, up: 3.5, size: 0.15, life: 900, height: 0.4 })
         return
     }
+  }
+
+  private debris(): number[] {
+    return this.refs.models ? [0x9a978f, 0x716e69, 0xc5df5c] : [COLORS.barricade, COLORS.barricadeDamaged, 0xb98a55]
   }
 
   private material(color: number): MeshBasicMaterial {
@@ -437,6 +446,14 @@ export class RaidEffects {
       if (left <= delta) this.squashed.delete(index)
       else this.squashed.set(index, left - delta)
     }
+  }
+
+  // Le coffre s'ouvre à la victoire ; avec « Animations réduites », il est ouvert d'emblée.
+  private updateChest(delta: number): void {
+    const models = this.refs.models
+    if (!models) return
+    this.chestMs = !models.won ? 0 : this.options.reducedMotion() ? CHEST_OPEN_MS : this.chestMs + delta
+    models.chest.open(this.chestMs)
   }
 
   private text(at: { x: number; z: number }, height: number, content: string, tone: string): void {

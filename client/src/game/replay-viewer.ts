@@ -7,7 +7,8 @@ import type { SoundOutput } from '../audio/sound-player.ts'
 import type { RaidReplay } from '../replay-api.ts'
 import { createCamera, fitFollowCamera, fitOverviewCamera, followHero } from '../scene/camera.ts'
 import { RaidEffects, motionReduced } from '../scene/effects.ts'
-import { buildRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import { modelSet } from '../scene/game-models.ts'
+import { buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import { getSettings } from '../settings.ts'
 import { Hud } from '../ui/hud.ts'
 import { ReplayControls } from '../ui/replay-controls.ts'
@@ -66,7 +67,7 @@ export class ReplayViewer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     stage.append(this.renderer.domElement)
 
-    this.refs = buildRoomScene(room, raid.replay.hero ?? DEFAULT_HERO)
+    this.refs = buildRoomScene(room, raid.replay.hero ?? DEFAULT_HERO, modelSet())
     const follow = createCamera(this.aspect())
     this.camera = follow.camera
     this.cameraOffset = follow.offset
@@ -101,6 +102,7 @@ export class ReplayViewer {
     this.hud.dispose()
     this.effects.dispose()
     this.fog.remove()
+    disposeRoomScene(this.refs)
     this.renderer.dispose()
     this.renderer.forceContextLoss()
     this.renderer.domElement.remove()

@@ -2,13 +2,20 @@ import {
   AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RingGeometry, Scene, SphereGeometry, Sprite, SpriteMaterial,
 } from 'three'
+import type { Object3D } from 'three'
 import { GUARDIANS, HEROES, TRAPS, UNIT, bladeCenter } from '@pylfaur/sim'
 import type { GuardianKind, HeroId, RaidState, Room, Trap } from '@pylfaur/sim'
+import { GAME_MOOD } from './game-models.ts'
+import type { ModelSet } from './game-models.ts'
 import { GUARDIAN_STYLE, guardianGeometry } from './guardian-style.ts'
+import { buildModelRoom } from './room-models.ts'
+import type { ModelRoom } from './room-models.ts'
 import { TRAP_STYLE } from './trap-style.ts'
+import { poseTrap } from './trap-views.ts'
+import type { TrapLook } from './trap-views.ts'
 
 // Monde du rendu : 1 case = 1 unité Three.js, x vers la droite, z vers le bas de l'écran (y de la simulation).
-export type TrapLook = 'inactive' | 'warning' | 'active' | 'disarmed'
+export type { TrapLook }
 
 export const COLORS = {
   background: 0x14161c,
@@ -106,8 +113,10 @@ export interface SceneRefs {
   shot: { arrow: Mesh; bolt: Mesh }
   fireball: Mesh
   hero: Mesh<CylinderGeometry, MeshLambertMaterial>
-  treasure: Mesh
-  barricades: Mesh[]
+  treasure: Object3D
+  barricades: Object3D[]
+  // Décor en modèles 3D ; null avec les formes simples (modèles non chargés).
+  models: ModelRoom | null
   traps: Mesh<BoxGeometry, MeshLambertMaterial>[]
   // Voile de la zone du brasier (null pour les autres pièges).
   trapZones: (Mesh<PlaneGeometry, MeshBasicMaterial> | null)[]
@@ -123,14 +132,8 @@ export function toWorld(units: number): number {
   return units / UNIT
 }
 
-export function buildRoomScene(room: Room, heroId: HeroId = 'sword'): SceneRefs {
-  const scene = new Scene()
-  scene.background = new Color(COLORS.background)
-  scene.add(new AmbientLight(0xffffff, 1.4))
-  const sun = new DirectionalLight(0xffffff, 2.2)
-  sun.position.set(room.width * 0.3, 12, room.height * 1.2)
-  scene.add(sun)
-
+// Murs, sol, trésor et barricades en formes simples.
+function buildPlainDecor(scene: Scene, room: Room) {
   const wallCells: [number, number][] = []
   const floorCells: [number, number][] = []
   for (let y = 0; y < room.height; y++) {
@@ -164,26 +167,42 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword'): SceneRefs 
     scene.add(mesh)
     return mesh
   })
+  return { walls, floor, treasure, barricades }
+}
+
+export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: ModelSet | null = null): SceneRefs {
+  const scene = new Scene()
+  scene.background = new Color(modelSet ? GAME_MOOD.background : COLORS.background)
+  scene.add(new AmbientLight(modelSet ? GAME_MOOD.ambient.color : 0xffffff, modelSet ? GAME_MOOD.ambient.intensity : 1.4))
+  const sun = new DirectionalLight(modelSet ? GAME_MOOD.sun.color : 0xffffff, modelSet ? GAME_MOOD.sun.intensity : 2.2)
+  sun.position.set(room.width * 0.3, 12, room.height * 1.2)
+  scene.add(sun)
+
+  const models = modelSet ? buildModelRoom(scene, room, modelSet) : null
+  const { walls, floor, treasure, barricades } = models ?? buildPlainDecor(scene, room)
 
   const trapZones: SceneRefs['trapZones'] = []
-  const traps = room.traps.map((t) => {
-    const style = TRAP_STYLE[t.kind]
-    const mesh = new Mesh(new BoxGeometry(...style.size), new MeshLambertMaterial({ color: style.color }))
-    mesh.position.set(t.x + 0.5, style.size[1] / 2, t.y + 0.5)
-    scene.add(mesh)
+  const traps: SceneRefs['traps'] = []
+  for (const t of room.traps) {
+    if (!models) {
+      const style = TRAP_STYLE[t.kind]
+      const mesh = new Mesh(new BoxGeometry(...style.size), new MeshLambertMaterial({ color: style.color }))
+      mesh.position.set(t.x + 0.5, style.size[1] / 2, t.y + 0.5)
+      scene.add(mesh)
+      traps.push(mesh)
+    }
     if (t.kind === 'fire') {
       const zone = new Mesh(
         new PlaneGeometry(2 * TRAPS.fire.area + 1, 2 * TRAPS.fire.area + 1),
         new MeshBasicMaterial({ color: COLORS.fireZone, transparent: true, opacity: 0, side: DoubleSide, depthWrite: false }),
       )
       zone.rotation.x = -Math.PI / 2
-      zone.position.set(t.x + 0.5, 0.07, t.y + 0.5)
+      zone.position.set(t.x + 0.5, models ? 0.09 : 0.07, t.y + 0.5)
       zone.visible = false
       scene.add(zone)
       trapZones.push(zone)
     } else trapZones.push(null)
-    return mesh
-  })
+  }
 
   const guardians = room.guardians.map((g): GuardianView => {
     const style = GUARDIAN_STYLE[g.kind]
@@ -239,7 +258,7 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword'): SceneRefs 
   const barrier = ring(COLORS.barrier, 0.8)
   const flash = ring(COLORS.skillFlash, 0.0)
 
-  const refs: SceneRefs = { scene, guardians, projectiles: [], shot, fireball, hero, treasure, barricades, traps, trapZones, room, barrier, flash, walls, floor }
+  const refs: SceneRefs = { scene, guardians, projectiles: [], shot, fireball, hero, treasure, barricades, models, traps, trapZones, room, barrier, flash, walls, floor }
   return refs
 }
 
@@ -276,8 +295,24 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
     refs.flash.material.opacity = 0.5 * (1 - age / SKILL_FLASH_TICKS)
   }
 
+  if (refs.models) updateModelDecor(refs, refs.models, state)
+  else updatePlainDecor(refs, state)
+
+  updateShots(refs, state, alpha)
+  updateGuardians(refs, state)
+}
+
+// Le voile du brasier annonce sa zone avant de s'allumer, puis la remplit.
+function updateTrapZone(refs: SceneRefs, index: number, look: TrapLook): void {
+  const zone = refs.trapZones[index]
+  if (!zone) return
+  zone.visible = look === 'warning' || look === 'active'
+  zone.material.opacity = look === 'active' ? (refs.models ? 0.28 : 0.4) : 0.15
+}
+
+function updatePlainDecor(refs: SceneRefs, state: RaidState): void {
   state.barricades.forEach((b, i) => {
-    const mesh = refs.barricades[i]
+    const mesh = refs.barricades[i] as Mesh | undefined
     if (!mesh) return
     mesh.visible = b.hp > 0
     mesh.scale.y = b.hp === 1 ? 0.6 : 1
@@ -298,16 +333,42 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
       mesh.position.x = toWorld(c.x)
       mesh.position.z = toWorld(c.y)
     } else if (t.kind === 'mine') mesh.visible = !t.spent
-    // Le brasier annonce sa zone avant de s'allumer, puis la remplit.
-    const zone = refs.trapZones[i]
-    if (zone) {
-      zone.visible = look === 'warning' || look === 'active'
-      zone.material.opacity = look === 'active' ? 0.4 : 0.15
-    }
+    updateTrapZone(refs, i, look)
   })
+}
 
-  updateShots(refs, state, alpha)
-  updateGuardians(refs, state)
+function updateModelDecor(refs: SceneRefs, models: ModelRoom, state: RaidState): void {
+  models.won = state.status === 'won'
+  state.barricades.forEach((b, i) => {
+    const group = models.barricades[i]
+    if (!group) return
+    group.visible = b.hp > 0
+    const [intact, broken] = group.children
+    intact!.visible = b.hp > 1
+    broken!.visible = b.hp === 1
+  })
+  state.traps.forEach((t, i) => {
+    const view = models.traps[i]
+    if (!view) return
+    const look = trapLook(t, state.tick)
+    let offset = { x: 0, z: 0 }
+    if (t.kind === 'blade-h' || t.kind === 'blade-v') {
+      const c = bladeCenter(refs.room, t, state.tick)
+      offset = { x: toWorld(c.x) - (t.x + 0.5), z: toWorld(c.y) - (t.y + 0.5) }
+    }
+    poseTrap(view, { look, tick: state.tick, offset, spent: t.spent })
+    updateTrapZone(refs, i, look)
+  })
+}
+
+// Libère ce que la scène a envoyé à la carte graphique : les modèles, gardés en mémoire, serviront à la suivante.
+export function disposeRoomScene(refs: SceneRefs): void {
+  refs.scene.traverse((object) => {
+    if (object instanceof InstancedMesh) object.dispose()
+    if (!(object instanceof Mesh)) return
+    object.geometry.dispose()
+    for (const material of [object.material].flat()) material.dispose()
+  })
 }
 
 // Place un mouvement rectiligne : de (fromX, fromY) vers (toX, toY), `age` ticks après le départ à `speed` unités par tick.

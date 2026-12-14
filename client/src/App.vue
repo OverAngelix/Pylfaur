@@ -21,6 +21,7 @@ import type { RaidAction } from './game/raid-game.ts'
 import { backdropFor } from './backdrop-mode.ts'
 import { useBoot } from './boot.ts'
 import { applyMotionSetting, useSettings } from './use-settings.ts'
+import { modelsReady } from './scene/game-models.ts'
 import BackdropLayer from './components/BackdropLayer.vue'
 import TutorialModal from './components/TutorialModal.vue'
 import SplashScreen from './components/SplashScreen.vue'
@@ -81,6 +82,8 @@ function pickSeed(): number {
   if (fixedSeed !== null && /^\d+$/.test(fixedSeed)) return Number(fixedSeed) >>> 0
   return crypto.getRandomValues(new Uint32Array(1))[0] ?? 1
 }
+
+void modelsReady().then(() => completeBoot('models'))
 
 // Au démarrage, on vérifie que le jeton est encore accepté. Serveur injoignable : on garde la session, les appels diront l'erreur.
 onMounted(async () => {

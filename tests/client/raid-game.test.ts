@@ -16,7 +16,7 @@ vi.mock('three', async (importOriginal) => {
   return { ...actual, WebGLRenderer: FakeRenderer }
 })
 
-const { RaidGame } = await import('../../client/src/game/raid-game.ts')
+const { LOOT_COUNT_DELAY_MS, LOOT_COUNT_MS, RaidGame } = await import('../../client/src/game/raid-game.ts')
 const { SettingsStore } = await import('../../client/src/settings.ts')
 
 type Game = InstanceType<typeof RaidGame>
@@ -100,7 +100,7 @@ describe('RaidGame : effets', () => {
     const g = start()
     internals(g).showSettlement(settlement)
     expect(shown()).toContain('+1 or')
-    internals(g).countLoot(1350)
+    internals(g).countLoot(LOOT_COUNT_DELAY_MS + LOOT_COUNT_MS / 2)
     expect(shown()).toContain('+100 or')
     internals(g).countLoot(1000)
     expect(shown()).toBe('Butin : +200 or · +6 matériaux · Trophées : +25 (125 au total)')
