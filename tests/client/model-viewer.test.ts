@@ -6,6 +6,8 @@ const viewer = vi.hoisted(() => ({
   setView: vi.fn(),
   setClip: vi.fn(),
   playOnly: vi.fn(),
+  showSkeleton: vi.fn(),
+  showWireframe: vi.fn(),
   dispose: vi.fn(),
   thumbnails: vi.fn(async () => {}),
 }))
@@ -16,6 +18,8 @@ vi.mock('../../client/src/models/model-viewer.ts', () => ({
     setView = viewer.setView
     setClip = viewer.setClip
     playOnly = viewer.playOnly
+    showSkeleton = viewer.showSkeleton
+    showWireframe = viewer.showWireframe
     dispose = viewer.dispose
   },
   renderThumbnails: viewer.thumbnails,
@@ -90,6 +94,18 @@ describe('lecteur de modèles', () => {
     expect(viewer.playOnly).toHaveBeenCalledWith('skill2')
     expect(viewer.setClip).not.toHaveBeenCalled()
     expect(buttons().map((b) => b.attributes('aria-pressed'))).toEqual(['false', 'false', 'true', 'false'])
+  })
+
+  test('un héros s’inspecte : pose de base, squelette et maillage', async () => {
+    const wrapper = await open('/model/e-hero-mage')
+    await wrapper.get('[data-inspect="rest"]').trigger('click')
+    expect(viewer.playOnly).toHaveBeenLastCalledWith('')
+    await wrapper.get('[data-inspect="skeleton"]').trigger('click')
+    expect(viewer.showSkeleton).toHaveBeenLastCalledWith(true)
+    await wrapper.get('[data-inspect="wireframe"]').trigger('click')
+    await wrapper.get('[data-inspect="wireframe"]').trigger('click')
+    expect(viewer.showWireframe).toHaveBeenLastCalledWith(false)
+    expect((await open('/model/e-chest')).find('[data-inspect]').exists()).toBe(false)
   })
 
   test('un modèle inconnu ou illisible le dit', async () => {

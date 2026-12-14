@@ -70,9 +70,9 @@ export const OBJECTS: readonly ModelObject[] = [
   { id: 'blade-h', name: 'Lame ↔', group: 'trap', maxTriangles: 2_000 },
   { id: 'blade-v', name: 'Lame ↕', group: 'trap', maxTriangles: 2_000 },
   { id: 'mine', name: 'Mine', group: 'trap', maxTriangles: 2_000 },
-  { id: 'hero-sword', name: 'Épéiste', group: 'hero', maxTriangles: 9_000 },
-  { id: 'hero-archer', name: 'Archer', group: 'hero', maxTriangles: 9_000 },
-  { id: 'hero-mage', name: 'Mage', group: 'hero', maxTriangles: 9_000 },
+  { id: 'hero-sword', name: 'Épéiste', group: 'hero', maxTriangles: 30_000 },
+  { id: 'hero-archer', name: 'Archer', group: 'hero', maxTriangles: 30_000 },
+  { id: 'hero-mage', name: 'Mage', group: 'hero', maxTriangles: 30_000 },
 ]
 
 export const MODELS: readonly ModelEntry[] = STYLES.flatMap((style) =>

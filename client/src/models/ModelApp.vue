@@ -24,6 +24,8 @@ const error = ref<string | undefined>(undefined)
 const stopped = ref(new Set<string>())
 // Animation en cours d'un héros (une seule à la fois).
 const current = ref('idle')
+const skeleton = ref(false)
+const wireframe = ref(false)
 const isHero = computed(() => entry.value?.object.group === 'hero')
 
 function clipLabel(clip: string): string {
@@ -45,6 +47,16 @@ const onPopState = () => (path.value = location.pathname)
 
 function setView(view: ViewName): void {
   viewer.value?.setView(view)
+}
+
+function toggleSkeleton(): void {
+  skeleton.value = !skeleton.value
+  viewer.value?.showSkeleton(skeleton.value)
+}
+
+function toggleWireframe(): void {
+  wireframe.value = !wireframe.value
+  viewer.value?.showWireframe(wireframe.value)
 }
 
 function toggle(clip: string): void {
@@ -172,6 +184,11 @@ onBeforeUnmount(() => {
           <button v-for="clip in info?.clips ?? []" :key="clip" type="button" :data-clip="clip" :aria-pressed="pressed(clip)" @click="toggle(clip)">
             {{ clipLabel(clip) }}
           </button>
+        </nav>
+        <nav v-if="isHero" class="models-strip" aria-label="Inspection">
+          <button type="button" data-inspect="rest" :aria-pressed="current === ''" @click="toggle('')">Pose de base</button>
+          <button type="button" data-inspect="skeleton" :aria-pressed="skeleton" @click="toggleSkeleton">Squelette</button>
+          <button type="button" data-inspect="wireframe" :aria-pressed="wireframe" @click="toggleWireframe">Maillage</button>
         </nav>
       </footer>
     </template>

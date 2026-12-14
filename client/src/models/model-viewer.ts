@@ -1,5 +1,5 @@
 import {
-  AmbientLight, AnimationMixer, Box3, Color, DirectionalLight, LoopRepeat, Mesh, PerspectiveCamera, PointLight, Scene, Vector3, WebGLRenderer,
+  AmbientLight, AnimationMixer, Box3, Color, DirectionalLight, LoopRepeat, Mesh, PerspectiveCamera, PointLight, Scene, SkeletonHelper, Vector3, WebGLRenderer,
 } from 'three'
 import type { AnimationAction, AnimationClip, Material, Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -19,7 +19,7 @@ export interface ModelInfo {
 // Plongée et tour de chaque vue, en degrés ; « game » reprend la caméra du raid.
 const ANGLES: Record<ViewName, { tilt: number; turn: number }> = { game: { tilt: 62, turn: 0 }, side: { tilt: 32, turn: 32 }, front: { tilt: 12, turn: 0 } }
 const FIELD_OF_VIEW = 40
-const HERO_BOUNDS = new Box3(new Vector3(-0.38, 0, -0.3), new Vector3(0.38, 1.18, 0.3))
+const HERO_BOUNDS = new Box3(new Vector3(-0.36, 0, -0.3), new Vector3(0.36, 1.26, 0.3))
 // Les personnages se jugent sous la lumière du jeu, sans la lampe d'appoint du décor qui fausserait leurs teints.
 const moodOf = ({ style, object }: ModelEntry): Mood => (object.group === 'hero' ? { ...style.mood, lamp: undefined } : style.mood)
 
@@ -132,6 +132,9 @@ export class ModelViewer {
   private request = 0
   private observer: ResizeObserver | null = null
   private view: ViewName = 'game'
+  // Aides d'inspection d'un personnage : ses os et les arêtes de son maillage.
+  private inspect = { skeleton: false, wireframe: false }
+  private bones: SkeletonHelper | null = null
 
   constructor(private canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true })
@@ -165,6 +168,9 @@ export class ModelViewer {
     // Le décor joue tout ensemble ; un héros n'a qu'une animation à la fois, à commencer par l'attente.
     if (entry.object.group === 'hero') this.actions.get('idle')?.play()
     else for (const action of this.actions.values()) action.play()
+    this.bones = null
+    this.showSkeleton(this.inspect.skeleton)
+    this.showWireframe(this.inspect.wireframe)
     if (!keepView) this.setView(entry.object.id === 'room' ? 'game' : 'side')
     return loaded.info
   }
@@ -174,6 +180,32 @@ export class ModelViewer {
     if (!this.root) return
     this.controls.target.copy(frame(this.camera, this.bounds, view))
     this.controls.update()
+  }
+
+  showSkeleton(on: boolean): void {
+    this.inspect.skeleton = on
+    if (!this.root) return
+    if (!this.bones) {
+      this.bones = new SkeletonHelper(this.root)
+      // Dessinés par-dessus la peau, sinon on ne les verrait pas.
+      const material = this.bones.material as Material
+      material.depthTest = false
+      this.bones.renderOrder = 10
+      this.scene.add(this.bones)
+    }
+    this.bones.visible = on
+  }
+
+  showWireframe(on: boolean): void {
+    this.inspect.wireframe = on
+    this.root?.traverse((object) => {
+      if (!(object instanceof Mesh)) return
+      for (const material of [object.material].flat() as (Material & { wireframe?: boolean })[]) {
+        // Le trait encré brouillerait le dessin des arêtes.
+        if (material.name === 'ink') material.visible = !on
+        else material.wireframe = on
+      }
+    })
   }
 
   playOnly(name: string): void {
