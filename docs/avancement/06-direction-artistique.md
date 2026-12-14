@@ -99,7 +99,7 @@ Choix de l'utilisateur : gardiens au visage caché (masques, casques, capuches),
 - [x] Légers : environ 2 000 triangles (le double avec le contour encré), 3 à 5 appels de dessin, 250 à 320 Ko compressés chacun
 - [x] Groupe « Gardiens » dans le lecteur `/model` ; le lecteur ne joue au départ que l'ambiance des autres modèles
 - [x] Tests ; planches des poses dans Chrome sans écran
-- [x] Retours de l'utilisateur pendant l'étape : bouclier devant l'avant-bras ; carquois des archers avec les empennages dehors (aussi pour le héros) ; salve du héros archer en une seule flèche chargée 1 s, immobile, qui touche à la décoche (règle de la simulation)
+- [x] Retours de l'utilisateur pendant l'étape : bouclier devant l'avant-bras ; carquois des archers avec les empennages dehors (aussi pour le héros) ; salve du héros archer en une seule flèche chargée 0,5 s, immobile, qui touche à la décoche (règle de la simulation)
 - [ ] Relecture par l'utilisateur
 
 ### 4b · Gardiens dans le jeu
@@ -138,6 +138,19 @@ Plan validé par l'utilisateur avec ses options recommandées : portraits des h�
 - [x] Tutoriel en plaque sombre : écu, losanges de pages, étapes numérotées par des losanges, portraits sur la page des héros
 - [x] Éléments communs : `ListSkeleton.vue` (chargement partagé), fondu d'entrée des écrans (coupé avec « Animations réduites »), états vides
 - [x] Tests (jauge, portraits, regroupement par jour, séparation des trophées, groupes de réglages, tutoriel, états vides, fichiers des portraits, commande) ; captures dans Chrome sans écran (ordinateur, téléphone) ; suite complète, type-check et build verts
+- [ ] Relecture par l'utilisateur
+
+### 6c · Éditeur de château (à valider)
+
+Plan validé par l'utilisateur avec l'option recommandée (panneau repliable sur téléphone) ; demande en plus : **la main est l'outil de base**. Les cases de salle vides de la grille 3D et la couleur de fond de la grille (partagées avec le raid) restent inchangées.
+
+- [x] Panneau en plaque d'acier (`editor-panel.css`, classe `themed`) : cartes, boutons et bandeaux du thème citadelle
+- [x] La main est l'outil de base : premier de la rangée, active à l'ouverture (aucun autre outil allumé), reprise d'un clic ; choisir un outil la quitte ; elle ne change pas l'outil de l'éditeur ; l'aide du panneau l'explique
+- [x] Outils en plaques à alvéole sombre et icône lumineuse, couleur par famille (ambre structure, rouge pièges, violet gardiens, cyan main) ; outil actif cerclé de rouge ; outil verrouillé hachuré avec cadenas et niveau
+- [x] Budget de défense en dix segments ambre, rouge et « Plein » quand il est atteint
+- [x] Panneau repliable sur téléphone en portrait (poignée) : réduit, il garde budget, outils et « Tester »
+- [x] Messages en bandeaux sombres (information cyan, refus ambre, erreurs rouges) ; bouton de volume de l'éditeur en plaque sombre
+- [x] Tests (main par défaut et reprise, mise en avant des outils et des sous-menus, poignée, budget plein, thème, volume) ; captures dans Chrome sans écran (ordinateur, téléphone, paysage) ; suite complète, type-check et build verts
 - [ ] Relecture par l'utilisateur
 
 ### Suite (plans à valider)

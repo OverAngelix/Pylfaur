@@ -93,7 +93,7 @@ Neuf clips : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des com
 
 Dans le lecteur, les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. À l'assemblage, les couches des packs que rien n'utilise (cartes de texture et couleurs par sommet en trop) sont retirées : environ 2,4 Mo par héros, 1 Mo compressé.
 
-La salve de l'archer est une seule flèche bandée lentement, un genou à terre, lâchée à l'image 30 : à cet instant, la simulation, qui l'a gardé sur place une seconde, applique les dégâts.
+La salve de l'archer est une seule flèche bandée lentement, un genou à terre, lâchée à l'image 15 : à cet instant, la simulation, qui l'a gardé sur place une demi-seconde, applique les dégâts.
 
 ## Gardiens
 

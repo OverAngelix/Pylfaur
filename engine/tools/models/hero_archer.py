@@ -118,14 +118,14 @@ def animations(rig, hands):
     relaxed = q.compose(rig, 'atEase', [(frame, (source, at), holding) for frame, (source, at), _ in q.sequence('Idle_Loop', step=3)], hands)
     shot = shot_clip(rig, hands)
 
-    # Salve : un genou à terre, une seule flèche bandée lentement vers le ciel pendant la seconde de charge, lâchée à
-    # l'image 30 (quand la simulation la fait toucher), puis relevé.
+    # Salve : un genou à terre, une seule flèche bandée vers le ciel pendant la demi-seconde de charge, lâchée à
+    # l'image 15 (quand la simulation la fait toucher), puis relevé.
     kneel = ('Fixing_Kneeling', 40)
     high = (0, -0.77, 0.64)
     upright = {'lean': {'spine_01': -20, 'spine_02': -12}}
     away = {**archer(high, arrow=False, hold=False), **upright}
-    keys = [(0, idle, holding), *pull(4, 27, high, kneel, **upright), (29, kneel, {**archer(high, draw=1.0), **upright}),
-            (30, kneel, away), (34, kneel, away), (42, idle, holding)]
+    keys = [(0, idle, holding), *pull(3, 13, high, kneel, **upright), (14, kneel, {**archer(high, draw=1.0), **upright}),
+            (15, kneel, away), (19, kneel, away), (27, idle, holding)]
     volley = q.compose(rig, 'volley', keys, hands)
 
     cheer = {'arm_l': (0.35, -0.15, 0.92), 'forearm_l': (0.08, -0.1, 1), 'bow': ((0, -1, 0.1), (0, 0.1, 1)),

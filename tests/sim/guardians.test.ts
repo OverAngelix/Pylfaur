@@ -402,14 +402,14 @@ describe('dégâts du héros sur les gardiens', () => {
     expect(state.guardians.map((g) => g.hp)).toEqual([GUARDIANS.soldier.hp - 8, GUARDIANS.soldier.hp - 8])
   })
 
-  test('la salve : une flèche chargée une seconde sans bouger, qui touche à la décoche ; sans cible, elle ne part pas', () => {
+  test('la salve : une flèche chargée une demi-seconde sans bouger, qui touche à la décoche ; sans cible, elle ne part pas', () => {
     const { room, state } = setup(HALL('..B'), 'archer', [1, 2])
     const volleyRight: RaidInput = { mx: 127, my: 0, attack: false, skill: 2 }
     runTicks(room, state, volleyRight, 1)
     expect(state.hero.skillCooldowns[1]).toBeGreaterThan(0)
     expect(state.barricades[0]!.hp).toBe(2)
     const x = state.hero.x
-    runTicks(room, state, RIGHT, sec(1) - 1)
+    runTicks(room, state, RIGHT, sec(0.5) - 1)
     expect(state.hero.x).toBe(x)
     expect(state.barricades[0]!.hp).toBe(2)
     runTicks(room, state, RIGHT, 1)
@@ -429,7 +429,7 @@ describe('dégâts du héros sur les gardiens', () => {
     expect(fire.state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 24) // 3 × 10 × ⅘ (mêlée > magie)
     const volley = setup(HALL('....1'), 'archer', [1, 2])
     runTicks(volley.room, volley.state, skill(2), 1)
-    runTicks(volley.room, volley.state, IDLE, sec(1))
+    runTicks(volley.room, volley.state, IDLE, sec(0.5))
     expect(volley.state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 12) // 1 × 10 × 5/4 (distance > mêlée)
   })
 

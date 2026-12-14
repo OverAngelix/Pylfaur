@@ -70,7 +70,7 @@ Commandes : `npm run seed` (rafraîchit les châteaux des faux joueurs sans touc
 | Points de vie / vitesse | 130 / 3,5 cases/s | 80 / 4,5 cases/s | 100 / 3,9 cases/s |
 | Attaque | Mêlée, tout ce qui est à 1,3 case dans un arc de 120° devant lui (au départ : tout autour ; changé à la demande de l'utilisateur, voir [06](06-direction-artistique.md)) | 4 cases, la plus proche | 3 cases, la plus proche + zone d'une case |
 | Compétence 1 | Tourbillon : 2 dégâts à 1,5 case (5 s) | Roulade : bond de 2 cases, invulnérable 0,5 s (6 s) | Boule de feu : 3 dégâts, zone de 2 cases (7 s) |
-| Compétence 2 | Garde : invulnérable 1,5 s (12 s) | Salve : une flèche chargée 1 s sans bouger, puis 1 dégât à tout à 5 cases (9 s ; au départ immédiate, changée à la demande de l'utilisateur) | Éclair : téléportation de 4 cases (10 s) |
+| Compétence 2 | Garde : invulnérable 1,5 s (12 s) | Salve : une flèche chargée 0,5 s sans bouger, puis 1 dégât à tout à 5 cases (9 s ; au départ immédiate, changée à la demande de l'utilisateur) | Éclair : téléportation de 4 cases (10 s) |
 | Compétence 3 | Charge : fonce de 3 cases (8 s) | Désamorçage : pièges à 3 cases coupés 3 s (14 s) | Barrière : absorbe 30 dégâts pendant 5 s (15 s) |
 
 Le triangle archer > épéiste > mage > archer est affiché sur les cartes ; il prend effet avec les gardiens (4d), le réglage fin viendra en 4g.

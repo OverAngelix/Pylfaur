@@ -19,8 +19,8 @@ export const HIT_STOP_REST_MS = 160
 
 const SQUASH_MS = 200
 const SLASH_MS = 170
-// Décoche de la salve : au bout de sa seconde de charge (la simulation la fait toucher à ce moment).
-const VOLLEY_RELEASE_MS = 1000
+// Décoche de la salve : au bout de sa demi-seconde de charge (la simulation la fait toucher à ce moment).
+const VOLLEY_RELEASE_MS = 500
 // Coup d'épée : une lame de lumière de SLASH_WIDTH radians balaie l'arc de 120° de la simulation, devant le héros.
 const SLASH_WIDTH = 0.8
 const SLASH_SWEEP = (2 * Math.PI) / 3 - SLASH_WIDTH
