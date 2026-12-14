@@ -291,6 +291,22 @@ def _evaluate(rig, source, frame):
     bpy.context.view_layer.update()
 
 
+def _source(rig, source):
+    """Pose de départ d'une clé : (animation, image), ou (pose, pose, t) pour passer peu à peu de l'une à l'autre."""
+    if len(source) == 2:
+        _evaluate(rig, action(source[0]), source[1])
+        return
+    first, second, t = source
+    _evaluate(rig, action(first[0]), first[1])
+    start = _capture(rig)
+    _evaluate(rig, action(second[0]), second[1])
+    end = _capture(rig)
+    for bone in rig.pose.bones:
+        (l0, r0, s0), (l1, r1, s1) = start[bone.name], end[bone.name]
+        bone.location, bone.rotation_quaternion, bone.scale = l0.lerp(l1, t), r0.slerp(r1, t), s0.lerp(s1, t)
+    bpy.context.view_layer.update()
+
+
 def _turn(rig, name, rotation):
     """Tourne un os (et sa descendance) autour de sa tête, dans le repère du squelette."""
     bone = rig.pose.bones[name]
@@ -367,9 +383,22 @@ FIST = (62, 78, 50)
 
 def footing(rig, source, tweaks=None, hands=None):
     """Appuis des pieds (position et orientation) d'une pose, à garder ensuite avec la retouche 'plant'."""
-    _evaluate(rig, action(source[0]), source[1])
+    _source(rig, source)
     _adjust(rig, tweaks or {}, hands or {})
     return {side: rig.pose.bones[f'foot_{side}'].matrix.copy() for side in ('l', 'r')}
+
+
+def reading(rig, source, tweaks=None, hands=None):
+    """Directions des bras et avant-bras d'une pose, dans le format des retouches arm_*/forearm_*."""
+    _source(rig, source)
+    _adjust(rig, tweaks or {}, hands or {})
+    bones = rig.pose.bones
+    result = {}
+    for side in ('l', 'r'):
+        shoulder, elbow, wrist = (bones[f'{n}_{side}'].head for n in ('upperarm', 'lowerarm', 'hand'))
+        result[f'arm_{side}'] = tuple((elbow - shoulder).normalized())
+        result[f'forearm_{side}'] = tuple((wrist - elbow).normalized())
+    return result
 
 
 def _plant(rig, feet, tuck=0.0):
@@ -467,9 +496,11 @@ def _adjust(rig, tweaks, hands):
         bones['arrow'].scale = (0.001,) * 3
     if 'archery' in tweaks:
         _archery(rig, hands, **tweaks['archery'])
+    # grip_strength (0 à 1) : poing à moitié serré, quand la pose de départ tient déjà l'arme à moitié.
+    strength = tweaks.get('grip_strength', 1.0)
     for side in tweaks.get('grip', ()):
-        curl(rig, side, hands[side], FIST)
-        curl(rig, side, hands[side], (25, 35, 20), ('thumb',))
+        curl(rig, side, hands[side], tuple(a * strength for a in FIST))
+        curl(rig, side, hands[side], tuple(a * strength for a in (25, 35, 20)), ('thumb',))
     # Boule d'énergie de chaque main : 'orb' à gauche (la main des sorts), 'orb_r' à droite (celle du lancer).
     for name in ('orb', 'orb_r'):
         if name in bones:
@@ -489,10 +520,10 @@ def _adjust(rig, tweaks, hands):
 
 
 def compose(rig, name, keys, hands=None):
-    """Nouvelle animation : keys = [(image, (animation, image), retouches)]."""
+    """Nouvelle animation : keys = [(image, source, retouches)], source comme pour _source."""
     poses = []
-    for frame, (source, at), tweaks in keys:
-        _evaluate(rig, action(source), at)
+    for frame, source, tweaks in keys:
+        _source(rig, source)
         _adjust(rig, tweaks, hands or {})
         poses.append((frame, _capture(rig)))
 

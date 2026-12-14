@@ -83,10 +83,18 @@ def animations(rig, hands):
         u = (frame - takeoff) / (landing - takeoff)
         flight = {'lift': 0.3 * 4 * u * (1 - u), 'tuck': 0.14 * math.sin(math.pi * u)} if 0 < u < 1 else {}
         spin.append((frame, low, {**extended, 'spin': 360 * u, **flight}))
-    whirl = q.compose(rig, 'whirlwind', [
-        (0, idle, {**AT_EASE, **ground}), (7, low, windup), *spin,
-        (29, low, {**extended, 'spin': 360, 'weapon': (-0.8, -0.6, -0.05)}), (42, idle, {**AT_EASE, **ground, 'spin': 360}),
-    ], hands)
+    # Retour en garde : bras et lame passent d'une direction à l'autre image par image, la pointe reste devant elle
+    # et descend, au lieu de passer contre la jambe.
+    follow = {**extended, 'weapon': (-0.8, -0.6, -0.05)}
+    rest = {**q.reading(rig, idle, AT_EASE, hands), 'weapon': AT_EASE['weapon']}
+    recover, end = 29, 42
+    settle = []
+    for frame in range(recover, end + 1):
+        u = (frame - recover) / (end - recover)
+        t = u * u * (3 - 2 * u)
+        aims = {name: tuple(Vector(follow[name]).lerp(Vector(rest[name]), t).normalized()) for name in rest}
+        settle.append((frame, (low, idle, t), {**aims, **ground, 'grip': ('r',), 'grip_strength': t, 'spin': 360}))
+    whirl = q.compose(rig, 'whirlwind', [(0, idle, {**AT_EASE, **ground}), (7, low, windup), *spin, *settle], hands)
     raised = {'arm_r': (-0.35, -0.12, 0.93), 'forearm_r': (-0.02, -0.16, 0.99), 'weapon': (0.08, -0.12, 0.99),
               'arm_l': (0.7, 0.15, -0.7), 'forearm_l': (-0.75, -0.15, -0.65), **ground}
     victory = q.compose(rig, 'victory', [

@@ -1,7 +1,7 @@
 // Les animations des héros, rejouées sur les vrais fichiers (sans navigateur ni WebGL).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { AnimationMixer, Vector3 } from 'three'
+import { AnimationMixer, MathUtils, Quaternion, Vector3 } from 'three'
 import type { AnimationClip, Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { describe, expect, test } from 'vitest'
@@ -70,6 +70,25 @@ describe('animations des héros', () => {
     const frames = sample(await load('sword'), 'skill1', [BONES.right, BONES.left])
     const [right, left] = frames[Math.round((17 / 42) * frames.length)]!
     expect(Math.min(right!.y, left!.y)).toBeGreaterThan(0.15)
+  })
+
+  test('tourbillon : après la réception, la lame revient en garde sans à-coup, pointe devant elle', async () => {
+    const model = await load('sword')
+    const clip = model.clips.find((c) => c.name === 'skill1')!
+    const mixer = new AnimationMixer(model.root)
+    mixer.clipAction(clip).play()
+    const hand = model.root.getObjectByName(BONES.hand)!
+    const hips = model.root.getObjectByName(BONES.hips)!
+    let previous: Quaternion | null = null
+    for (let frame = 29; frame < 42; frame++) {
+      mixer.setTime(frame / 30)
+      model.root.updateMatrixWorld(true)
+      const turn = hand.getWorldQuaternion(new Quaternion())
+      if (previous) expect(turn.angleTo(previous)).toBeLessThan(MathUtils.degToRad(12))
+      previous = turn
+      // Le héros regarde vers +Z : la main reste devant le bassin, la lame ne passe pas contre la jambe.
+      expect(hand.getWorldPosition(new Vector3()).z).toBeGreaterThan(hips.getWorldPosition(new Vector3()).z)
+    }
   })
 
   // Pieds au sol d'une image à l'autre : ils ne bougent plus à l'horizontale.
