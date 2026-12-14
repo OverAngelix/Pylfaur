@@ -123,10 +123,10 @@ describe('EditorScene : tous les pièges', () => {
     scene.dispose()
   })
 
-  test('les formes et couleurs sont distinctes', () => {
+  test('chaque piège a son jeton : une image à lui', () => {
     const scene = new EditorScene(15, 9)
-    const colors = new Set(kinds.map((k) => (scene.trapMeshes[k].material as unknown as { color: { getHex(): number } }).color.getHex()))
-    expect(colors.size).toBeGreaterThanOrEqual(6)
+    const maps = new Set(scene.scene.children.map((o) => (o as { material?: { map?: unknown } }).material?.map).filter(Boolean))
+    expect(maps.size).toBeGreaterThanOrEqual(kinds.length)
     scene.dispose()
   })
 })

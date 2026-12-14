@@ -14,13 +14,15 @@ export interface GuardianStyle {
   height: number
 }
 
+// Couleur de l'affinité, comme les classes de héros : bleu la mêlée, vert la distance, violet la magie ; le chef, neutre, est
+// rouge. Ce sont aussi les couleurs dominantes de leurs modèles.
 export const GUARDIAN_STYLE: Record<GuardianKind, GuardianStyle> = {
-  soldier: { color: 0xd9644a, shape: 'cylinder', radius: 0.3, height: 0.7 },
-  bowman: { color: 0xe3a23a, shape: 'cone', radius: 0.32, height: 0.85 },
-  priest: { color: 0xf0e6b0, shape: 'cylinder', radius: 0.22, height: 1 },
-  shield: { color: 0x6b7f99, shape: 'box', radius: 0.4, height: 0.8 },
-  chief: { color: 0x9a1f3f, shape: 'cylinder', radius: 0.4, height: 1.05 },
-  darkmage: { color: 0x3b2466, shape: 'cone', radius: 0.3, height: 1 },
+  soldier: { color: 0x2f6fe0, shape: 'cylinder', radius: 0.3, height: 0.7 },
+  bowman: { color: 0x2fa860, shape: 'cone', radius: 0.32, height: 0.85 },
+  priest: { color: 0xc9b8ff, shape: 'cylinder', radius: 0.22, height: 1 },
+  shield: { color: 0x23468f, shape: 'box', radius: 0.4, height: 0.8 },
+  chief: { color: 0xb0222f, shape: 'cylinder', radius: 0.4, height: 1.05 },
+  darkmage: { color: 0x5b2a9e, shape: 'cone', radius: 0.3, height: 1 },
 }
 
 // Nom affiché (éditeur) et indication de chaque gardien.

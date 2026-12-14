@@ -24,7 +24,8 @@
     "sounds": "node engine/tools/sounds/generate.ts",
     "models": "node engine/tools/models/generate.ts",
     "backdrop": "node engine/tools/models/backdrop.ts",
-    "portraits": "node engine/tools/models/portraits.ts"
+    "portraits": "node engine/tools/models/portraits.ts",
+    "tokens": "node engine/tools/models/tokens.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

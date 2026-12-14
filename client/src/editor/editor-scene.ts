@@ -1,23 +1,17 @@
 import {
-  AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, InstancedMesh, Matrix4, Mesh,
+  AmbientLight, BoxGeometry, BufferGeometry, Color, DirectionalLight, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, Scene,
 } from 'three'
-import type { Material, Object3D } from 'three'
-import { GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAP_BY_CHAR, TRAP_KINDS, gridOf, roomLayout, roomSlotAt, slotOrigin } from '@pylfaur/sim'
-import type { GuardianKind, RoomSlot, TrapKind } from '@pylfaur/sim'
+import type { Material, Object3D, Texture } from 'three'
+import { DEFAULT_HERO, GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAP_BY_CHAR, TRAP_KINDS, gridOf, roomLayout, roomSlotAt, slotOrigin } from '@pylfaur/sim'
+import type { GuardianKind, HeroId, RoomSlot, TrapKind } from '@pylfaur/sim'
 import { GAME_MOOD, bakeParts } from '../scene/game-models.ts'
 import type { BakedPart, ModelSet } from '../scene/game-models.ts'
-import { GUARDIAN_STYLE, guardianGeometry } from '../scene/guardian-style.ts'
+import { GUARDIAN_STYLE } from '../scene/guardian-style.ts'
 import { COLORS } from '../scene/room-scene.ts'
+import { TOKEN_BACK, iconTexture, tokenGeometries, tokenTexture } from '../scene/tokens.ts'
 import { TRAP_STYLE } from '../scene/trap-style.ts'
-import { createTrapView, poseTrap } from '../scene/trap-views.ts'
-
-// Pièges montrés déclenchés, pour qu'on les reconnaisse ; le brasier sans ses flammes, qui cacheraient ses voisins.
-function editorTrap(models: ModelSet, kind: TrapKind): BakedPart[] {
-  const view = createTrapView(models, kind)
-  poseTrap(view, { look: kind === 'fire' ? 'inactive' : 'active', tick: 0, offset: { x: 0, z: 0 }, spent: false })
-  return bakeParts(view.root)
-}
+import { TOOL_ICON } from './tool-icons.ts'
 
 // Scène 3D de la grille en cours d'édition. Contrairement à la salle de jeu, elle accepte un plan incomplet
 // ou invalide (pas de départ, pas de trésor…) : on dessine ce qu'il y a.
@@ -35,7 +29,10 @@ export class EditorScene {
   // Cases de salle où l'on peut ajouter (vert) ou déposer (bleu) une salle : un plan au sol et un « + » par case.
   readonly ghostFloor: InstancedMesh
   readonly ghostPlus: InstancedMesh
-  readonly startMarker: Mesh
+  // Course des lames (une case de part et d'autre, sauf contre un mur) : un rail au sol sous leur jeton.
+  readonly rails: { h: InstancedMesh; v: InstancedMesh }
+  // Jeton du héros sur la case de départ.
+  readonly startMarker: Group
   readonly treasureMarker: Object3D
   private readonly disposables: { dispose(): void }[] = []
   private readonly modelled: boolean
@@ -46,6 +43,7 @@ export class EditorScene {
     private readonly width: number,
     private readonly height: number,
     models: ModelSet | null = null,
+    hero: HeroId = DEFAULT_HERO,
   ) {
     const max = width * height
     this.modelled = models !== null
@@ -76,12 +74,27 @@ export class EditorScene {
     this.floor = instanced(new BoxGeometry(1, 0.1, 1), 0xffffff)
     // Les murs payants gardent leur teinte à part.
     this.extraWalls = instanced(new BoxGeometry(1, 0.8, 1), COLORS.extraWall)
+    // Pièges et gardiens en jetons : vus de dessus, des modèles se liraient mal. Un fond, l'image, un liseré de leur couleur.
+    // Gardiens : leur tête ; pièges : l'icône du panneau, comme dans le menu des outils.
+    const token = (texture: Texture, ring: number): InstancedMesh => {
+      const shapes = tokenGeometries()
+      const back = instanced(shapes.back, TOKEN_BACK, new MeshBasicMaterial({ color: TOKEN_BACK }))
+      const image = instanced(shapes.image, 0xffffff, new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }))
+      const border = instanced(shapes.border, ring, new MeshBasicMaterial({ color: ring }))
+      this.followers.push([back, image], [back, border])
+      return back
+    }
     this.trapMeshes = Object.fromEntries(
-      TRAP_KINDS.map((kind) => [kind, models ? fromModel(editorTrap(models, kind)) : instanced(new BoxGeometry(...TRAP_STYLE[kind].size), TRAP_STYLE[kind].color)]),
+      TRAP_KINDS.map((kind) => [kind, token(iconTexture(TOOL_ICON[kind]), TRAP_STYLE[kind].color)]),
     ) as Record<TrapKind, InstancedMesh>
     this.guardianMeshes = Object.fromEntries(
-      GUARDIAN_KINDS.map((kind) => [kind, instanced(guardianGeometry(kind), GUARDIAN_STYLE[kind].color)]),
+      GUARDIAN_KINDS.map((kind) => [kind, token(tokenTexture(`guardian-${kind}`), GUARDIAN_STYLE[kind].color)]),
     ) as Record<GuardianKind, InstancedMesh>
+    const rail = TRAP_STYLE['blade-h'].color
+    this.rails = {
+      h: instanced(new BoxGeometry(1, 0.02, 0.08).translate(0, 0.03, 0), rail, new MeshBasicMaterial({ color: rail })),
+      v: instanced(new BoxGeometry(0.08, 0.02, 1).translate(0, 0.03, 0), rail, new MeshBasicMaterial({ color: rail })),
+    }
     this.barricades = models ? fromModel(bakeParts(models.barricade.root)) : instanced(new BoxGeometry(0.9, 0.8, 0.9), COLORS.barricade)
     this.ghostFloor = instanced(new BoxGeometry(ROOM_W - 0.4, 0.06, ROOM_H - 0.4), 0xffffff)
     this.ghostPlus = instanced(new BoxGeometry(1, 0.08, 1), 0xffffff)
@@ -89,10 +102,15 @@ export class EditorScene {
     const treasureMaterial = new MeshLambertMaterial({ color: COLORS.treasure, emissive: COLORS.treasure, emissiveIntensity: 0.35 })
     const treasureGeometry = new BoxGeometry(0.6, 0.5, 0.6)
     this.treasureMarker = models ? models.chest.root.clone(true) : new Mesh(treasureGeometry, treasureMaterial)
-    const heroMaterial = new MeshLambertMaterial({ color: COLORS.hero.sword })
-    const heroGeometry = new CylinderGeometry(0.3, 0.3, 0.7, 20)
-    this.startMarker = new Mesh(heroGeometry, heroMaterial)
-    this.disposables.push(treasureMaterial, treasureGeometry, heroMaterial, heroGeometry)
+    const shapes = tokenGeometries()
+    const heroMaterials = [
+      new MeshBasicMaterial({ color: TOKEN_BACK }),
+      new MeshBasicMaterial({ map: tokenTexture(`hero-${hero}`), transparent: true, depthWrite: false }),
+      new MeshBasicMaterial({ color: COLORS.hero[hero] }),
+    ]
+    this.startMarker = new Group()
+    this.startMarker.add(new Mesh(shapes.back, heroMaterials[0]), new Mesh(shapes.image, heroMaterials[1]), new Mesh(shapes.border, heroMaterials[2]))
+    this.disposables.push(treasureMaterial, treasureGeometry, ...heroMaterials, shapes.back, shapes.image, shapes.border)
     this.treasureMarker.visible = false
     this.startMarker.visible = false
     this.scene.add(this.treasureMarker, this.startMarker)
@@ -114,6 +132,8 @@ export class EditorScene {
     let walls = 0
     let floor = 0
     const trapCounts = Object.fromEntries(TRAP_KINDS.map((k) => [k, 0])) as Record<TrapKind, number>
+    const railCounts = { h: 0, v: 0 }
+    const wallAt = (x: number, y: number) => x < 0 || y < 0 || x >= this.width || y >= this.height || rows[y]?.[x] === '#'
     const guardianCounts = Object.fromEntries(GUARDIAN_KINDS.map((k) => [k, 0])) as Record<GuardianKind, number>
     let barricades = 0
     this.startMarker.visible = false
@@ -144,11 +164,24 @@ export class EditorScene {
         const trap = TRAP_BY_CHAR[tile]
         const guardian = GUARDIAN_BY_CHAR[tile]
         if (guardian) {
-          this.guardianMeshes[guardian].setMatrixAt(guardianCounts[guardian]++, matrix.makeTranslation(cx, GUARDIAN_STYLE[guardian].height / 2, cz))
-        } else if (trap) this.trapMeshes[trap].setMatrixAt(trapCounts[trap]++, matrix.makeTranslation(cx, this.modelled ? 0 : TRAP_STYLE[trap].size[1] / 2, cz))
+          this.guardianMeshes[guardian].setMatrixAt(guardianCounts[guardian]++, matrix.makeTranslation(cx, 0, cz))
+        } else if (trap) {
+          this.trapMeshes[trap].setMatrixAt(trapCounts[trap]++, matrix.makeTranslation(cx, 0, cz))
+          if (trap === 'blade-h' || trap === 'blade-v') {
+            // Même règle que la simulation (bladeCenter) : une case de chaque côté, sauf si un mur l'arrête.
+            const axis = trap === 'blade-h' ? 'h' : 'v'
+            const [dx, dy] = axis === 'h' ? [1, 0] : [0, 1]
+            const before = wallAt(x - dx, y - dy) ? 0 : 1
+            const after = wallAt(x + dx, y + dy) ? 0 : 1
+            const length = before + after + 0.3
+            const shift = (after - before) / 2
+            const placed = axis === 'h' ? matrix.makeScale(length, 1, 1).setPosition(cx + shift, 0, cz) : matrix.makeScale(1, 1, length).setPosition(cx, 0, cz + shift)
+            this.rails[axis].setMatrixAt(railCounts[axis]++, placed)
+          }
+        }
         else if (tile === 'B') this.barricades.setMatrixAt(barricades++, matrix.makeTranslation(cx, this.modelled ? 0 : 0.4, cz))
         else if (tile === 'S') {
-          this.startMarker.position.set(cx, 0.35, cz)
+          this.startMarker.position.set(cx, 0, cz)
           this.startMarker.visible = true
         } else if (tile === 'T') {
           this.treasureMarker.position.set(cx, this.modelled ? 0 : 0.25, cz)
@@ -174,6 +207,7 @@ export class EditorScene {
 
     const meshes: [InstancedMesh, number][] = [[this.ghostFloor, ghosts.length], [this.ghostPlus, plus],
       [this.walls, walls], [this.floor, floor], [this.barricades, barricades], [this.extraWalls, extraWalls],
+      [this.rails.h, railCounts.h], [this.rails.v, railCounts.v],
     ]
     for (const kind of TRAP_KINDS) meshes.push([this.trapMeshes[kind], trapCounts[kind]])
     for (const kind of GUARDIAN_KINDS) meshes.push([this.guardianMeshes[kind], guardianCounts[kind]])
@@ -190,7 +224,7 @@ export class EditorScene {
   }
 
   dispose(): void {
-    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, ...Object.values(this.trapMeshes), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
+    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, ...Object.values(this.trapMeshes), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
     for (const item of this.disposables) item.dispose()
   }
 }

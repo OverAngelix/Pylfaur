@@ -1,7 +1,8 @@
 import { Color, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three'
 import type { AnimationClip, BufferGeometry, Material, Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { TRAP_KINDS } from '@pylfaur/sim'
+import { GUARDIAN_KINDS, TRAP_KINDS } from '@pylfaur/sim'
+import type { GuardianKind } from '@pylfaur/sim'
 import { STYLES, findModel } from '../models/model-catalog.ts'
 import type { Mood, ObjectId } from '../models/model-catalog.ts'
 
@@ -9,7 +10,10 @@ import type { Mood, ObjectId } from '../models/model-catalog.ts'
 // les scènes retombent sur les formes simples : le jeu reste jouable.
 
 export const GAME_STYLE = 'e'
-export const GAME_OBJECTS = ['wall', 'floor', 'entrance', 'chest', 'barricade', 'barricade-broken', ...TRAP_KINDS] as const satisfies readonly ObjectId[]
+export const guardianModelId = (kind: GuardianKind) => `guardian-${kind}` as const
+export const GAME_OBJECTS = [
+  'wall', 'floor', 'entrance', 'chest', 'barricade', 'barricade-broken', ...TRAP_KINDS, ...GUARDIAN_KINDS.map(guardianModelId),
+] as const satisfies readonly ObjectId[]
 export type GameObjectId = (typeof GAME_OBJECTS)[number]
 
 export interface GameModel {

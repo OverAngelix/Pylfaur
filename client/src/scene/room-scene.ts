@@ -5,9 +5,10 @@ import {
 import type { Object3D } from 'three'
 import { GUARDIANS, HEROES, TRAPS, UNIT, bladeCenter } from '@pylfaur/sim'
 import type { GuardianKind, HeroId, RaidState, Room, Trap } from '@pylfaur/sim'
-import { GAME_MOOD } from './game-models.ts'
+import { GAME_MOOD, guardianModelId } from './game-models.ts'
 import type { ModelSet } from './game-models.ts'
 import { GUARDIAN_STYLE, guardianGeometry } from './guardian-style.ts'
+import { GuardianFigure, guardianHeight } from './guardian-view.ts'
 import { instantiateHero } from './hero-models.ts'
 import type { HeroModel } from './hero-models.ts'
 import { HeroView, blinkOrigin } from './hero-view.ts'
@@ -100,7 +101,9 @@ export function trapColor(trap: Trap, tick: number): number {
 
 export interface GuardianView {
   kind: GuardianKind
+  // Forme simple ; cachée quand le gardien a son modèle animé (`figure`).
   body: Mesh<BufferGeometry, MeshLambertMaterial>
+  figure: GuardianFigure | null
   barBack: Sprite
   barFill: Sprite
   // Point d'exclamation au-dessus de la tête une fois alerté.
@@ -237,7 +240,14 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: M
     alert.add(stem, dot)
     alert.visible = false
     scene.add(alert)
-    return { kind: g.kind, body, barBack, barFill, alert }
+    let figure: GuardianFigure | null = null
+    if (modelSet) {
+      figure = new GuardianFigure(g.kind, modelSet[guardianModelId(g.kind)])
+      figure.anchor.position.set(g.x + 0.5, 0, g.y + 0.5)
+      scene.add(figure.anchor)
+      body.visible = false
+    }
+    return { kind: g.kind, body, figure, barBack, barFill, alert }
   })
 
   const projectile = (geometry: BufferGeometry, color: number): Mesh => {
@@ -335,8 +345,13 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
   else updatePlainDecor(refs, state)
 
   updateShots(refs, state, alpha)
-  updateGuardians(refs, state)
+  updateGuardians(refs, state, alpha, seconds)
 }
+
+// Au-delà de cette distance au héros (en cases), un gardien garde sa pose : la caméra ne le montre pas. Les petits
+// châteaux s'animent en entier (vue d'ensemble du replay).
+const ANIMATED_RADIUS = 12
+const ALWAYS_ANIMATED = 12
 
 // Le voile du brasier annonce sa zone avant de s'allumer, puis la remplit.
 function updateTrapZone(refs: SceneRefs, index: number, look: TrapLook): void {
@@ -400,6 +415,7 @@ function updateModelDecor(refs: SceneRefs, models: ModelRoom, state: RaidState):
 // Libère ce que la scène a envoyé à la carte graphique : les modèles, gardés en mémoire, serviront à la suivante.
 export function disposeRoomScene(refs: SceneRefs): void {
   refs.heroView?.dispose()
+  for (const view of refs.guardians) view.figure?.dispose()
   refs.scene.traverse((object) => {
     if (object instanceof InstancedMesh) object.dispose()
     if (!(object instanceof Mesh)) return
@@ -472,31 +488,39 @@ function missedShot(refs: SceneRefs, state: RaidState): SceneRefs['missedShot'] 
   return refs.missedShot
 }
 
-function updateGuardians(refs: SceneRefs, state: RaidState): void {
+function updateGuardians(refs: SceneRefs, state: RaidState, alpha: number, seconds: number): void {
+  const everyone = state.guardians.length <= ALWAYS_ANIMATED
   state.guardians.forEach((g, i) => {
     const view = refs.guardians[i]
+    if (view?.figure) {
+      const near = Math.hypot(g.x - state.hero.x, g.y - state.hero.y) <= ANIMATED_RADIUS * UNIT
+      view.figure.anchor.scale.setScalar(1)
+      view.figure.update(g, state.tick, alpha, state.hero, seconds, everyone || near)
+    }
     if (!view) return
     const def = GUARDIANS[g.kind]
     const style = GUARDIAN_STYLE[g.kind]
     const alive = g.hp > 0
-    view.body.visible = alive
+    view.body.visible = alive && !view.figure
     view.barBack.visible = alive
     view.barFill.visible = alive
     view.alert.visible = alive && g.alerted
     if (!alive) return
-    const x = toWorld(g.x)
-    const z = toWorld(g.y)
+    // Avec son modèle, la barre suit la position interpolée du gardien et se pose au-dessus de sa tête.
+    const x = view.figure ? view.figure.anchor.position.x : toWorld(g.x)
+    const z = view.figure ? view.figure.anchor.position.z : toWorld(g.y)
+    const height = view.figure ? guardianHeight(g.kind) : style.height
     view.body.position.set(x, style.height / 2, z)
     // Touché : blanc un instant ; frappe ou tir : un petit gonflement.
     view.body.material.color.setHex(state.tick - g.hitTick < 3 ? COLORS.guardianHit : style.color)
     view.body.scale.setScalar(state.tick - g.actTick < 4 ? 1.2 : 1)
     const barWidth = 0.8
-    const barY = style.height + 0.2
+    const barY = height + 0.2
     view.barBack.position.set(x - barWidth / 2, barY, z)
     view.barBack.scale.set(barWidth, 0.11, 1)
     view.barFill.position.set(x - barWidth / 2, barY, z)
     view.barFill.scale.set(Math.max(0.001, (barWidth * g.hp) / def.hp), 0.07, 1)
-    view.alert.position.set(x, style.height + 0.55, z)
+    view.alert.position.set(x, height + 0.55, z)
   })
 
   // Projectiles des gardiens : on garde un maillage par projectile en vol et on cache les autres.

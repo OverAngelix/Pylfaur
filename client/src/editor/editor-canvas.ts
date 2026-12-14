@@ -1,6 +1,7 @@
 import { WebGLRenderer } from 'three'
 import type { OrthographicCamera } from 'three'
 import { modelSet } from '../scene/game-models.ts'
+import { onTokenLoaded } from '../scene/tokens.ts'
 import { applyViewToCamera, createEditorCamera } from './camera.ts'
 import type { CastleEditor } from './castle-editor.ts'
 import { EditorScene } from './editor-scene.ts'
@@ -51,6 +52,7 @@ export class EditorCanvas {
         applyViewToCamera(this.view, this.camera)
         this.schedule()
       }),
+      onTokenLoaded(() => this.schedule()),
     ]
 
     // Le panneau d'édition peut changer la taille du conteneur (rotation, clavier) : on suit le conteneur, pas la fenêtre.

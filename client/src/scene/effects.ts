@@ -451,9 +451,12 @@ export class RaidEffects {
       const view = this.refs.guardians[index]
       const squash = left / SQUASH_MS
       if (view) {
-        view.body.scale.x *= 1 + 0.45 * squash
-        view.body.scale.y *= 1 - 0.3 * squash
-        view.body.scale.z *= 1 + 0.45 * squash
+        // Le modèle animé s'écrase moins que la forme simple : il a déjà son recul.
+        const target = view.figure?.anchor ?? view.body
+        const strength = view.figure ? 0.4 : 1
+        target.scale.x *= 1 + 0.45 * squash * strength
+        target.scale.y *= 1 - 0.3 * squash * strength
+        target.scale.z *= 1 + 0.45 * squash * strength
       }
       if (left <= delta) this.squashed.delete(index)
       else this.squashed.set(index, left - delta)
