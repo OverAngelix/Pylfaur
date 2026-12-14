@@ -19,7 +19,7 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 | Fichier de `engine/tools/models/` | Rôle |
 |---|---|
 | `kit.py` | Formes, couleurs, contour encré, animations, export |
-| `style_b.py`, `style_e.py` | Les objets de chaque style (un fichier `style_<lettre>.py` par style) |
+| `style_a.py` … `style_e.py` | Les objets de chaque style |
 | `build.py` | Point d'entrée lancé par Blender, assemblage du coin de salle |
 | `generate.ts` | La commande `npm run models` |
 
@@ -36,7 +36,10 @@ Identifiants `<style>-<objet>` avec les objets `room`, `chest`, `wall`, `floor`,
 
 | Style | Idée |
 |---|---|
+| `a` Station orbitale | Panneaux blancs, hublots, bandes de danger ; coffre en capsule cryogénique à verrière coulissante |
 | `b` Carte mère | Circuit imprimé : puces, pistes de cuivre, condensateurs ; le coffre est un processeur |
+| `c` Néon arcade | Noir profond, arêtes magenta et cyan ; coffre en cube qui se déplie |
+| `d` Vivant et mécanique | Os, câbles, membranes, lueurs vertes ; coffre en cocon à mâchoire |
 | `e` Béton futuriste (préféré) | Brutalisme, métal, lueurs rouges, contour encré ; rien qui flotte |
 
 Écartés et supprimés : figurine, facettes, carton et donjon sombre (première série), puis rétro-futur, vitrail et kintsugi (deuxième série). Les lettres libres resservent aux essais suivants.

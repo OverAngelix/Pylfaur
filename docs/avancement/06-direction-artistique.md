@@ -14,7 +14,8 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 - [x] Styles A à D écartés et supprimés à la demande de l'utilisateur
 - [x] Quatre nouveaux styles atypiques à la place : A rétro-futur 1979, B carte mère, C vitrail, D kintsugi (coin de salle, coffre avec ouverture, mur, sol, barricade)
 - [x] L'utilisateur garde B (carte mère) et E (béton futuriste) ; A, C et D supprimés
-- [ ] Nouvelle série à la place de A, C et D (proposée, à choisir)
+- [x] Nouvelle série : A station orbitale, C néon arcade, D vivant et mécanique
+- [ ] Choix final de l'utilisateur, avec B et E
 
 ## Lots suivants (plan à valider)
 
