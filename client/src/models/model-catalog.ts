@@ -36,6 +36,30 @@ export interface ModelEntry {
 
 export const STYLES: readonly ModelStyle[] = [
   {
+    id: 'a',
+    name: 'Rétro-futur 1979',
+    summary: 'Plastique beige et orange, écrans verts, bandes magnétiques',
+    mood: { background: 0x1c1712, ambient: { color: 0xfff0d8, intensity: 1.3 }, sun: { color: 0xffffff, intensity: 2.0 }, lamp: { color: 0xffb23e, intensity: 2.5 } },
+  },
+  {
+    id: 'b',
+    name: 'Carte mère',
+    summary: 'Le château est un circuit : pistes de cuivre, puces, condensateurs',
+    mood: { background: 0x07120e, ambient: { color: 0xd8f0ff, intensity: 1.2 }, sun: { color: 0xffffff, intensity: 2.2 }, lamp: { color: 0x46e8ff, intensity: 2.5 } },
+  },
+  {
+    id: 'c',
+    name: 'Vitrail',
+    summary: 'Verres de couleur lumineux sertis de plomb noir',
+    mood: { background: 0x0d0b12, ambient: { color: 0xffffff, intensity: 1.0 }, sun: { color: 0xffffff, intensity: 1.6 } },
+  },
+  {
+    id: 'd',
+    name: 'Kintsugi',
+    summary: 'Porcelaine et laque noire, fissures réparées à l’or',
+    mood: { background: 0x17161b, ambient: { color: 0xffffff, intensity: 1.2 }, sun: { color: 0xfff4e0, intensity: 2.0 }, lamp: { color: 0xffd27a, intensity: 3 } },
+  },
+  {
     id: 'e',
     name: 'Béton futuriste',
     summary: 'Brutalisme, métal, lueurs rouges, contour encré',

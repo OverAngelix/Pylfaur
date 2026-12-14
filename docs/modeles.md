@@ -19,7 +19,7 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 | Fichier de `engine/tools/models/` | Rôle |
 |---|---|
 | `kit.py` | Formes, couleurs, contour encré, animations, export |
-| `style_e.py` | Les objets du style futuriste (un fichier `style_<lettre>.py` par style) |
+| `style_a.py` … `style_e.py` | Les objets de chaque style |
 | `build.py` | Point d'entrée lancé par Blender, assemblage du coin de salle |
 | `generate.ts` | La commande `npm run models` |
 
@@ -36,8 +36,12 @@ Identifiants `<style>-<objet>` avec les objets `room`, `chest`, `wall`, `floor`,
 
 | Style | Idée |
 |---|---|
+| `a` Rétro-futur 1979 | Plastique beige et orange, écrans verts, bandes magnétiques ; coffre-serveur à tiroir et bobines |
+| `b` Carte mère | Circuit imprimé : puces, pistes de cuivre, condensateurs ; le coffre est un processeur |
+| `c` Vitrail | Verres de couleur sertis de plomb ; coffre à six pétales |
+| `d` Kintsugi | Porcelaine et laque noire réparées à l'or ; coffre en coque |
 | `e` Béton futuriste (préféré) | Brutalisme, métal, lueurs rouges, contour encré ; rien qui flotte |
 
-Les premiers essais A à D (figurine, facettes, carton, donjon sombre) ont été écartés et supprimés.
+Les premiers essais A à D (figurine, facettes, carton, donjon sombre) ont été écartés et supprimés ; les lettres ont été reprises pour les styles atypiques.
 
-Le jeu dessine encore ses formes simples : les modèles y entreront une fois le style validé. Le style `e` compte sur sa propre lumière, qu'il faudra porter dans le jeu.
+Le jeu dessine encore ses formes simples : les modèles y entreront une fois le style validé. Chaque style a sa lumière dans le lecteur (`mood` dans `model-catalog.ts`), qu'il faudra porter dans le jeu. Les verres du vitrail coûtent un appel de dessin par couleur : à surveiller sur un grand château.

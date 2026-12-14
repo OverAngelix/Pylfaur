@@ -68,13 +68,13 @@ describe('lecteur de modèles', () => {
     expect(viewer.setView).toHaveBeenCalledWith('front')
   })
 
-  test('changer d’objet charge l’autre modèle et recadre ; le style affiché reste le même', async () => {
-    const wrapper = await open('/model/e-chest')
-    await wrapper.get('[data-object="wall"]').trigger('click')
-    await flushPromises()
-    expect(location.pathname).toBe('/model/e-wall')
-    expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-wall'), false)
+  test('changer de style garde la caméra, changer d’objet la recadre', async () => {
+    const wrapper = await open('/model/a-chest')
     await wrapper.get('[data-style="e"]').trigger('click')
+    await flushPromises()
+    expect(location.pathname).toBe('/model/e-chest')
+    expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-chest'), true)
+    await wrapper.get('[data-object="wall"]').trigger('click')
     await flushPromises()
     expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-wall'), false)
   })

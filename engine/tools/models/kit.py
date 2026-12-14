@@ -89,6 +89,28 @@ def arch(half_width, height, steps):
             for i in range(steps + 1)]
 
 
+def lathe(profile, sides=16):
+    """Pièce tournée autour de Z. profile : [(rayon, z)] de bas en haut ; un rayon nul ferme la forme en pointe."""
+    bm = bmesh.new()
+    rings = []
+    for radius, z in profile:
+        if radius <= 0:
+            rings.append([bm.verts.new((0, 0, z))])
+        else:
+            rings.append([bm.verts.new((radius * math.cos(2 * math.pi * i / sides), radius * math.sin(2 * math.pi * i / sides), z))
+                          for i in range(sides)])
+    for low, high in zip(rings, rings[1:]):
+        for i in range(sides):
+            j = (i + 1) % sides
+            corners = [low[i % len(low)], low[j % len(low)], high[j % len(high)], high[i % len(high)]]
+            bm.faces.new(list(dict.fromkeys(corners)))
+    for ring in (rings[0], rings[-1]):
+        if len(ring) > 1:
+            bm.faces.new(ring)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
 def jitter(bm, amount, seed):
     rng = random.Random(seed)
     for v in bm.verts:
@@ -136,6 +158,20 @@ class Part:
                 self.smooth.append(False)
         bm.free()
         return self
+
+
+def strut(part, start, end, width, color, material='paint'):
+    """Barre carrée d'un point à un autre : fissure, piste, câble."""
+    a, b = Vector(start), Vector(end)
+    direction = b - a
+    turn = Vector((1, 0, 0)).rotation_difference(direction.normalized()).to_euler()
+    part.add(box(direction.length + width * 0.6, width, width), color, at=tuple((a + b) / 2), rotate=tuple(turn),
+             material=material, ink=0)
+
+
+def trail(part, points, width, color, material='paint'):
+    for start, end in zip(points, points[1:]):
+        strut(part, start, end, width, color, material)
 
 
 def _material(key):
