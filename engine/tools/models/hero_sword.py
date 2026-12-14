@@ -24,28 +24,28 @@ def blade(c):
     c.add('weapon', kit.cylinder(0.0125, 0.17, 12), LEATHER, at=(x, y + 0.04, z), rotate=along)
     for i in range(7):
         c.add('weapon', kit.lathe([(0.0138, -0.004), (0.0145, 0.0), (0.0138, 0.004)], 12), STEEL_DARK, at=(x, y - 0.03 + i * 0.022, z),
-              rotate=along, ink=0)
+              rotate=along)
     c.add('weapon', kit.cylinder(0.02, 0.03, 10, top=0.014), STEEL, at=(x, y + 0.138, z), rotate=along, material='metal')
     # Garde à deux ailes et cœur d'énergie.
     c.add('weapon', kit.box(0.034, 0.028, 0.12, 0.008, 2), STEEL_DARK, at=(x, y - 0.06, z), material='metal')
     for sign in (-1, 1):
         c.add('weapon', kit.prism([(y - 0.075, z + sign * 0.052), (y - 0.045, z + sign * 0.06), (y - 0.1, z + sign * 0.095)], 0.02, axis='x'),
               STEEL, at=(x, 0, 0), material='metal')
-    c.add('weapon', kit.cylinder(0.017, 0.042, 16), ENERGY, at=(x, y - 0.062, z), rotate=(0, math.pi / 2, 0), material=kit.glow(ENERGY), ink=0)
+    c.add('weapon', kit.cylinder(0.017, 0.042, 16), ENERGY, at=(x, y - 0.062, z), rotate=(0, math.pi / 2, 0), material=kit.glow(ENERGY))
     # Lame : âme, tranchants biseautés, gorge et rainure lumineuse.
     core = [(y - 0.08, z - 0.033), (y - 0.08, z + 0.038), (y - 0.25, z + 0.046), (y - 0.275, z + 0.032), (y - 0.62, z + 0.042),
             (y - 0.75, z - 0.004), (y - 0.62, z - 0.04)]
     c.add('weapon', kit.prism(core, 0.015, axis='x'), STEEL, at=(x, 0, 0), material='metal')
     bevel = [(y - 0.085, z - 0.033), (y - 0.62, z - 0.04), (y - 0.75, z - 0.004), (y - 0.63, z - 0.058), (y - 0.095, z - 0.05)]
-    c.add('weapon', kit.prism(bevel, 0.007, axis='x'), EDGE, at=(x, 0, 0), material='metal', ink=0.0022)
+    c.add('weapon', kit.prism(bevel, 0.007, axis='x'), EDGE, at=(x, 0, 0), material='metal')
     spine = [(y - 0.08, z + 0.038), (y - 0.25, z + 0.046), (y - 0.25, z + 0.056), (y - 0.09, z + 0.049)]
     c.add('weapon', kit.prism(spine, 0.022, axis='x'), STEEL_DARK, at=(x, 0, 0), material='metal')
     for side in (-1, 1):
-        c.add('weapon', kit.box(0.002, 0.46, 0.008), ENERGY, at=(x + side * 0.0086, y - 0.34, z + 0.004), material=kit.glow(ENERGY), ink=0)
-        c.add('weapon', kit.box(0.002, 0.46, 0.003), STEEL_DARK, at=(x + side * 0.0086, y - 0.34, z - 0.016), ink=0)
+        c.add('weapon', kit.box(0.002, 0.46, 0.008), ENERGY, at=(x + side * 0.0086, y - 0.34, z + 0.004), material=kit.glow(ENERGY))
+        c.add('weapon', kit.box(0.002, 0.46, 0.003), STEEL_DARK, at=(x + side * 0.0086, y - 0.34, z - 0.016))
         for i in range(4):
             c.add('weapon', kit.disc(0.0042, 8), STEEL_DARK, at=(x + side * 0.0088, y - 0.12 - 0.03 * i, z + 0.016),
-                  rotate=(0, side * math.pi / 2, 0), ink=0)
+                  rotate=(0, side * math.pi / 2, 0))
 
 
 def animations(c, rig):
@@ -112,7 +112,7 @@ def animations(c, rig):
     play('hurt', hurt())
     dropped = W((-0.55, -0.83, 0.02), (0, 0, 1))
     fall = death()
-    play('death', [(frame, {**pose, 'handR': dropped} if frame >= 50 else pose) for frame, pose in fall], floor=True)
+    play('death', [(frame, {**pose, 'handR': dropped} if frame >= 50 else pose) for frame, pose in fall], floor=True, rolling=range(28, 50))
 
     raised = {'armR': D(-0.32, -0.08, 0.94), 'forearmR': D(-0.04, -0.14, 0.99), 'handR': W((0.1, -0.12, 0.99), (0, 1, 0.12)),
               'clavicleR': E(0, 18), 'ik:handL': IK(0.112, -0.015, 0.71, pole=(1, 0.3, 0)), **curl('L', 0.9), 'chest': E(-9, 0, -6),

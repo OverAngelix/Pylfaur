@@ -37,7 +37,11 @@ function clipLabel(clip: string): string {
 }
 const pressed = (clip: string) => (isHero.value ? current.value === clip : !stopped.value.has(clip))
 let shown: ModelEntry | undefined
-const background = computed(() => (entry.value ? `#${entry.value.style.mood.background.toString(16).padStart(6, '0')}` : undefined))
+const background = computed(() => {
+  if (!entry.value) return undefined
+  if (isHero.value) return 'linear-gradient(#1b3b42, #528a8f)'
+  return `#${entry.value.style.mood.background.toString(16).padStart(6, '0')}`
+})
 
 function navigate(to: string): void {
   history.pushState(null, '', to)
@@ -141,7 +145,7 @@ onBeforeUnmount(() => {
         <h3>{{ group.name }}</h3>
         <nav>
           <a v-for="object in group.objects" :key="object.id" :href="`/model/${style.id}-${object.id}`" @click.prevent="navigate(`/model/${style.id}-${object.id}`)">
-            <img v-if="thumbnails[`${style.id}-${object.id}`]" :src="thumbnails[`${style.id}-${object.id}`]" alt="" />
+            <img v-if="thumbnails[`${style.id}-${object.id}`]" :src="thumbnails[`${style.id}-${object.id}`]" alt="" :class="{ 'models-studio': group.id === 'hero' }" />
             <span v-else class="models-thumb" />
             {{ object.name }}
           </a>

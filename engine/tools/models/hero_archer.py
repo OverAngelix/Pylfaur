@@ -30,17 +30,17 @@ def bow(c):
     c.add('weapon', kit.cylinder(0.0128, 0.1, 12), WOOD, at=(x, y, z), rotate=along)
     for i in range(5):
         c.add('weapon', kit.lathe([(0.014, -0.003), (0.0148, 0.0), (0.014, 0.003)], 12), METAL_DARK, at=(x, y - 0.034 + 0.017 * i, z),
-              rotate=along, ink=0)
+              rotate=along)
     for end in (-1, 1):
         points = [(0.048, 0.0), (0.085, -0.016), (0.14, -0.022), (0.21, -0.002), (0.28, 0.038), (0.33, 0.078), (0.35, 0.094), (HALF, STRING)]
         for i, (a, b) in enumerate(zip(points, points[1:])):
             width = 0.0135 - 0.0013 * i
             c.limb('weapon', (x, y + end * a[0], z + a[1]), (x, y + end * b[0], z + b[1]), width, width * 0.92,
-                   METAL_DARK if i < 2 else METAL, sides=10, smooth=False, ink=0.0022)
+                   METAL_DARK if i < 2 else METAL, sides=10, smooth=False)
         for at, color in ((0.14, GREEN), (0.28, GREEN)):
             c.add('weapon', kit.lathe([(0.0125, -0.008), (0.0135, 0.0), (0.0125, 0.008)], 12), color,
-                  at=(x, y + end * at, z + (-0.022 if at < 0.2 else 0.038)), rotate=along, ink=0)
-        c.add('weapon', kit.ball(0.0105, 2), ENERGY, at=(x, y + end * HALF, z + STRING), material=kit.glow(ENERGY), ink=0)
+                  at=(x, y + end * at, z + (-0.022 if at < 0.2 else 0.038)), rotate=along)
+        c.add('weapon', kit.ball(0.0105, 2), ENERGY, at=(x, y + end * HALF, z + STRING), material=kit.glow(ENERGY))
 
     # Corde : deux brins dont le milieu appartient à l'os « nock ».
     for end in (-1, 1):
@@ -49,18 +49,18 @@ def bow(c):
         turn = Vector((0, 0, 1)).rotation_difference((stop - start).normalized()).to_euler()
         middle = (start + stop) / 2
         weights = [{'nock': 1} if v.co.z > 0 else {'weapon': 1} for v in bm.verts]
-        c.add(weights, bm, ENERGY, at=tuple(middle), rotate=tuple(turn), material=kit.glow(ENERGY), ink=0)
+        c.add(weights, bm, ENERGY, at=tuple(middle), rotate=tuple(turn), material=kit.glow(ENERGY))
 
     # Flèche : fût, pointe et empennage, vers l'avant de l'arc.
     tail = nock + Vector((0, 0, 0.006))
     head = nock + Vector((0, 0, -0.34))
-    c.limb('arrow', tail, head, 0.0042, 0.0042, WOOD, sides=6, ink=0.0015)
+    c.limb('arrow', tail, head, 0.0042, 0.0042, WOOD, sides=6)
     c.add('arrow', kit.cylinder(0.011, 0.036, 8, top=0.0), ENERGY, at=tuple(head + Vector((0, 0, -0.016))), rotate=(math.pi, 0, 0),
-          material=kit.glow(ENERGY), ink=0)
+          material=kit.glow(ENERGY))
     for turn in (0.0, 2.1, 4.2):
         side = Vector((math.cos(turn), math.sin(turn), 0))
         c.limb('arrow', tail + side * 0.009 + Vector((0, 0, -0.012)), tail + side * 0.009 + Vector((0, 0, -0.06)), 0.0045, 0.0012, GREEN,
-               sides=4, ink=0)
+               sides=4)
 
 
 def animations(c, rig):
@@ -135,7 +135,7 @@ def animations(c, rig):
     play('hurt', hurt())
     fall = death()
     lost = W((0.45, -0.89, 0), (1, 0.5, 0))
-    play('death', [(frame, {**pose, 'handL': lost, **curl('L', 0.7)} if frame >= 50 else pose) for frame, pose in fall], floor=True)
+    play('death', [(frame, {**pose, 'handL': lost, **curl('L', 0.7)} if frame >= 50 else pose) for frame, pose in fall], floor=True, rolling=range(28, 50))
 
     cheer = {'armL': D(0.42, -0.12, 0.9), 'forearmL': D(0.12, -0.08, 0.99), 'handL': W((0, -0.99, 0.12), (0, 0.12, 0.99)),
              'clavicleL': E(0, -16), 'armR': D(-0.55, -0.35, -0.3), 'forearmR': D(0.15, -0.4, 0.9), **curl('R', 1.0), 'chest': E(-8, 0, 8),

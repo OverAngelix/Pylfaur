@@ -57,32 +57,28 @@ LIMBS = {
 
 
 class Character:
-    def __init__(self, joints, ink=0.0036):
+    def __init__(self, joints):
         self.joints = list(joints)
         self.part = kit.Part()
         self.weights = []
-        self.ink = ink
         # Point de la paume par où passe une poignée, pour chaque main.
         self.grips = {}
 
     def joint(self, name, parent, head, tail):
         self.joints.append((name, parent, tuple(head), tuple(tail)))
 
-    def add(self, weights, bm, color, ink=None, **options):
+    def add(self, weights, bm, color, **options):
         """weights : un nom d'os (pièce rigide) ou une liste de {os: poids}, un par sommet de la forme."""
         count = len(bm.verts)
         each = [{weights: 1.0}] * count if isinstance(weights, str) else list(weights)
-        outline = self.ink if ink is None else ink
-        self.part.add(bm, color, ink=outline, **options)
+        self.part.add(bm, color, **options)
         self.weights += each
-        if outline > 0:
-            self.weights += each
 
     def limb(self, bone, start, end, r0, r1, color, sides=8, **options):
         a, b = Vector(start), Vector(end)
         length = (b - a).length
-        profile = [(0, -r0 * 0.5), (r0 * 0.8, -r0 * 0.2), (r0, length * 0.15), (r1, length * 0.85), (r1 * 0.8, length + r1 * 0.2),
-                   (0, length + r1 * 0.5)]
+        profile = [(0, -r0 * 0.85), (r0 * 0.62, -r0 * 0.62), (r0 * 0.94, -r0 * 0.18), (r0, length * 0.18), (r1, length * 0.82),
+                   (r1 * 0.94, length + r1 * 0.18), (r1 * 0.62, length + r1 * 0.62), (0, length + r1 * 0.85)]
         turn = Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_euler()
         options.setdefault('smooth', True)
         self.add(bone, kit.lathe(profile, sides), color, at=tuple(a), rotate=tuple(turn), **options)
@@ -287,6 +283,9 @@ def _keep_above_floor(rig, frames, rolling):
 
     Pendant les images `rolling`, il est aussi rabattu : il roule au sol au lieu de planer."""
     body = rig.children[0]
+    # L'arme ne compte pas : une lame qui effleure le sol ne doit pas soulever tout le personnage.
+    loose = {group.index for group in body.vertex_groups if group.name in ('weapon', 'nock', 'arrow', 'orb')}
+    solid = numpy.array([not any(g.group in loose and g.weight > 0.5 for g in vertex.groups) for vertex in body.data.vertices])
     for frame, values in frames.items():
         _apply(rig, values)
         bpy.context.view_layer.update()
@@ -294,7 +293,7 @@ def _keep_above_floor(rig, frames, rolling):
         mesh = evaluated.to_mesh()
         points = numpy.empty(len(mesh.vertices) * 3, dtype=numpy.float32)
         mesh.vertices.foreach_get('co', points)
-        lowest = float(points[2::3].min())
+        lowest = float(points[2::3][solid].min())
         evaluated.to_mesh_clear()
         if lowest < -0.006 or (frame in rolling and lowest > 0.006):
             rest = rig.pose.bones['root'].bone.matrix_local.to_quaternion()

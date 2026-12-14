@@ -1,11 +1,11 @@
 import {
-  AmbientLight, AnimationMixer, Box3, Color, DirectionalLight, LoopRepeat, Mesh, PerspectiveCamera, PointLight, Scene, SkeletonHelper, Vector3, WebGLRenderer,
+  AmbientLight, AnimationMixer, Box3, Color, DirectionalLight, HemisphereLight, LoopRepeat, Mesh, PerspectiveCamera, PlaneGeometry, PointLight,
+  Scene, ShadowMaterial, SkeletonHelper, Vector3, WebGLRenderer,
 } from 'three'
 import type { AnimationAction, AnimationClip, Material, Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { ModelEntry, Mood } from './model-catalog.ts'
-import { applyToon } from './toon.ts'
 
 export type ViewName = 'game' | 'side' | 'front'
 
@@ -20,8 +20,6 @@ export interface ModelInfo {
 const ANGLES: Record<ViewName, { tilt: number; turn: number }> = { game: { tilt: 62, turn: 0 }, side: { tilt: 32, turn: 32 }, front: { tilt: 12, turn: 0 } }
 const FIELD_OF_VIEW = 40
 const HERO_BOUNDS = new Box3(new Vector3(-0.36, 0, -0.3), new Vector3(0.36, 1.26, 0.3))
-// Les personnages se jugent sous la lumière du jeu, sans la lampe d'appoint du décor qui fausserait leurs teints.
-const moodOf = ({ style, object }: ModelEntry): Mood => (object.group === 'hero' ? { ...style.mood, lamp: undefined } : style.mood)
 
 interface Loaded {
   root: Object3D
@@ -62,13 +60,32 @@ async function loadModel({ url, object }: ModelEntry): Promise<Loaded> {
   })
   const clips = gltf.animations
   const hero = object.group === 'hero'
-  if (hero) applyToon(gltf.scene)
+  if (hero) gltf.scene.traverse((child) => void (child.castShadow = true))
   // Un héros se cadre sur sa stature debout : ni son arme au repos ni sa chute ne doivent le faire paraître minuscule.
   const bounds = hero ? HERO_BOUNDS.clone() : sweptBounds(gltf.scene, clips)
   return { root: gltf.scene, clips, bounds, info: { clips: clips.map((c) => c.name), triangles, drawCalls, kilobytes: Math.round(data.byteLength / 1024) } }
 }
 
-function lights(scene: Scene, mood: Mood): void {
+// Un mannequin se juge comme en studio : lumière douce du ciel et du sol, une ombre portée, pas de couleur d'ambiance.
+function studio(scene: Scene): void {
+  scene.add(new HemisphereLight(0xffffff, 0x5a7a80, 2.1))
+  const sun = new DirectionalLight(0xffffff, 1.4)
+  sun.position.set(1.4, 3, 2.2)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(1024, 1024)
+  Object.assign(sun.shadow.camera, { left: -1.4, right: 1.4, top: 1.6, bottom: -1.4, near: 0.5, far: 8 })
+  sun.shadow.normalBias = 0.01
+  sun.shadow.radius = 4
+  const ground = new Mesh(new PlaneGeometry(6, 6), new ShadowMaterial({ opacity: 0.26 }))
+  ground.rotation.x = -Math.PI / 2
+  ground.receiveShadow = true
+  scene.add(sun, ground)
+}
+
+function lights(scene: Scene, { style, object }: ModelEntry): void {
+  // Le fond des héros est celui de la page, en dégradé.
+  if (object.group === 'hero') return studio(scene)
+  const mood: Mood = style.mood
   scene.background = new Color(mood.background)
   scene.add(new AmbientLight(mood.ambient.color, mood.ambient.intensity))
   const sun = new DirectionalLight(mood.sun.color, mood.sun.intensity)
@@ -137,7 +154,8 @@ export class ModelViewer {
   private bones: SkeletonHelper | null = null
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true })
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
+    this.renderer.shadowMap.enabled = true
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enableDamping = true
@@ -159,7 +177,7 @@ export class ModelViewer {
     }
     if (this.root) release(this.root)
     this.scene = new Scene()
-    lights(this.scene, moodOf(entry))
+    lights(this.scene, entry)
     this.scene.add(loaded.root)
     this.root = loaded.root
     this.bounds = loaded.bounds
@@ -254,13 +272,14 @@ export class ModelViewer {
 // Vignettes de la liste : un seul contexte WebGL, libéré aussitôt (le navigateur en limite le nombre).
 export async function renderThumbnails(entries: readonly ModelEntry[], done: (id: string, image: string) => void): Promise<void> {
   const canvas = document.createElement('canvas')
-  const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
+  renderer.shadowMap.enabled = true
   renderer.setSize(480, 320, false)
   try {
     for (const entry of entries) {
       const loaded = await loadModel(entry)
       const scene = new Scene()
-      lights(scene, moodOf(entry))
+      lights(scene, entry)
       scene.add(loaded.root)
       const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1.5, 0.05, 200)
       frame(camera, loaded.bounds, entry.object.group === 'hero' ? 'side' : 'game')

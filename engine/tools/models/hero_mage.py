@@ -17,11 +17,11 @@ def orb(c):
     grip = c.grips['R']
     centre = grip + Vector((0.026, 0, -0.006))
     c.joint('orb', 'handR', centre, centre + Vector((0, 0, 0.08)))
-    c.add('orb', kit.ball(0.03, 3), ENERGY, at=tuple(centre), material=kit.glow(ENERGY), ink=0, smooth=True)
-    c.add('orb', kit.ball(0.018, 2), CORE, at=tuple(centre + Vector((0.016, -0.012, 0.012))), material=kit.glow(CORE), ink=0)
+    c.add('orb', kit.ball(0.03, 3), ENERGY, at=tuple(centre), material=kit.glow(ENERGY), smooth=True)
+    c.add('orb', kit.ball(0.018, 2), CORE, at=tuple(centre + Vector((0.016, -0.012, 0.012))), material=kit.glow(CORE))
     for turn in (0.0, 1.05, 2.1):
         c.add('orb', kit.lathe([(0.043, -0.0012), (0.046, 0.0), (0.043, 0.0012)], 24), CORE, at=tuple(centre), rotate=(turn, turn * 0.8, 0),
-              material=kit.glow(CORE), ink=0)
+              material=kit.glow(CORE))
 
 
 def animations(c, rig):
@@ -85,7 +85,7 @@ def animations(c, rig):
                     (46, ward), (62, {})])
 
     play('hurt', hurt())
-    play('death', death(), floor=True)
+    play('death', death(), floor=True, rolling=range(28, 50))
 
     triumph = {'armR': D(-0.36, -0.42, 0.83), 'forearmR': D(0.1, -0.16, 0.98), 'handR': E(-10), **curl('R', 0.1), 'clavicleR': E(0, 14),
                'ik:handL': IK(0.115, -0.015, 0.71, pole=(1, 0.3, 0)), **curl('L', 0.9), 'chest': E(-6, 0, -10), 'head': E(-8, 4, 14),
