@@ -24,7 +24,9 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 | `rig.py` | Personnages : squelette, peau pondérée, poses et animations |
 | `anatomy.py` | Mannequin de base (homme et femme) : pièces lisses, rotules, mains |
 | `moves.py` | Mouvements communs : attente, course, coup reçu, chute |
-| `hero_sword.py`, `hero_archer.py`, `hero_mage.py` | Arme et animations de chaque héros |
+| `quaternius.py` | Assemblage d'un héros à partir des packs de Quaternius |
+| `hero_sword.py` | Épéiste (packs de Quaternius) |
+| `hero_archer.py`, `hero_mage.py` | Archer et mage, encore sur le mannequin |
 | `build.py` | Point d'entrée lancé par Blender, assemblage du coin de salle |
 | `generate.ts` | La commande `npm run models` |
 
@@ -51,21 +53,42 @@ Le style `e`, **béton futuriste** (brutalisme, métal, lueurs rouges, contour e
 
 ## Héros
 
-Pour l'instant, **un mannequin articulé lisse, blanc et sans visage**, avec son arme : on valide le corps, le squelette et les mouvements avant d'habiller.
+L'**épéiste** est assemblé à partir des packs de [Quaternius](https://quaternius.itch.io/) ; l'archer et le mage sont encore sur notre mannequin, en attendant que l'épéiste soit validée.
 
-| Héros | Mannequin | Arme |
-|---|---|---|
-| Épéiste | femme | grande lame, tenue à deux mains pour la taille, la garde et la charge |
-| Archer | homme | arc dont la corde se tend, flèche encochée |
-| Mage | femme | énergie qui se forme dans la main droite |
+### Packs à télécharger
 
-**Le corps** est fait de pièces rigides aux bouts arrondis, avec une rotule grise à chaque articulation ; seul le torse est souple. Rien ne se déforme donc mal. Environ 20 000 triangles, 2 ou 3 appels de dessin, 400 Ko compressés par héros : prévu pour un seul héros à l'écran, **pas pour les gardiens** tels quels.
+Versions gratuites (« Standard »), licence **CC0** (domaine public, redistribution libre). Elles sont lourdes et **restent hors du dépôt**, dans `engine/vendor/quaternius/`, chaque zip décompressé dans son dossier :
+
+| Dossier | Pack |
+|---|---|
+| `anim1/` | [Universal Animation Library](https://quaternius.itch.io/universal-animation-library) |
+| `anim2/` | [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2) |
+| `base/` | [Universal Base Characters](https://quaternius.itch.io/universal-base-characters) |
+| `outfits/` | [Modular Character Outfits - Fantasy](https://quaternius.itch.io/modular-character-outfits-fantasy) |
+
+Sans eux, le jeu, les tests et le déploiement fonctionnent : seuls les fichiers GLB enregistrés servent. Ils ne sont nécessaires que pour refaire l'épéiste.
+
+### Épéiste
+
+Tenue de rôdeur recolorée en bleu, mèche longue argent, grande lame (dessinée par nos scripts). Le squelette est celui de la tenue (65 os, les mêmes que les bibliothèques d'animations) ; la tête et les bouts des doigts viennent du corps de base, replacés os par os. Environ 24 000 triangles, 6 appels de dessin, 900 Ko compressés.
+
+| Clip | Origine |
+|---|---|
+| `idle`, `run`, `attack` | `Sword_Idle`, `Jog_Fwd_Loop`, `Sword_Attack` |
+| `skill1` (tourbillon) | composé par `hero_sword.py` à partir de leurs poses |
+| `skill2` (garde), `skill3` (charge) | `Sword_Block`, `Sword_Dash` |
+| `hurt`, `death` | `Hit_Chest`, `Death01` |
+| `victory` | composé par `hero_sword.py` |
+
+### Mannequin (archer et mage)
+
+Pièces lisses et rotules (`anatomy.py`), sans visage, avec leur arme.
 
 **Le squelette** suit les noms habituels : `hips`, `spine`, `chest`, `neck`, `head`, et de chaque côté `clavicle`, `arm`, `forearm`, `hand`, `fingers`, `fingersTip`, `thumb`, `thigh`, `shin`, `foot`. Os en plus : `weapon`, `nock` et `arrow` (archer), `orb` (mage).
 
 **Les animations** : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des compétences du jeu), `hurt`, `death`, `victory`. Une pose donne des rotations, des directions ou des cibles que les pieds et les mains doivent atteindre ; tout est exprimé par rapport au personnage, qui peut donc tourner sur lui-même.
 
-Dans le lecteur, les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. Ils ne sont pas encore dans le jeu.
+Dans le lecteur, tous les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. Ils ne sont pas encore dans le jeu.
 
 ## Dans le jeu
 
