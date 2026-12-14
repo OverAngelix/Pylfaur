@@ -117,7 +117,7 @@ Cinq clips : `idle`, `move` (course, marche pour le bouclier), `attack`, `hurt` 
 
 ## Dans le jeu
 
-Le raid, le replay et l'éditeur dessinent ces modèles, et le raid et le replay les héros animés. Les gardiens gardent leurs formes simples en attendant les leurs.
+Le raid, le replay et l'éditeur dessinent ces modèles ; le raid et le replay, les héros et les gardiens animés. L'éditeur, vu de dessus, montre les pièges, les gardiens et le départ en jetons (voir plus bas).
 
 | Fichier de `client/src/scene/` | Rôle |
 |---|---|
@@ -126,6 +126,12 @@ Le raid, le replay et l'éditeur dessinent ces modèles, et le raid et le replay
 | `trap-views.ts` | Pose de chaque piège d'après la simulation : il blesse quand on le voit se déclencher |
 | `hero-models.ts` | Chargement d'un héros à la demande (le héros choisi au démarrage, un autre pour un replay), copie par scène ; cylindre tant qu'il manque |
 | `hero-view.ts` | Le héros dans la scène : clip d'après l'état de la simulation, orientation, ombre, clignotement rouge au coup reçu |
+| `guardian-view.ts` | Un gardien dans la scène : clip d'après la simulation (dernier coup donné `actTick`, dernier coup reçu `hitTick`, déplacement), orientation, position lissée, chute puis enfoncement dans le sol à la mort ; pose figée loin du héros |
+| `tokens.ts` | Jetons de l'éditeur : têtes (`client/public/tokens/`, `npm run tokens`) et icônes des pièges, sur un disque au sol |
+
+**Gardiens.** À l'échelle des héros (le bouclier un peu plus grand, le chef nettement). La table `ATTACK` de `guardian-view.ts` choisit le passage joué de chaque attaque : le coup ou le tir tombe juste après le tick où la simulation l'applique, et le geste tient dans la recharge. Matériaux partagés, sauf la peinture de chacun (son éclat blanc).
+
+**Jetons de l'éditeur.** `engine/tools/models/tokens.py` (lancé par `npm run tokens`) rend la tête de chaque gardien et de chaque héros d'après son GLB, en WebP transparent de 256 pixels. Les pièges prennent l'icône de leur outil (`editor/tool-icons.ts`), dessinée en SVG ; les lames ont en plus leur rail, une case de chaque côté sauf contre un mur.
 
 **Héros.** Taille de 0,8 case (`HERO_HEIGHT` ; les murs font 0,86). Attente et course sont des boucles, la course va à la vitesse réelle du héros (`RUN_GROUND_SPEED`, la toile la ralentit). Attaque, compétences et coup reçu sont calés sur la simulation : leur instant dans le clip vient de l'âge de l'action (recharge de l'attaque, tick de la compétence), ce qui tient la pause, la vitesse et les sauts du replay. La table `TIMINGS` choisit les passages joués de chaque clip et leur durée à l'écran (l'attaque de l'épéiste ne garde que le coup, le désamorçage passe de « à genoux » au relevé). En courant, attaques et compétences sans déplacement ne jouent que sur le haut du corps (os sous `spine_01`), les jambes continuent de courir. L'archer et la mage se tournent vers leur cible. L'éclair est dessiné au point de départ pendant 0,2 s (`BLINK_VANISH_SECONDS`), le temps que la mage y rétrécisse, puis à l'arrivée : un décalage du dessin seulement, la simulation n'en sait rien. Les clips doivent garder leurs noms (`idle`, `run`, `attack`, `skill1` à `3`, `hurt`, `death`, `victory`), comme les os `spine_01`, `Head` et `foot_l`/`foot_r`.
 

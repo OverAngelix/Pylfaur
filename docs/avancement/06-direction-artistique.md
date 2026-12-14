@@ -104,12 +104,13 @@ Choix de l'utilisateur : gardiens au visage caché (masques, casques, capuches),
 
 ### 4b · Gardiens dans le jeu
 
-- [ ] Raid et replay : modèle animé d'après l'état de la simulation, formes simples en secours
-- [ ] Orientation, barres de vie, alerte et projectiles recalés ; chute puis effacement à la mort
-- [ ] Couleurs des formes simples alignées sur les affinités
-- [ ] Performance : seuls les gardiens proches animés, rien de dessiné hors écran ; mesure sur le plus grand château
-- [ ] Éditeur : modèles figés, en série par type
-- [ ] Tests ; vues dans Chrome sans écran (ordinateur, format téléphone) ; essai par l'utilisateur
+- [x] Raid et replay : modèle animé d'après l'état de la simulation (attente, marche, coup donné, coup reçu, mort), formes simples en secours ; chargés au démarrage avec le château
+- [x] Orientation (vers le héros une fois alerté, sinon vers où il va), position lissée d'un tick à l'autre, barres de vie et alerte au-dessus de la tête ; éclat blanc et léger écrasement quand il est touché ; à la mort, chute, 3 s à terre, puis il s'enfonce dans le sol
+- [x] Couleurs des formes simples alignées sur les affinités
+- [x] Performance : au-delà de 12 cases du héros (et à partir de 13 gardiens), pose figée ; rien de dessiné hors écran. Plus grand château d'essai (55 gardiens) : environ 198 000 triangles, 96 appels de dessin, 60 images/s dans Chrome sans écran sur ordinateur
+- [x] Éditeur, à la demande de l'utilisateur (de dessus, les modèles se lisaient mal) : jetons posés au sol, tête des gardiens (rendue par Blender, `npm run tokens`), icône du panneau pour les pièges, héros sur le départ ; liseré de leur couleur ; rail des lames pour voir leur course
+- [x] Tests ; vues dans Chrome sans écran (ordinateur)
+- [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
 
 ## Lot 6 · Interface médiévale futuriste
 
