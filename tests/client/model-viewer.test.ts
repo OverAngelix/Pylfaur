@@ -69,7 +69,7 @@ describe('lecteur de modèles', () => {
   })
 
   test('changer de style garde la caméra, changer d’objet la recadre', async () => {
-    const wrapper = await open('/model/a-chest')
+    const wrapper = await open('/model/b-chest')
     await wrapper.get('[data-style="e"]').trigger('click')
     await flushPromises()
     expect(location.pathname).toBe('/model/e-chest')

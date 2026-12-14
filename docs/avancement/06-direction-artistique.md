@@ -13,7 +13,8 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 - [x] Choix de l'utilisateur : E, le côté futuriste et le coffre avec son ouverture ; les petits blocs flottants sont retirés
 - [x] Styles A à D écartés et supprimés à la demande de l'utilisateur
 - [x] Quatre nouveaux styles atypiques à la place : A rétro-futur 1979, B carte mère, C vitrail, D kintsugi (coin de salle, coffre avec ouverture, mur, sol, barricade)
-- [ ] Choix final de l'utilisateur, avec E
+- [x] L'utilisateur garde B (carte mère) et E (béton futuriste) ; A, C et D supprimés
+- [ ] Nouvelle série à la place de A, C et D (proposée, à choisir)
 
 ## Lots suivants (plan à valider)
 
