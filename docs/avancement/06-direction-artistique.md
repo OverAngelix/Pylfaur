@@ -49,7 +49,7 @@ Deux essais refusés : personnages habillés faits de volumes emboîtés (trop d
 - [x] Tests (tourbillon, appuis, seconde main, chute) ; planches des poses dans Chrome sans écran
 - [ ] Relecture par l'utilisateur
 
-### 3b · Héros à partir des packs de Quaternius (à valider)
+### 3b · Héros à partir des packs de Quaternius (validé)
 
 Choix de l'utilisateur : partir de leurs corps, tenues et animations (CC0) plutôt que de tout fabriquer. Le mannequin et ses scripts sont supprimés.
 
@@ -60,9 +60,9 @@ Choix de l'utilisateur : partir de leurs corps, tenues et animations (CC0) plut�
 - [x] Tests ; vues et planches des poses dans Chrome sans écran
 - [x] Retours de l'utilisateur : tir de l'archer refait (flèche et bras), boule du mage dans la main qui agit, qui rétrécit puis regrossit à l'éclair ; mains refermées sur les armes
 - [x] Seconds retours : à l'éclair, la mage rétrécit vraiment (la taille du corps était perdue) et réapparaît à l'arrivée ; tourbillon en saut, pieds qui ne glissent plus au sol (aussi pour la victoire, la barrière) ; à la fin du tourbillon, la lame redescend en garde image par image, pointe devant elle
-- [ ] Relecture par l'utilisateur
+- [x] Relecture par l'utilisateur
 
-### 3c · Héros dans le jeu (à valider)
+### 3c · Héros dans le jeu (validé)
 
 Choix de l'utilisateur : taille en jeu d'environ 0,8 (murs de 0,86) ; attaque sur le haut du corps quand le héros court ; éclair avec un décalage visuel d'environ 0,2 s (rétrécit au départ, regrossit à l'arrivée), sans toucher à la simulation. Gardiens au lot 4, héros dans « Mon héros » plus tard.
 
@@ -83,7 +83,8 @@ Choix de l'utilisateur : taille en jeu d'environ 0,8 (murs de 0,86) ; attaque su
 - [x] Éclair : rétrécit au départ, regrossit à l'arrivée
 - [x] Tests ; vues dans Chrome sans écran (ordinateur, format téléphone)
 - [x] Retours de l'utilisateur : l'épéiste frappe devant lui, dans un arc de 120° (règle de la simulation, `inFront` ; l'effet visuel balaie cet arc de sa droite vers sa gauche, comme la lame) au lieu de tout autour ; tirs de l'archer et de la mage de nouveau visibles (le geste lâche le projectile au tick du tir, vol un peu plus lent ; sans cible à portée, un tir dessiné seulement part droit devant jusqu'au premier mur). Les robots d'équilibrage gagnent autant qu'avant ; les replays enregistrés avant ce changement où l'épéiste frappait derrière lui ne correspondent plus
-- [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
+- [x] Essai par l'utilisateur : validé
+- [ ] Fluidité mesurée sur un vrai téléphone
 
 Les clips ne sont pas recoupés dans les fichiers : le jeu en joue des passages (table `TIMINGS` de `hero-view.ts`), calés sur l'âge de l'action dans la simulation. Un héros ajoute environ 28 000 triangles et 7 appels de dessin.
 
