@@ -18,7 +18,7 @@ const emit = defineEmits<{
   undo: []
   redo: []
   clear: []
-  toggleHand: []
+  selectHand: []
   fit: []
   test: []
   back: []
@@ -35,6 +35,12 @@ const CATEGORIES: readonly { group: Group; title: string; empty: string; icon: I
 ]
 const toolsOf = (group: Group): readonly ToolInfo[] => TOOL_LIST.filter((t) => t.group === group)
 
+// L'outil réellement actif : la main prend la place de l'outil choisi tant qu'elle est sélectionnée.
+const activeTool = computed<Tool | null>(() => (props.handMode ? null : props.state.tool))
+
+// Téléphone en portrait : le panneau se réduit à une barre (budget, outils, « Tester ») pour laisser la place à la grille.
+const collapsed = ref(false)
+
 const open = ref<Group | null>(null)
 const toggle = (group: Group): void => {
   open.value = open.value === group ? null : group
@@ -44,6 +50,10 @@ const toggle = (group: Group): void => {
 const current = computed(() => {
   const active = TOOL_LIST.find((t) => t.tool === props.state.tool)
   return (group: Group): ToolInfo | null => (active?.group === group ? active : null)
+})
+const highlighted = computed(() => {
+  const active = TOOL_LIST.find((t) => t.tool === activeTool.value)
+  return (group: Group): boolean => active?.group === group
 })
 
 const isLocked = (tool: Tool): boolean => props.state.lockedTools.includes(tool)
@@ -56,7 +66,18 @@ function pick(tool: Tool): void {
 </script>
 
 <template>
-  <aside class="panel">
+  <aside class="panel themed" :class="{ 'panel-collapsed': collapsed }">
+    <button
+      type="button"
+      class="panel-handle"
+      data-action="collapse"
+      :aria-expanded="!collapsed"
+      :aria-label="collapsed ? 'Déplier le panneau' : 'Réduire le panneau'"
+      @click="collapsed = !collapsed"
+    >
+      <span class="panel-handle-bar" aria-hidden="true"></span><Icon name="chevron" />
+    </button>
+
     <header class="panel-header">
       <button type="button" class="panel-back btn btn-small btn-ghost" @click="$emit('back')"><Icon name="back" />Menu</button>
       <h2 class="panel-title">Mon château</h2>
@@ -67,6 +88,7 @@ function pick(tool: Tool): void {
     <section class="panel-budget panel-card" :class="{ 'panel-budget-full': state.remaining === 0 }">
       <div class="panel-budget-line">
         <span class="panel-budget-title"><Icon name="shield" />Défense</span>
+        <span v-if="state.remaining === 0" class="panel-budget-flag" data-test="budget-full">Plein</span>
         <strong class="chip" data-test="budget">{{ state.cost }} / {{ state.budget }}</strong>
       </div>
       <div class="panel-budget-bar"><div class="panel-budget-fill" :style="{ width: `${(state.cost / state.budget) * 100}%` }"></div></div>
@@ -74,10 +96,10 @@ function pick(tool: Tool): void {
 
     <section class="panel-rooms panel-card" aria-label="Salles">
       <h3 class="panel-subtitle">Salles <span class="room-count" data-test="room-count">{{ state.roomCount }} / {{ state.maxRooms }}</span></h3>
-      <p v-if="state.tool === 'room' && state.focusSlot === null" class="panel-room-hint" data-test="room-hint">
+      <p v-if="activeTool === 'room' && state.focusSlot === null" class="panel-room-hint" data-test="room-hint">
         Touche une salle pour la modifier, ou une case verte + pour en ajouter une.
       </p>
-      <p v-else-if="state.tool !== 'room' && state.focusSlot === null" class="panel-room-hint">
+      <p v-else-if="activeTool !== 'room' && state.focusSlot === null" class="panel-room-hint">
         Choisis l’outil « Salle » pour ajouter, déplacer ou retirer des salles.
       </p>
       <div v-if="state.focusSlot !== null" class="panel-room-focus" data-test="room-focus">
@@ -127,12 +149,24 @@ function pick(tool: Tool): void {
 
     <section class="panel-tools panel-base" aria-label="Outils">
       <button
+        type="button"
+        class="tool tool-base tool-hand"
+        :class="{ 'tool-active': handMode }"
+        :aria-pressed="handMode"
+        data-action="hand"
+        title="Main : glisse pour déplacer la vue"
+        @click="$emit('selectHand')"
+      >
+        <span class="tool-icon"><Icon name="hand" /></span>
+        <span class="tool-label">Main</span>
+      </button>
+      <button
         v-for="info in baseTools"
         :key="info.tool"
         type="button"
         class="tool tool-base"
-        :class="{ 'tool-active': state.tool === info.tool, 'tool-locked': isLocked(info.tool) }"
-        :aria-pressed="state.tool === info.tool"
+        :class="{ 'tool-active': activeTool === info.tool, 'tool-locked': isLocked(info.tool) }"
+        :aria-pressed="activeTool === info.tool"
         :aria-disabled="isLocked(info.tool)"
         :title="isLocked(info.tool) ? `Niveau ${info.unlockLevel} requis` : info.hint"
         :data-tool="info.tool"
@@ -149,7 +183,7 @@ function pick(tool: Tool): void {
       v-for="category in CATEGORIES"
       :key="category.group"
       class="panel-category panel-card"
-      :class="[`panel-${category.group === 'trap' ? 'traps' : 'guardians'}`, { 'category-open': open === category.group, 'category-active': current(category.group) !== null }]"
+      :class="[`panel-${category.group === 'trap' ? 'traps' : 'guardians'}`, { 'category-open': open === category.group, 'category-active': highlighted(category.group) }]"
       :aria-label="category.title"
     >
       <button
@@ -173,8 +207,8 @@ function pick(tool: Tool): void {
           :key="info.tool"
           type="button"
           class="tool"
-          :class="[category.group === 'trap' ? 'tool-trap' : 'tool-guardian', { 'tool-active': state.tool === info.tool, 'tool-locked': isLocked(info.tool) }]"
-          :aria-pressed="state.tool === info.tool"
+          :class="[category.group === 'trap' ? 'tool-trap' : 'tool-guardian', { 'tool-active': activeTool === info.tool, 'tool-locked': isLocked(info.tool) }]"
+          :aria-pressed="activeTool === info.tool"
           :aria-disabled="isLocked(info.tool)"
           :title="isLocked(info.tool) ? `Niveau ${info.unlockLevel} requis` : info.hint"
           :data-tool="info.tool"
@@ -190,14 +224,11 @@ function pick(tool: Tool): void {
     <section class="panel-actions">
       <button type="button" data-action="undo" title="Annuler" :disabled="!state.canUndo" @click="$emit('undo')"><Icon name="undo" /><span class="action-label">Annuler</span></button>
       <button type="button" data-action="redo" title="Refaire" :disabled="!state.canRedo" @click="$emit('redo')"><Icon name="redo" /><span class="action-label">Refaire</span></button>
-      <button type="button" data-action="hand" title="Main : déplacer la vue" :aria-pressed="handMode" :class="{ 'action-on': handMode }" @click="$emit('toggleHand')">
-        <Icon name="hand" /><span class="action-label">Main</span>
-      </button>
       <button type="button" data-action="fit" title="Recentrer la vue" @click="$emit('fit')"><Icon name="fit" /><span class="action-label">Recentrer</span></button>
       <button type="button" data-action="clear" title="Tout effacer" @click="$emit('clear')"><Icon name="trash" /><span class="action-label">Tout effacer</span></button>
     </section>
 
-    <p class="panel-help">Un doigt : peindre. Deux doigts : zoomer et déplacer. Souris : clic droit ou molette.</p>
+    <p class="panel-help">Main : glisse pour déplacer la vue. Autre outil : un doigt peint, deux doigts zooment et déplacent. Souris : clic droit ou molette.</p>
 
     <p v-if="state.refusal" class="panel-refusal" role="status">{{ state.refusal }}</p>
     <ul v-if="!state.valid" class="panel-errors" role="alert">

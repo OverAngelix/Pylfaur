@@ -15,7 +15,8 @@ const emit = defineEmits<{ test: []; back: [] }>()
 
 const container = ref<HTMLElement | null>(null)
 const error = ref<string | null>(null)
-const handMode = ref(false)
+// La main est l'outil de base : on arrive pour regarder et déplacer la vue, et on choisit un outil pour peindre.
+const handMode = ref(true)
 // L'éditeur n'est pas réactif (c'est une classe simple) : on relit son état à chaque changement.
 const state = shallowRef(readEditorState(props.editor))
 let canvas: EditorCanvas | null = null
@@ -52,7 +53,7 @@ function selectTool(tool: Tool): void {
 <template>
   <div class="screen editor-layout">
     <div ref="container" class="editor-view" :class="{ 'editor-view-hand': handMode }">
-      <VolumeButton class="volume-on-editor" />
+      <VolumeButton class="volume-on-editor themed" />
       <div v-if="error" class="screen-error"><Banner kind="error">{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
     </div>
     <EditorPanel
@@ -67,7 +68,7 @@ function selectTool(tool: Tool): void {
       @undo="editor.undo()"
       @redo="editor.redo()"
       @clear="editor.clear()"
-      @toggle-hand="handMode = !handMode"
+      @select-hand="handMode = true"
       @fit="canvas?.fit()"
       @test="emit('test')"
       @back="emit('back')"

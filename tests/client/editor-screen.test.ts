@@ -71,3 +71,37 @@ describe('EditorScreen : choix de salle et d’outil', () => {
     expect(wrapper.get('[data-test="room-count"]').text()).toBe('4 / 16')
   })
 })
+
+describe('EditorScreen : la main est l’outil de base', () => {
+  test('on arrive avec la main active, la vue se déplace avant de peindre', () => {
+    const { wrapper } = show()
+    expect(wrapper.get('[data-action="hand"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('.editor-view').classes()).toContain('editor-view-hand')
+    expect(wrapper.findAll('.tool-active')).toHaveLength(1)
+  })
+
+  test('choisir un outil quitte la main, la main se reprend d’un clic', async () => {
+    const { editor, wrapper } = show()
+    await wrapper.get('[data-tool="barricade"]').trigger('click')
+    expect(editor.tool).toBe('barricade')
+    expect(wrapper.get('[data-action="hand"]').attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('.editor-view').classes()).not.toContain('editor-view-hand')
+    expect(wrapper.get('[data-tool="barricade"]').attributes('aria-pressed')).toBe('true')
+    await wrapper.get('[data-action="hand"]').trigger('click')
+    expect(wrapper.get('[data-action="hand"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('.editor-view').classes()).toContain('editor-view-hand')
+    expect(wrapper.get('[data-tool="barricade"]').attributes('aria-pressed')).toBe('false')
+  })
+
+  test('reprendre la main ne change pas l’outil de l’éditeur', async () => {
+    const { editor, wrapper } = show()
+    await wrapper.get('[data-tool="wall"]').trigger('click')
+    await wrapper.get('[data-action="hand"]').trigger('click')
+    expect(editor.tool).toBe('wall')
+  })
+
+  test('le bouton de volume prend le thème citadelle', () => {
+    expect(show().wrapper.get('.volume-on-editor').classes()).toContain('themed')
+  })
+})
+

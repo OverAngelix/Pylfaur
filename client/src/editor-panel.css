@@ -1,0 +1,186 @@
+/* Panneau de l'éditeur « citadelle » : plaques de métal, alvéoles sombres aux icônes lumineuses, lueur rouge pour l'outil actif.
+   Famille d'outil = couleur de l'icône (--tone) : ambre pour la structure, rouge pour les pièges, violet pour les gardiens, cyan pour la main. */
+.panel {
+  --tone: var(--amber);
+  --pc: 6px;
+  --panel-chamfer: polygon(var(--pc) 0, 100% 0, 100% calc(100% - var(--pc)), calc(100% - var(--pc)) 100%, 0 100%, 0 var(--pc));
+  display: flex; flex-direction: column; gap: 10px; width: 340px; padding: 12px; box-sizing: border-box; overflow-y: auto; touch-action: pan-y;
+  border-left: 1px solid var(--plate-line);
+  background: linear-gradient(var(--red), var(--red)) 12px 0 / 56px 2px no-repeat, linear-gradient(#27232a, #171417);
+  box-shadow: -10px 0 28px rgba(0, 0, 0, 0.5);
+  padding-right: max(12px, env(safe-area-inset-right)); padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.panel-card {
+  padding: 10px; box-sizing: border-box; clip-path: var(--panel-chamfer);
+  background: linear-gradient(rgba(255, 255, 255, 0.06), transparent 2px), linear-gradient(var(--plate-1), var(--plate-2));
+  box-shadow: inset 0 0 0 1px var(--plate-line), inset 0 -3px 0 rgba(0, 0, 0, 0.35);
+}
+.panel-header { display: flex; align-items: center; gap: 10px; }
+.panel-title { margin: 0; font: 800 20px var(--font-title); letter-spacing: 0.03em; color: #fff; }
+.panel-notice {
+  margin: 0; padding: 8px 12px; background: #13232b; border-left: 3px solid var(--cyan); color: #d6f4fb; font-size: 13px; font-weight: 500; line-height: 1.35;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.panel-subtitle {
+  display: flex; justify-content: space-between; margin: 0 0 8px; font: 700 12px var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft);
+}
+.room-count { color: #fff; letter-spacing: 0.1em; }
+
+/* Budget de défense : dix segments qui se remplissent en ambre, en rouge quand il est plein. */
+.panel-budget-line { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+.panel-budget-title { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-soft); }
+.panel-budget-title .icon { color: var(--amber); filter: drop-shadow(0 0 4px rgba(245, 176, 65, 0.6)); }
+.panel-budget-flag { padding: 2px 8px; font: 700 11px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: #fff; background: var(--red-deep); box-shadow: 0 0 8px rgba(255, 59, 42, 0.5); }
+.panel-budget-bar { position: relative; height: 12px; overflow: hidden; background: #0d0b0e; box-shadow: inset 0 0 0 1px #4a4345; }
+.panel-budget-fill { height: 100%; background: linear-gradient(#ffd28a, var(--amber)); box-shadow: 0 0 8px rgba(245, 176, 65, 0.6); transition: width 0.1s linear; }
+.panel-budget-bar::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #0d0b0e calc(10% - 2px) 10%);
+}
+.panel-budget-full .panel-budget-fill { background: linear-gradient(#ff6a55, var(--red-deep)); box-shadow: 0 0 8px rgba(255, 59, 42, 0.6); }
+
+/* Cases d'outils. */
+.panel-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tool {
+  position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 62px; padding: 6px 4px; box-sizing: border-box;
+  font: 700 11px var(--font-display); color: var(--ink); cursor: pointer; touch-action: manipulation; border: 0; clip-path: var(--panel-chamfer);
+  background: linear-gradient(rgba(255, 255, 255, 0.08), transparent 2px), linear-gradient(#383234, #232022);
+  box-shadow: inset 0 0 0 1px #5b5254, inset 0 -3px 0 rgba(0, 0, 0, 0.4); transition: transform 0.08s, filter 0.15s;
+}
+.tool:hover:not(.tool-locked) { filter: brightness(1.18); }
+.tool:active { transform: translateY(2px); }
+.tool:focus-visible, .category-head:focus-visible, .panel-actions button:focus-visible, .panel-handle:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.tool-icon {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; color: var(--tone); font-size: 21px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); background: linear-gradient(#0e0c0f, #1f1b1e);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.tool-icon .icon { filter: drop-shadow(0 0 4px currentColor); }
+.tool-label { font-size: 12px; font-weight: 700; color: #fff; }
+.tool-cost { font-size: 10px; font-weight: 500; color: var(--ink-soft); }
+.tool-active {
+  background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 2px), linear-gradient(#5a1d17, #2e0f0c);
+  box-shadow: inset 0 0 0 2px var(--red), inset 0 0 14px rgba(255, 59, 42, 0.35);
+}
+.tool-active .tool-cost { color: #ffc9c1; }
+.tool-locked {
+  opacity: 0.55; filter: grayscale(0.9); cursor: not-allowed;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0 6px, transparent 6px 12px), linear-gradient(#2c2729, #1d1a1c);
+}
+.tool-locked .tool-cost { color: #ffb48f; font-weight: 700; }
+.tool-hand { --tone: var(--cyan); }
+.panel-base { grid-template-columns: repeat(3, 1fr); }
+.panel-traps { --tone: var(--red); }
+.panel-guardians { --tone: var(--violet); }
+
+/* Salles. */
+.panel-rooms .panel-tools { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.panel-rooms .panel-room-focus { display: flex; flex-direction: column; gap: 8px; }
+.panel-rooms .panel-room-focus p, .panel-room-hint { margin: 0; }
+.panel-room-hint { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--ink-soft); }
+.panel-room-title { font-size: 13px; font-weight: 700; color: #fff; }
+.panel-rooms .panel-room-models { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.panel-rooms .panel-room-actions { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.tool-room, .tool-model { min-height: 44px; padding: 4px 2px; }
+.action-unavailable { opacity: 0.45; }
+
+/* Sous-menus des pièges et des gardiens (accordéon). */
+.panel-category {
+  padding: 8px 10px;
+  background: linear-gradient(var(--tone), var(--tone)) 0 0 / 3px 100% no-repeat, linear-gradient(rgba(255, 255, 255, 0.06), transparent 2px), linear-gradient(var(--plate-1), var(--plate-2));
+}
+.category-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.category-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.category-title { font: 800 15px var(--font-title); letter-spacing: 0.03em; color: #fff; }
+.category-current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+.category-chevron { display: grid; place-items: center; flex: none; width: 28px; height: 28px; font-size: 20px; color: var(--ink-soft); transition: transform 0.2s; }
+.category-open .category-chevron { transform: rotate(180deg); }
+.category-active { box-shadow: inset 0 0 0 1px var(--tone), inset 0 0 18px color-mix(in srgb, var(--tone) 22%, transparent); }
+.category-drawer { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.tool-trap, .tool-guardian { min-height: 70px; }
+
+/* Actions : annuler, refaire, recentrer, tout effacer. */
+.panel-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.panel-actions button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 4px 2px; box-sizing: border-box; border: 0;
+  font: 700 10px var(--font-display); color: var(--ink); cursor: pointer; touch-action: manipulation; clip-path: var(--panel-chamfer);
+  background: linear-gradient(rgba(255, 255, 255, 0.08), transparent 2px), linear-gradient(#383234, #232022); box-shadow: inset 0 0 0 1px #5b5254, inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+}
+.panel-actions button:hover:not(:disabled) { filter: brightness(1.18); }
+.panel-actions button:active:not(:disabled) { transform: translateY(2px); }
+.panel-actions button:disabled { opacity: 0.4; cursor: default; }
+.panel-actions .icon { width: 20px; height: 20px; }
+.panel-actions [data-action='clear'] .icon { color: var(--red); }
+
+/* Messages. */
+.panel-help { margin: 0; font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--ink-faint); }
+.panel-refusal {
+  margin: 0; padding: 8px 12px; background: #2b2210; border-left: 3px solid var(--amber); color: #fbe7c0; font-size: 13px; font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.panel-errors {
+  margin: 0; padding: 8px 12px 8px 28px; background: #2c1412; border-left: 3px solid var(--red); color: #ffd6cf; font-size: 13px; font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.panel-footer { position: sticky; bottom: 0; margin-top: auto; padding-top: 18px; background: linear-gradient(rgba(23, 20, 23, 0), #171417 18px); }
+.panel-test { width: 100%; min-height: 52px; font-size: 17px; letter-spacing: 0.04em; }
+.panel-test-hint { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+
+/* Poignée pour réduire le panneau : seulement sur téléphone en portrait. */
+.panel-handle { display: none; align-items: center; justify-content: center; position: relative; width: 100%; min-height: 24px; padding: 0; border: 0; background: none; color: var(--ink-faint); cursor: pointer; touch-action: manipulation; }
+.panel-handle-bar { width: 44px; height: 4px; background: #5b5254; box-shadow: 0 0 0 1px #0a090c; }
+.panel-handle .icon { position: absolute; right: 4px; width: 18px; height: 18px; transition: transform 0.2s; }
+.panel-collapsed .panel-handle .icon { transform: rotate(180deg); }
+
+/* Petits écrans : les outils d'abord, les salles (qu'on règle plus rarement) après les sous-menus, et le budget sur une seule ligne. */
+@media (max-width: 700px) and (orientation: portrait), (max-height: 500px) {
+  .panel-rooms { order: 5; }
+  .panel-actions { order: 6; }
+  .panel-help { order: 7; }
+  .panel-footer { order: 9; }
+  .panel-budget { display: flex; align-items: center; gap: 10px; }
+  .panel-budget-line { display: contents; }
+  .panel-budget-title { order: 1; margin-right: 0; }
+  .panel-budget-bar { order: 2; flex: 1; }
+  .panel-budget-flag { order: 3; }
+  .panel-budget .chip { order: 4; }
+  .panel-base { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .panel-base .tool { padding: 6px 1px; }
+  .panel-base .tool-cost { display: none; }
+  .panel-base .tool-label { font-size: 10px; }
+}
+
+/* Téléphone en portrait : la grille en haut, le panneau en bas, plus compact (sous-menus fermés par défaut), repliable par sa poignée. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .editor-layout { flex-direction: column; }
+  .panel { width: auto; max-height: 54%; gap: 8px; padding: 4px 12px 10px; border-left: 0; border-top: 1px solid var(--plate-line); box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.5); }
+  .panel-handle { display: flex; order: -2; }
+  .panel-header { order: -1; }
+  .panel-help, .action-label, .panel-test-hint { display: none; }
+  .panel-card { padding: 8px; }
+  .panel-rooms .panel-tools:not(.panel-room-models):not(.panel-room-actions) { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .tool-icon { width: 30px; height: 30px; font-size: 19px; }
+  .category-drawer { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+  .tool-trap, .tool-guardian { min-height: 64px; }
+  .panel-test { min-height: 46px; }
+  /* Réduit : budget, outils et « Tester » seulement. */
+  .panel-collapsed { max-height: none; overflow: visible; }
+  .panel-collapsed .panel-rooms, .panel-collapsed .panel-category, .panel-collapsed .panel-actions, .panel-collapsed .panel-notice, .panel-collapsed .panel-help { display: none; }
+}
+
+/* Écran peu haut (téléphone en paysage) : panneau compact, le bouton Tester reste visible. */
+@media (max-height: 500px) {
+  .panel { width: 320px; gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+  .panel-help, .panel-test-hint, .action-label { display: none; }
+  .panel-card { padding: 6px 8px; }
+  .tool { min-height: 44px; padding: 4px 1px; }
+  .panel-base { gap: 4px; }
+  .tool-icon { width: 28px; height: 28px; font-size: 18px; }
+  .panel-actions button { min-height: 40px; }
+  .panel-test { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool, .category-chevron, .panel-handle .icon, .panel-budget-fill { transition: none !important; }
+}

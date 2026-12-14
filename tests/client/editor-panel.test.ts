@@ -105,7 +105,7 @@ describe('EditorPanel : actions', () => {
     await wrapper.get('[data-action="test"]').trigger('click')
     await wrapper.get('.panel-back').trigger('click')
     expect(wrapper.emitted('selectTool')).toEqual([['spikes']])
-    for (const name of ['redo', 'toggleHand', 'fit', 'clear', 'test', 'back']) expect(wrapper.emitted(name), name).toHaveLength(1)
+    for (const name of ['redo', 'selectHand', 'fit', 'clear', 'test', 'back']) expect(wrapper.emitted(name), name).toHaveLength(1)
   })
 
   test('un bouton grisé n’envoie rien', async () => {
@@ -116,9 +116,9 @@ describe('EditorPanel : actions', () => {
   })
 
   test('le mode main est signalé quand il est actif', () => {
-    expect(panel().get('[data-action="hand"]').classes()).not.toContain('action-on')
+    expect(panel().get('[data-action="hand"]').classes()).not.toContain('tool-active')
     const on = panel(new CastleEditor(), { handMode: true }).get('[data-action="hand"]')
-    expect(on.classes()).toContain('action-on')
+    expect(on.classes()).toContain('tool-active')
     expect(on.attributes('aria-pressed')).toBe('true')
   })
 })
@@ -282,7 +282,7 @@ describe('EditorPanel : icônes', () => {
   })
 
   test('les libellés des actions restent dans le DOM (masqués en CSS sur téléphone)', () => {
-    expect(panel().findAll('.action-label').map((l) => l.text())).toEqual(['Annuler', 'Refaire', 'Main', 'Recentrer', 'Tout effacer'])
+    expect(panel().findAll('.action-label').map((l) => l.text())).toEqual(['Annuler', 'Refaire', 'Recentrer', 'Tout effacer'])
   })
 })
 
@@ -319,5 +319,93 @@ describe('EditorPanel : outils verrouillés par le niveau', () => {
 
   test('sans limites de niveau, rien n’est verrouillé', () => {
     expect(panel(new CastleEditor()).findAll('.tool-locked')).toHaveLength(0)
+  })
+})
+
+describe('EditorPanel : la main est l’outil de base', () => {
+  const handPanel = (extra: { handMode?: boolean } = {}) => panel(new CastleEditor(), { handMode: true, ...extra })
+
+  test('la main est le premier outil de la rangée de base', () => {
+    const first = panel().get('.panel-base .tool')
+    expect(first.attributes('data-action')).toBe('hand')
+    expect(first.text()).toContain('Main')
+  })
+
+  test('main active : aucun autre outil ni sous-menu n’est mis en avant', () => {
+    const wrapper = handPanel()
+    expect(wrapper.findAll('.tool-active')).toHaveLength(1)
+    expect(wrapper.get('.tool-active').attributes('data-action')).toBe('hand')
+    expect(wrapper.findAll('.category-active')).toHaveLength(0)
+    for (const tool of wrapper.findAll('.tool[data-tool]')) expect(tool.attributes('aria-pressed'), tool.attributes('data-tool')).toBe('false')
+  })
+
+  test('main inactive : c’est l’outil choisi qui est mis en avant, pas la main', () => {
+    const editor = new CastleEditor()
+    editor.setTool('barricade')
+    const wrapper = panel(editor)
+    expect(wrapper.get('[data-action="hand"]').attributes('aria-pressed')).toBe('false')
+    expect(wrapper.get('[data-tool="barricade"]').classes()).toContain('tool-active')
+  })
+
+  test('un outil de sous-menu choisi allume sa catégorie, sauf si la main est active', () => {
+    const editor = new CastleEditor()
+    editor.setTool('fire')
+    expect(panel(editor).findAll('.category-active')).toHaveLength(1)
+    expect(panel(editor, { handMode: true }).findAll('.category-active')).toHaveLength(0)
+  })
+
+  test('choisir la main envoie selectHand, rien d’autre', async () => {
+    const wrapper = handPanel()
+    await wrapper.get('[data-action="hand"]').trigger('click')
+    expect(wrapper.emitted('selectHand')).toHaveLength(1)
+    expect(wrapper.emitted('selectTool')).toBeUndefined()
+  })
+
+  test('l’aide du bouton Salle n’apparaît que si l’outil Salle est vraiment actif', () => {
+    const editor = new CastleEditor()
+    editor.setTool('room')
+    expect(panel(editor).find('[data-test="room-hint"]').exists()).toBe(true)
+    expect(panel(editor, { handMode: true }).find('[data-test="room-hint"]').exists()).toBe(false)
+  })
+})
+
+describe('EditorPanel : citadelle et repli', () => {
+  test('le panneau prend le thème citadelle', () => {
+    expect(panel().get('.panel').classes()).toContain('themed')
+  })
+
+  test('la poignée réduit puis déplie le panneau', async () => {
+    const wrapper = panel()
+    const handle = wrapper.get('[data-action="collapse"]')
+    expect(handle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('.panel').classes()).not.toContain('panel-collapsed')
+    await handle.trigger('click')
+    expect(wrapper.get('.panel').classes()).toContain('panel-collapsed')
+    expect(handle.attributes('aria-expanded')).toBe('false')
+    expect(handle.attributes('aria-label')).toBe('Déplier le panneau')
+    await handle.trigger('click')
+    expect(wrapper.get('.panel').classes()).not.toContain('panel-collapsed')
+    expect(handle.attributes('aria-label')).toBe('Réduire le panneau')
+  })
+
+  test('réduit, le panneau garde le budget, les outils et « Tester » dans le DOM', async () => {
+    const wrapper = panel()
+    await wrapper.get('[data-action="collapse"]').trigger('click')
+    for (const selector of ['.panel-budget', '.panel-base', '[data-action="test"]', '[data-action="back"], .panel-back']) expect(wrapper.find(selector).exists(), selector).toBe(true)
+  })
+
+  test('budget plein : le drapeau « Plein » apparaît et la jauge change d’état', () => {
+    const editor = new CastleEditor()
+    const wrapper = panel(editor)
+    expect(wrapper.find('[data-test="budget-full"]').exists()).toBe(wrapper.get('.panel-budget').classes().includes('panel-budget-full'))
+    const state = readEditorState(editor)
+    const full = mount(EditorPanel, { props: { state: { ...state, remaining: 0, cost: state.budget }, handMode: false } })
+    expect(full.get('[data-test="budget-full"]').text()).toBe('Plein')
+    expect(full.get('.panel-budget').classes()).toContain('panel-budget-full')
+    expect(full.get('.panel-budget-fill').attributes('style')).toContain('width: 100%')
+  })
+
+  test('l’aide explique la main puis les autres outils', () => {
+    expect(panel().get('.panel-help').text()).toMatch(/Main : glisse/)
   })
 })
