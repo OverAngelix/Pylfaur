@@ -1,6 +1,6 @@
-# Sons
+# Sons et musique
 
-Les sons du raid sont des fichiers de `client/public/sounds/`. La table `client/src/audio/sound-manifest.ts` associe chaque son à son fichier et à son volume. Le jeu ne connaît que ces fichiers : on peut les remplacer un par un.
+Les sons du raid, des menus et la musique sont des fichiers de `client/public/sounds/`. La table `client/src/audio/sound-manifest.ts` associe chaque son à son fichier et à son volume. Le jeu ne connaît que ces fichiers : on peut les remplacer un par un.
 
 ## Remplacer un son
 
@@ -20,9 +20,9 @@ npm run sounds -- hurt victory    # régénère ces sons-là (écrase)
 npm run sounds -- --all           # régénère tout (écrase aussi les remplacements)
 ```
 
-Pour retoucher un son de départ : modifier sa recette dans `recipes.ts`, puis le régénérer. Pour les écouter : ouvrir le dossier dans le Finder et appuyer sur Espace.
+Pour retoucher un son de départ : modifier sa recette dans `recipes.ts` (la musique : `music.ts`), puis le régénérer. Pour mettre une autre musique, choisir un morceau qui boucle bien : le jeu le répète sans fondu entre deux tours. Sa ligne est `MUSIC` dans `sound-manifest.ts`. Pour les écouter : ouvrir le dossier dans le Finder et appuyer sur Espace.
 
-## Les 34 sons
+## Les 40 sons et la musique
 
 | Fichier | Quand |
 |---|---|
@@ -37,5 +37,9 @@ Pour retoucher un son de départ : modifier sa recette dans `recipes.ts`, puis l
 | `spikes` `fire` `blade` `explosion` | Pointes, brasier, lame, mine |
 | `gate-close` `gate-open` `glue` | Herse, toile collante |
 | `victory` `defeat` `timeout` `countdown` | Fin du raid ; tic des 10 dernières secondes |
+| `click` | Tout bouton des menus et de l'éditeur |
+| `place` `erase` | Éditeur : pose et effacement |
+| `upgrade` `publish` `error` | Amélioration du château, publication, refus |
+| `music-menu` | Musique en boucle des menus et de l'éditeur (45 s), coupée en raid et en replay |
 
 Ce qui se passe loin du héros s'entend moins fort, puis plus du tout (au-delà de 7 cases).

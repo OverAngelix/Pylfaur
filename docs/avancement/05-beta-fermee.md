@@ -136,5 +136,12 @@ Des amis de l'utilisateur ont essayé le jeu : bien trop facile (ils n'ont pein�
 
 Pas jugé nécessaire par l'utilisateur.
 
-### 5f · Musique et sons des menus (à faire)
+### 5f · Musique et sons des menus (à valider)
+
+- [x] Musique en boucle de 45 s fabriquée par le code (`client/tools/sounds/music.ts`), remplaçable (`music-menu.wav`, 1,4 Mo, chargé à part) ; fondus, coupée en raid et en replay, suspendue quand l'onglet est caché
+- [x] Sons de clic, pose, effacement, refus, amélioration et publication
+- [x] Réglage « Musique »
+- [x] Écran « Mon héros » : retrait de la mention « effet à venir avec les gardiens »
+- [x] Tests ; essai dans Chrome sans écran (boucle lancée, clic entendu par le lecteur)
+- [ ] Écoute par l'utilisateur
 
