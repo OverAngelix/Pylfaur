@@ -51,10 +51,6 @@ def room(style):
             torch = style.torch()
             torch.parent = root
             torch.location = (x, 1.96, 0.55)
-    if hasattr(style, 'cube'):
-        style.cube(root, (-2.6, 2.2, 1.55), 0.34, 0.15, 'highA')
-        style.cube(root, (2.5, 2.4, 1.75), 0.24, 0.55, 'highB')
-        style.cube(root, (1.7, 2.6, 1.4), 0.14, 0.85, 'highC')
 
 
 def build(model, directory):

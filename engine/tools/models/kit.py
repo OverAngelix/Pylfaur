@@ -228,20 +228,6 @@ def animate(obj, clip, keys):
         setattr(obj, attr, value)
 
 
-def bob(obj, amplitude=0.05, period=60, phase=0.0, turn=0.0):
-    """Flottement en boucle (clip « idle »), avec un balancement de `turn` radians : la boucle se referme sans saut."""
-    home = obj.location.copy()
-    spin = obj.rotation_euler.copy()
-    keys = []
-    for step in range(9):
-        t = step / 8
-        keys.append((t * period, {
-            'location': (home.x, home.y, home.z + amplitude * math.sin(2 * math.pi * (t + phase))),
-            'rotation_euler': (spin.x, spin.y, spin.z + turn * math.sin(2 * math.pi * (t + phase))),
-        }))
-    animate(obj, 'idle', keys)
-
-
 def export(path):
     bpy.ops.export_scene.gltf(
         filepath=path, export_format='GLB', export_yup=True, export_apply=True,

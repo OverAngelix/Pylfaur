@@ -48,8 +48,8 @@ describe('fichiers de modèles', () => {
     expect(clips(readGlb(`${id}-room`))).toContain('open')
   })
 
-  test('animations d’ambiance : les torches du donjon et les blocs en lévitation', () => {
-    for (const id of ['d-room', 'e-room', 'e-chest', 'e-barricade']) expect(clips(readGlb(id)), id).toContain('idle')
+  test('animation d’ambiance : les torches du donjon', () => {
+    expect(clips(readGlb('d-room'))).toContain('idle')
   })
 })
 

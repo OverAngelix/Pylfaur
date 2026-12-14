@@ -6,11 +6,12 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 
 - [x] Outils de sons déplacés dans `engine/tools/sounds/`, à côté de `engine/tools/models/`
 - [x] Commande `npm run models` (Blender sans interface), fichiers GLB dans `client/public/models/`
-- [x] Cinq styles : A figurine, B facettes, C carton découpé, D donjon sombre, E béton surnaturel (assorti à l'image de référence donnée par l'utilisateur : personnages à l'encre, futuristes)
+- [x] Cinq styles : A figurine, B facettes, C carton découpé, D donjon sombre, E béton futuriste (assorti à l'image de référence donnée par l'utilisateur : personnages à l'encre, futuristes)
 - [x] Par style : coin de salle, coffre (avec ouverture), mur, sol, barricade
 - [x] Lecteur `/model` et `/model/<identifiant>` : vignettes, vues, animations, poids de chaque modèle
 - [x] Tests ; essai dans Chrome sans écran (ordinateur et format téléphone)
-- [ ] Choix du style par l'utilisateur
+- [x] Choix de l'utilisateur : E, le côté futuriste et le coffre avec son ouverture ; les petits blocs flottants sont retirés
+- [ ] Relecture du style E sans les blocs
 
 ## Lots suivants (plan à valider)
 

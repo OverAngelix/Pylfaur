@@ -1,4 +1,4 @@
-"""E · Béton surnaturel : brutalisme, blocs en lévitation, lueurs rouges et contour encré."""
+"""E · Béton futuriste : brutalisme, métal, lueurs rouges et contour encré."""
 
 import math
 
@@ -48,15 +48,6 @@ def wall():
     return kit.node('wall', part)
 
 
-def cube(parent, at, size, phase, name='shard', turn=0.45):
-    part = kit.Part(ink=INK)
-    part.add(kit.box(size, size, size, size * 0.08), CONCRETE)
-    part.add(kit.box(size * 1.04, size * 0.16, size * 0.16), RED, material=kit.glow(RED), ink=0)
-    block = kit.node(name, part, parent, at=at, rotate=(0.5, 0.35, phase * 3))
-    kit.bob(block, amplitude=0.06, period=72, phase=phase, turn=turn)
-    return block
-
-
 def chest():
     root = kit.node('chest')
     base = kit.Part(ink=INK)
@@ -96,9 +87,6 @@ def chest():
         kit.animate(panel, 'open', [(0, {'location': (0, 0, 0.37)}), (8, {'location': (0, 0, 0.385)}),
                                     (22, {'location': apart}), (66, {'location': apart}), (80, {'location': (0, 0, 0.37)})])
 
-    cube(root, (-0.55, 0.05, 0.62), 0.12, 0.0, 'shardA')
-    cube(root, (0.56, -0.08, 0.45), 0.085, 0.4, 'shardB')
-    cube(root, (0.42, 0.24, 0.78), 0.07, 0.7, 'shardC')
     return root
 
 
@@ -114,5 +102,4 @@ def barricade():
         part.add(kit.box(0.05, 0.012, 0.09), METAL, at=(-0.16 + 0.16 * i, -0.19, 0.14), rotate=(0, 0.6, 0.04), ink=0)
     part.add(kit.box(0.3, 0.012, 0.03), RED, at=(-0.03, -0.186, 0.55), rotate=(0, 0, 0.05), material=kit.glow(RED), ink=0)
     kit.node('slabs', part, root)
-    cube(root, (0.08, 0.02, 0.86), 0.15, 0.2, 'floating')
     return root

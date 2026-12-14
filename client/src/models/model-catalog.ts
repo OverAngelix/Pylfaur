@@ -49,8 +49,8 @@ export const STYLES: readonly ModelStyle[] = [
   },
   {
     id: 'e',
-    name: 'Béton surnaturel',
-    summary: 'Brutalisme, blocs en lévitation, lueurs rouges, contour encré',
+    name: 'Béton futuriste',
+    summary: 'Brutalisme, métal, lueurs rouges, contour encré',
     mood: { background: 0x1a1718, ambient: { color: 0xffe9e4, intensity: 1.2 }, sun: { color: 0xffffff, intensity: 2.0 }, lamp: { color: 0xff6a52, intensity: 3 } },
   },
 ]

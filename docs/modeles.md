@@ -40,6 +40,6 @@ Identifiants `<style>-<objet>` avec les objets `room`, `chest`, `wall`, `floor`,
 | `b` Facettes | Low-poly anguleux, pierre, bois et fer |
 | `c` Carton découpé | Décors de théâtre en papier |
 | `d` Donjon sombre | Pierre foncée, fer noir, torches |
-| `e` Béton surnaturel | Brutalisme, blocs en lévitation, lueurs rouges, contour encré |
+| `e` Béton futuriste (préféré) | Brutalisme, métal, lueurs rouges, contour encré ; rien qui flotte |
 
 Le jeu dessine encore ses formes simples : les modèles y entreront une fois le style choisi. Les styles `d` et `e` comptent sur leur propre lumière, qu'il faudra porter dans le jeu s'ils sont retenus.
