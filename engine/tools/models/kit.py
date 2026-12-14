@@ -270,8 +270,12 @@ def animate(obj, clip, keys, linear=False):
 
 
 def export(path):
+    textured = any(node.type == 'TEX_IMAGE' for mat in bpy.data.materials if mat.users and mat.node_tree for node in mat.node_tree.nodes)
+    # Personnages des packs : 65 os, dont la plupart immobiles d'une animation à l'autre ; leurs pistes sont retirées.
+    images = {'export_image_format': 'JPEG', 'export_jpeg_quality': 82, 'export_optimize_animation_size': True,
+              'export_optimize_animation_keep_anim_armature': False} if textured else {}
     bpy.ops.export_scene.gltf(
         filepath=path, export_format='GLB', export_yup=True, export_apply=True,
-        export_animation_mode='NLA_TRACKS', export_texcoords=False, export_normals=True,
-        export_cameras=False, export_lights=False,
+        export_animation_mode='NLA_TRACKS', export_texcoords=textured, export_normals=True,
+        export_cameras=False, export_lights=False, **images,
     )

@@ -10,3 +10,6 @@ server/data/
 
 # Configuration réelle du VPS : jamais dans le dépôt (public).
 real-deploiement/
+
+# Packs téléchargés (lourds, licence CC0) : sources des héros, jamais dans le dépôt.
+engine/vendor/

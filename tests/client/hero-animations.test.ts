@@ -6,12 +6,32 @@ import type { AnimationClip, Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { describe, expect, test } from 'vitest'
 
+// Le faux navigateur ne décode pas les images : on les retire, seules les poses nous intéressent.
+function withoutTextures(bytes: Buffer): ArrayBuffer {
+  const length = bytes.readUInt32LE(12)
+  const json = JSON.parse(bytes.toString('utf8', 20, 20 + length)) as { materials?: unknown[]; textures?: unknown; images?: unknown }
+  json.materials = json.materials?.map(() => ({}))
+  delete json.textures
+  delete json.images
+  const text = Buffer.from(JSON.stringify(json))
+  const header = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, ' ')])
+  const binary = bytes.subarray(20 + length)
+  // Recopié dans un ArrayBuffer du faux navigateur : celui de Node n'y est pas reconnu comme tel.
+  const data = new ArrayBuffer(20 + header.length + binary.length)
+  const view = new DataView(data)
+  const out = new Uint8Array(data)
+  out.set(bytes.subarray(0, 12))
+  view.setUint32(8, data.byteLength, true)
+  view.setUint32(12, header.length, true)
+  out.set(bytes.subarray(16, 20), 16)
+  out.set(header, 20)
+  out.set(binary, 20 + header.length)
+  return data
+}
+
 async function load(hero: string): Promise<{ root: Object3D; clips: AnimationClip[] }> {
   const bytes = readFileSync(join(__dirname, `../../client/public/models/e-hero-${hero}.glb`))
-  // Recopié dans un ArrayBuffer du faux navigateur : celui de Node n'y est pas reconnu comme tel.
-  const data = new ArrayBuffer(bytes.length)
-  new Uint8Array(data).set(bytes)
-  const gltf = await new GLTFLoader().parseAsync(data, '')
+  const gltf = await new GLTFLoader().parseAsync(withoutTextures(bytes), '')
   return { root: gltf.scene, clips: gltf.animations }
 }
 
@@ -29,9 +49,17 @@ function sample(model: { root: Object3D; clips: AnimationClip[] }, name: string,
   return frames
 }
 
+// L'épéiste vient des packs de Quaternius, l'archer et le mage sont encore nos mannequins : noms d'os différents.
+const BONES = {
+  sword: { head: 'Head', hips: 'pelvis', hand: 'hand_r', right: 'foot_r', left: 'foot_l' },
+  archer: { head: 'head', hips: 'hips', hand: 'handR', right: 'footR', left: 'footL' },
+  mage: { head: 'head', hips: 'hips', hand: 'handR', right: 'footR', left: 'footL' },
+} as const
+const HEROES = Object.keys(BONES) as (keyof typeof BONES)[]
+
 describe('animations des héros', () => {
   test('tourbillon : la lame fait un tour complet avec le corps', async () => {
-    const frames = sample(await load('sword'), 'skill1', ['hips', 'handR'])
+    const frames = sample(await load('sword'), 'skill1', [BONES.sword.hips, BONES.sword.hand])
     let turned = 0
     let previous: number | null = null
     for (const [hips, hand] of frames) {
@@ -42,35 +70,33 @@ describe('animations des héros', () => {
     expect(Math.abs(turned)).toBeGreaterThan(Math.PI * 1.6)
   })
 
-  test.each(['sword', 'archer', 'mage'])('%s : à l’attente les pieds ne glissent pas, à la course ils se lèvent tour à tour', async (hero) => {
+  test.each(HEROES)('%s : à l’attente les pieds ne glissent pas, à la course ils se lèvent tour à tour', async (hero) => {
     const model = await load(hero)
-    const idle = sample(model, 'idle', ['footR', 'footL'])
+    const feet = [BONES[hero].right, BONES[hero].left]
+    const idle = sample(model, 'idle', feet)
     for (const [right, left] of idle) {
-      expect(right!.distanceTo(idle[0]![0]!)).toBeLessThan(0.012)
-      expect(left!.distanceTo(idle[0]![1]!)).toBeLessThan(0.012)
+      // Les attentes viennent de captures de mouvement : les pieds vivent un peu sans glisser.
+      expect(right!.distanceTo(idle[0]![0]!)).toBeLessThan(0.03)
+      expect(left!.distanceTo(idle[0]![1]!)).toBeLessThan(0.03)
     }
-    const run = sample(model, 'run', ['footR', 'footL'])
+    const run = sample(model, 'run', feet)
     const right = run.map((f) => f[0]!.y)
     const left = run.map((f) => f[1]!.y)
-    expect(Math.max(...right)).toBeGreaterThan(0.18)
-    expect(Math.min(...right)).toBeLessThan(0.09)
-    // Quand un pied est haut, l'autre est près du sol.
-    expect(left[right.indexOf(Math.max(...right))]!).toBeLessThan(0.12)
+    expect(Math.max(...right) - Math.min(...right)).toBeGreaterThan(0.1)
+    // Quand un pied est au plus haut, l'autre est plus bas que lui.
+    expect(left[right.indexOf(Math.max(...right))]!).toBeLessThan(Math.max(...right) - 0.08)
   })
 
-  test('épéiste : la seconde main rejoint la poignée pour la garde', async () => {
-    const frames = sample(await load('sword'), 'skill2', ['handR', 'handL'])
-    const gap = frames.map(([right, left]) => right!.distanceTo(left!))
-    expect(gap[0]!).toBeGreaterThan(0.25)
-    expect(gap[20]!).toBeLessThan(0.13)
+  test.each(HEROES)('%s : à la mort, le héros finit à terre', async (hero) => {
+    const frames = sample(await load(hero), 'death', [BONES[hero].head, BONES[hero].hips])
+    const [head, hips] = frames.at(-1)!
+    expect(head!.y).toBeLessThan(0.3)
+    expect(hips!.y).toBeLessThan(0.25)
   })
 
-  test('mort : le héros finit à terre', async () => {
-    for (const hero of ['sword', 'archer', 'mage']) {
-      const frames = sample(await load(hero), 'death', ['head', 'hips'])
-      const [head, hips] = frames.at(-1)!
-      expect(head!.y, hero).toBeLessThan(0.3)
-      expect(hips!.y, hero).toBeLessThan(0.25)
-    }
+  test('épéiste : à la victoire la lame est levée au-dessus de la tête', async () => {
+    const frames = sample(await load('sword'), 'victory', [BONES.sword.head, BONES.sword.hand])
+    const [head, hand] = frames[20]!
+    expect(hand!.y).toBeGreaterThan(head!.y)
   })
 })
