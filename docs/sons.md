@@ -42,4 +42,6 @@ Pour retoucher un son de départ : modifier sa recette dans `recipes.ts` (la mus
 | `upgrade` `publish` `error` | Amélioration du château, publication, refus |
 | `music-menu` | Musique en boucle des menus et de l'éditeur (45 s), coupée en raid et en replay |
 
+Le joueur règle deux volumes, « Musique » et « Effets sonores » ; à 80 %, les fichiers jouent au niveau de la table.
+
 Ce qui se passe loin du héros s'entend moins fort, puis plus du tout (au-delà de 7 cases).
