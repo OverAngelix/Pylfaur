@@ -199,8 +199,26 @@ def merge(meshes):
         bpy.context.view_layer.objects.active = pieces[0]
         if len(pieces) > 1:
             bpy.ops.object.join()
+        _lighten(pieces[0])
         result.append(pieces[0])
     return result
+
+
+def _lighten(obj):
+    """Retire les couches des packs que rien n'utilise : environ un tiers du poids du fichier.
+
+    Une seule carte de texture suffit ; les couleurs par sommet, toutes blanches sous une texture, ne servent qu'aux
+    pièces peintes sans texture.
+    """
+    mesh = obj.data
+    for layer in [layer for layer in mesh.uv_layers if not layer.active_render][::-1]:
+        mesh.uv_layers.remove(layer)
+    material = mesh.materials[0]
+    textured = material.node_tree and any(node.type == 'TEX_IMAGE' for node in material.node_tree.nodes)
+    keep = None if textured else mesh.color_attributes.render_color_index
+    for index in reversed(range(len(mesh.color_attributes))):
+        if index != keep:
+            mesh.color_attributes.remove(mesh.color_attributes[index])
 
 
 # --- Mains, os et accessoires ------------------------------------------------------
