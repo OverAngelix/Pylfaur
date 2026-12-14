@@ -101,7 +101,7 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 
 ## Retours des premiers joueurs
 
-Des amis de l'utilisateur ont essayé le jeu : bien trop facile (ils n'ont peiné que sur le donjon de niveau 8). Plan validé : difficulté (5d), raid guidé à l'arrivée (5e), musique et sons des menus (5f).
+Des amis de l'utilisateur ont essayé le jeu : bien trop facile (ils n'ont peiné que sur le donjon de niveau 8). Plan validé : difficulté (5d), raid guidé à l'arrivée (5e, abandonné depuis), musique et sons des menus (5f).
 
 ### 5d · Difficulté (à valider)
 
@@ -132,7 +132,9 @@ Des amis de l'utilisateur ont essayé le jeu : bien trop facile (ils n'ont pein�
 - Les châteaux déjà publiés restent tels quels tant que leur propriétaire ne les republie pas.
 - Durée d'un raid inchangée (2 min 30), prix des améliorations inchangés : à revoir si les raids échouent trop souvent.
 
-### 5e · Raid guidé à l'arrivée (à faire)
+### 5e · Raid guidé à l'arrivée (abandonné)
+
+Pas jugé nécessaire par l'utilisateur.
 
 ### 5f · Musique et sons des menus (à faire)
 
