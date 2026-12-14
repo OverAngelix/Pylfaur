@@ -39,7 +39,7 @@ describe('readEditorState', () => {
     expect(readEditorState(editor)).toEqual({
       tool: 'wall', cost: 0, budget: CASTLE_BUDGET, remaining: CASTLE_BUDGET,
       valid: true, errors: [], canUndo: false, canRedo: false, refusal: null,
-      rooms: emptyModularCastle().rooms, roomCount: 4, maxRooms: 12, freeCells: [34, 35, 0, 0, 35, 34, 0, 0, 0, 0, 0, 0], focusSlot: null,
+      rooms: emptyModularCastle().rooms, roomCount: 4, maxRooms: 16, freeCells: [34, 35, 0, 0, 35, 34, ...Array(10).fill(0)], focusSlot: null,
       canRemoveFocus: false, movingSlot: null, lockedTools: [],
     })
   })
@@ -91,19 +91,19 @@ describe('outils verrouillés dans l’état', () => {
     expect(readEditorState(editor).lockedTools).toEqual([])
     editor.setLimits(limitsForLevel(1))
     const locked = readEditorState(editor).lockedTools
-    expect(locked).toContain('fire')
+    expect(locked).toContain('mine')
     expect(locked).toContain('chief')
     expect(locked).not.toContain('spikes')
     expect(locked).not.toContain('barricade')
-    editor.setTool('fire')
+    editor.setTool('mine')
     editor.paintOnce(12, 3)
     expect(readEditorState(editor).refusal).toBe(REFUSAL_MESSAGES.locked)
   })
 
   test('chaque outil connaît son niveau de déblocage (1 pour les outils de base)', () => {
     for (const info of TOOL_LIST) expect(info.unlockLevel, info.tool).toBeGreaterThanOrEqual(1)
-    expect(TOOL_LIST.find((t) => t.tool === 'chief')?.unlockLevel).toBe(8)
-    expect(TOOL_LIST.find((t) => t.tool === 'fire')?.unlockLevel).toBe(2)
+    expect(TOOL_LIST.find((t) => t.tool === 'chief')?.unlockLevel).toBe(5)
+    expect(TOOL_LIST.find((t) => t.tool === 'mine')?.unlockLevel).toBe(2)
     expect(TOOL_LIST.find((t) => t.tool === 'wall')?.unlockLevel).toBe(1)
   })
 })
@@ -114,8 +114,8 @@ describe('salles dans l’état', () => {
     editor.setTool('room')
     editor.focus(4)
     const state = readEditorState(editor)
-    expect(state.rooms).toEqual(['square', 'square', null, null, 'arena', 'square', null, null, null, null, null, null])
-    expect([state.roomCount, state.maxRooms]).toEqual([4, 12])
+    expect(state.rooms).toEqual(['square', 'square', null, null, 'arena', 'square', ...Array(10).fill(null)])
+    expect([state.roomCount, state.maxRooms]).toEqual([4, 16])
     expect(state.focusSlot).toBe(4)
     expect(state.canRemoveFocus).toBe(true)
     expect(state.movingSlot).toBeNull()
@@ -127,11 +127,11 @@ describe('salles dans l’état', () => {
     editor.addRoom(2)
     editor.setTool('spikes')
     editor.paintOnce(20, 3)
-    expect(readEditorState(editor).freeCells).toEqual([34, 35, 34, 0, 35, 34, 0, 0, 0, 0, 0, 0])
+    expect(readEditorState(editor).freeCells).toEqual([34, 35, 34, 0, 35, 34, ...Array(10).fill(0)])
   })
 
   test('on ne peut pas retirer la salle désignée quand il n’en reste que deux', () => {
-    const two = new CastleEditor(emptyModularCastle(['square', 'square', ...Array<null>(10).fill(null)]))
+    const two = new CastleEditor(emptyModularCastle(['square', 'square', ...Array<null>(14).fill(null)]))
     two.focus(0)
     expect(readEditorState(two).canRemoveFocus).toBe(false)
   })

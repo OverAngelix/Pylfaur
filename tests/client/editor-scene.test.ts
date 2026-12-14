@@ -177,7 +177,7 @@ describe('EditorScene.sync : château modulable', () => {
     const plan = emptyModularCastle()
     const scene = modularScene()
     scene.sync(plan.rows, plan.rooms as never)
-    const full = emptyModularCastle(Array(12).fill('square') as never)
+    const full = emptyModularCastle([...Array(12).fill('square'), null, null, null, null] as never)
     const fullScene = modularScene()
     fullScene.sync(full.rows, full.rooms as never)
     expect(scene.floor.count).toBe(4 * 35 + 4) // le sol des quatre salles et leurs quatre portes
@@ -227,7 +227,7 @@ describe('EditorScene.sync : château modulable', () => {
     scene.sync(plan.rows, plan.rooms as never)
     const colors = scene.floor.instanceColor!.array
     expect(colors.length).toBeGreaterThan(0)
-    const full = emptyModularCastle(Array(12).fill('square') as never)
+    const full = emptyModularCastle([...Array(12).fill('square'), null, null, null, null] as never)
     scene.sync(full.rows, full.rooms as never, null)
     const tints = new Set<number>()
     for (let i = 0; i < scene.floor.count; i++) tints.add(Math.round((scene.floor.instanceColor!.array[i * 3] ?? 0) * 255))

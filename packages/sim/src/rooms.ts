@@ -1,4 +1,5 @@
-// Salles prédéfinies et assemblage d'un château en version 4 (carré fixe de 2 × 2 salles) ou 5 (grille modulable de 4 × 3 cases de salle).
+// Salles prédéfinies et assemblage d'un château en version 4 (carré fixe de 2 × 2 salles), 5 (grille modulable de 4 × 3 cases de salle)
+// ou 6 (la même grille avec une rangée de plus : 4 × 4).
 // Les salles font ROOM_W × ROOM_H cases, séparées par des murs ; deux salles voisines sont
 // reliées par une porte d'une case au milieu de leur mur commun. Les murs de chaque modèle sont fixes ; les pièges, gardiens
 // et barricades se posent sur n'importe quel sol d'une salle ; tout mur ajouté coûte des points.
@@ -44,10 +45,13 @@ export function isRoomTemplateId(value: unknown): value is RoomTemplateId {
 // Un château en salles est une grille de cases de salle : un modèle, ou null pour une case vide (version 5).
 export type RoomSlot = RoomTemplateId | null
 
-// Version 4 : carré fixe de 2 × 2 salles. Version 5 : grille de 4 × 3 cases de salle, dont certaines restent vides.
+// Version 4 : carré fixe de 2 × 2 salles. Versions 5 et 6 : grille modulable dont certaines cases restent vides,
+// de 4 × 3 en version 5 et de 4 × 4 en version 6 (le format actuel).
 export const MODULAR_COLS = 4
-export const MODULAR_ROWS = 3
+export const MODULAR_ROWS = 4
 export const MODULAR_SLOTS = MODULAR_COLS * MODULAR_ROWS
+export const V5_ROWS = 3
+export const V5_SLOTS = MODULAR_COLS * V5_ROWS
 
 export interface RoomGrid {
   cols: number
@@ -59,9 +63,10 @@ export interface RoomGrid {
 
 const gridOfSize = (cols: number, rows: number): RoomGrid => ({ cols, rows, width: cols * (ROOM_W + 1) + 1, height: rows * (ROOM_H + 1) + 1 })
 
-// La grille se déduit du nombre de cases de salle : 4 (version 4) ou 12 (version 5).
+// La grille se déduit du nombre de cases de salle : 4 (version 4), 12 (version 5) ou 16 (version 6).
 export function gridOf(slots: number): RoomGrid | null {
   if (slots === ROOM_SLOTS) return gridOfSize(ROOM_COLS, ROOM_ROWS)
+  if (slots === V5_SLOTS) return gridOfSize(MODULAR_COLS, V5_ROWS)
   if (slots === MODULAR_SLOTS) return gridOfSize(MODULAR_COLS, MODULAR_ROWS)
   return null
 }
@@ -78,8 +83,8 @@ export function slotOrigin(slot: number, cols: number = ROOM_COLS): { x: number;
   return { x: 1 + (slot % cols) * (ROOM_W + 1), y: 1 + Math.floor(slot / cols) * (ROOM_H + 1) }
 }
 
-// Château neuf de la version 5 : quatre salles carrées en carré, dans l'angle haut gauche de la grille.
-export const DEFAULT_MODULAR_ROOMS: readonly RoomSlot[] = ['square', 'square', null, null, 'square', 'square', null, null, null, null, null, null]
+// Château neuf modulable : quatre salles carrées en carré, dans l'angle haut gauche de la grille.
+export const DEFAULT_MODULAR_ROOMS: readonly RoomSlot[] = Array.from({ length: MODULAR_SLOTS }, (_, slot) => ([0, 1, 4, 5].includes(slot) ? 'square' : null))
 
 // Case de salle (intérieur compris) qui contient la case (x, y) du château, ou -1 sur un contour, une séparation ou hors de la grille.
 export function roomSlotAt(x: number, y: number, slots: number): number {
@@ -148,7 +153,7 @@ export interface CellInfo {
 // Nature de chaque case d'un château bâti avec ces salles, ligne par ligne. Une case de salle vide est un mur fixe.
 export function roomLayout(rooms: readonly RoomSlot[]): CellInfo[][] {
   const grid = gridOf(rooms.length)
-  if (!grid) throw new RangeError(`Un château compte ${ROOM_SLOTS} ou ${MODULAR_SLOTS} cases de salle, pas ${rooms.length}`)
+  if (!grid) throw new RangeError(`Un château compte ${ROOM_SLOTS}, ${V5_SLOTS} ou ${MODULAR_SLOTS} cases de salle, pas ${rooms.length}`)
   const out: CellInfo[][] = []
   for (let y = 0; y < grid.height; y++) {
     const line: CellInfo[] = []

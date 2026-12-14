@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import {
-  WALL_COST, CASTLE_VERSION, DEFAULT_MODULAR_ROOMS, HERO_IDS, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, RAID_MAX_TICKS, ROOM_CASTLE_VERSION, ROOM_SLOTS, START_CELL, DEFAULT_TREASURE_CELL,
+  WALL_COST, CASTLE_VERSION, DEFAULT_MODULAR_ROOMS, HERO_IDS, GRAND_CASTLE_VERSION, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, RAID_MAX_TICKS, ROOM_CASTLE_VERSION, ROOM_SLOTS, START_CELL, DEFAULT_TREASURE_CELL,
   defaultTreasureCellOf, emptyModularCastle, emptyRoomCastle, freeCellsPerRoom, gridOf, occupiedSlots, planCost, playBot, roomLayout, roomsConnected,
-  roomSlotAt, startCellOf, validateCastle,
+  roomSlotAt, startCellOf, validateCastle, V5_SLOTS, upgradeCastlePlan,
 } from '@pylfaur/sim'
 import type { CastlePlan, RoomSlot } from '@pylfaur/sim'
 
@@ -22,9 +22,10 @@ function put(plan: CastlePlan, cells: [number, number, string][]): CastlePlan {
 const codes = (plan: unknown, limits?: Parameters<typeof validateCastle>[1]) => validateCastle(plan, limits).errors.map((e) => e.code)
 
 describe('grille de salles', () => {
-  test('quatre cases (version 4) ou douze (version 5), rien d’autre', () => {
+  test('quatre cases (version 4), douze (version 5) ou seize (version 6), rien d’autre', () => {
     expect(gridOf(ROOM_SLOTS)).toEqual({ cols: 2, rows: 2, width: 17, height: 13 })
-    expect(gridOf(MODULAR_SLOTS)).toEqual({ cols: 4, rows: 3, width: 33, height: 19 })
+    expect(gridOf(V5_SLOTS)).toEqual({ cols: 4, rows: 3, width: 33, height: 19 })
+    expect(gridOf(MODULAR_SLOTS)).toEqual({ cols: 4, rows: 4, width: 33, height: 25 })
     expect(gridOf(5)).toBeNull()
     expect(() => roomLayout([S, S, S])).toThrow(RangeError)
   })
@@ -82,8 +83,9 @@ describe('château neuf de la version 5', () => {
     if (validation.ok) expect([validation.room.width, validation.room.height]).toEqual([33, 19])
   })
 
-  test('la version produite par l’éditeur est la 5 ; la 4 reste lisible', () => {
-    expect([CASTLE_VERSION, ROOM_CASTLE_VERSION, MODULAR_CASTLE_VERSION]).toEqual([5, 4, 5])
+  test('la version produite par l’éditeur est la 6 ; les 4 et 5 restent lisibles', () => {
+    expect([CASTLE_VERSION, ROOM_CASTLE_VERSION, MODULAR_CASTLE_VERSION, GRAND_CASTLE_VERSION]).toEqual([6, 4, 5, 6])
+    expect(emptyModularCastle().version).toBe(GRAND_CASTLE_VERSION)
     expect(emptyRoomCastle().version).toBe(ROOM_CASTLE_VERSION)
     expect(validateCastle(emptyRoomCastle()).ok).toBe(true)
   })
@@ -196,5 +198,36 @@ describe('un château modulable se joue', () => {
       expect(result.status, `${hero} graine ${seed}`).toBe('won')
       expect(result.ticks).toBeLessThan(RAID_MAX_TICKS)
     }
+  })
+})
+
+describe('passage de la version 5 à la version 6', () => {
+  const old = emptyModularCastle([S, S, null, null, S, S, null, null, S, null, null, null])
+  old.rows[3] = `${old.rows[3]!.slice(0, 4)}^${old.rows[3]!.slice(5)}`
+
+  test('une rangée de salles vides s’ajoute en bas, rien d’autre ne change', () => {
+    const next = upgradeCastlePlan(old)
+    expect(old.version).toBe(MODULAR_CASTLE_VERSION)
+    expect(next.version).toBe(GRAND_CASTLE_VERSION)
+    expect(next.rooms).toEqual([...old.rooms!, null, null, null, null])
+    expect(next.rows.slice(0, old.rows.length)).toEqual(old.rows)
+    const [before, after] = [validateCastle(old), validateCastle(next)]
+    expect(after.ok, JSON.stringify(after.errors)).toBe(true)
+    expect(after.cost).toBe(before.cost)
+  })
+
+  test('les autres plans sont rendus tels quels', () => {
+    const room = emptyRoomCastle()
+    const current = emptyModularCastle()
+    expect(upgradeCastlePlan(room)).toBe(room)
+    expect(upgradeCastlePlan(current)).toBe(current)
+    const broken = { version: MODULAR_CASTLE_VERSION, rows: ['#'] }
+    expect(upgradeCastlePlan(broken)).toBe(broken)
+  })
+
+  test('la version 6 accepte des salles sur la quatrième rangée, pas la version 5', () => {
+    const deep = emptyModularCastle(Array.from({ length: MODULAR_SLOTS }, (_, i): RoomSlot => ([0, 4, 8, 12].includes(i) ? S : null)))
+    expect(validateCastle(deep).ok).toBe(true)
+    expect(validateCastle({ ...deep, version: MODULAR_CASTLE_VERSION }).errors[0]?.code).toBe('rooms')
   })
 })

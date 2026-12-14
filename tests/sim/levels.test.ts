@@ -23,8 +23,8 @@ describe('table des niveaux', () => {
     expect(() => levelDef(11)).toThrow(RangeError)
   })
 
-  test('salles : 4, 4, 6, 6, 8, 8, 10, 10, 12, 12 ; jamais plus que la grille', () => {
-    expect(CASTLE_LEVELS.map((l) => l.rooms)).toEqual([4, 4, 6, 6, 8, 8, 10, 10, 12, 12])
+  test('salles : de 6 à 16 ; jamais plus que la grille', () => {
+    expect(CASTLE_LEVELS.map((l) => l.rooms)).toEqual([6, 6, 8, 8, 10, 10, 12, 12, 14, 16])
     expect(Math.max(...CASTLE_LEVELS.map((l) => l.rooms))).toBe(MODULAR_SLOTS)
   })
 
@@ -36,7 +36,7 @@ describe('table des niveaux', () => {
 
   test('budget et prix croissent à chaque niveau ; pas de prix au niveau 1', () => {
     const budgets = CASTLE_LEVELS.map((l) => l.budget)
-    expect(budgets[0]).toBe(60)
+    expect(budgets).toEqual([250, 290, 340, 390, 450, 510, 580, 650, 720, 800])
     for (let i = 1; i < budgets.length; i++) expect(budgets[i]!, `niveau ${i + 1}`).toBeGreaterThan(budgets[i - 1]!)
     expect(CASTLE_LEVELS[0]!.upgrade).toBeUndefined()
     const prices = CASTLE_LEVELS.slice(1).map((l) => l.upgrade!)
@@ -66,8 +66,9 @@ describe('déblocages', () => {
     }
   })
 
-  test('le niveau 1 permet barricade, pointes, toile et soldat ; le niveau 10 tout', () => {
-    expect([...unlockedChars(1)].sort()).toEqual(['1', 'B', 'G', '^'])
+  test('le niveau 1 permet barricade, pointes, toile, brasier, soldat et archer ; tout est là au niveau 5', () => {
+    expect([...unlockedChars(1)].sort()).toEqual(['1', '2', 'B', 'F', 'G', '^'])
+    expect([...unlockedChars(5)].sort()).toEqual([...everyChar].sort())
     expect([...unlockedChars(10)].sort()).toEqual([...everyChar].sort())
   })
 
@@ -83,9 +84,9 @@ describe('déblocages', () => {
     expect(all).toHaveLength(everyChar.length)
     expect(new Set(all).size).toBe(everyChar.length)
     expect(newContentAt(1).map((c) => c.kind)).toContain('barricade')
-    expect(newContentAt(8)).toEqual([{ kind: 'chief', name: 'Chef' }])
-    expect(newContentAt(6).map((c) => c.name)).toEqual(['Lame verticale', 'Mage noir'])
-    expect(newContentAt(3).map((c) => c.name)).toEqual(['Mine', 'Mage blanc'])
+    expect(newContentAt(5).map((c) => c.name)).toEqual(['Lame verticale', 'Chef'])
+    expect(newContentAt(2).map((c) => c.name)).toEqual(['Mine', 'Mage blanc'])
+    expect(newContentAt(6)).toEqual([])
   })
 })
 
@@ -94,27 +95,27 @@ describe('validation selon le niveau', () => {
 
   test('limites du niveau : budget, salles et contenus permis', () => {
     const limits = limitsForLevel(3)
-    expect([limits.budget, limits.maxRooms]).toEqual([80, 6])
-    expect(limits.unlocked?.has('X')).toBe(true)
-    expect(limits.unlocked?.has('H')).toBe(false)
+    expect([limits.budget, limits.maxRooms]).toEqual([340, 8])
+    expect(limits.unlocked?.has('H')).toBe(true)
+    expect(limits.unlocked?.has('W')).toBe(false)
   })
 
   test('un contenu verrouillé est refusé avec son nom et son niveau, autorisé une fois le niveau atteint', () => {
-    const fire = put(base, [[4, 3, 'F']])
-    expect(codes(fire, 1)).toEqual(['locked'])
-    expect(validateCastle(fire, limitsForLevel(1)).errors[0]?.message).toBe('Contenu verrouillé : Brasier (niveau 2).')
-    expect(codes(fire, 2)).toEqual([])
+    const mine = put(base, [[4, 3, 'X']])
+    expect(codes(mine, 1)).toEqual(['locked'])
+    expect(validateCastle(mine, limitsForLevel(1)).errors[0]?.message).toBe('Contenu verrouillé : Mine (niveau 2).')
+    expect(codes(mine, 2)).toEqual([])
     const chief = put(base, [[14, 9, '5']])
-    expect(codes(chief, 7)).toEqual(['locked'])
-    expect(codes(chief, 8)).toEqual([])
+    expect(codes(chief, 4)).toEqual(['locked'])
+    expect(codes(chief, 5)).toEqual([])
   })
 
   test('plusieurs contenus verrouillés sont tous listés dans un seul message', () => {
-    const plan = put(base, [[4, 3, 'F'], [12, 3, 'H'], [4, 9, '^']])
+    const plan = put(base, [[4, 3, 'X'], [12, 3, 'H'], [4, 9, '^']])
     const errors = validateCastle(plan, limitsForLevel(1)).errors
     expect(errors.filter((e) => e.code === 'locked')).toHaveLength(1)
-    expect(errors[0]?.message).toContain('Brasier (niveau 2)')
-    expect(errors[0]?.message).toContain('Herse (niveau 4)')
+    expect(errors[0]?.message).toContain('Mine (niveau 2)')
+    expect(errors[0]?.message).toContain('Herse (niveau 3)')
     expect(errors[0]?.message).not.toContain('Pointes')
   })
 
@@ -123,30 +124,25 @@ describe('validation selon le niveau', () => {
     expect(validateCastle(put(base, [[4, 3, 'F'], [12, 3, 'H']])).ok).toBe(true)
   })
 
-  test('nombre de salles : 4 jusqu’au niveau 2, 6 au niveau 3', () => {
-    const five = emptyModularCastle([S, S, S, null, S, S, ...Array<RoomSlot>(6).fill(null)])
-    const six = emptyModularCastle([S, S, S, null, S, S, S, ...Array<RoomSlot>(5).fill(null)])
-    const seven = emptyModularCastle([S, S, S, S, S, S, S, ...Array<RoomSlot>(5).fill(null)])
-    expect(codes(five, 2)).toEqual(['rooms'])
-    expect(validateCastle(five, limitsForLevel(2)).errors[0]?.message).toContain('4 salles')
-    expect(codes(five, 3)).toEqual([])
-    expect(codes(six, 3)).toEqual([])
-    expect(codes(seven, 3)).toEqual(['rooms'])
-    expect(codes(seven, 5)).toEqual([])
-    const full = emptyModularCastle(Array<RoomSlot>(12).fill(S))
-    expect(codes(full, 8)).toEqual(['rooms'])
-    expect(codes(full, 9)).toEqual([])
+  test('nombre de salles : le maximum de chaque niveau, jusqu’à la grille pleine au niveau 10', () => {
+    const rooms = (n: number) => emptyModularCastle(Array.from({ length: 16 }, (_, i): RoomSlot => (i < n ? S : null)))
+    for (const [level, max] of [[1, 6], [3, 8], [5, 10], [7, 12], [9, 14], [10, 16]] as const) {
+      expect(codes(rooms(max), level), `niveau ${level}`).toEqual([])
+      if (max < 16) expect(codes(rooms(max + 1), level), `niveau ${level}`).toEqual(['rooms'])
+    }
+    expect(validateCastle(rooms(7), limitsForLevel(1)).errors[0]?.message).toContain('6 salles')
   })
 
-  test('budget : 60 au niveau 1, 70 au niveau 2', () => {
-    const cells: [number, number, string][] = [[4, 3, '^'], [5, 3, '^'], [6, 3, '^'], [4, 4, '^'], [5, 4, '^'], [6, 4, '^'], [4, 5, '^'], [5, 5, '^'], [6, 5, '^'], [7, 3, '^'], [7, 4, '^']]
-    const plan = put(base, cells) // onze pointes : 66 points
+  test('budget : 250 au niveau 1, 290 au niveau 2', () => {
+    // 45 pointes (270 points) dans les salles du carré de départ, colonnes 2 à 6 et 9 à 13.
+    const cells = [2, 3, 4, 5, 6, 9, 10, 11, 12].flatMap((x) => [1, 2, 3, 4, 5].map((y): [number, number, string] => [x, y, '^']))
+    const plan = put(base, cells)
     expect(codes(plan, 1)).toEqual(['budget'])
     expect(codes(plan, 2)).toEqual([])
   })
 
   test('les anciens plans (version 3) se valident aussi avec un niveau', () => {
     expect(codes(emptyCastle(), 1)).toEqual([])
-    expect(codes(put(emptyCastle() as never, [[3, 3, 'F']]), 1)).toEqual(['locked'])
+    expect(codes(put(emptyCastle() as never, [[3, 3, 'X']]), 1)).toEqual(['locked'])
   })
 })

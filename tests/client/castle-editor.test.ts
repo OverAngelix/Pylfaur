@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import {
   BARRICADE_COST, CASTLE_BUDGET, CASTLE_VERSION, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, START_CELL, TRAPS, TRAP_KINDS,
-  DEFAULT_CASTLE_LIMITS, MODULAR_CASTLE_VERSION, limitsForLevel, ROOM_CASTLE_VERSION, WALL_COST, emptyCastle, emptyModularCastle, emptyRoomCastle,
+  DEFAULT_CASTLE_LIMITS, GRAND_CASTLE_VERSION, limitsForLevel, ROOM_CASTLE_VERSION, WALL_COST, emptyCastle, emptyModularCastle, emptyRoomCastle, upgradeCastlePlan,
 } from '@pylfaur/sim'
 import { CastleEditor, cellsOnLine } from '../../client/src/editor/castle-editor.ts'
 import type { Tool } from '../../client/src/editor/castle-editor.ts'
@@ -25,7 +25,7 @@ describe('état initial', () => {
     expect(editor.cost).toBe(0)
     expect(editor.budget).toBe(CASTLE_BUDGET)
     expect(editor.remaining).toBe(CASTLE_BUDGET)
-    expect([editor.width, editor.height]).toEqual([33, 19])
+    expect([editor.width, editor.height]).toEqual([33, 25])
     expect(editor.canUndo).toBe(false)
     expect(editor.plan).toEqual(emptyModularCastle())
     expect(editor.plan.version).toBe(CASTLE_VERSION)
@@ -98,7 +98,7 @@ describe('murs payants', () => {
   })
 
   test('le contour est intouchable', () => {
-    for (const [x, y] of [[0, 0], [32, 5], [4, 18], [0, 6]] as const) expect(paint('wall', x, y), `${x},${y}`).toBe('border')
+    for (const [x, y] of [[0, 0], [32, 5], [4, 24], [0, 6]] as const) expect(paint('wall', x, y), `${x},${y}`).toBe('border')
     expect(editor.lastRefusal).toBe('border')
     expect(editor.cost).toBe(0)
   })
@@ -106,7 +106,7 @@ describe('murs payants', () => {
   test('hors de la grille, rien ne se passe', () => {
     expect(paint('wall', -1, 2)).toBe('outside')
     expect(paint('wall', 33, 2)).toBe('outside')
-    expect(paint('wall', 2, 19)).toBe('outside')
+    expect(paint('wall', 2, 25)).toBe('outside')
   })
 
   test('murer le chemin le rend invalide, l’effacer le répare', () => {
@@ -550,7 +550,7 @@ describe('abonnements, chargement', () => {
   test('load remplace le plan et vide l’historique', () => {
     paint('wall', 3, 2)
     editor.focus(4)
-    const other = emptyModularCastle(['arena', 'nave', null, null, 'alcoves', 'cross', null, null, null, null, null, null])
+    const other = emptyModularCastle(['arena', 'nave', null, null, 'alcoves', 'cross', ...Array<null>(10).fill(null)])
     editor.load(other)
     expect(editor.plan).toEqual(other)
     expect(editor.canUndo).toBe(false)
@@ -610,10 +610,10 @@ describe('les sept pièges', () => {
     }
   })
 
-  test('le plan produit est valide, en version 5, avec ses salles', () => {
+  test('le plan produit est valide, en version 6, avec ses salles', () => {
     paint('fire', 12, 3)
     expect(editor.plan.version).toBe(CASTLE_VERSION)
-    expect(editor.plan.version).toBe(MODULAR_CASTLE_VERSION)
+    expect(editor.plan.version).toBe(GRAND_CASTLE_VERSION)
     expect(editor.plan.rooms).toEqual(emptyModularCastle().rooms)
   })
 })
@@ -645,7 +645,7 @@ describe('disposition modulable', () => {
   // Neuf : la case 2 commence à (17,1), la 6 à (17,7), la 8 à (1,13), la 9 à (9,13).
   test('château neuf : repères d’ajout sur les cases vides qui touchent le château', () => {
     expect(editor.roomCount).toBe(4)
-    expect(editor.maxRooms).toBe(12)
+    expect(editor.maxRooms).toBe(16)
     expect(editor.addTargets).toEqual([2, 6, 8, 9])
     expect(editor.moveTargets).toEqual([])
   })
@@ -681,7 +681,7 @@ describe('disposition modulable', () => {
   })
 
   test('une salle ajoutée avant la première déplace le départ avec elle', () => {
-    const line = new CastleEditor(emptyModularCastle([null, 'square', null, null, 'square', 'square', ...Array<null>(6).fill(null)]))
+    const line = new CastleEditor(emptyModularCastle([null, 'square', null, null, 'square', 'square', ...Array<null>(10).fill(null)]))
     expect(line.startCell).toEqual({ x: 9, y: 3 })
     expect(line.tileAt(9, 3)).toBe('S')
     expect(line.addRoom(0)).toBe(true)
@@ -708,7 +708,7 @@ describe('disposition modulable', () => {
   })
 
   test('retrait refusé : deux salles au minimum, château d’un seul bloc', () => {
-    const line = new CastleEditor(emptyModularCastle(['square', 'square', 'square', ...Array<null>(9).fill(null)]))
+    const line = new CastleEditor(emptyModularCastle(['square', 'square', 'square', ...Array<null>(13).fill(null)]))
     expect(line.removeRoom(1)).toBe(false)
     expect(line.lastRefusal).toBe('rooms-cut')
     expect(line.removeRoom(2)).toBe(true)
@@ -745,7 +745,7 @@ describe('disposition modulable', () => {
     expect(editor.moveRoom(0, 3)).toBe(false)
     expect(editor.lastRefusal).toBe('rooms-apart')
     expect(editor.moveRoom(0, 1)).toBe(false) // case occupée
-    const line = new CastleEditor(emptyModularCastle(['square', 'square', 'square', ...Array<null>(9).fill(null)]))
+    const line = new CastleEditor(emptyModularCastle(['square', 'square', 'square', ...Array<null>(13).fill(null)]))
     expect(line.moveRoom(1, 4)).toBe(false) // la salle du milieu part : les deux autres se séparent
     expect(line.lastRefusal).toBe('rooms-cut')
     expect(line.roomCount).toBe(3)
@@ -846,20 +846,20 @@ describe('limites du niveau', () => {
     editor.subscribe(() => calls++)
     editor.setLimits(limitsForLevel(1))
     expect(calls).toBe(1)
-    expect([editor.budget, editor.maxRooms]).toEqual([60, 4])
+    expect([editor.budget, editor.maxRooms]).toEqual([250, 6])
     editor.setLimits(limitsForLevel(5))
-    expect([editor.budget, editor.maxRooms, editor.remaining]).toEqual([110, 8, 110])
+    expect([editor.budget, editor.maxRooms, editor.remaining]).toEqual([450, 10, 450])
   })
 
-  test('niveau 1 : brasier, archer, herse et chef sont verrouillés, pas barricade, pointes, toile ni soldat', () => {
+  test('niveau 1 : mine, herse, gardiens avancés et lames sont verrouillés ; brasier et archer sont libres', () => {
     editor.setLimits(limitsForLevel(1))
-    for (const tool of ['fire', 'bowman', 'gate', 'chief', 'mine', 'priest', 'shield', 'blade-h', 'blade-v'] as const) expect(editor.isLocked(tool), tool).toBe(true)
-    for (const tool of ['barricade', 'spikes', 'glue', 'soldier', 'wall', 'erase', 'treasure', 'room'] as const) expect(editor.isLocked(tool), tool).toBe(false)
+    for (const tool of ['gate', 'chief', 'mine', 'priest', 'shield', 'darkmage', 'blade-h', 'blade-v'] as const) expect(editor.isLocked(tool), tool).toBe(true)
+    for (const tool of ['barricade', 'spikes', 'glue', 'fire', 'soldier', 'bowman', 'wall', 'erase', 'treasure', 'room'] as const) expect(editor.isLocked(tool), tool).toBe(false)
   })
 
   test('un outil verrouillé ne pose rien : refus locked, ni coût ni pas d’annulation', () => {
     editor.setLimits(limitsForLevel(1))
-    expect(paint('fire', 12, 3)).toBe('locked')
+    expect(paint('mine', 12, 3)).toBe('locked')
     expect(editor.lastRefusal).toBe('locked')
     expect(tile(12, 3)).toBe('.')
     expect(editor.cost).toBe(0)
@@ -870,7 +870,7 @@ describe('limites du niveau', () => {
   test('une fois le niveau atteint, l’outil pose', () => {
     editor.setLimits(limitsForLevel(1))
     expect(paint('chief', 12, 3)).toBe('locked')
-    editor.setLimits(limitsForLevel(8))
+    editor.setLimits(limitsForLevel(5))
     expect(editor.isLocked('chief')).toBe(false)
     expect(paint('chief', 12, 3)).toBe('changed')
   })
@@ -879,39 +879,51 @@ describe('limites du niveau', () => {
     for (const tool of ['fire', 'chief', 'blade-v'] as const) expect(editor.isLocked(tool)).toBe(false)
   })
 
-  test('le budget du niveau 1 est de 60 : au-delà, la pose est refusée', () => {
+  test('le budget du niveau 1 est de 250 : au-delà, la pose est refusée', () => {
     editor.setLimits(limitsForLevel(1))
-    const cells: [number, number][] = [...[9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, 3]), [9, 2], [10, 2], [11, 2]]
+    // 41 pointes (246 points) dans les salles du carré de départ.
+    const cells = [9, 10, 11, 12, 13, 14, 15, 2, 3].flatMap((x) => [1, 2, 3, 4, 5].map((y): [number, number] => [x, y])).slice(0, 41)
     for (const [x, y] of cells) paint('spikes', x, y)
-    expect(editor.cost).toBe(60)
-    expect(paint('spikes', 12, 2)).toBe('budget')
+    expect(editor.cost).toBe(246)
+    expect(paint('spikes', 4, 2)).toBe('budget')
     editor.setLimits(limitsForLevel(2))
-    expect(paint('spikes', 12, 2)).toBe('changed')
+    expect(paint('spikes', 4, 2)).toBe('changed')
   })
 
-  test('nombre de salles : quatre au niveau 1, la cinquième est refusée ; six au niveau 3', () => {
+  test('nombre de salles : six au niveau 1, la septième est refusée ; huit au niveau 3', () => {
     editor.setLimits(limitsForLevel(1))
-    expect(editor.addTargets).toEqual([])
-    expect(editor.addRoom(2)).toBe(false)
-    expect(editor.lastRefusal).toBe('rooms-max')
-    editor.setLimits(limitsForLevel(3))
-    expect(editor.addTargets).toEqual([2, 6, 8, 9])
     expect(editor.addRoom(2)).toBe(true)
     expect(editor.addRoom(6)).toBe(true)
-    expect(editor.addRoom(8)).toBe(false) // sept salles : trop pour le niveau 3
-    expect(editor.roomCount).toBe(6)
+    expect(editor.addTargets).toEqual([])
+    expect(editor.addRoom(8)).toBe(false)
+    expect(editor.lastRefusal).toBe('rooms-max')
+    editor.setLimits(limitsForLevel(3))
+    expect(editor.addRoom(8)).toBe(true)
+    expect(editor.addRoom(9)).toBe(true)
+    expect(editor.addRoom(10)).toBe(false) // neuf salles : trop pour le niveau 3
+    expect(editor.roomCount).toBe(8)
   })
 
   test('un plan qui dépasse un niveau est invalide, et valide au bon niveau', () => {
     editor.setLimits(limitsForLevel(5))
-    editor.addRoom(2)
-    editor.addRoom(6)
+    for (const slot of [2, 6, 8]) editor.addRoom(slot)
     paint('blade-h', 12, 3)
     expect(editor.validation.ok).toBe(true)
     editor.setLimits(limitsForLevel(2))
     expect(editor.validation.ok).toBe(false)
     expect(editor.validation.errors.map((e) => e.code)).toEqual(['rooms']) // trop de salles : refusé avant de regarder le contenu
     editor.setLimits(limitsForLevel(3))
-    expect(editor.validation.errors.map((e) => e.code)).toContain('locked') // six salles tiennent, pas la lame
+    expect(editor.validation.errors.map((e) => e.code)).toContain('locked') // sept salles tiennent, pas la lame
+  })
+})
+
+describe('CastleEditor : château de la version 5', () => {
+  test('il se charge dans la grande grille, sans rien perdre, et devient un plan de la version 6', () => {
+    const old = emptyModularCastle(['square', 'square', null, null, 'square', 'square', ...Array<null>(6).fill(null)])
+    old.rows[3] = `${old.rows[3]!.slice(0, 4)}^${old.rows[3]!.slice(5)}`
+    const loaded = new CastleEditor(old)
+    expect(loaded.plan).toEqual(upgradeCastlePlan(old))
+    expect(loaded.tileAt(4, 3)).toBe('^')
+    expect(loaded.height).toBe(25)
   })
 })

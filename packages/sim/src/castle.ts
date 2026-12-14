@@ -3,7 +3,7 @@ import { GUARDIANS, GUARDIAN_KINDS, TRAPS, TRAP_KINDS } from './content.ts'
 import { CONTENT_UNLOCKS } from './levels.ts'
 import { parseRoom } from './room.ts'
 import {
-  DEFAULT_MODULAR_ROOMS, DOOR_CLOSE_COST, MODULAR_SLOTS, ROOM_SLOTS, WALL_COST, emptyRoomRows, gridOf, isRoomTemplateId, occupiedSlots, roomLayout, roomsConnected, startCellOf,
+  DEFAULT_MODULAR_ROOMS, DOOR_CLOSE_COST, MODULAR_SLOTS, ROOM_SLOTS, V5_SLOTS, WALL_COST, emptyRoomRows, gridOf, isRoomTemplateId, occupiedSlots, roomLayout, roomsConnected, startCellOf,
 } from './rooms.ts'
 import type { RoomSlot, RoomTemplateId } from './rooms.ts'
 import type { Room } from './types.ts'
@@ -16,13 +16,17 @@ import type { Room } from './types.ts'
 export const FREE_CASTLE_VERSION = 3
 export const ROOM_CASTLE_VERSION = 4
 export const MODULAR_CASTLE_VERSION = 5
-// Version produite par l'éditeur : seule la version 5 est créée à partir de l'étape 4f.
-export const CASTLE_VERSION = MODULAR_CASTLE_VERSION
-const SUPPORTED_VERSIONS: readonly number[] = [1, 2, 3, 4, 5]
+// Version 6 : la grille modulable avec une quatrième rangée de salles (4 × 4, soit 16 salles).
+export const GRAND_CASTLE_VERSION = 6
+// Version produite par l'éditeur. Un château en version 5 s'y convertit sans rien perdre (upgradeCastlePlan).
+export const CASTLE_VERSION = GRAND_CASTLE_VERSION
+const SUPPORTED_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6]
 // Plus petit château modulable : le départ et le trésor, chacun dans sa salle.
 export const MIN_ROOMS = 2
 
-const isRoomVersion = (version: unknown): version is 4 | 5 => version === ROOM_CASTLE_VERSION || version === MODULAR_CASTLE_VERSION
+const isModularVersion = (version: unknown): version is 5 | 6 => version === MODULAR_CASTLE_VERSION || version === GRAND_CASTLE_VERSION
+const isRoomVersion = (version: unknown): version is 4 | 5 | 6 => version === ROOM_CASTLE_VERSION || isModularVersion(version)
+const slotsOf = (version: 4 | 5 | 6): number => (version === ROOM_CASTLE_VERSION ? ROOM_SLOTS : version === MODULAR_CASTLE_VERSION ? V5_SLOTS : MODULAR_SLOTS)
 // Aucun gardien à moins de cette distance (en cases, la plus grande des deux différences) du départ.
 export const GUARDIAN_MIN_START_DISTANCE = 3
 
@@ -32,7 +36,7 @@ export const GUARDIAN_MIN_START_DISTANCE = 3
 export interface CastlePlan {
   version: number
   rows: string[]
-  // Versions 4 et 5 : le modèle de chaque case de salle, dans l'ordre de lecture ; en version 5, null pour une case vide.
+  // Versions 4 à 6 : le modèle de chaque case de salle, dans l'ordre de lecture ; en versions 5 et 6, null pour une case vide.
   rooms?: (string | null)[]
 }
 
@@ -81,9 +85,8 @@ export function castleCost(rows: readonly string[]): number {
 }
 
 function validRooms(version: unknown, rooms: unknown): rooms is RoomSlot[] {
-  if (!Array.isArray(rooms)) return false
-  if (version === ROOM_CASTLE_VERSION) return rooms.length === ROOM_SLOTS && rooms.every(isRoomTemplateId)
-  return version === MODULAR_CASTLE_VERSION && rooms.length === MODULAR_SLOTS && rooms.every((room) => room === null || isRoomTemplateId(room))
+  if (!Array.isArray(rooms) || !isRoomVersion(version) || rooms.length !== slotsOf(version)) return false
+  return rooms.every((room) => isRoomTemplateId(room) || (room === null && isModularVersion(version)))
 }
 
 // Coût d'un plan : contenus, plus (versions 4 et 5) les murs ajoutés et les portes fermées.
@@ -126,9 +129,22 @@ export function emptyRoomCastle(rooms: readonly RoomTemplateId[] = ['square', 's
   return { version: ROOM_CASTLE_VERSION, rooms: [...rooms], rows: emptyRoomRows(rooms) }
 }
 
-// Château neuf modulable (version 5) : les salles données, les autres cases vides, aucun coût.
+// Château neuf modulable : les salles données, les autres cases vides, aucun coût. Douze cases de salle donnent la
+// version 5, seize la version actuelle.
 export function emptyModularCastle(rooms: readonly RoomSlot[] = DEFAULT_MODULAR_ROOMS): CastlePlan {
-  return { version: MODULAR_CASTLE_VERSION, rooms: [...rooms], rows: emptyRoomRows(rooms) }
+  const version = rooms.length === V5_SLOTS ? MODULAR_CASTLE_VERSION : GRAND_CASTLE_VERSION
+  return { version, rooms: [...rooms], rows: emptyRoomRows(rooms) }
+}
+
+// Passe un château modulable de la version 5 à la version actuelle : une rangée de salles vides en plus, en bas.
+// Les autres plans sont rendus tels quels.
+export function upgradeCastlePlan(plan: CastlePlan): CastlePlan {
+  if (plan.version !== MODULAR_CASTLE_VERSION || !validRooms(plan.version, plan.rooms)) return plan
+  const rooms: RoomSlot[] = [...(plan.rooms as RoomSlot[]), ...Array<RoomSlot>(MODULAR_SLOTS - V5_SLOTS).fill(null)]
+  // Les lignes ajoutées ne sont que des murs (séparation, salles vides et contour) : rien ne bouge au-dessus.
+  const { width, height } = gridOf(MODULAR_SLOTS) as NonNullable<ReturnType<typeof gridOf>>
+  const extra = Array<string>(Math.max(0, height - plan.rows.length)).fill('#'.repeat(width))
+  return { version: GRAND_CASTLE_VERSION, rooms, rows: [...plan.rows, ...extra] }
 }
 
 // Un chemin existe-t-il du départ au trésor ? Seuls les murs bloquent : barricades et pièges se franchissent.
@@ -225,15 +241,15 @@ export function validateCastle(plan: unknown, limits: CastleLimits = DEFAULT_CAS
     if (!validRooms(version, rooms)) {
       const message = version === ROOM_CASTLE_VERSION
         ? `Il faut ${ROOM_SLOTS} salles, chacune d’un modèle connu.`
-        : `Il faut ${MODULAR_SLOTS} cases de salle, chacune vide ou d’un modèle connu.`
+        : `Il faut ${slotsOf(version as 5 | 6)} cases de salle, chacune vide ou d’un modèle connu.`
       return fail([{ code: 'rooms', message }], castleCost(lines))
     }
     const grid = gridOf(rooms.length) as NonNullable<ReturnType<typeof gridOf>>
     width = grid.width
     height = grid.height
-    if (version === MODULAR_CASTLE_VERSION) {
+    if (isModularVersion(version)) {
       const count = occupiedSlots(rooms).length
-      const maxRooms = limits.maxRooms ?? MODULAR_SLOTS
+      const maxRooms = limits.maxRooms ?? rooms.length
       const problem = count < MIN_ROOMS ? `Il faut au moins ${MIN_ROOMS} salles.` : count > maxRooms ? `Ton niveau permet ${maxRooms} salles, il y en a ${count}.` : !roomsConnected(rooms) ? 'Les salles doivent se toucher : un seul château, d’un seul bloc.' : null
       if (problem) return fail([{ code: 'rooms', message: problem }], castleCost(lines))
     }

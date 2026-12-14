@@ -1,7 +1,6 @@
 import {
   CASTLE_VERSION, CONTENT_UNLOCKS, DEFAULT_CASTLE_LIMITS, GUARDIANS, GUARDIAN_KINDS, MODULAR_SLOTS, TRAPS, TRAP_KINDS, emptyModularCastle, emptyRoomRows, gridOf,
-  isRoomTemplateId, occupiedSlots, planCost, roomLayout, roomSlotAt, startCellOf, tileCostAt, validateCastle,
-} from '@pylfaur/sim'
+  isRoomTemplateId, occupiedSlots, planCost, roomLayout, roomSlotAt, startCellOf, tileCostAt, validateCastle, upgradeCastlePlan } from '@pylfaur/sim'
 import type { CastleLimits, CastlePlan, CastleValidation, CellInfo, GuardianKind, RoomSlot, RoomTemplateId, TrapKind } from '@pylfaur/sim'
 import { NEW_ROOM, canAddRoom, canMoveRoom, canRemoveRoom, neighbourSlots, relayout } from './castle-layout.ts'
 import type { RoomSource } from './castle-layout.ts'
@@ -32,7 +31,7 @@ export type PaintResult =
 export type Refusal = Exclude<PaintResult, 'changed' | 'unchanged' | 'outside'>
 
 const HISTORY_LIMIT = 100
-// La grille de l'éditeur : 4 × 3 cases de salle, soit 33 × 19 cases.
+// La grille de l'éditeur : 4 × 4 cases de salle, soit 33 × 25 cases.
 const GRID = gridOf(MODULAR_SLOTS) as NonNullable<ReturnType<typeof gridOf>>
 
 export interface Cell {
@@ -371,7 +370,9 @@ export class CastleEditor {
     this.load(emptyModularCastle())
   }
 
-  private checked(plan: CastlePlan): Snapshot {
+  private checked(source: CastlePlan): Snapshot {
+    // Un château de la version 5 se retrouve dans la grande grille, sans rien perdre.
+    const plan = upgradeCastlePlan(source)
     const { rooms, rows } = plan
     if (plan.version !== CASTLE_VERSION || !Array.isArray(rooms) || rooms.length !== MODULAR_SLOTS || !rooms.every((r) => r === null || isRoomTemplateId(r))) {
       throw new RangeError('Ce château est dans un ancien format : refais-le avec les salles modulables')

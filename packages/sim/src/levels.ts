@@ -9,7 +9,7 @@ export const MAX_LEVEL = 10
 
 export interface LevelDef {
   level: number
-  // Nombre maximal de salles (grille de 4 × 3 : 12 au plus).
+  // Nombre maximal de salles (grille de 4 × 4 : 16 au plus).
   rooms: number
   // Budget de défense en points.
   budget: number
@@ -20,16 +20,16 @@ export interface LevelDef {
 }
 
 export const CASTLE_LEVELS: readonly LevelDef[] = [
-  { level: 1, rooms: 4, budget: 60, treasureCap: 1000 },
-  { level: 2, rooms: 4, budget: 70, treasureCap: 1000, upgrade: { gold: 600, materials: 20 } },
-  { level: 3, rooms: 6, budget: 80, treasureCap: 3000, upgrade: { gold: 1000, materials: 40 } },
-  { level: 4, rooms: 6, budget: 95, treasureCap: 3000, upgrade: { gold: 3500, materials: 70 } },
-  { level: 5, rooms: 8, budget: 110, treasureCap: 6000, upgrade: { gold: 3800, materials: 110 } },
-  { level: 6, rooms: 8, budget: 125, treasureCap: 6000, upgrade: { gold: 15000, materials: 160 } },
-  { level: 7, rooms: 10, budget: 140, treasureCap: 10000, upgrade: { gold: 22500, materials: 220 } },
-  { level: 8, rooms: 10, budget: 160, treasureCap: 10000, upgrade: { gold: 75000, materials: 300 } },
-  { level: 9, rooms: 12, budget: 180, treasureCap: 15000, upgrade: { gold: 88000, materials: 380 } },
-  { level: 10, rooms: 12, budget: 200, treasureCap: 15000, upgrade: { gold: 170000, materials: 440 } },
+  { level: 1, rooms: 6, budget: 250, treasureCap: 1000 },
+  { level: 2, rooms: 6, budget: 290, treasureCap: 1000, upgrade: { gold: 600, materials: 20 } },
+  { level: 3, rooms: 8, budget: 340, treasureCap: 3000, upgrade: { gold: 1000, materials: 40 } },
+  { level: 4, rooms: 8, budget: 390, treasureCap: 3000, upgrade: { gold: 3500, materials: 70 } },
+  { level: 5, rooms: 10, budget: 450, treasureCap: 6000, upgrade: { gold: 3800, materials: 110 } },
+  { level: 6, rooms: 10, budget: 510, treasureCap: 6000, upgrade: { gold: 15000, materials: 160 } },
+  { level: 7, rooms: 12, budget: 580, treasureCap: 10000, upgrade: { gold: 22500, materials: 220 } },
+  { level: 8, rooms: 12, budget: 650, treasureCap: 10000, upgrade: { gold: 75000, materials: 300 } },
+  { level: 9, rooms: 14, budget: 720, treasureCap: 15000, upgrade: { gold: 88000, materials: 380 } },
+  { level: 10, rooms: 16, budget: 800, treasureCap: 15000, upgrade: { gold: 170000, materials: 440 } },
 ]
 
 export function isValidLevel(value: unknown): value is number {
@@ -48,20 +48,20 @@ export const treasureCapOf = (level: number): number => levelDef(level).treasure
 const TRAP_UNLOCK: Record<TrapKind, { level: number; name: string }> = {
   spikes: { level: 1, name: 'Pointes' },
   glue: { level: 1, name: 'Toile' },
-  fire: { level: 2, name: 'Brasier' },
-  mine: { level: 3, name: 'Mine' },
-  gate: { level: 4, name: 'Herse' },
-  'blade-h': { level: 5, name: 'Lame horizontale' },
-  'blade-v': { level: 6, name: 'Lame verticale' },
+  fire: { level: 1, name: 'Brasier' },
+  mine: { level: 2, name: 'Mine' },
+  gate: { level: 3, name: 'Herse' },
+  'blade-h': { level: 4, name: 'Lame horizontale' },
+  'blade-v': { level: 5, name: 'Lame verticale' },
 }
 
 const GUARDIAN_UNLOCK: Record<GuardianKind, { level: number; name: string }> = {
   soldier: { level: 1, name: 'Soldat' },
-  bowman: { level: 2, name: 'Archer' },
-  priest: { level: 3, name: 'Mage blanc' },
-  shield: { level: 4, name: 'Bouclier' },
-  darkmage: { level: 6, name: 'Mage noir' },
-  chief: { level: 8, name: 'Chef' },
+  bowman: { level: 1, name: 'Archer' },
+  priest: { level: 2, name: 'Mage blanc' },
+  shield: { level: 3, name: 'Bouclier' },
+  darkmage: { level: 4, name: 'Mage noir' },
+  chief: { level: 5, name: 'Chef' },
 }
 
 // Par caractère du plan : la barricade, les pièges et les gardiens.

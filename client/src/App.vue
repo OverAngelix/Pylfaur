@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { CASTLE_VERSION, DEFAULT_HERO, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
+import { CASTLE_VERSION, DEFAULT_HERO, MODULAR_CASTLE_VERSION, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
 import type { CastlePlan, HeroId, Room } from '@pylfaur/sim'
 import { ApiError } from './api.ts'
 import { checkSession, logout } from './auth-api.ts'
@@ -167,7 +167,7 @@ async function openEditor(): Promise<void> {
     loading.value = true
     try {
       const mine = await withToken((token) => fetchMyCastle(token))
-      if (mine && mine.plan.version === CASTLE_VERSION) {
+      if (mine && (mine.plan.version === CASTLE_VERSION || mine.plan.version === MODULAR_CASTLE_VERSION)) {
         editor.load(mine.plan)
         notice.value = 'Ton château publié est chargé.'
       } else if (mine) {

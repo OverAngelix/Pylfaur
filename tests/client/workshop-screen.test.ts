@@ -14,8 +14,8 @@ describe('WorkshopScreen : niveau actuel', () => {
   test('niveau, salles, défense, plafond du trésor et revenu de matériaux du niveau', () => {
     const wrapper = show(profile())
     expect(text(wrapper, '[data-test="current"] h3')).toContain('niveau 5 / 10')
-    expect(text(wrapper, '[data-test="current"] [data-fact="rooms"]')).toBe('8 salles au maximum')
-    expect(text(wrapper, '[data-test="current"] [data-fact="budget"]')).toBe('110 points de défense')
+    expect(text(wrapper, '[data-test="current"] [data-fact="rooms"]')).toBe('10 salles au maximum')
+    expect(text(wrapper, '[data-test="current"] [data-fact="budget"]')).toBe('450 points de défense')
     expect(text(wrapper, '[data-test="current"] [data-fact="cap"]')).toBe('6000 or de trésor au plus (600 or par heure)')
     expect(text(wrapper, '[data-test="current"] [data-fact="income"]')).toBe('10 matériaux par heure (jusqu’à 250)')
   })
@@ -33,15 +33,15 @@ describe('WorkshopScreen : niveau suivant', () => {
     expect(text(wrapper, '[data-test="next"] h3')).toBe('Niveau 4')
     expect(text(wrapper, '[data-test="price-gold"]')).toBe('3500 or')
     expect(text(wrapper, '[data-test="price-materials"]')).toBe('70 matériaux')
-    expect(text(wrapper, '[data-test="next"] [data-fact="rooms"]')).toBe('6 salles')
-    expect(text(wrapper, '[data-test="next"] [data-fact="budget"]')).toBe('80 → 95 points de défense')
+    expect(text(wrapper, '[data-test="next"] [data-fact="rooms"]')).toBe('8 salles')
+    expect(text(wrapper, '[data-test="next"] [data-fact="budget"]')).toBe('340 → 390 points de défense')
     const unlocks = wrapper.findAll('[data-test="next"] [data-fact="unlock"]').map((li) => li.text())
-    expect(unlocks).toEqual(['Débloque : Herse', 'Débloque : Bouclier'])
+    expect(unlocks).toEqual(['Débloque : Lame horizontale', 'Débloque : Mage noir'])
   })
 
   test('les salles et le plafond changent par paliers', () => {
     const wrapper = show(profile({ level: 4, gold: 99999, materials: 999 }))
-    expect(text(wrapper, '[data-test="next"] [data-fact="rooms"]')).toBe('6 → 8 salles')
+    expect(text(wrapper, '[data-test="next"] [data-fact="rooms"]')).toBe('8 → 10 salles')
     expect(text(wrapper, '[data-test="next"] [data-fact="cap"]')).toBe('3000 → 6000 or de trésor au plus')
   })
 
