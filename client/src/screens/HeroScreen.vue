@@ -49,7 +49,7 @@ defineEmits<{ select: [hero: HeroId]; back: [] }>()
             <span class="hero-skill-icon" aria-hidden="true"><Icon :name="skill.icon" /></span>
             <span class="hero-skill-text"><strong>{{ i + 1 }} · {{ skill.name }}</strong> ({{ cooldownSeconds(id, i) }} s) : {{ skill.description }}</span>
           </span>
-          <span class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }} (effet à venir avec les gardiens)</span>
+          <span class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }}</span>
         </button>
       </li>
     </ul>

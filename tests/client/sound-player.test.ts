@@ -6,6 +6,7 @@ import { SettingsStore } from '../../client/src/settings.ts'
 // jsdom n'a pas Web Audio : un contexte minimal qui note ce qui est joué.
 function fakeContext(initial: 'running' | 'suspended' = 'running') {
   const started: { volume: number }[] = []
+  const loops: { stopped: boolean }[] = []
   const ended: (() => void)[] = []
   const node = () => ({ connect: (next: unknown) => next, disconnect() {} })
   const context = {
@@ -16,14 +17,37 @@ function fakeContext(initial: 'running' | 'suspended' = 'running') {
       context.state = 'running'
     }),
     createDynamicsCompressor: () => node(),
-    createGain: () => ({ ...node(), gain: { value: 1 } }),
+    createGain: () => {
+      const gain = {
+        value: 1,
+        setValueAtTime(v: number) {
+          gain.value = v
+        },
+        linearRampToValueAtTime(v: number) {
+          gain.value = v
+        },
+      }
+      return { ...node(), gain }
+    },
+    suspend: vi.fn(async () => {
+      context.state = 'suspended'
+    }),
     createBufferSource: () => {
       let level: { gain: { value: number } } | null = null
+      let loop: { stopped: boolean } | null = null
       const source = {
         buffer: null as unknown,
+        loop: false,
+        stop: () => {
+          if (loop) loop.stopped = true
+        },
         onended: null as null | (() => void),
         connect: (next: { gain: { value: number }; connect: (n: unknown) => unknown }) => (level = next) && next,
         start: () => {
+          if (source.loop) {
+            loops.push((loop = { stopped: false }))
+            return
+          }
           started.push({ volume: level!.gain.value })
           ended.push(() => source.onended?.())
         },
@@ -32,7 +56,7 @@ function fakeContext(initial: 'running' | 'suspended' = 'running') {
     },
     decodeAudioData: async (data: ArrayBuffer) => data as unknown as AudioBuffer,
   }
-  return { context, started, ended }
+  return { context, started, loops, ended }
 }
 
 async function setup(initial?: 'running' | 'suspended', fetchFile = vi.fn(async () => new ArrayBuffer(8))) {
@@ -117,5 +141,71 @@ describe('SoundPlayer', () => {
     player.unlock()
     expect(() => player.play('hurt')).not.toThrow()
     expect(getSoundPlayer()).toBe(getSoundPlayer())
+  })
+})
+
+describe('SoundPlayer : musique', () => {
+  const settle = () => new Promise((r) => setTimeout(r, 0))
+  const playing = (loops: { stopped: boolean }[]) => loops.filter((l) => !l.stopped).length
+
+  test('tourne en boucle quand on la demande, une seule fois, et s’arrête en raid', async () => {
+    const { player, loops, fetchFile } = await setup()
+    player.setMusic(true)
+    player.setMusic(true)
+    await settle()
+    expect(playing(loops)).toBe(1)
+    expect(fetchFile.mock.calls.map((c) => (c as unknown as [string])[0])).toContain('/sounds/music-menu.wav')
+    player.setMusic(false)
+    expect(playing(loops)).toBe(0)
+    player.setMusic(true)
+    await settle()
+    expect(playing(loops)).toBe(1)
+    expect(loops).toHaveLength(2)
+  })
+
+  test('entrer en raid pendant son chargement ne la lance pas', async () => {
+    const { player, loops } = await setup()
+    player.setMusic(true)
+    player.setMusic(false)
+    await settle()
+    expect(loops).toHaveLength(0)
+  })
+
+  test('le réglage « Musique » la coupe et la relance, sans toucher aux bruitages', async () => {
+    const { player, loops, started, settings } = await setup()
+    player.setMusic(true)
+    await settle()
+    settings.set({ music: false })
+    expect(playing(loops)).toBe(0)
+    player.play('click')
+    expect(started).toHaveLength(1)
+    settings.set({ music: true })
+    await settle()
+    expect(playing(loops)).toBe(1)
+  })
+
+  test('demandée avant tout geste : elle démarre au premier', async () => {
+    const { player, loops } = await setup('suspended')
+    player.setMusic(true)
+    await settle()
+    expect(loops).toHaveLength(0)
+    const stop = player.listenForGesture()
+    window.dispatchEvent(new Event('pointerdown'))
+    await settle()
+    expect(playing(loops)).toBe(1)
+    stop()
+  })
+
+  test('onglet caché : le son est suspendu, et repris au retour', async () => {
+    const { player, context } = await setup()
+    const stop = player.listenForGesture()
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(context.suspend).toHaveBeenCalled()
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(context.resume).toHaveBeenCalled()
+    hidden.mockRestore()
+    stop()
   })
 })

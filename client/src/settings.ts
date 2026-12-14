@@ -6,13 +6,15 @@ export interface Settings {
   reduceMotion: boolean
   // Décor 3D animé derrière les menus ; coupé, il ne reste que le ciel en dégradé (économise la batterie).
   backdrop3d: boolean
-  // Sons du raid et des replays.
+  // Bruitages des raids, des replays et des menus.
   sound: boolean
+  // Musique des menus et de l'éditeur.
+  music: boolean
   // Vibrations du téléphone pendant un raid.
   vibration: boolean
 }
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true, reduceMotion: false, backdrop3d: true, sound: true, vibration: true }
+export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true, reduceMotion: false, backdrop3d: true, sound: true, music: true, vibration: true }
 
 const STORAGE_KEY = 'pylfaur:settings'
 

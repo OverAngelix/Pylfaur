@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { CASTLE_VERSION, DEFAULT_HERO, MODULAR_CASTLE_VERSION, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
 import type { CastlePlan, HeroId, Room } from '@pylfaur/sim'
 import { ApiError } from './api.ts'
+import { getSoundPlayer } from './audio/sound-player.ts'
 import { checkSession, logout } from './auth-api.ts'
 import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
 import type { CastleSummary } from './castles-api.ts'
@@ -43,6 +44,12 @@ applyMotionSetting(settings)
 // Le splash reste affiché tant que le serveur, le profil et le décor ne sont pas prêts.
 const { complete: completeBoot, progress: bootProgress, label: bootLabel, finished: bootFinished } = useBoot()
 const backdrop = computed(() => backdropFor(screen.value, session.value !== null))
+// La musique accompagne les menus et l'éditeur, et se tait dès qu'on joue ou qu'on regarde un raid.
+watch(
+  () => screen.value === 'raid-other' || screen.value === 'test' || screen.value === 'replay',
+  (inRaid) => getSoundPlayer().setMusic(!inRaid),
+  { immediate: true },
+)
 // Or, trophées et état de mon château, affichés dans le menu.
 const profile = ref<Profile | null>(null)
 const testRoom = ref<Room | null>(null)
@@ -199,7 +206,11 @@ const publishAction: RaidAction = {
   run: async (raid) => {
     const plan = testPlan
     if (!plan) return { ok: false, message: 'Aucun château à publier.' }
-    const published = await withToken((token) => publishCastle(token, plan, raid.replay()))
+    const published = await withToken((token) => publishCastle(token, plan, raid.replay())).catch((error: unknown) => {
+      getSoundPlayer().play('error')
+      throw error
+    })
+    getSoundPlayer().play('publish')
     return {
       ok: true,
       message: published.created
@@ -272,7 +283,9 @@ async function upgrade(): Promise<void> {
     const updated = await withToken((token) => upgradeCastle(token))
     profile.value = updated
     workshopDone.value = `Ton château passe au niveau ${updated.level} !`
+    getSoundPlayer().play('upgrade')
   } catch (error) {
+    getSoundPlayer().play('error')
     workshopError.value = errorText(error)
     await refreshProfile()
   } finally {

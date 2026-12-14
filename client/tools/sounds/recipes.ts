@@ -130,4 +130,21 @@ export const RECIPES: Record<SoundId, readonly Layer[]> = {
   ],
   timeout: muffled(2000, [note(440, 0, 0.3, 0.5, 'square'), note(440, 0.34, 0.3, 0.5, 'square'), note(294, 0.68, 0.6, 0.55, 'square')]),
   countdown: [{ wave: 'sine', freq: 1040, dur: 0.09, gain: 0.7, curve: 2.5 }],
+
+  // Menus et éditeur
+  click: [
+    { wave: 'triangle', freq: 620, to: 420, dur: 0.06, gain: 0.7, curve: 3 },
+    { wave: 'noise', dur: 0.015, gain: 0.3, highpass: 3000 },
+  ],
+  place: [
+    { wave: 'triangle', freq: 260, to: 170, dur: 0.09, gain: 0.8, curve: 3 },
+    { wave: 'noise', dur: 0.04, gain: 0.45, lowpass: 1800, curve: 3 },
+  ],
+  erase: [{ wave: 'noise', dur: 0.12, gain: 0.8, attack: 0.02, lowpass: 3000, lowpassTo: 600, highpass: 300 }],
+  upgrade: [
+    note(392, 0, 0.14), note(523, 0.1, 0.14), note(659, 0.2, 0.14), note(784, 0.3, 0.5, 0.55), note(1047, 0.42, 0.5, 0.35),
+    { wave: 'noise', at: 0.3, dur: 0.5, gain: 0.2, attack: 0.1, highpass: 5000 },
+  ],
+  publish: [note(523, 0, 0.16), note(784, 0.12, 0.16), note(1047, 0.24, 0.55, 0.55), note(659, 0.24, 0.55, 0.3)],
+  error: muffled(1600, [note(220, 0, 0.12, 0.6, 'square'), note(185, 0.13, 0.2, 0.6, 'square')]),
 }

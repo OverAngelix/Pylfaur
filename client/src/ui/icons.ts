@@ -43,6 +43,7 @@ export const ICONS = {
   materials: { fill: ['M3 15h8v5H3z', 'M13 15h8v5h-8z', 'M8 9h8v5H8z', 'M10.5 3.5h3V8h-3z'] },
   arrowUp: { stroke: ['M12 20V5', 'M6 11l6-6 6 6'] },
   sound: { fill: ['M4 9h4l5-4.5v15L8 15H4z'], stroke: ['M16 8.8a4.5 4.5 0 0 1 0 6.4', 'M18.8 6a8.5 8.5 0 0 1 0 12'] },
+  music: { stroke: ['M9 17.5V5l10-2v12.5'], discs: [[6.5, 17.5, 2.8], [16.5, 15.5, 2.8]] },
   vibrate: { fill: ['M9 4h6a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'], stroke: ['M5 8.5v7', 'M2.5 10.5v3', 'M19 8.5v7', 'M21.5 10.5v3'] },
   back: { stroke: ['M15 5l-7 7 7 7'] },
   refresh: { stroke: ['M20 12a8 8 0 1 1-2.6-5.9', 'M20 4v5h-5'] },

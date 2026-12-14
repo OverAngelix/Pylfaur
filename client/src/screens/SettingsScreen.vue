@@ -15,7 +15,8 @@ interface Option {
 }
 
 const OPTIONS: readonly Option[] = [
-  { key: 'sound', label: 'Sons', description: 'Bruitages pendant les raids et les replays.', icon: 'sound' },
+  { key: 'sound', label: 'Sons', description: 'Bruitages des raids, des replays et des menus.', icon: 'sound' },
+  { key: 'music', label: 'Musique', description: 'La musique des menus et de l’éditeur.', icon: 'music' },
   { key: 'vibration', label: 'Vibrations', description: 'Le téléphone vibre quand ton héros est touché. Sans effet sur iPhone.', icon: 'vibrate' },
   { key: 'showFps', label: 'Afficher les FPS', description: 'Compteur d’images par seconde pendant un raid, utile pour repérer un appareil trop lent.', icon: 'bolt' },
   { key: 'reduceMotion', label: 'Animations réduites', description: 'Fige le décor, coupe les animations, la secousse et les éclats du raid.', icon: 'sparkle' },

@@ -13,7 +13,7 @@ function memoryStorage(initial?: string) {
 
 describe('parseSettings', () => {
   test('par défaut : FPS affichés, animations et décor 3D actifs', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ showFps: true, reduceMotion: false, backdrop3d: true, sound: true, vibration: true })
+    expect(DEFAULT_SETTINGS).toEqual({ showFps: true, reduceMotion: false, backdrop3d: true, sound: true, music: true, vibration: true })
     expect(parseSettings(undefined)).toEqual(DEFAULT_SETTINGS)
   })
 

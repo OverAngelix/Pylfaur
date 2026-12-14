@@ -1,11 +1,14 @@
 import { getSettings } from '../settings.ts'
 import type { SettingsStore } from '../settings.ts'
-import { SOUNDS } from './sound-manifest.ts'
+import { MUSIC, SOUNDS } from './sound-manifest.ts'
 import type { SoundAsset, SoundId } from './sound-manifest.ts'
 
 // Écart minimal entre deux départs du même son, en secondes : sans lui, plusieurs ticks rapprochés s'empilent.
 const MIN_GAP = 0.06
 const MAX_VOICES = 16
+// Fondus de la musique, en secondes.
+const FADE_IN = 1.2
+const FADE_OUT = 0.4
 
 export interface SoundOutput {
   // Charge les fichiers à l'avance (sans effet s'ils le sont déjà).
@@ -36,8 +39,13 @@ export class SoundPlayer implements SoundOutput {
   private readonly lastStart = new Map<SoundId, number>()
   private loading: Promise<void> | null = null
   private voices = 0
+  private musicWanted = false
+  private music: { source: AudioBufferSourceNode; level: GainNode } | null = null
+  private musicBuffer: Promise<AudioBuffer | null> | null = null
 
-  constructor(private readonly options: SoundPlayerOptions) {}
+  constructor(private readonly options: SoundPlayerOptions) {
+    options.settings.subscribe(() => this.syncMusic())
+  }
 
   // Les navigateurs n'autorisent le son qu'après un geste, et l'iPhone le suspend au retour d'arrière-plan :
   // on le (ré)active à chaque geste. Renvoie de quoi arrêter d'écouter.
@@ -45,14 +53,30 @@ export class SoundPlayer implements SoundOutput {
     const unlock = () => this.unlock()
     const events = ['pointerdown', 'touchend', 'keydown'] as const
     for (const name of events) target.addEventListener(name, unlock, true)
+    // Onglet caché : tout se tait, la musique comprise.
+    const visibility = () => {
+      if (target.document.hidden) this.context?.suspend().catch(() => {})
+      else this.unlock()
+    }
+    target.document.addEventListener('visibilitychange', visibility)
     return () => {
       for (const name of events) target.removeEventListener(name, unlock, true)
+      target.document.removeEventListener('visibilitychange', visibility)
     }
   }
 
   unlock(): void {
     const context = this.ensureContext()
-    if (context && context.state !== 'running') context.resume().catch(() => {})
+    if (!context) return
+    void this.load()
+    if (context.state === 'running') this.syncMusic()
+    else context.resume().then(() => this.syncMusic()).catch(() => {})
+  }
+
+  // La musique est demandée dans les menus et l'éditeur, coupée pendant un raid ou un replay.
+  setMusic(wanted: boolean): void {
+    this.musicWanted = wanted
+    this.syncMusic()
   }
 
   load(): Promise<void> {
@@ -85,6 +109,53 @@ export class SoundPlayer implements SoundOutput {
     source.start()
   }
 
+  private shouldPlayMusic(): boolean {
+    return this.musicWanted && this.options.settings.get().music && this.context?.state === 'running'
+  }
+
+  private syncMusic(): void {
+    if (!this.shouldPlayMusic()) {
+      this.stopMusic()
+      return
+    }
+    if (this.music) return
+    const context = this.context as AudioContext
+    this.musicBuffer ??= this.loadFile(context, MUSIC.file)
+    void this.musicBuffer.then((buffer) => {
+      // Entre-temps, on a pu entrer en raid ou couper la musique, ou un autre appel l'a déjà lancée.
+      if (!buffer || this.music || !this.output || !this.shouldPlayMusic()) return
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.loop = true
+      const level = context.createGain()
+      level.gain.setValueAtTime(0, context.currentTime)
+      level.gain.linearRampToValueAtTime(MUSIC.volume, context.currentTime + FADE_IN)
+      source.connect(level).connect(this.output)
+      source.start()
+      this.music = { source, level }
+    })
+  }
+
+  private stopMusic(): void {
+    if (!this.music || !this.context) return
+    const { source, level } = this.music
+    this.music = null
+    const end = this.context.currentTime + FADE_OUT
+    level.gain.setValueAtTime(level.gain.value, this.context.currentTime)
+    level.gain.linearRampToValueAtTime(0, end)
+    source.stop(end)
+  }
+
+  private async loadFile(context: AudioContext, file: string): Promise<AudioBuffer | null> {
+    const fetchFile = this.options.fetchFile ?? fetchSound
+    try {
+      return await context.decodeAudioData(await fetchFile(`${this.options.baseUrl ?? '/'}sounds/${file}`))
+    } catch {
+      // Un fichier manquant ou illisible rend ce son muet, sans gêner le jeu.
+      return null
+    }
+  }
+
   private ensureContext(): AudioContext | null {
     if (this.context || !this.options.createContext) return this.context
     try {
@@ -101,15 +172,10 @@ export class SoundPlayer implements SoundOutput {
 
   private async loadAll(context: AudioContext): Promise<void> {
     const assets = this.options.assets ?? SOUNDS
-    const fetchFile = this.options.fetchFile ?? fetchSound
-    const base = this.options.baseUrl ?? '/'
     await Promise.all(
       (Object.keys(assets) as SoundId[]).map(async (id) => {
-        try {
-          this.buffers.set(id, await context.decodeAudioData(await fetchFile(`${base}sounds/${assets[id].file}`)))
-        } catch {
-          // Un fichier manquant ou illisible rend ce son muet, sans gêner le jeu.
-        }
+        const buffer = await this.loadFile(context, assets[id].file)
+        if (buffer) this.buffers.set(id, buffer)
       }),
     )
   }

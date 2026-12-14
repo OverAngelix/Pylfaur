@@ -3,16 +3,17 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
-import { SOUNDS } from '../../client/src/audio/sound-manifest.ts'
+import { MUSIC, SOUNDS, UI_SOUND_IDS } from '../../client/src/audio/sound-manifest.ts'
 import { RAID_EVENT_KINDS } from '../../client/src/game/raid-events.ts'
-import { OUTPUT_DIR, generateSounds } from '../../client/tools/sounds/generate.ts'
+import { LOOP_SECONDS, MUSIC_SAMPLE_RATE, renderMenuMusic } from '../../client/tools/sounds/music.ts'
+import { BUILDERS, OUTPUT_DIR, generateSounds } from '../../client/tools/sounds/generate.ts'
 import { RECIPES } from '../../client/tools/sounds/recipes.ts'
 import { SAMPLE_RATE, encodeWav, normalize, render } from '../../client/tools/sounds/synth.ts'
 
 describe('fichiers son', () => {
-  test('chaque événement du raid a son fichier, présent et non vide', () => {
-    expect(Object.keys(SOUNDS).sort()).toEqual([...RAID_EVENT_KINDS].sort())
-    for (const { file, volume } of Object.values(SOUNDS)) {
+  test('chaque événement du raid et chaque son de menu a son fichier, et la musique aussi', () => {
+    expect(Object.keys(SOUNDS).sort()).toEqual([...RAID_EVENT_KINDS, ...UI_SOUND_IDS].sort())
+    for (const { file, volume } of [...Object.values(SOUNDS), MUSIC]) {
       // Seule la présence est vérifiée : un fichier remplacé peut avoir n'importe quel format.
       expect(statSync(join(OUTPUT_DIR, file)).size, file).toBeGreaterThan(500)
       expect(volume).toBeGreaterThan(0)
@@ -45,6 +46,21 @@ describe('synthétiseur', () => {
   })
 })
 
+describe('musique des menus', () => {
+  const samples = renderMenuMusic()
+
+  test('une boucle de la longueur voulue, audible et sans saturation', () => {
+    expect(samples.length).toBe(Math.round(LOOP_SECONDS * MUSIC_SAMPLE_RATE))
+    expect(LOOP_SECONDS).toBeGreaterThan(30)
+    expect(samples.every(Number.isFinite)).toBe(true)
+    expect(samples.some((s) => Math.abs(s) > 0.2)).toBe(true)
+  })
+
+  test('la fin rejoint le début sans coupure', () => {
+    expect(Math.abs(samples[0]! - samples.at(-1)!)).toBeLessThan(0.15)
+  })
+})
+
 describe('commande sounds', () => {
   let directory = ''
   afterEach(() => rmSync(directory, { recursive: true, force: true }))
@@ -55,7 +71,7 @@ describe('commande sounds', () => {
     temp()
     writeFileSync(join(directory, 'hurt.wav'), 'mon son')
     const written = generateSounds([], directory)
-    expect(written).toHaveLength(Object.keys(RECIPES).length - 1)
+    expect(written).toHaveLength(Object.keys(BUILDERS).length - 1)
     expect(read('hurt')).toBe('mon son')
     expect(generateSounds([], directory)).toEqual([])
   })
@@ -67,7 +83,7 @@ describe('commande sounds', () => {
     expect(generateSounds(['hurt'], directory)).toEqual(['hurt'])
     expect(read('hurt').startsWith('RIFF')).toBe(true)
     expect(read('swing')).toBe('autre son')
-    expect(generateSounds(['--all'], directory)).toHaveLength(Object.keys(RECIPES).length)
+    expect(generateSounds(['--all'], directory)).toHaveLength(Object.keys(BUILDERS).length)
     expect(read('swing').startsWith('RIFF')).toBe(true)
   })
 

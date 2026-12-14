@@ -5,7 +5,7 @@ import type { Settings } from '../../client/src/settings.ts'
 import SettingsScreen from '../../client/src/screens/SettingsScreen.vue'
 
 const show = (settings: Settings = DEFAULT_SETTINGS) => mount(SettingsScreen, { props: { settings } })
-const KEYS = ['sound', 'vibration', 'showFps', 'reduceMotion', 'backdrop3d'] as const
+const KEYS = ['sound', 'music', 'vibration', 'showFps', 'reduceMotion', 'backdrop3d'] as const
 
 describe('SettingsScreen', () => {
   test('un interrupteur par réglage, avec libellé, explication et icône', () => {

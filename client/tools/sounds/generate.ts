@@ -5,24 +5,31 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { MUSIC_SAMPLE_RATE, renderMenuMusic } from './music.ts'
 import { RECIPES } from './recipes.ts'
 import { encodeWav, normalize, render } from './synth.ts'
 
 export const OUTPUT_DIR = fileURLToPath(new URL('../../public/sounds', import.meta.url))
 
+// Chaque fichier à fabriquer, et comment.
+export const BUILDERS: Readonly<Record<string, () => Uint8Array>> = {
+  ...Object.fromEntries(Object.entries(RECIPES).map(([id, layers]) => [id, () => encodeWav(normalize(render(layers)))])),
+  'music-menu': () => encodeWav(normalize(renderMenuMusic()), MUSIC_SAMPLE_RATE),
+}
+
 export function generateSounds(args: readonly string[], directory: string = OUTPUT_DIR): string[] {
   const all = args.includes('--all')
   const wanted = args.filter((a) => a !== '--all')
-  const unknown = wanted.filter((id) => !(id in RECIPES))
-  if (unknown.length > 0) throw new Error(`Son inconnu : ${unknown.join(', ')}. Sons connus : ${Object.keys(RECIPES).join(', ')}`)
+  const unknown = wanted.filter((id) => !(id in BUILDERS))
+  if (unknown.length > 0) throw new Error(`Son inconnu : ${unknown.join(', ')}. Sons connus : ${Object.keys(BUILDERS).join(', ')}`)
 
   mkdirSync(directory, { recursive: true })
   const written: string[] = []
-  for (const [id, layers] of Object.entries(RECIPES)) {
+  for (const [id, build] of Object.entries(BUILDERS)) {
     const path = join(directory, `${id}.wav`)
     const regenerate = all || wanted.includes(id)
     if (!regenerate && (wanted.length > 0 || existsSync(path))) continue
-    writeFileSync(path, encodeWav(normalize(render(layers))))
+    writeFileSync(path, build())
     written.push(id)
   }
   return written

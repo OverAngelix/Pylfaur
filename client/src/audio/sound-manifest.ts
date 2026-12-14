@@ -1,6 +1,11 @@
 import type { RaidEventKind } from '../game/raid-events.ts'
 
-export type SoundId = RaidEventKind
+// Sons des menus et de l'éditeur.
+export const UI_SOUND_IDS = ['click', 'place', 'erase', 'upgrade', 'publish', 'error'] as const
+
+export type UiSoundId = (typeof UI_SOUND_IDS)[number]
+
+export type SoundId = RaidEventKind | UiSoundId
 
 export interface SoundAsset {
   // Nom du fichier dans client/public/sounds/.
@@ -48,4 +53,13 @@ export const SOUNDS: Record<SoundId, SoundAsset> = {
   defeat: sound('defeat', 0.8),
   timeout: sound('timeout', 0.75),
   countdown: sound('countdown', 0.5),
+  click: sound('click', 0.35),
+  place: sound('place', 0.45),
+  erase: sound('erase', 0.35),
+  upgrade: sound('upgrade', 0.65),
+  publish: sound('publish', 0.65),
+  error: sound('error', 0.35),
 }
+
+// La musique en boucle des menus et de l'éditeur (chargée à part : le fichier est plus lourd).
+export const MUSIC: SoundAsset = { file: 'music-menu.wav', volume: 0.3 }

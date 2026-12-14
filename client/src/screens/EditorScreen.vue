@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { RoomTemplateId } from '@pylfaur/sim'
+import { getSoundPlayer } from '../audio/sound-player.ts'
+import { editorSound } from '../audio/ui-sounds.ts'
 import type { CastleEditor, Tool } from '../editor/castle-editor.ts'
 import { EditorCanvas } from '../editor/editor-canvas.ts'
 import { readEditorState } from '../editor/editor-ui-state.ts'
@@ -20,7 +22,10 @@ let unsubscribe: (() => void) | null = null
 
 onMounted(() => {
   unsubscribe = props.editor.subscribe(() => {
-    state.value = readEditorState(props.editor)
+    const next = readEditorState(props.editor)
+    const sound = editorSound(state.value, next)
+    if (sound) getSoundPlayer().play(sound)
+    state.value = next
   })
   state.value = readEditorState(props.editor)
   if (!container.value) return
