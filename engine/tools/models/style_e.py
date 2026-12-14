@@ -22,29 +22,30 @@ def floor(variant=0):
     part.add(kit.box(0.985, 0.985, 0.1, 0.008), FLOOR[variant], at=(0, 0, -0.05))
     for x in (-0.36, 0.36):
         for y in (-0.36, 0.36):
-            part.add(kit.cylinder(0.035, 0.008, 10), GROOVE, at=(x, y, 0.001))
+            part.add(kit.disc(0.035), GROOVE, at=(x, y, 0.001))
     if variant:
         part.add(kit.box(0.5, 0.022, 0.008), 0x5A1410, at=(0, 0.19, 0.001), material=kit.glow(0x5E120C))
     return kit.node('floor', part)
 
 
 def wall():
+    """Répété des centaines de fois dans un grand château : arêtes vives et peu de triangles."""
     part = kit.Part(ink=INK)
-    part.add(kit.box(0.94, 0.94, 0.86, 0.01), CONCRETE_DARK, at=(0, 0, 0.43))
+    part.add(kit.box(0.94, 0.94, 0.86), CONCRETE_DARK, at=(0, 0, 0.43))
     for quarter in range(4):
         angle = quarter * math.pi / 2
         forward = (math.sin(angle), -math.cos(angle))
         side = (math.cos(angle), math.sin(angle))
         for x, z, w, h in ((-0.215, 0.3, 0.45, 0.56), (0.24, 0.43, 0.38, 0.82)):
             at = (0.47 * forward[0] + x * side[0], 0.47 * forward[1] + x * side[1], z)
-            part.add(kit.box(w, 0.055, h, 0.008), CONCRETE if x < 0 else kit.shade(CONCRETE, 0.93), at=at, rotate=(0, 0, angle))
+            part.add(kit.box(w, 0.055, h), CONCRETE if x < 0 else kit.shade(CONCRETE, 0.93), at=at, rotate=(0, 0, angle))
             for dz in (-h * 0.3, h * 0.3):
-                hole = (0.502 * forward[0] + x * side[0], 0.502 * forward[1] + x * side[1], z + dz)
-                part.add(kit.cylinder(0.028, 0.012, 10), GROOVE, at=hole, rotate=(math.pi / 2, 0, angle), ink=0)
+                hole = (0.499 * forward[0] + x * side[0], 0.499 * forward[1] + x * side[1], z + dz)
+                part.add(kit.disc(0.028), GROOVE, at=hole, rotate=(math.pi / 2, 0, angle), ink=0)
         strip = (0.478 * forward[0] - 0.215 * side[0], 0.478 * forward[1] - 0.215 * side[1], 0.66)
         part.add(kit.box(0.38, 0.015, 0.035), RED, at=strip, rotate=(0, 0, angle), material=kit.glow(RED), ink=0)
     part.add(kit.box(1.0, 1.0, 0.13, 0.012), CONCRETE, at=(0, 0, 0.93))
-    part.add(kit.box(0.46, 0.46, 0.09, 0.01), kit.shade(CONCRETE, 1.08), at=(-0.18, 0.15, 1.04))
+    part.add(kit.box(0.46, 0.46, 0.09), kit.shade(CONCRETE, 1.08), at=(-0.18, 0.15, 1.04))
     return kit.node('wall', part)
 
 

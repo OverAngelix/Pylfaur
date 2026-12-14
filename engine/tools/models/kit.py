@@ -83,6 +83,13 @@ def prism(points, depth, axis='y'):
     return bm
 
 
+def disc(radius, sides=6):
+    """Pastille d'une seule face, tournée vers +Z : un trou de coffrage pour quelques triangles."""
+    bm = bmesh.new()
+    bmesh.ops.create_circle(bm, cap_ends=True, radius=radius, segments=sides)
+    return bm
+
+
 def lathe(profile, sides=16):
     """Pièce tournée autour de Z. profile : [(rayon, z)] de bas en haut ; un rayon nul ferme la forme en pointe."""
     bm = bmesh.new()
