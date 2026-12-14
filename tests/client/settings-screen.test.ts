@@ -67,3 +67,18 @@ describe('SettingsScreen : volumes', () => {
     expect(wrapper.emitted('change')![0]).toEqual([{ sfxVolume: 35 }])
   })
 })
+
+describe('SettingsScreen : groupes', () => {
+  test('trois groupes titrés : Son, Jeu, Affichage', () => {
+    expect(show().findAll('.settings-group-title').map((t) => t.text())).toEqual(['Son', 'Jeu', 'Affichage'])
+  })
+
+  test('chaque interrupteur est dans le bon groupe', () => {
+    const groups = show().findAll('.settings-group')
+    const keys = (i: number) => groups[i]!.findAll('[role="switch"]').map((s) => s.attributes('data-setting'))
+    expect(keys(0)).toEqual([])
+    expect(keys(1)).toEqual(['vibration', 'showFps'])
+    expect(keys(2)).toEqual(['reduceMotion', 'backdrop3d'])
+    expect(groups[0]!.find('.settings-volumes').exists()).toBe(true)
+  })
+})

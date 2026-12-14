@@ -63,7 +63,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
 </script>
 
 <template>
-  <div class="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+  <div class="tutorial themed" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="tutorial-card card">
       <header class="tutorial-header">
         <span class="tutorial-count">{{ page + 1 }} / {{ PAGES.length }}</span>
@@ -85,7 +85,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
         <template v-else-if="page === 1">
           <ul class="tutorial-heroes">
             <li v-for="id in HERO_IDS" :key="id" :data-hero="id">
-              <span class="tutorial-hero-icon" aria-hidden="true"><Icon :name="HERO_ICON[id]" /></span>
+              <span class="tutorial-hero-icon" aria-hidden="true"><img :src="`/portraits/${id}.webp`" alt="" width="56" height="72" loading="lazy" decoding="async" /></span>
               <span>
                 <strong>{{ HERO_INFO[id].name }}</strong> · {{ HERO_INFO[id].role }} · {{ HEROES[id].maxHp }} PV
                 <span class="tutorial-sub">{{ HERO_INFO[id].skills.map((s) => s.name).join(', ') }}</span>

@@ -74,3 +74,22 @@ describe('HeroScreen', () => {
     expect(wrapper.get('[data-hero="mage"].hero-card').text()).toContain('Fort contre : Archer')
   })
 })
+
+describe('HeroScreen : portraits', () => {
+  test('chaque carte montre le portrait de son héros, décoratif et chargé à la demande', () => {
+    const wrapper = show({ hero: 'sword' })
+    for (const id of HERO_IDS) {
+      const img = wrapper.get(`[data-hero="${id}"].hero-card .hero-portrait`)
+      expect(img.attributes('src')).toBe(`/portraits/${id}.webp`)
+      expect(img.attributes('alt')).toBe('')
+      expect(img.attributes('loading')).toBe('lazy')
+      expect(wrapper.get(`[data-hero="${id}"].hero-card .hero-figure`).attributes('aria-hidden')).toBe('true')
+    }
+  })
+
+  test('le nom reste lisible par un lecteur d’écran malgré l’image décorative', () => {
+    const card = show({ hero: 'mage' }).get('[data-hero="mage"].hero-card')
+    expect(card.get('.hero-name').text()).toBe('Mage')
+    expect(card.get('.hero-role').text()).toBe('Polyvalent, dégâts de zone')
+  })
+})

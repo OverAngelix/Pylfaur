@@ -5,8 +5,6 @@ import { HERO_INFO, cooldownSeconds, speedInTiles } from '../hero-info.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 
-const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const
-
 // `hero` : héros actuellement choisi. Choisir un autre l'enregistre tout de suite (le parent s'en charge).
 defineProps<{ hero: HeroId; busy?: boolean; error?: string }>()
 defineEmits<{ select: [hero: HeroId]; back: [] }>()
@@ -34,22 +32,28 @@ defineEmits<{ select: [hero: HeroId]; back: [] }>()
           :disabled="busy"
           @click="$emit('select', id)"
         >
-          <span class="hero-card-title">
-            <span class="hero-swatch" :data-hero="id" aria-hidden="true"><Icon :name="HERO_ICON[id]" /></span>
-            <span class="hero-name">{{ HERO_INFO[id].name }}</span>
-            <span class="hero-role">{{ HERO_INFO[id].role }}</span>
-            <span v-if="id === hero" class="hero-chosen-mark"><Icon name="check" />choisi</span>
+          <span class="hero-figure" aria-hidden="true">
+            <img class="hero-portrait" :src="`/portraits/${id}.webp`" alt="" width="560" height="720" loading="lazy" decoding="async" />
           </span>
-          <span class="hero-stats">
-            <span class="chip chip-hp"><Icon name="heart" />{{ HEROES[id].maxHp }} PV</span>
-            <span class="chip chip-speed"><Icon name="bolt" />{{ speedInTiles(id) }} cases/s</span>
+          <span class="hero-head">
+            <span class="hero-card-title">
+              <span class="hero-name">{{ HERO_INFO[id].name }}</span>
+              <span class="hero-role">{{ HERO_INFO[id].role }}</span>
+              <span v-if="id === hero" class="hero-chosen-mark"><Icon name="check" />choisi</span>
+            </span>
+            <span class="hero-stats">
+              <span class="chip chip-hp"><Icon name="heart" />{{ HEROES[id].maxHp }} PV</span>
+              <span class="chip chip-speed"><Icon name="bolt" />{{ speedInTiles(id) }} cases/s</span>
+            </span>
           </span>
-          <span class="hero-attack"><Icon name="swords" />{{ HERO_INFO[id].attack }}</span>
-          <span v-for="(skill, i) in HERO_INFO[id].skills" :key="skill.name" class="hero-skill">
-            <span class="hero-skill-icon" aria-hidden="true"><Icon :name="skill.icon" /></span>
-            <span class="hero-skill-text"><strong>{{ i + 1 }} · {{ skill.name }}</strong> ({{ cooldownSeconds(id, i) }} s) : {{ skill.description }}</span>
+          <span class="hero-body">
+            <span class="hero-attack"><Icon name="swords" />{{ HERO_INFO[id].attack }}</span>
+            <span v-for="(skill, i) in HERO_INFO[id].skills" :key="skill.name" class="hero-skill">
+              <span class="hero-skill-icon" aria-hidden="true"><Icon :name="skill.icon" /></span>
+              <span class="hero-skill-text"><strong>{{ i + 1 }} · {{ skill.name }}</strong> ({{ cooldownSeconds(id, i) }} s) : {{ skill.description }}</span>
+            </span>
+            <span class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }}</span>
           </span>
-          <span class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }}</span>
         </button>
       </li>
     </ul>

@@ -23,7 +23,8 @@
     "economy": "npm run economy -w server --",
     "sounds": "node engine/tools/sounds/generate.ts",
     "models": "node engine/tools/models/generate.ts",
-    "backdrop": "node engine/tools/models/backdrop.ts"
+    "backdrop": "node engine/tools/models/backdrop.ts",
+    "portraits": "node engine/tools/models/portraits.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

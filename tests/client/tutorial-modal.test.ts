@@ -85,3 +85,18 @@ describe('TutorialModal', () => {
     expect(text).toContain('250 au début')
   })
 })
+
+describe('TutorialModal : thème et portraits', () => {
+  test('la fenêtre prend le thème citadelle (sinon ses couleurs restent celles du parchemin)', () => {
+    open()
+    expect(wrapper.get('.tutorial').classes()).toContain('themed')
+  })
+
+  test('la page des héros montre leurs portraits', async () => {
+    open()
+    await next()
+    const images = wrapper.findAll('.tutorial-heroes li img')
+    expect(images.map((i) => i.attributes('src'))).toEqual(['/portraits/sword.webp', '/portraits/archer.webp', '/portraits/mage.webp'])
+    for (const image of images) expect(image.attributes('alt')).toBe('')
+  })
+})

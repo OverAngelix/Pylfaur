@@ -144,3 +144,24 @@ describe('RaidListScreen : écrans étroits', () => {
     expect(show().get('[data-action="refresh"]').attributes('aria-label')).toBe('Actualiser')
   })
 })
+
+describe('RaidListScreen : chiffres en colonnes', () => {
+  test('butin, défense et âge ont chacun leur icône', () => {
+    const item = show({ castles }).get('.list-item')
+    expect(item.get('.list-item-loot').text()).toBe('Butin : ~200 or')
+    expect(item.get('.list-item-cost').text()).toBe('Défense : 40 pts')
+    expect(item.get('.list-item-age').text()).toBe('il y a 5 min')
+    for (const part of ['loot', 'cost', 'age']) expect(item.find(`.list-item-${part} svg.icon`).exists()).toBe(true)
+  })
+
+  test('château protégé : la raison remplace les chiffres, avec l’icône de bouclier', () => {
+    const item = show({ castles: [locked({ reason: 'shielded', retryAfterMs: 360_000 })] }).get('.list-item')
+    expect(item.find('.list-item-figures').exists()).toBe(false)
+    expect(item.find('.list-item-reason svg[data-icon="shield"]').exists()).toBe(true)
+  })
+
+  test('liste vide : une plaque avec son icône', () => {
+    const wrapper = show({ castles: [] })
+    expect(wrapper.find('.list-empty svg[data-icon="castle"]').exists()).toBe(true)
+  })
+})

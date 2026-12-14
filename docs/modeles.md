@@ -122,3 +122,16 @@ npm run backdrop -- --draft     # rendu rapide, pour régler la scène
 ```
 
 `engine/tools/models/backdrop.py` écrit `client/public/backdrop/citadel-wide.webp` (paysage) et `citadel-tall.webp` (portrait), puis `client/src/scene/citadel-anchors.json` : la place des balises, des projecteurs et de la porte dans chaque image, que le client anime par-dessus (braises, clignotements, faisceaux). Changer la scène sans refaire les repères est impossible : les deux fichiers viennent du même rendu.
+
+## Portraits des héros
+
+Les portraits de l'écran « Mon héros » et du tutoriel sont des images rendues à partir des modèles du jeu : le GLB de chaque héros est posé sur l'image 0 de son clip `idle`, éclairé comme la citadelle (clé chaude, contre-jour rouge), sur fond transparent.
+
+```bash
+npm run portraits                 # crée les portraits manquants
+npm run portraits -- mage         # refait celui-là (écrase)
+npm run portraits -- --all        # les refait tous ; --draft : rendu rapide
+```
+
+`engine/tools/models/portraits.py` écrit `client/public/portraits/<héros>.webp` (560 × 720, avec transparence). Les accessoires cachés au repos dans le jeu (boules, flèches, sans parent dans le GLB) restent hors de l'image. Pour changer la pose d'un héros, modifier la table `POSES` (clip, image). À refaire après tout changement de tenue ou d'arme d'un héros.
+

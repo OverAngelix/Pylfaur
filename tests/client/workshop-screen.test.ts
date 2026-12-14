@@ -105,3 +105,34 @@ describe('WorkshopScreen : niveau maximum, messages, retour', () => {
     expect(wrapper.emitted('back')).toHaveLength(1)
   })
 })
+
+describe('WorkshopScreen : jauge de niveau', () => {
+  const cells = (wrapper: ReturnType<typeof show>) => wrapper.findAll('[data-test="current"] .level-cell').map((c) => c.attributes('data-state'))
+
+  test('dix crans : atteints, puis le prochain, puis les autres', () => {
+    const wrapper = show(profile({ level: 3 }))
+    expect(cells(wrapper)).toEqual(['done', 'done', 'done', 'next', ...Array<string>(6).fill('locked')])
+    expect(wrapper.get('[data-test="current"] .level-gauge').attributes('aria-label')).toBe('Niveau 3 sur 10')
+  })
+
+  test('le cran du niveau actuel est repéré', () => {
+    const current = show(profile({ level: 4 })).findAll('[data-test="current"] .level-cell[data-current="true"]')
+    expect(current).toHaveLength(1)
+  })
+
+  test('niveau 1 : le prochain est le deuxième cran', () => {
+    expect(cells(show(profile({ level: 1 })))[0]).toBe('done')
+    expect(cells(show(profile({ level: 1 })))[1]).toBe('next')
+  })
+
+  test('niveau maximum : tous les crans allumés, « Citadelle achevée »', () => {
+    const wrapper = show(profile({ level: CASTLE_LEVELS.length }))
+    expect(wrapper.findAll('[data-test="max"] .level-cell').map((c) => c.attributes('data-state'))).toEqual(Array<string>(10).fill('done'))
+    expect(wrapper.get('[data-test="max"]').text()).toContain('Citadelle achevée')
+  })
+
+  test('chaque ligne de chiffres a son icône', () => {
+    const wrapper = show(profile())
+    for (const fact of wrapper.findAll('[data-test="current"] .workshop-facts li')) expect(fact.find('svg.icon').exists()).toBe(true)
+  })
+})

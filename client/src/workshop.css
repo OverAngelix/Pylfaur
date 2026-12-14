@@ -1,0 +1,28 @@
+/* Atelier : le niveau du château en dix crans, ce qu'il apporte et ce que coûte le suivant. */
+.workshop-stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.themed .chip-short { background: linear-gradient(#3a1310, #26100e); box-shadow: inset 0 0 0 1px var(--red); }
+.workshop-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.workshop-title { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 20px var(--font-title); letter-spacing: 0.02em; color: #fff; }
+.workshop-title .icon { width: 24px; height: 24px; color: var(--amber); filter: drop-shadow(0 0 5px rgba(245, 176, 65, 0.6)); }
+.workshop-max { font: 700 14px var(--font-display); color: var(--ink-faint); }
+
+.level-gauge { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.level-cell {
+  height: 14px; background: #0d0b0e; box-shadow: inset 0 0 0 1px #4a4345;
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.level-cell[data-state='done'] { background: linear-gradient(#ff6a55, #b81e13); box-shadow: inset 0 0 0 1px #ff8a72; filter: drop-shadow(0 0 4px rgba(255, 59, 42, 0.55)); }
+.level-cell[data-state='next'] { box-shadow: inset 0 0 0 1px var(--amber); animation: gauge-next 1.6s ease-in-out infinite; }
+@keyframes gauge-next { 50% { background: rgba(245, 176, 65, 0.35); } }
+
+.workshop-facts { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 500; }
+.workshop-facts li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.workshop-facts .icon { flex: none; width: 20px; height: 20px; color: var(--ink-soft); }
+.workshop-facts strong { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.workshop-unlock { box-shadow: inset 0 0 0 1px rgba(134, 220, 111, 0.4) !important; color: var(--green); }
+.workshop-unlock .icon { color: var(--amber) !important; filter: drop-shadow(0 0 4px var(--amber)); }
+.themed .workshop-next { outline-color: var(--amber); }
+.workshop-price { display: flex; gap: 10px; flex-wrap: wrap; margin: 0; }
+.workshop-blocker { margin: 0; font-size: 14px; font-weight: 700; color: #ffb48f; }
+.workshop-done { color: var(--ink-soft); }
+.workshop-upgrade { align-self: stretch; }

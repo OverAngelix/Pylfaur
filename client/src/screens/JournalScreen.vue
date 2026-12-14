@@ -3,11 +3,13 @@ type Tab = 'received' | 'sent'
 </script>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { timeAgo } from '../format.ts'
-import { describeReceived, describeSent } from '../journal.ts'
+import { describeReceived, describeSent, groupByDay, splitTrophies } from '../journal.ts'
+import type { JournalLine } from '../journal.ts'
 import type { ReceivedRaid, SentRaid } from '../journal-api.ts'
 import Banner from '../components/Banner.vue'
+import ListSkeleton from '../components/ListSkeleton.vue'
 import Icon from '../ui/Icon.vue'
 
 // `received` et `sent` valent null tant qu'ils se chargent. `busy` : un replay est en cours de chargement.
@@ -22,6 +24,24 @@ function show(next: Tab): void {
   tab.value = next
   emit('tab', next)
 }
+
+interface Row {
+  id: string
+  at: string
+  line: JournalLine
+  unread: boolean
+  replayable: boolean
+}
+
+// Les deux onglets ont la même forme : une ligne par raid, rangée par jour.
+const rows = computed<Row[] | null>(() => {
+  if (tab.value === 'received') {
+    return props.received?.map((raid) => ({ id: raid.id, at: raid.at, line: describeReceived(raid), unread: raid.unread, replayable: raid.replayable })) ?? null
+  }
+  return props.sent?.map((raid) => ({ id: raid.id, at: raid.at, line: describeSent(raid), unread: false, replayable: raid.replayable })) ?? null
+})
+const groups = computed(() => groupByDay(rows.value ?? [], props.now ?? new Date()))
+const emptyText = computed(() => (tab.value === 'received' ? 'Personne n’a encore attaqué ton château.' : 'Tu n’as pas encore lancé de raid.'))
 </script>
 
 <template>
@@ -43,40 +63,21 @@ function show(next: Tab): void {
 
     <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
 
-    <template v-if="tab === 'received'">
-      <template v-if="received === null && !error">
-        <p class="list-note"><span class="spinner" aria-hidden="true"></span>Chargement…</p>
-        <ul class="skeleton-list" aria-hidden="true">
-          <li v-for="n in 3" :key="n" class="skeleton-card"><span class="skeleton skeleton-icon"></span><span class="skeleton-lines"><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-short"></span></span></li>
+    <ListSkeleton v-if="rows === null && !error" />
+    <template v-else-if="rows && rows.length > 0">
+      <section v-for="group in groups" :key="group.label" class="journal-day">
+        <h3 class="journal-day-title">{{ group.label }}</h3>
+        <ul class="list-items">
+          <li v-for="row in group.items" :key="row.id" class="journal-line" :data-tone="row.line.tone" :data-unread="row.unread">
+            <span class="journal-icon" aria-hidden="true"><Icon :name="TONE_ICON[row.line.tone]" /></span>
+            <span class="journal-text">{{ splitTrophies(row.line.text).text }}</span>
+            <span v-if="splitTrophies(row.line.text).trophies" class="journal-trophies chip chip-trophy"><Icon name="trophy" />{{ splitTrophies(row.line.text).trophies }}</span>
+            <span class="journal-time"><span v-if="row.unread" class="journal-new">Nouveau</span>{{ timeAgo(row.at, now) }}</span>
+            <button v-if="row.replayable" type="button" class="journal-replay btn btn-small" data-action="replay" :disabled="busy" @click="$emit('replay', row.id)"><Icon name="play" />Revoir</button>
+          </li>
         </ul>
-      </template>
-      <ul v-else-if="received && received.length > 0" class="list-items">
-        <li v-for="raid in received" :key="raid.id" class="journal-line" :data-tone="describeReceived(raid).tone" :data-unread="raid.unread">
-          <span class="journal-icon" aria-hidden="true"><Icon :name="TONE_ICON[describeReceived(raid).tone]" /></span>
-          <span class="journal-text">{{ describeReceived(raid).text }}</span>
-          <span class="journal-time"><span v-if="raid.unread" class="journal-new">Nouveau</span>{{ timeAgo(raid.at, now) }}</span>
-          <button v-if="raid.replayable" type="button" class="journal-replay btn btn-small" data-action="replay" :disabled="busy" @click="$emit('replay', raid.id)"><Icon name="play" />Revoir</button>
-        </li>
-      </ul>
-      <p v-else-if="received" class="list-note">Personne n’a encore attaqué ton château.</p>
+      </section>
     </template>
-
-    <template v-else>
-      <template v-if="sent === null && !error">
-        <p class="list-note"><span class="spinner" aria-hidden="true"></span>Chargement…</p>
-        <ul class="skeleton-list" aria-hidden="true">
-          <li v-for="n in 3" :key="n" class="skeleton-card"><span class="skeleton skeleton-icon"></span><span class="skeleton-lines"><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-short"></span></span></li>
-        </ul>
-      </template>
-      <ul v-else-if="sent && sent.length > 0" class="list-items">
-        <li v-for="raid in sent" :key="raid.id" class="journal-line" :data-tone="describeSent(raid).tone">
-          <span class="journal-icon" aria-hidden="true"><Icon :name="TONE_ICON[describeSent(raid).tone]" /></span>
-          <span class="journal-text">{{ describeSent(raid).text }}</span>
-          <span class="journal-time">{{ timeAgo(raid.at, now) }}</span>
-          <button v-if="raid.replayable" type="button" class="journal-replay btn btn-small" data-action="replay" :disabled="busy" @click="$emit('replay', raid.id)"><Icon name="play" />Revoir</button>
-        </li>
-      </ul>
-      <p v-else-if="sent" class="list-note">Tu n’as pas encore lancé de raid.</p>
-    </template>
+    <p v-else-if="rows" class="list-note list-empty"><Icon name="scroll" />{{ emptyText }}</p>
   </main>
 </template>

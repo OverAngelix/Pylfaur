@@ -18,10 +18,13 @@ describe('JournalScreen', () => {
   test('ouvre sur les raids subis, avec leur âge', () => {
     const lines = show({ received, sent }).findAll('.journal-line')
     expect(lines).toHaveLength(2)
-    expect(lines[0]?.text()).toContain('Bob a pillé 200 or de ton château · 🏆 −15')
+    expect(lines[0]?.get('.journal-text').text()).toBe('Bob a pillé 200 or de ton château')
+    expect(lines[0]?.get('.journal-trophies').text()).toBe('−15')
+    expect(lines[0]?.find('.journal-trophies svg[data-icon="trophy"]').exists()).toBe(true)
     expect(lines[0]?.text()).toContain('il y a 5 min')
     expect(lines[0]?.attributes('data-tone')).toBe('bad')
-    expect(lines[1]?.text()).toContain('Ton château a repoussé Carol · 🏆 +10')
+    expect(lines[1]?.get('.journal-text').text()).toBe('Ton château a repoussé Carol')
+    expect(lines[1]?.get('.journal-trophies').text()).toBe('+10')
     expect(lines[1]?.text()).toContain('il y a 3 h')
     expect(lines[1]?.attributes('data-tone')).toBe('good')
   })
@@ -30,8 +33,10 @@ describe('JournalScreen', () => {
     const wrapper = show({ received, sent })
     await wrapper.get('[data-tab="sent"]').trigger('click')
     const lines = wrapper.findAll('.journal-line')
-    expect(lines[0]?.text()).toContain('Tu as pillé Alice : +200 or · 🏆 +25')
-    expect(lines[1]?.text()).toContain('Raid abandonné contre Dave · 🏆 −10')
+    expect(lines[0]?.get('.journal-text').text()).toBe('Tu as pillé Alice : +200 or')
+    expect(lines[0]?.get('.journal-trophies').text()).toBe('+25')
+    expect(lines[1]?.get('.journal-text').text()).toBe('Raid abandonné contre Dave')
+    expect(lines[1]?.get('.journal-trophies').text()).toBe('−10')
     expect(lines[1]?.text()).toContain('il y a 1 j')
   })
 
@@ -104,5 +109,24 @@ describe('JournalScreen : replays et nouveaux raids', () => {
     expect(wrapper.get('.journal-line').text()).toContain('Tu as pillé Alice')
     await wrapper.get('[data-tab="received"]').trigger('click')
     expect(wrapper.emitted('tab')).toEqual([['received']])
+  })
+
+  test('les raids sont rangés par jour, le plus récent d’abord', async () => {
+    const wrapper = show({ received, sent })
+    expect(wrapper.findAll('.journal-day-title').map((t) => t.text())).toEqual(['Aujourd’hui'])
+    await wrapper.get('[data-tab="sent"]').trigger('click')
+    expect(wrapper.findAll('.journal-day-title').map((t) => t.text())).toEqual(['Aujourd’hui', 'Hier'])
+    expect(wrapper.findAll('.journal-day')[1]?.findAll('.journal-line')).toHaveLength(1)
+  })
+
+  test('aucun raid : une plaque vide avec son icône, sans intitulé de jour', () => {
+    const wrapper = show({ received: [], sent: [] })
+    expect(wrapper.find('.journal-day').exists()).toBe(false)
+    expect(wrapper.find('.list-empty svg[data-icon="scroll"]').exists()).toBe(true)
+  })
+
+  test('une ligne sans variation de trophées n’affiche pas de pastille', () => {
+    const wrapper = show({ received: [{ ...received[0]!, trophies: 0 }], sent })
+    expect(wrapper.get('.journal-trophies').text()).toBe('0')
   })
 })

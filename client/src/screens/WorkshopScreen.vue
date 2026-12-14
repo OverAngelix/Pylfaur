@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { MATERIALS_PER_HOUR_PER_LEVEL, MAX_LEVEL, TREASURE_INCOME_PERCENT_PER_HOUR, canUpgrade, levelDef, newContentAt, nextUpgrade } from '@pylfaur/sim'
 import type { Profile } from '../profile-api.ts'
 import Banner from '../components/Banner.vue'
+import LevelGauge from '../components/LevelGauge.vue'
 import Icon from '../ui/Icon.vue'
 
 const props = defineProps<{ profile: Profile; busy?: boolean; error?: string; done?: string }>()
@@ -49,21 +50,22 @@ const change = (before: number, after: number | undefined): string => (after ===
 
     <section class="card workshop-card" data-test="current">
       <h3 class="workshop-title"><Icon name="castle" />Ton château · niveau {{ profile.level }} <span class="workshop-max">/ {{ MAX_LEVEL }}</span></h3>
+      <LevelGauge :level="profile.level" :max="MAX_LEVEL" />
       <ul class="workshop-facts">
-        <li data-fact="rooms"><strong>{{ current.rooms }}</strong> salles au maximum</li>
-        <li data-fact="budget"><strong>{{ current.budget }}</strong> points de défense</li>
-        <li data-fact="cap"><strong>{{ current.treasureCap }}</strong> or de trésor au plus ({{ (current.treasureCap * TREASURE_INCOME_PERCENT_PER_HOUR) / 100 }} or par heure)</li>
-        <li data-fact="income"><strong>{{ MATERIALS_PER_HOUR_PER_LEVEL * profile.level }}</strong> matériaux par heure (jusqu’à {{ profile.materialsCap }})</li>
+        <li data-fact="rooms"><Icon name="room" /><span><strong>{{ current.rooms }}</strong> salles au maximum</span></li>
+        <li data-fact="budget"><Icon name="shield" /><span><strong>{{ current.budget }}</strong> points de défense</span></li>
+        <li data-fact="cap"><Icon name="coin" /><span><strong>{{ current.treasureCap }}</strong> or de trésor au plus ({{ (current.treasureCap * TREASURE_INCOME_PERCENT_PER_HOUR) / 100 }} or par heure)</span></li>
+        <li data-fact="income"><Icon name="materials" /><span><strong>{{ MATERIALS_PER_HOUR_PER_LEVEL * profile.level }}</strong> matériaux par heure (jusqu’à {{ profile.materialsCap }})</span></li>
       </ul>
     </section>
 
     <section v-if="next && nextDef" class="card workshop-card workshop-next" data-test="next">
       <h3 class="workshop-title"><Icon name="arrowUp" />Niveau {{ next.level }}</h3>
       <ul class="workshop-facts">
-        <li data-fact="rooms"><strong>{{ change(current.rooms, nextDef.rooms) }}</strong> salles</li>
-        <li data-fact="budget"><strong>{{ change(current.budget, nextDef.budget) }}</strong> points de défense</li>
-        <li data-fact="cap"><strong>{{ change(current.treasureCap, nextDef.treasureCap) }}</strong> or de trésor au plus</li>
-        <li v-for="item in newContent" :key="item.kind" class="workshop-unlock" data-fact="unlock"><Icon name="sparkle" />Débloque : <strong>{{ item.name }}</strong></li>
+        <li data-fact="rooms"><Icon name="room" /><span><strong>{{ change(current.rooms, nextDef.rooms) }}</strong> salles</span></li>
+        <li data-fact="budget"><Icon name="shield" /><span><strong>{{ change(current.budget, nextDef.budget) }}</strong> points de défense</span></li>
+        <li data-fact="cap"><Icon name="coin" /><span><strong>{{ change(current.treasureCap, nextDef.treasureCap) }}</strong> or de trésor au plus</span></li>
+        <li v-for="item in newContent" :key="item.kind" class="workshop-unlock" data-fact="unlock"><Icon name="sparkle" /><span>Débloque : <strong>{{ item.name }}</strong></span></li>
       </ul>
       <p class="workshop-price">
         <span class="chip chip-gold" :class="{ 'chip-short': missingGold > 0 }" data-test="price-gold"><Icon name="coin" />{{ next.gold }} or</span>
@@ -77,7 +79,8 @@ const change = (before: number, after: number | undefined): string => (after ===
 
     <section v-else class="card workshop-card" data-test="max">
       <h3 class="workshop-title"><Icon name="crown" />Niveau maximum</h3>
-      <p class="workshop-blocker">Ton château est au sommet : plus rien à améliorer pour l’instant.</p>
+      <LevelGauge :level="profile.level" :max="MAX_LEVEL" />
+      <p class="workshop-blocker workshop-done">Citadelle achevée : plus rien à améliorer pour l’instant.</p>
     </section>
   </main>
 </template>

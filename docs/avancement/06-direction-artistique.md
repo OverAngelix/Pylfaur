@@ -124,6 +124,21 @@ Demandée par l'utilisateur : revoir toute la DA du jeu, en commençant par le m
 - [x] Tests (repères, recadrage, animation déterministe, cycle de vie, composant, fichiers du décor, polices, menu) ; captures dans Chrome sans écran ; suite complète, type-check et build verts
 - [ ] Relecture par l'utilisateur
 
+### 6b · Écrans secondaires (à valider)
+
+Plan validé par l'utilisateur avec ses options recommandées : portraits des héros et jauge de niveau en dix crans ; réglages groupés et journal par jour décidés par défaut.
+
+- [x] Portraits des héros : le GLB du jeu est posé sur son clip d'attente et rendu par Blender sur fond transparent (`engine/tools/models/portraits.py`, commande `npm run portraits`), 25 à 33 Ko chacun (`client/public/portraits/`), même éclairage que la citadelle
+- [x] Héros : carte avec portrait sur un halo à la couleur du héros, nom gravé, chiffres, compétences en lignes ; carte choisie cerclée d'ambre ; portrait à côté du nom sur téléphone
+- [x] Atelier : niveau en dix crans (`components/LevelGauge.vue`), lignes de chiffres avec leur icône, contenus débloqués en plaques, état « Citadelle achevée »
+- [x] Liste des châteaux : butin, défense et âge en chiffres alignés avec icônes ; château protégé en liseré cyan avec sa raison ; état vide dessiné
+- [x] Journal : raids rangés par jour (Aujourd'hui, Hier, Il y a N jours, date), variation de trophées en pastille avec l'icône du jeu, état vide dessiné
+- [x] Réglages groupés (Son, Jeu, Affichage)
+- [x] Tutoriel en plaque sombre : écu, losanges de pages, étapes numérotées par des losanges, portraits sur la page des héros
+- [x] Éléments communs : `ListSkeleton.vue` (chargement partagé), fondu d'entrée des écrans (coupé avec « Animations réduites »), états vides
+- [x] Tests (jauge, portraits, regroupement par jour, séparation des trophées, groupes de réglages, tutoriel, états vides, fichiers des portraits, commande) ; captures dans Chrome sans écran (ordinateur, téléphone) ; suite complète, type-check et build verts
+- [ ] Relecture par l'utilisateur
+
 ### Suite (plans à valider)
 
 - [ ] 6b · Écrans secondaires (héros, liste, journal, atelier, réglages, tutoriel)
