@@ -36,8 +36,19 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 - [x] Tests (scène construite avec les vrais fichiers) ; essai dans Chrome sans écran, ordinateur et format téléphone
 - [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
 
+## Lot 3 · Héros
+
+### 3a · Modèles et animations (à valider)
+
+- [x] Trois personnages originaux dans la direction de l'image donnée (encre, aplats, futuriste), sans en recopier les personnages
+- [x] Neuf animations chacun : attente, course, attaque, les trois compétences, touché, mort, victoire
+- [x] Lecteur : famille « Héros », une animation à la fois, compétences nommées
+- [x] Tests ; planches des poses et lecteur vérifiés dans Chrome sans écran
+- [ ] Relecture par l'utilisateur
+
+### 3b · Héros dans le jeu (plan à valider)
+
 ## Lots suivants (plan à valider)
 
-- [ ] 3 · Héros et leurs animations (attente, marche, attaque, mort)
 - [ ] 4 · Gardiens et leurs animations
 - [ ] 5 · Effets visuels, dans le code du jeu

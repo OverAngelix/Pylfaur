@@ -21,6 +21,9 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 | `kit.py` | Formes, couleurs, contour encré, animations, export |
 | `style_e.py` | Château du style futuriste : sol, mur, coffre, barricade |
 | `style_e_traps.py` | Ses pièges, la barricade abîmée et l'entrée |
+| `rig.py` | Personnages : squelette, peau, poses et animations |
+| `hero_body.py` | Anatomie, visage et mouvements communs aux héros |
+| `hero_sword.py`, `hero_archer.py`, `hero_mage.py` | Allure et animations de chaque héros |
 | `build.py` | Point d'entrée lancé par Blender, assemblage du coin de salle |
 | `generate.ts` | La commande `npm run models` |
 
@@ -41,8 +44,23 @@ Identifiants `<style>-<objet>`.
 |---|---|
 | Château | `room` (coin de salle), `chest`, `wall`, `floor`, `entrance`, `barricade`, `barricade-broken` |
 | Pièges | `spikes`, `fire`, `glue`, `gate`, `blade-h`, `blade-v`, `mine` |
+| Héros | `hero-sword`, `hero-archer`, `hero-mage` |
 
 Le style `e`, **béton futuriste** (brutalisme, métal, lueurs rouges, contour encré, rien qui flotte), est le seul gardé. Ont été essayés puis supprimés : figurine, facettes, carton, donjon sombre, rétro-futur, vitrail, kintsugi, carte mère, station orbitale, néon arcade et vivant mécanique. Ils restent dans l'historique git.
+
+## Héros
+
+Trois personnages originaux, dans l'esprit d'une bande dessinée futuriste : trait encré et aplats en trois tons (`client/src/models/toon.ts`).
+
+| Héros | Allure |
+|---|---|
+| Épéiste | Carré argent à mèche bleue, plastron, épaulière, grande lame à tranchant d'énergie |
+| Archer | Queue haute aux pointes vertes, visière sur un œil, cape d'une épaule, arc à corde d'énergie |
+| Mage | Tresse violette, lunettes, manteau fendu, condensateur dans le dos, gantelet à orbe |
+
+Chacun est **une seule peau sur un squelette** (4 ou 5 appels de dessin, environ 8 000 triangles) et porte neuf animations : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des compétences du jeu), `hurt`, `death`, `victory`. Sa droite est vers -X. Une pose se décrit par des rotations ou par la direction vers laquelle un membre ou une arme doit pointer (`rig.py`) ; le personnage est relevé automatiquement s'il passerait sous le sol.
+
+Ils ne sont pas encore dans le jeu.
 
 ## Dans le jeu
 
