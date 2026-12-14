@@ -20,7 +20,7 @@ vi.mock('../../client/src/models/model-viewer.ts', () => ({
 }))
 
 import ModelApp from '../../client/src/models/ModelApp.vue'
-import { findModel } from '../../client/src/models/model-catalog.ts'
+import { MODELS, STYLES, findModel } from '../../client/src/models/model-catalog.ts'
 import { parseModelPath } from '../../client/src/models/model-route.ts'
 
 const open = async (path: string) => {
@@ -46,17 +46,17 @@ describe('adresses du lecteur', () => {
 })
 
 describe('lecteur de modèles', () => {
-  test('la liste présente les cinq styles et leurs objets', async () => {
+  test('la liste présente chaque style et ses objets', async () => {
     const wrapper = await open('/model')
-    expect(wrapper.findAll('.models-style')).toHaveLength(5)
-    expect(wrapper.findAll('.models-style nav a')).toHaveLength(25)
+    expect(wrapper.findAll('.models-style')).toHaveLength(STYLES.length)
+    expect(wrapper.findAll('.models-style nav a')).toHaveLength(MODELS.length)
     expect(viewer.thumbnails).toHaveBeenCalledTimes(1)
     expect(viewer.load).not.toHaveBeenCalled()
   })
 
   test('une page de modèle le charge et propose ses animations', async () => {
-    const wrapper = await open('/model/a-chest')
-    expect(viewer.load).toHaveBeenCalledWith(findModel('a-chest'), false)
+    const wrapper = await open('/model/e-chest')
+    expect(viewer.load).toHaveBeenCalledWith(findModel('e-chest'), false)
     expect(wrapper.text()).toContain(`${(1332).toLocaleString('fr-FR')} triangles`)
     const clip = wrapper.get('[data-clip="open"]')
     expect(clip.text()).toBe('Ouverture')
@@ -68,25 +68,25 @@ describe('lecteur de modèles', () => {
     expect(viewer.setView).toHaveBeenCalledWith('front')
   })
 
-  test('changer de style garde la caméra, changer d’objet la recadre', async () => {
-    const wrapper = await open('/model/a-chest')
-    await wrapper.get('[data-style="e"]').trigger('click')
-    await flushPromises()
-    expect(location.pathname).toBe('/model/e-chest')
-    expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-chest'), true)
+  test('changer d’objet charge l’autre modèle et recadre ; le style affiché reste le même', async () => {
+    const wrapper = await open('/model/e-chest')
     await wrapper.get('[data-object="wall"]').trigger('click')
+    await flushPromises()
+    expect(location.pathname).toBe('/model/e-wall')
+    expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-wall'), false)
+    await wrapper.get('[data-style="e"]').trigger('click')
     await flushPromises()
     expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-wall'), false)
   })
 
   test('un modèle inconnu ou illisible le dit', async () => {
     expect((await open('/model/z-dragon')).text()).toContain('Modèle inconnu')
-    viewer.load.mockRejectedValueOnce(new Error('Fichier introuvable : /models/a-wall.glb'))
-    expect((await open('/model/a-wall')).get('[role="alert"]').text()).toContain('introuvable')
+    viewer.load.mockRejectedValueOnce(new Error('Fichier introuvable : /models/e-wall.glb'))
+    expect((await open('/model/e-wall')).get('[role="alert"]').text()).toContain('introuvable')
   })
 
   test('retour à la liste : le rendu 3D est libéré', async () => {
-    const wrapper = await open('/model/b-wall')
+    const wrapper = await open('/model/e-wall')
     await wrapper.get('header a').trigger('click')
     await flushPromises()
     expect(viewer.dispose).toHaveBeenCalled()

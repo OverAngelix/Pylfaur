@@ -47,10 +47,6 @@ describe('fichiers de modèles', () => {
     expect(clips(readGlb(`${id}-chest`))).toContain('open')
     expect(clips(readGlb(`${id}-room`))).toContain('open')
   })
-
-  test('animation d’ambiance : les torches du donjon', () => {
-    expect(clips(readGlb('d-room'))).toContain('idle')
-  })
 })
 
 describe('fabrication', () => {
@@ -64,17 +60,17 @@ describe('fabrication', () => {
 
   test('sans argument, seuls les fichiers manquants sont fabriqués', () => {
     const run = setup()
-    writeFileSync(join(directory, 'a-chest.glb'), 'remplacé à la main')
+    writeFileSync(join(directory, 'e-chest.glb'), 'remplacé à la main')
     const written = generateModels([], directory, run)
     expect(written).toHaveLength(MODELS.length - 1)
-    expect(written).not.toContain('a-chest')
+    expect(written).not.toContain('e-chest')
     expect(run).toHaveBeenCalledWith(directory, written)
   })
 
   test('un identifiant ou --all écrase ce qui existe', () => {
     const run = setup()
-    writeFileSync(join(directory, 'a-chest.glb'), 'ancien')
-    expect(generateModels(['a-chest'], directory, run)).toEqual(['a-chest'])
+    writeFileSync(join(directory, 'e-chest.glb'), 'ancien')
+    expect(generateModels(['e-chest'], directory, run)).toEqual(['e-chest'])
     expect(generateModels(['--all'], directory, run)).toHaveLength(MODELS.length)
   })
 

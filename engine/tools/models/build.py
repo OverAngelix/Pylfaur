@@ -46,11 +46,6 @@ def room(style):
     second = style.barricade()
     second.parent = root
     second.location = (1.5, -0.6, 0)
-    if hasattr(style, 'torch'):
-        for x in (-1.4, 1.4):
-            torch = style.torch()
-            torch.parent = root
-            torch.location = (x, 1.96, 0.55)
 
 
 def build(model, directory):

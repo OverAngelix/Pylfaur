@@ -19,7 +19,7 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 | Fichier de `engine/tools/models/` | Rôle |
 |---|---|
 | `kit.py` | Formes, couleurs, contour encré, animations, export |
-| `style_a.py` … `style_e.py` | Les objets de chaque style |
+| `style_e.py` | Les objets du style futuriste (un fichier `style_<lettre>.py` par style) |
 | `build.py` | Point d'entrée lancé par Blender, assemblage du coin de salle |
 | `generate.ts` | La commande `npm run models` |
 
@@ -30,16 +30,14 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 - Les animations portent un nom de clip : `open` (ouverture), `idle` (ambiance en boucle).
 - Le contour encré est une copie gonflée et retournée de la forme : les matériaux ne dessinent que la face avant.
 
-## Styles à l'essai
+## Styles
 
 Identifiants `<style>-<objet>` avec les objets `room`, `chest`, `wall`, `floor`, `barricade`.
 
 | Style | Idée |
 |---|---|
-| `a` Figurine | Formes rondes et trapues, couleurs franches |
-| `b` Facettes | Low-poly anguleux, pierre, bois et fer |
-| `c` Carton découpé | Décors de théâtre en papier |
-| `d` Donjon sombre | Pierre foncée, fer noir, torches |
 | `e` Béton futuriste (préféré) | Brutalisme, métal, lueurs rouges, contour encré ; rien qui flotte |
 
-Le jeu dessine encore ses formes simples : les modèles y entreront une fois le style choisi. Les styles `d` et `e` comptent sur leur propre lumière, qu'il faudra porter dans le jeu s'ils sont retenus.
+Les premiers essais A à D (figurine, facettes, carton, donjon sombre) ont été écartés et supprimés.
+
+Le jeu dessine encore ses formes simples : les modèles y entreront une fois le style validé. Le style `e` compte sur sa propre lumière, qu'il faudra porter dans le jeu.

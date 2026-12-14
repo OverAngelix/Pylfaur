@@ -11,6 +11,8 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 - [x] Lecteur `/model` et `/model/<identifiant>` : vignettes, vues, animations, poids de chaque modèle
 - [x] Tests ; essai dans Chrome sans écran (ordinateur et format téléphone)
 - [x] Choix de l'utilisateur : E, le côté futuriste et le coffre avec son ouverture ; les petits blocs flottants sont retirés
+- [x] Styles A à D écartés et supprimés à la demande de l'utilisateur
+- [ ] Quatre nouveaux styles atypiques à la place (proposés, à choisir)
 - [ ] Relecture du style E sans les blocs
 
 ## Lots suivants (plan à valider)

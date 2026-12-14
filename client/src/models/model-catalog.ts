@@ -5,7 +5,7 @@ export type StyleId = 'a' | 'b' | 'c' | 'd' | 'e'
 export type ObjectId = 'room' | 'chest' | 'wall' | 'floor' | 'barricade'
 export type ModelId = `${StyleId}-${ObjectId}`
 
-// Ambiance du lecteur : le donjon sombre et le béton surnaturel se jugent sous leur lumière.
+// Ambiance du lecteur : un style se juge sous sa lumière.
 export interface Mood {
   background: number
   ambient: { color: number; intensity: number }
@@ -34,19 +34,7 @@ export interface ModelEntry {
   url: string
 }
 
-// Lumière du jeu (scene/room-scene.ts) : ce que l'on voit ici sera ce que l'on verra en raid.
-const GAME_MOOD: Mood = { background: 0x14161c, ambient: { color: 0xffffff, intensity: 1.4 }, sun: { color: 0xffffff, intensity: 2.2 } }
-
 export const STYLES: readonly ModelStyle[] = [
-  { id: 'a', name: 'Figurine', summary: 'Formes rondes et trapues, couleurs franches', mood: GAME_MOOD },
-  { id: 'b', name: 'Facettes', summary: 'Low-poly anguleux, pierre, bois et fer', mood: GAME_MOOD },
-  { id: 'c', name: 'Carton découpé', summary: 'Décors de théâtre en papier', mood: GAME_MOOD },
-  {
-    id: 'd',
-    name: 'Donjon sombre',
-    summary: 'Pierre foncée, fer noir, torches',
-    mood: { background: 0x0b0a10, ambient: { color: 0x8f96c8, intensity: 0.9 }, sun: { color: 0xbfc8ff, intensity: 1.0 }, lamp: { color: 0xff8a3a, intensity: 9 } },
-  },
   {
     id: 'e',
     name: 'Béton futuriste',
