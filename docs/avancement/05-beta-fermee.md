@@ -145,3 +145,12 @@ Pas jugé nécessaire par l'utilisateur.
 - [x] Tests ; essai dans Chrome sans écran (boucle lancée, clic entendu par le lecteur)
 - [ ] Écoute par l'utilisateur
 
+### 5g · Tutoriel d'accueil (à valider)
+
+- [x] Cinq pages à faire défiler (`client/src/components/TutorialModal.vue`) : principe, héros et commandes, forces et faiblesses, construire, publier et améliorer ; aucun choix à faire dedans
+- [x] Forces, pourcentages, points de vie, salles et budgets lus dans les règles du jeu
+- [x] S'ouvre une fois par compte, les comptes déjà créés compris (migration `add-tutorial-seen`, `PUT /api/profile/tutorial`) ; le « ? » du menu la rouvre
+- [x] « Passer », glissement au doigt, flèches et Échap
+- [x] Tests ; essai dans Chrome sans écran au format téléphone
+- [ ] Relecture des textes par l'utilisateur
+
