@@ -4,8 +4,10 @@ Repère de Blender : 1 unité = 1 case, Z vers le haut, la face avant des objets
 (vers la caméra une fois dans le jeu).
 """
 
+import json
 import math
 import random
+import struct
 
 import bmesh
 import bpy
@@ -271,11 +273,32 @@ def animate(obj, clip, keys, linear=False):
 
 def export(path):
     textured = any(node.type == 'TEX_IMAGE' for mat in bpy.data.materials if mat.users and mat.node_tree for node in mat.node_tree.nodes)
-    # Personnages des packs : 65 os, dont la plupart immobiles d'une animation à l'autre ; leurs pistes sont retirées.
+    # `keep_anim_armature` : sans lui, un os immobile mais hors de sa pose de repos (des doigts fermés sur un arc)
+    # perdrait sa piste et reviendrait ouvert.
     images = {'export_image_format': 'JPEG', 'export_jpeg_quality': 82, 'export_optimize_animation_size': True,
-              'export_optimize_animation_keep_anim_armature': False} if textured else {}
+              'export_optimize_animation_keep_anim_armature': True} if textured else {}
     bpy.ops.export_scene.gltf(
         filepath=path, export_format='GLB', export_yup=True, export_apply=True,
         export_animation_mode='NLA_TRACKS', export_texcoords=textured, export_normals=True,
         export_cameras=False, export_lights=False, **images,
     )
+    hidden = bpy.context.scene.get('hidden_bones', '')
+    if hidden:
+        _shrink_nodes(path, hidden.split(','))
+
+
+def _shrink_nodes(path, names):
+    """Réduit des os à rien par défaut : une animation qui ne les cite pas les laisse invisibles."""
+    with open(path, 'rb') as file:
+        data = file.read()
+    length = struct.unpack_from('<I', data, 12)[0]
+    document = json.loads(data[20:20 + length])
+    for node_ in document['nodes']:
+        if node_.get('name') in names:
+            node_['scale'] = [0.001, 0.001, 0.001]
+    text = json.dumps(document, separators=(',', ':')).encode()
+    text += b' ' * (-len(text) % 4)
+    rest = data[20 + length:]
+    header = struct.pack('<4sIIII', b'glTF', 2, 20 + len(text) + len(rest), len(text), 0x4E4F534A)
+    with open(path, 'wb') as file:
+        file.write(header + text + rest)

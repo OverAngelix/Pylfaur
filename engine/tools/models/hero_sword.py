@@ -44,34 +44,30 @@ def blade():
 
 
 def hold(rig, scale):
-    """Place la lame dans le poing droit ; renvoie la direction de la lame au repos."""
-    bone = lambda name: rig.data.bones[name].head_local
-    wrist = bone('hand_r')
-    knuckles = (bone('index_01_r') + bone('middle_01_r') + bone('pinky_01_r')) / 3
-    forward = (knuckles - wrist).normalized()
+    """Place la lame dans le poing droit ; renvoie les repères de la main qui la tient."""
+    hand = q.grip(rig, 'r')
     # La lame sort du poing côté pouce, le tranchant dans le prolongement des phalanges.
-    along = (bone('index_01_r') - bone('pinky_01_r')).normalized()
-    edge = (forward - along * forward.dot(along)).normalized()
-    palm = along.cross(edge).normalized()
-    if palm.z > 0:
-        palm = -palm
-    grip = wrist.lerp(knuckles, 0.78) + palm * 0.032
-    back = -along
-    turn = Matrix((back.cross(edge), back, edge)).transposed().to_4x4()
-
+    back = -hand['along']
+    turn = Matrix((back.cross(hand['forward']), back, hand['forward'])).transposed().to_4x4()
     part = blade()
     # La lame a été dessinée à l'échelle du jeu : on l'agrandit d'autant que le squelette sera réduit.
-    place = Matrix.Translation(grip) @ turn @ Matrix.Scale(1 / scale, 4)
+    place = Matrix.Translation(hand['point']) @ turn @ Matrix.Scale(1 / scale, 4)
     part.verts = [tuple(place @ Vector(v)) for v in part.verts]
     weapon = kit.node('blade', part)
     weapon.parent = rig
     weapon.vertex_groups.new(name='hand_r').add(range(len(part.verts)), 1.0, 'REPLACE')
     weapon.modifiers.new('rig', 'ARMATURE').object = rig
-    return along
+    return {'r': hand, 'axis': hand['along']}
 
 
-def animations(rig, along):
-    idle = ('Sword_Idle', 0)
+# Attente : debout et détendue comme les deux autres héros, la lame tenue vers l'avant, pointe basse.
+AT_EASE = {'arm_r': (-0.36, -0.02, -0.93), 'forearm_r': (-0.22, -0.52, -0.83), 'weapon': (-0.3, -0.76, -0.57), 'grip': ('r',)}
+
+
+def animations(rig, hands):
+    idle = ('Idle_Loop', 0)
+    # La respiration de leur attente est gardée image par image, seule la prise de la lame est ajoutée.
+    relaxed = q.compose(rig, 'atEase', [(frame, (source, at), AT_EASE) for frame, (source, at), _ in q.sequence('Idle_Loop', step=3)], hands)
     low = ('Sword_Block', 12)
     extended = {'arm_r': (-1, -0.12, -0.05), 'forearm_r': (-1, -0.12, 0.02), 'weapon': (-1, 0, 0),
                 'arm_l': (0.9, 0.3, -0.3), 'forearm_l': (0.8, -0.45, -0.2)}
@@ -79,19 +75,18 @@ def animations(rig, along):
               'arm_l': (-0.2, -0.9, -0.4), 'forearm_l': (-0.8, -0.5, 0.1), 'spin': -35}
     # Tourbillon : élan en arrière, puis un tour complet lame à l'horizontale.
     whirl = q.compose(rig, 'whirlwind', [
-        (0, idle, {}), (8, low, windup), (11, low, {**extended, 'spin': 0}), (15, low, {**extended, 'spin': 90}),
+        (0, idle, AT_EASE), (8, low, windup), (11, low, {**extended, 'spin': 0}), (15, low, {**extended, 'spin': 90}),
         (19, low, {**extended, 'spin': 180}), (23, low, {**extended, 'spin': 270}), (27, low, {**extended, 'spin': 360}),
-        (31, low, {**extended, 'spin': 385, 'weapon': (-0.8, -0.6, -0.05)}), (44, idle, {'spin': 360}),
-    ], along)
-    upright = ('Idle_Loop', 0)
+        (31, low, {**extended, 'spin': 385, 'weapon': (-0.8, -0.6, -0.05)}), (44, idle, {**AT_EASE, 'spin': 360}),
+    ], hands)
     raised = {'arm_r': (-0.35, -0.12, 0.93), 'forearm_r': (-0.02, -0.16, 0.99), 'weapon': (0.08, -0.12, 0.99),
               'arm_l': (0.7, 0.15, -0.7), 'forearm_l': (-0.75, -0.15, -0.65)}
     victory = q.compose(rig, 'victory', [
-        (0, idle, {}), (12, low, {}), (22, upright, raised), (44, upright, {**raised, 'weapon': (0.2, -0.3, 0.93)}),
-        (64, upright, raised), (84, idle, {}),
-    ], along)
+        (0, idle, AT_EASE), (12, low, {}), (22, idle, raised), (44, idle, {**raised, 'weapon': (0.2, -0.3, 0.93)}),
+        (64, idle, raised), (84, idle, AT_EASE),
+    ], hands)
     q.publish(rig, {
-        'idle': q.action('Sword_Idle'),
+        'idle': relaxed,
         'run': q.action('Jog_Fwd_Loop'),
         'attack': q.action('Sword_Attack'),
         'skill1': whirl,

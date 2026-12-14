@@ -49,8 +49,8 @@ describe('fichiers de modèles', () => {
       const gltf = readGlb(`${id}-hero-${hero}`)
       expect(gltf.skins, hero).toHaveLength(1)
       expect(clips(gltf), hero).toEqual(['attack', 'death', 'hurt', 'idle', 'run', 'skill1', 'skill2', 'skill3', 'victory'])
-      // Une seule peau : très peu d'appels de dessin, même animée.
-      expect(primitives(gltf).length, hero).toBeLessThanOrEqual(6)
+      // Pièces fusionnées par matière : très peu d'appels de dessin, même animées.
+      expect(primitives(gltf).length, hero).toBeLessThanOrEqual(8)
     }
   })
 

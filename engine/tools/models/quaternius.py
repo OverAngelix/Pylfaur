@@ -12,6 +12,8 @@ import bpy
 import numpy
 from mathutils import Matrix, Quaternion, Vector
 
+import kit
+
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'vendor', 'quaternius')
 BASE = os.path.join(VENDOR, 'base', 'Universal Base Characters[Standard]')
 OUTFITS = os.path.join(VENDOR, 'outfits', 'Modular Character Outfits - Fantasy[Standard]')
@@ -103,7 +105,8 @@ def _keep_skin(obj):
     def shown(vertex):
         head = sum(g.weight for g in vertex.groups if names[g.group] in ('Head', 'neck_01'))
         tips = sum(g.weight for g in vertex.groups if names[g.group].startswith(FINGERTIPS))
-        return head >= 0.45 or tips >= 0.3
+        # Seuil bas : la peau passe un peu sous les mitaines, sans jour entre les deux.
+        return head >= 0.45 or tips >= 0.12
 
     hidden = [v.index for v in obj.data.vertices if not shown(v)]
     if not hidden or len(hidden) == len(obj.data.vertices):
@@ -200,23 +203,91 @@ def merge(meshes):
     return result
 
 
+# --- Mains, os et accessoires ------------------------------------------------------
+
+def grip(rig, side):
+    """Repères d'une poignée tenue dans le poing, au repos : point, axe (côté pouce), avant de la main et paume."""
+    bone = lambda name: rig.data.bones[f'{name}_{side}'].head_local
+    wrist = bone('hand')
+    knuckles = (bone('index_01') + bone('middle_01') + bone('pinky_01')) / 3
+    along = (bone('index_01') - bone('pinky_01')).normalized()
+    forward = (knuckles - wrist).normalized()
+    forward = (forward - along * forward.dot(along)).normalized()
+    palm = along.cross(forward).normalized()
+    if palm.z > 0:
+        palm = -palm
+    return {'point': wrist.lerp(knuckles, 0.78) + palm * 0.032, 'along': along, 'forward': forward, 'palm': palm}
+
+
+def add_bones(rig, bones):
+    """bones : [(nom, parent, tête, queue)] dans le repère du squelette."""
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    for name, parent, head, tail in bones:
+        bone = rig.data.edit_bones.new(name)
+        bone.head, bone.tail = head, tail
+        bone.parent = rig.data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for bone in rig.pose.bones:
+        bone.rotation_mode = 'QUATERNION'
+
+
+class Gear:
+    """Accessoires dessinés par nos scripts, réunis en un seul maillage qui suit les os."""
+
+    def __init__(self):
+        self.part = kit.Part()
+        self.weights = []
+
+    def add(self, weights, bm, color, **options):
+        """weights : un nom d'os, ou un {os: poids} par sommet de la forme."""
+        each = [{weights: 1.0}] * len(bm.verts) if isinstance(weights, str) else list(weights)
+        self.part.add(bm, color, **options)
+        self.weights += each
+
+    def strut(self, weights_a, weights_b, start, end, radius, color, sides=8, **options):
+        """Barre ronde dont chaque bout suit son os : membrure d'arc, corde."""
+        a, b = Vector(start), Vector(end)
+        bm = kit.cylinder(radius, (b - a).length, sides)
+        each = [{weights_b: 1.0} if v.co.z > 0 else {weights_a: 1.0} for v in bm.verts]
+        turn = Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_euler()
+        self.add(each, bm, color, at=tuple((a + b) / 2), rotate=tuple(turn), **options)
+
+    def build(self, name, rig):
+        obj = kit.node(name, self.part)
+        obj.parent = rig
+        groups = {}
+        for index, weights in enumerate(self.weights):
+            for bone, weight in weights.items():
+                groups.setdefault(bone, obj.vertex_groups.new(name=bone)).add([index], weight, 'REPLACE')
+        obj.modifiers.new('rig', 'ARMATURE').object = rig
+        return obj
+
+
 # --- Poses et animations --------------------------------------------------------
 
+def _rest(rig):
+    for bone in rig.pose.bones:
+        bone.rotation_mode = 'QUATERNION'
+        bone.location, bone.rotation_quaternion, bone.scale = (0, 0, 0), (1, 0, 0, 0), (1, 1, 1)
+
+
+def _capture(rig):
+    return {b.name: (b.location.copy(), b.rotation_quaternion.copy(), b.scale.copy()) for b in rig.pose.bones}
+
+
 def _evaluate(rig, source, frame):
-    """Pose d'une animation à une image : les canaux de chaque os."""
+    """Met le squelette dans la pose d'une animation à une image."""
+    _rest(rig)
     rig.animation_data_create()
     rig.animation_data.action = source
     rig.animation_data.action_slot = source.slots[0]
     bpy.context.scene.frame_set(int(frame))
     bpy.context.view_layer.update()
-    pose = {b.name: (b.location.copy(), b.rotation_quaternion.copy()) for b in rig.pose.bones}
+    pose = _capture(rig)
     rig.animation_data.action = None
-    return pose
-
-
-def _set(rig, pose):
     for bone in rig.pose.bones:
-        bone.location, bone.rotation_quaternion = pose[bone.name]
+        bone.location, bone.rotation_quaternion, bone.scale = pose[bone.name]
     bpy.context.view_layer.update()
 
 
@@ -234,63 +305,222 @@ def aim(rig, name, child, direction):
     _turn(rig, name, current.rotation_difference(Vector(direction).normalized()))
 
 
+def _moved(rig, bone):
+    """Transformation subie par un os depuis le repos : ce que suit un objet qu'il porte."""
+    pose = rig.pose.bones[bone]
+    return pose.matrix @ pose.bone.matrix_local.inverted()
+
+
 def aim_held(rig, hand, axis, direction):
     """Oriente la main pour que l'axe `axis` (défini au repos) d'un objet tenu pointe dans une direction."""
-    bone = rig.pose.bones[hand]
-    current = (bone.matrix @ bone.bone.matrix_local.inverted()).to_3x3() @ axis
+    current = _moved(rig, hand).to_3x3() @ axis
     _turn(rig, hand, current.normalized().rotation_difference(Vector(direction).normalized()))
 
 
-def compose(rig, name, keys, grip_axis=None):
-    """Nouvelle animation : keys = [(image, (animation, image), retouches)].
+def _frame(axis, up):
+    axis = Vector(axis).normalized()
+    up = Vector(up) - axis * Vector(up).dot(axis)
+    up.normalize()
+    return Matrix((axis.cross(up), axis, up)).transposed()
 
-    Retouches : 'arm_r', 'forearm_r', 'arm_l', 'forearm_l' (directions), 'weapon' (direction de l'arme),
-    'spin' (degrés autour de la verticale). Le personnage regarde vers -Y, sa droite est vers -X.
+
+def orient_held(rig, hand, axis, up, direction, upward):
+    """Comme aim_held, en fixant aussi le second axe (de quel côté est la corde d'un arc)."""
+    wanted = _frame(direction, upward) @ _frame(axis, up).inverted()
+    current = _moved(rig, hand).to_quaternion()
+    _turn(rig, hand, wanted.to_quaternion() @ current.inverted())
+
+
+def reach(rig, side, target, pole):
+    """Amène le poignet sur une cible en pliant le coude vers `pole`."""
+    upper, lower, hand = (rig.pose.bones[f'{n}_{side}'] for n in ('upperarm', 'lowerarm', 'hand'))
+    start = upper.head.copy()
+    a, b = (lower.head - upper.head).length, (hand.head - lower.head).length
+    span = Vector(target) - start
+    distance = min(max(span.length, abs(a - b) + 1e-3), a + b - 1e-3)
+    axis = span.normalized()
+    bend = Vector(pole) - axis * Vector(pole).dot(axis)
+    bend.normalize()
+    cosine = max(-1.0, min(1.0, (a * a + distance * distance - b * b) / (2 * a * distance)))
+    first = axis * cosine + bend * math.sqrt(1 - cosine * cosine)
+    elbow = start + first * a
+    aim(rig, upper.name, lower.name, first)
+    aim(rig, lower.name, hand.name, start + axis * distance - elbow)
+
+
+def curl(rig, side, hand, angles, fingers=('index', 'middle', 'ring', 'pinky')):
+    """Plie les doigts vers la paume ; angles : un par phalange, en degrés."""
+    turned = _moved(rig, f'hand_{side}').to_3x3()
+    axis = (turned @ hand['forward']).cross(turned @ hand['palm']).normalized()
+    for finger in fingers:
+        for joint, degrees in enumerate(angles, start=1):
+            _turn(rig, f'{finger}_0{joint}_{side}', Quaternion(axis, math.radians(degrees)))
+
+
+FIST = (62, 78, 50)
+
+
+def _place(rig, side, point, target, orient, pole):
+    """Amène un point porté par la main sur une cible : le bras puis la main, quelques fois jusqu'à converger."""
+    for _ in range(4):
+        offset = point() - rig.pose.bones[f'hand_{side}'].head
+        reach(rig, side, target - offset, pole)
+        orient()
+
+
+def _archery(rig, hands, direction, draw=0.0, arrow=True, hold=True):
+    """Tir à l'arc construit autour de la flèche : droite, sous l'œil, les deux mains posées dessus.
+
+    direction : où part la flèche ; draw : 0 corde au repos, 1 corde à la joue ; hold : la main tient la corde.
     """
+    bones = rig.pose.bones
+    aim_at = Vector(direction).normalized()
+    upright = (Vector((0, 0, 1)) - aim_at * aim_at.z).normalized()
+    anchor = bones['Head'].head + Vector((-0.035, -0.085, 0.01))
+    left, right = hands['l'], hands['r']
+
+    # Bras d'arc presque tendu : on cherche jusqu'où porter la poignée le long de la flèche.
+    shoulder = bones['upperarm_l'].head.copy()
+    length = (bones['lowerarm_l'].head - shoulder).length + (bones['hand_l'].head - bones['lowerarm_l'].head).length
+    grip_point = lambda: _moved(rig, 'hand_l') @ left['point']
+    orient_bow = lambda: orient_held(rig, 'hand_l', left['along'], -left['forward'], upright, -aim_at)
+    orient_bow()
+    offset = grip_point() - bones['hand_l'].head
+    near, far = 0.2, 1.1
+    for _ in range(24):
+        middle = (near + far) / 2
+        wrist = anchor + aim_at * middle - upright * 0.035 - offset
+        near, far = (middle, far) if (wrist - shoulder).length < length * 0.985 else (near, middle)
+    target = anchor + aim_at * near - upright * 0.035
+    _place(rig, 'l', grip_point, target, orient_bow, (0.4, 0.2, -1))
+    curl(rig, 'l', left, FIST)
+
+    rest = _moved(rig, 'hand_l') @ rig.data.bones['nock'].head_local
+    pull = rest.lerp(anchor, draw)
+    # La corde se prend sur les deuxièmes phalanges de l'index et du majeur.
+    hook = lambda: (bones['index_02_r'].head + bones['middle_02_r'].head) / 2
+    orient_hand = lambda: orient_held(rig, 'hand_r', right['along'], right['forward'], upright, aim_at)
+    if hold:
+        curl(rig, 'r', right, (18, 70, 55), ('index', 'middle'))
+        curl(rig, 'r', right, FIST, ('ring', 'pinky'))
+        orient_hand()
+        _place(rig, 'r', hook, pull, orient_hand, (-0.55, 0.8, 0.1))
+    else:
+        # Après la décoche, la main continue vers l'arrière.
+        curl(rig, 'r', right, (8, 12, 8))
+        _place(rig, 'r', hook, anchor + Vector((-0.09, 0.12, 0.0)), orient_hand, (-0.8, 0.6, 0.1))
+
+    bones['arrow'].scale = (1, 1, 1) if arrow else (0.001,) * 3
+    if arrow:
+        bones['nock'].matrix = Matrix.Translation(pull) @ bones['nock'].matrix.to_3x3().to_4x4()
+        bpy.context.view_layer.update()
+        line = (grip_point() + upright * 0.035 - pull).normalized()
+        _turn(rig, 'arrow', (bones['arrow'].tail - bones['arrow'].head).normalized().rotation_difference(line))
+
+
+def _adjust(rig, tweaks, hands):
+    """Retouches d'une pose, dans l'ordre : tronc, bras, mains, accessoires, puis tout le corps.
+
+    turn {os: degrés autour de la verticale}, lean {os: degrés vers l'avant}, arm_r/forearm_r/arm_l/forearm_l
+    (directions), weapon (direction de l'arme), bow (direction, corde), archery (voir _archery), grip (mains refermées),
+    orb (taille), size et spin (corps).
+    Le personnage regarde vers -Y, sa droite est vers -X.
+    """
+    bones = rig.pose.bones
+    for name, degrees in tweaks.get('turn', {}).items():
+        _turn(rig, name, Quaternion((0, 0, 1), math.radians(degrees)))
+    for name, degrees in tweaks.get('lean', {}).items():
+        _turn(rig, name, Quaternion((1, 0, 0), math.radians(degrees)))
+    for side in ('r', 'l'):
+        if f'arm_{side}' in tweaks:
+            aim(rig, f'upperarm_{side}', f'lowerarm_{side}', tweaks[f'arm_{side}'])
+        if f'forearm_{side}' in tweaks:
+            aim(rig, f'lowerarm_{side}', f'hand_{side}', tweaks[f'forearm_{side}'])
+    if 'bow' in tweaks:
+        direction, string = tweaks['bow']
+        orient_held(rig, 'hand_l', hands['l']['along'], -hands['l']['forward'], direction, string)
+    if 'weapon' in tweaks:
+        aim_held(rig, 'hand_r', hands['axis'], tweaks['weapon'])
+    if 'nock' in bones:
+        bones['arrow'].scale = (0.001,) * 3
+    if 'archery' in tweaks:
+        _archery(rig, hands, **tweaks['archery'])
+    for side in tweaks.get('grip', ()):
+        curl(rig, side, hands[side], FIST)
+        curl(rig, side, hands[side], (25, 35, 20), ('thumb',))
+    # Boule d'énergie de chaque main : 'orb' à gauche (la main des sorts), 'orb_r' à droite (celle du lancer).
+    for name in ('orb', 'orb_r'):
+        if name in bones:
+            bones[name].scale = (max(0.001, tweaks.get(name, 0.001)),) * 3
+    if 'size' in tweaks:
+        bones['root'].scale = (tweaks['size'],) * 3
+    if 'spin' in tweaks:
+        _turn(rig, 'root', Quaternion((0, 0, 1), math.radians(tweaks['spin'])))
+    bpy.context.view_layer.update()
+
+
+def compose(rig, name, keys, hands=None):
+    """Nouvelle animation : keys = [(image, (animation, image), retouches)]."""
     poses = []
     for frame, (source, at), tweaks in keys:
-        _set(rig, _evaluate(rig, action(source), at))
-        for side in ('r', 'l'):
-            if f'arm_{side}' in tweaks:
-                aim(rig, f'upperarm_{side}', f'lowerarm_{side}', tweaks[f'arm_{side}'])
-            if f'forearm_{side}' in tweaks:
-                aim(rig, f'lowerarm_{side}', f'hand_{side}', tweaks[f'forearm_{side}'])
-        if 'weapon' in tweaks:
-            aim_held(rig, 'hand_r', grip_axis, tweaks['weapon'])
-        if 'spin' in tweaks:
-            _turn(rig, 'root', Quaternion((0, 0, 1), math.radians(tweaks['spin'])))
-        poses.append((frame, {b.name: (b.location.copy(), b.rotation_quaternion.copy()) for b in rig.pose.bones}))
+        _evaluate(rig, action(source), at)
+        _adjust(rig, tweaks, hands or {})
+        poses.append((frame, _capture(rig)))
 
     result = bpy.data.actions.new(name)
     rig.animation_data.action = result
     previous = {}
     for frame, pose in poses:
         for bone in rig.pose.bones:
-            location, rotation = pose[bone.name]
+            location, rotation, scale = pose[bone.name]
             if bone.name in previous:
                 rotation.make_compatible(previous[bone.name])
             previous[bone.name] = rotation
-            bone.location, bone.rotation_quaternion = location, rotation
-            bone.keyframe_insert('location', frame=frame)
-            bone.keyframe_insert('rotation_quaternion', frame=frame)
+            bone.location, bone.rotation_quaternion, bone.scale = location, rotation, scale
+            for channel in ('location', 'rotation_quaternion', 'scale'):
+                bone.keyframe_insert(channel, frame=frame)
     rig.animation_data.action = None
     return result
 
 
-def publish(rig, clips):
-    """clips : {nom dans le jeu: animation}. Chaque clip devient une piste, seule exportée."""
+def sequence(*sources, step=2):
+    """Clés qui rejouent plusieurs animations à la suite, pour n'en faire qu'une."""
+    keys, offset = [], 0
+    for source in sources:
+        start, end = action(source).frame_range
+        frames = list(range(int(start), int(end), step)) + [int(end)]
+        keys += [(offset + frame - int(start), (source, frame), {}) for frame in frames]
+        offset += int(end - start) + step
+    return keys
+
+
+def publish(rig, clips, hidden=()):
+    """clips : {nom dans le jeu: animation}. Chaque clip devient une piste, seule exportée.
+
+    `hidden` : os d'accessoires réduits à rien tant qu'une animation ne les montre pas.
+    """
     rig.animation_data_create()
     rig.animation_data.action = None
     for track in list(rig.animation_data.nla_tracks):
         rig.animation_data.nla_tracks.remove(track)
     for name, source in clips.items():
         copy = source.copy()
+        # Les animations des bibliothèques ignorent nos accessoires : on les y réduit à rien.
+        channels = copy.layers[0].strips[0].channelbags[0].fcurves
+        for bone in hidden:
+            if not any(curve.data_path == f'pose.bones["{bone}"].scale' for curve in channels):
+                rig.animation_data.action = copy
+                rig.animation_data.action_slot = copy.slots[0]
+                rig.pose.bones[bone].scale = (0.001,) * 3
+                rig.pose.bones[bone].keyframe_insert('scale', frame=int(copy.frame_range[0]))
+                rig.animation_data.action = None
         track = rig.animation_data.nla_tracks.new()
         track.name = name
         strip = track.strips.new(name, 0, copy)
         strip.action_slot = copy.slots[0]
-    for bone in rig.pose.bones:
-        bone.location, bone.rotation_quaternion, bone.scale = (0, 0, 0), (1, 0, 0, 0), (1, 1, 1)
+    _rest(rig)
+    # Lu à l'export : ces os sont cachés dans la pose par défaut du fichier.
+    bpy.context.scene['hidden_bones'] = ','.join(hidden)
 
 
 def fit(rig, meshes):
