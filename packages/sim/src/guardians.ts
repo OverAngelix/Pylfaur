@@ -68,6 +68,13 @@ export function damageGuardiansAround(
   return hit
 }
 
+// Un gardien vivant à portée (et en vue du héros si `sight`) ?
+export function anyGuardianAround(room: Room, state: RaidState, x: number, y: number, radius: number, sight: boolean): boolean {
+  return state.guardians.some(
+    (g) => g.hp > 0 && distanceSquared(g.x, g.y, x, y) <= radius * radius && (!sight || hasSight(room, state.hero.x, state.hero.y, g.x, g.y)),
+  )
+}
+
 // Le gardien vivant le plus proche à portée et en vue ; à égalité, le premier de la liste.
 export function nearestGuardian(room: Room, state: RaidState, range: number): Guardian | null {
   const hero = state.hero

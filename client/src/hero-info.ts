@@ -36,7 +36,7 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
     attack: 'Tire de loin (4 cases) sur la barricade la plus proche.',
     skills: [
       { name: 'Roulade', icon: 'roll', description: 'Bond de 2 cases, invulnérable 0,5 s.' },
-      { name: 'Salve', icon: 'volley', description: '1 dégât à toutes les barricades à 5 cases.' },
+      { name: 'Salve', icon: 'volley', description: 'Charge 1 s une flèche, un genou à terre, puis 1 dégât à toutes les barricades à 5 cases.' },
       { name: 'Désamorçage', icon: 'disarm', description: 'Désactive les pièges à 3 cases pendant 3 s.' },
     ],
     strongAgainst: 'sword',

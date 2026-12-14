@@ -51,6 +51,10 @@ export interface Hero {
   dashTicks: number
   dashX: number
   dashY: number
+  // Immobilisé par une compétence (salve) : ticks restants pendant lesquels les déplacements sont ignorés.
+  rootTicks: number
+  // Salve en charge : la flèche part, et touche, quand l'immobilisation prend fin.
+  charging: boolean
   // Barrière d'énergie : dégâts qu'elle peut encore absorber, et ticks avant qu'elle disparaisse.
   barrier: number
   barrierTicks: number

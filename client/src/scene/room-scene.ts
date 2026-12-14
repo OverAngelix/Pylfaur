@@ -320,7 +320,9 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
   const skill = hero.fxSkill > 0 ? def.skills[hero.fxSkill - 1] : undefined
   const fireballFlight =
     skill?.effect.type === 'fireball' ? Math.ceil(Math.hypot(hero.fxX - hero.fxFromX, hero.fxY - hero.fxFromY) / SHOT_SPEED.fireball) : 0
-  const age = state.tick - hero.fxTick - fireballFlight
+  // La salve touche à la décoche, au bout de sa charge : l'éclat attend aussi.
+  const charge = skill?.effect.type === 'volley' ? skill.effect.root : 0
+  const age = state.tick - hero.fxTick - fireballFlight - charge
   refs.flash.visible = !!skill && hero.fxTick >= 0 && age >= 0 && age < SKILL_FLASH_TICKS
   if (skill && refs.flash.visible) {
     refs.flash.position.x = toWorld(hero.fxX)

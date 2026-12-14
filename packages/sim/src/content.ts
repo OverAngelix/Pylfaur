@@ -30,7 +30,8 @@ export interface AttackDef {
 
 export type SkillEffect =
   | { type: 'sweep'; radius: number; damage: number }
-  | { type: 'volley'; range: number; damage: number }
+  // Une seule flèche chargée `root` ticks, un genou à terre et sans bouger ; à la décoche, elle touche tout à portée.
+  | { type: 'volley'; range: number; damage: number; root: number }
   | { type: 'fireball'; range: number; radius: number; damage: number }
   | { type: 'guard'; ticks: number }
   // Bond dans la direction du regard : `speed` unités par tick pendant `ticks` ticks, invulnérable `invuln` ticks.
@@ -81,7 +82,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     attack: { range: 4 * UNIT, damage: 1, cooldown: 18, targets: 'nearest', splash: 0 },
     skills: [
       { id: 'roll', cooldown: seconds(6), effect: { type: 'dash', speed: 500, ticks: 4, invuln: seconds(0.5) }, fxRadius: 0.8 * UNIT },
-      { id: 'volley', cooldown: seconds(9), effect: { type: 'volley', range: 5 * UNIT, damage: 1 }, fxRadius: 5 * UNIT },
+      { id: 'volley', cooldown: seconds(9), effect: { type: 'volley', range: 5 * UNIT, damage: 1, root: seconds(1) }, fxRadius: 5 * UNIT },
       { id: 'disarm', cooldown: seconds(14), effect: { type: 'disarm', radius: 3 * UNIT, ticks: seconds(3) }, fxRadius: 3 * UNIT },
     ],
   },

@@ -19,6 +19,9 @@ export function hashState(state: RaidState): number {
   push(hero.hp)
   push(hero.attackCooldown)
   push(hero.invulnTicks)
+  // Seulement en cours : les raids d'avant la salve qui immobilise gardent leur empreinte.
+  if (hero.rootTicks > 0) push(hero.rootTicks)
+  if (hero.charging) push(1)
   for (const b of state.barricades) push(b.hp)
   for (const t of state.traps) push(t.phase)
   // Les compétences ne comptent dans l'empreinte que quand elles sont en jeu : un raid sans compétence garde la sienne.

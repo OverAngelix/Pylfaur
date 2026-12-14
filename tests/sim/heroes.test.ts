@@ -213,9 +213,11 @@ describe('archer', () => {
     expect(state.hero.hp).toBe(max - TRAP_DAMAGE)
   })
 
-  test('Salve : 1 dégât à toutes les barricades dans les 5 cases', () => {
+  test('Salve : après une seconde de charge, 1 dégât à toutes les barricades dans les 5 cases', () => {
     const { room, state } = newRaid(['############', '#S.B..B.B.T#', '############'], 1, 'archer')
     step(room, state, skill(2))
+    expect(hp(state)).toEqual([2, 2, 2])
+    runTicks(room, state, IDLE, sec(1))
     expect(hp(state)).toEqual([1, 1, 2])
   })
 

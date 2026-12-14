@@ -52,7 +52,8 @@ const TIMINGS: Readonly<Record<HeroId, Readonly<Record<ActionClip, ActionTiming>
     // Corde déjà tirée : la décoche (image 20) tombe au tick du tir, quand la flèche part dans la simulation.
     attack: { segments: [[0.6, 1.33, attackSeconds('archer')]], upper: true },
     skill1: { segments: [[0, 1.47, 0.6]], upper: false },
-    skill2: { segments: [[0, 2.13, 1.3]], upper: true },
+    // Salve : une flèche bandée lentement pendant la seconde où la simulation le garde sur place, lâchée à 1 s.
+    skill2: { segments: [[0, 1.4, 1.4]], upper: true },
     // À genoux, puis directement le relevé : le geste du milieu dure plusieurs secondes.
     skill3: { segments: [[0, 1, 0.7], [4.35, 5.2, 0.6]], upper: true },
     hurt: { segments: [[0, 0.33, 0.33]], upper: true },

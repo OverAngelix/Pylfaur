@@ -19,6 +19,8 @@ export const HIT_STOP_REST_MS = 160
 
 const SQUASH_MS = 200
 const SLASH_MS = 170
+// Décoche de la salve : au bout de sa seconde de charge (la simulation la fait toucher à ce moment).
+const VOLLEY_RELEASE_MS = 1000
 // Coup d'épée : une lame de lumière de SLASH_WIDTH radians balaie l'arc de 120° de la simulation, devant le héros.
 const SLASH_WIDTH = 0.8
 const SLASH_SWEEP = (2 * Math.PI) / 3 - SLASH_WIDTH
@@ -316,7 +318,9 @@ export class RaidEffects {
         burst({ count: 14, colors: [0xb8a98c, 0x8d8270], speed: 1.4, up: 1.2, gravity: 3, size: 0.14, height: 0.12 })
         return
       case 'volley':
-        burst({ count: 30, colors: [COLORS.heroArrow], speed: 7, up: 0.4, gravity: 0, size: 0.09, life: 420, height: 0.5 })
+        // Une seule flèche, lâchée vers le ciel au bout de la charge.
+        burst({ count: 1, colors: [COLORS.heroArrow], speed: 0, up: 9, gravity: 0, size: 0.16, life: 450, height: 0.9, wait: VOLLEY_RELEASE_MS })
+        burst({ count: 6, colors: [COLORS.heroArrow, 0xffffff], speed: 1.2, up: 2, gravity: 1, size: 0.05, life: 300, height: 0.9, wait: VOLLEY_RELEASE_MS })
         return
       case 'disarm':
         burst({ count: 20, colors: [COLORS.trap.disarmed, 0x9fc4e0], speed: 3.5, up: 1, gravity: 1, size: 0.1, life: 500 })

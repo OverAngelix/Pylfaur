@@ -4,7 +4,7 @@ import type { HeroDef, HeroId, SkillDef } from './content.ts'
 import { isqrt, UNIT } from './fixed.ts'
 import { ejectFromGates, isTrapActive, isWall, moveBody, overlapsTile } from './collision.ts'
 import {
-  blockedBySolidGuardian, createGuardians, damageGuardian, damageGuardiansAround, hurtHero, nearestGuardian, updateGuardians,
+  anyGuardianAround, blockedBySolidGuardian, createGuardians, damageGuardian, damageGuardiansAround, hurtHero, nearestGuardian, updateGuardians,
 } from './guardians.ts'
 import { createRng, nextInt } from './rng.ts'
 import type { Barricade, RaidInput, RaidState, Room, Trap } from './types.ts'
@@ -48,6 +48,8 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       dashTicks: 0,
       dashX: 0,
       dashY: 0,
+      rootTicks: 0,
+      charging: false,
       barrier: 0,
       barrierTicks: 0,
       fxSkill: 0,
@@ -235,12 +237,20 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
   const effect = skill.effect
   const here = { x: hero.x, y: hero.y }
   switch (effect.type) {
-    case 'sweep':
-    case 'volley': {
-      const radius = effect.type === 'sweep' ? effect.radius : effect.range
-      const barricades = damageBarricadesAround(state, hero.x, hero.y, radius, effect.damage)
-      const guardians = damageGuardiansAround(room, state, hero.x, hero.y, radius, effect.damage, true)
+    case 'sweep': {
+      const barricades = damageBarricadesAround(state, hero.x, hero.y, effect.radius, effect.damage)
+      const guardians = damageGuardiansAround(room, state, hero.x, hero.y, effect.radius, effect.damage, true)
       return barricades || guardians ? here : null
+    }
+    case 'volley': {
+      // Rien à portée : la salve ne part pas. Sinon la charge commence ; les dégâts viendront à la décoche (releaseVolley).
+      const target =
+        state.barricades.some((b) => b.hp > 0 && distanceSquared(center(b).x, center(b).y, hero.x, hero.y) <= effect.range * effect.range) ||
+        anyGuardianAround(room, state, hero.x, hero.y, effect.range, true)
+      if (!target) return null
+      hero.rootTicks = effect.root
+      hero.charging = true
+      return here
     }
     case 'fireball': {
       const guardian = nearestGuardian(room, state, effect.range)
@@ -287,6 +297,17 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
   }
 }
 
+// Fin de la charge : la flèche part et touche tout ce qui est à portée à cet instant.
+function releaseVolley(room: Room, state: RaidState, def: HeroDef): void {
+  const hero = state.hero
+  hero.charging = false
+  for (const skill of def.skills) {
+    if (skill.effect.type !== 'volley') continue
+    damageBarricadesAround(state, hero.x, hero.y, skill.effect.range, skill.effect.damage)
+    damageGuardiansAround(room, state, hero.x, hero.y, skill.effect.range, skill.effect.damage, true)
+  }
+}
+
 // Avance la simulation d'un tick. Modifie `state` sur place.
 // Ordre : minuteries, regard, compétence, déplacement (ou bond), attaque, gardiens et projectiles, pièges, fin du raid.
 export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
@@ -298,6 +319,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   for (let i = 0; i < hero.skillCooldowns.length; i++) if ((hero.skillCooldowns[i] as number) > 0) (hero.skillCooldowns[i] as number)--
   for (const trap of state.traps) if (trap.disabledTicks > 0) trap.disabledTicks--
   if (hero.barrierTicks > 0 && --hero.barrierTicks === 0) hero.barrier = 0
+  if (hero.rootTicks > 0 && --hero.rootTicks === 0 && hero.charging) releaseVolley(room, state, def)
 
   if (input.mx !== 0 || input.my !== 0) {
     hero.faceX = input.mx
@@ -325,7 +347,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
     moveAxis(room, state, 'x', hero.dashX)
     moveAxis(room, state, 'y', hero.dashY)
     hero.dashTicks--
-  } else {
+  } else if (hero.rootTicks === 0) {
     const len = isqrt(input.mx * input.mx + input.my * input.my)
     if (len > 0) {
       const magnitude = Math.min(len, INPUT_AXIS_MAX)
