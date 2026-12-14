@@ -15,11 +15,21 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 - [x] Quatre nouveaux styles atypiques à la place : A rétro-futur 1979, B carte mère, C vitrail, D kintsugi (coin de salle, coffre avec ouverture, mur, sol, barricade)
 - [x] L'utilisateur garde B (carte mère) et E (béton futuriste) ; A, C et D supprimés
 - [x] Nouvelle série : A station orbitale, C néon arcade, D vivant et mécanique
-- [ ] Choix final de l'utilisateur, avec B et E
+- [x] Choix de l'utilisateur : **E seul**, les autres styles (A à D) supprimés
+
+## Lot 2 · Château
+
+### 2a · Modèles (à valider)
+
+- [x] Les sept pièges avec leurs animations (alerte, déclenchement, course de la lame, explosion de la mine)
+- [x] Barricade abîmée et case d'entrée ; quelques pièges dans le coin de salle
+- [x] Lecteur : objets rangés en « Château » et « Pièges », avec leurs vignettes
+- [ ] Relecture par l'utilisateur
+
+### 2b · Branchement dans le jeu et l'éditeur (plan à valider)
 
 ## Lots suivants (plan à valider)
 
-- [ ] 2 · Château : murs, sol, coffre, barricade et pièges, branchés dans le jeu et l'éditeur
 - [ ] 3 · Héros et leurs animations (attente, marche, attaque, mort)
 - [ ] 4 · Gardiens et leurs animations
 - [ ] 5 · Effets visuels, dans le code du jeu

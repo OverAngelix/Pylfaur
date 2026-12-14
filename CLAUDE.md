@@ -15,7 +15,7 @@ Référence complète : [docs/Projet Pylfaur - GDD et choix de stack.md](docs/Pr
 - **Fin d'étape** : dire ce qui a été fait, expliquer les fichiers et fonctionnalités importants, et **comment le tester** (commande, URL, scénario) quand c'est testable.
 - **Commits** : on peut commiter en avance, au fil de l'étape, avec `/commit` (voir plus bas). Ne jamais pousser sans demande explicite.
 - **Suivi** : tenir [docs/avancement/](docs/avancement/README.md) à jour au fur et à mesure (cases `[x]` / `[~]` / `[ ]`, statut dans le tableau). Un fichier par étape, créé quand son plan est validé.
-- **Direction artistique en cours** : des styles sont à l'essai dans le lecteur `/model` ([docs/modeles.md](docs/modeles.md)). Tant que l'utilisateur n'en a pas choisi un, le jeu reste en formes primitives Three.js, HTML/CSS minimal. Modèles et animations sont fabriqués par nos scripts (`engine/tools/models/`), pas d'assets achetés ni Synty. Garder le chargement de modèles remplaçable (un identifiant → un fichier).
+- **Direction artistique retenue : béton futuriste** (style `e` : brutalisme, métal, lueurs rouges, contour encré, rien qui flotte), visible dans le lecteur `/model` ([docs/modeles.md](docs/modeles.md)). Le jeu reste en formes primitives Three.js tant que les modèles n'y sont pas branchés. Modèles et animations sont fabriqués par nos scripts (`engine/tools/models/`), pas d'assets achetés ni Synty. Garder le chargement de modèles remplaçable (un identifiant → un fichier).
 
 ## Stack et architecture cible
 

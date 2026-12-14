@@ -43,6 +43,13 @@ describe('fichiers de modèles', () => {
     for (const material of gltf.materials) expect(material.doubleSided ?? false).toBe(false)
   })
 
+  test.each(STYLES)('style $id : chaque piège annonce et joue son effet', ({ id }) => {
+    for (const trap of ['spikes', 'fire', 'gate']) expect(clips(readGlb(`${id}-${trap}`)), trap).toEqual(['active', 'warning'])
+    for (const trap of ['blade-h', 'blade-v']) expect(clips(readGlb(`${id}-${trap}`)), trap).toEqual(['active'])
+    expect(clips(readGlb(`${id}-mine`))).toEqual(['active', 'idle'])
+    expect(clips(readGlb(`${id}-glue`))).toEqual(['idle'])
+  })
+
   test.each(STYLES)('style $id : le coffre s’ouvre, seul comme dans la salle', ({ id }) => {
     expect(clips(readGlb(`${id}-chest`))).toContain('open')
     expect(clips(readGlb(`${id}-room`))).toContain('open')

@@ -2,7 +2,9 @@
 // Les fichiers de départ sont fabriqués par engine/tools/models (npm run models).
 
 export type StyleId = 'a' | 'b' | 'c' | 'd' | 'e'
-export type ObjectId = 'room' | 'chest' | 'wall' | 'floor' | 'barricade'
+export type ObjectId =
+  | 'room' | 'chest' | 'wall' | 'floor' | 'entrance' | 'barricade' | 'barricade-broken'
+  | 'spikes' | 'fire' | 'glue' | 'gate' | 'blade-h' | 'blade-v' | 'mine'
 export type ModelId = `${StyleId}-${ObjectId}`
 
 // Ambiance du lecteur : un style se juge sous sa lumière.
@@ -20,9 +22,17 @@ export interface ModelStyle {
   mood: Mood
 }
 
+export type ObjectGroup = 'castle' | 'trap'
+
+export const GROUPS: readonly { id: ObjectGroup; name: string }[] = [
+  { id: 'castle', name: 'Château' },
+  { id: 'trap', name: 'Pièges' },
+]
+
 export interface ModelObject {
   id: ObjectId
   name: string
+  group: ObjectGroup
   // Au-delà, le modèle pèserait trop sur téléphone (vérifié par les tests).
   maxTriangles: number
 }
@@ -36,30 +46,6 @@ export interface ModelEntry {
 
 export const STYLES: readonly ModelStyle[] = [
   {
-    id: 'a',
-    name: 'Station orbitale',
-    summary: 'Panneaux blancs, hublots, bandes de danger',
-    mood: { background: 0x0d111a, ambient: { color: 0xdfe8ff, intensity: 1.3 }, sun: { color: 0xffffff, intensity: 2.1 }, lamp: { color: 0x5ab8ff, intensity: 2 } },
-  },
-  {
-    id: 'b',
-    name: 'Carte mère',
-    summary: 'Le château est un circuit : pistes de cuivre, puces, condensateurs',
-    mood: { background: 0x07120e, ambient: { color: 0xd8f0ff, intensity: 1.2 }, sun: { color: 0xffffff, intensity: 2.2 }, lamp: { color: 0x46e8ff, intensity: 2.5 } },
-  },
-  {
-    id: 'c',
-    name: 'Néon arcade',
-    summary: 'Noir profond, arêtes magenta et cyan',
-    mood: { background: 0x07060f, ambient: { color: 0xb9a8ff, intensity: 1.2 }, sun: { color: 0xffffff, intensity: 1.2 } },
-  },
-  {
-    id: 'd',
-    name: 'Vivant et mécanique',
-    summary: 'Os, câbles, membranes et lueurs vertes',
-    mood: { background: 0x100b0e, ambient: { color: 0xffe4e0, intensity: 1.2 }, sun: { color: 0xfff2e8, intensity: 1.9 }, lamp: { color: 0x6bff9a, intensity: 2.5 } },
-  },
-  {
     id: 'e',
     name: 'Béton futuriste',
     summary: 'Brutalisme, métal, lueurs rouges, contour encré',
@@ -68,11 +54,20 @@ export const STYLES: readonly ModelStyle[] = [
 ]
 
 export const OBJECTS: readonly ModelObject[] = [
-  { id: 'room', name: 'Coin de salle', maxTriangles: 40_000 },
-  { id: 'chest', name: 'Coffre', maxTriangles: 2_000 },
-  { id: 'wall', name: 'Mur', maxTriangles: 2_000 },
-  { id: 'floor', name: 'Sol', maxTriangles: 300 },
-  { id: 'barricade', name: 'Barricade', maxTriangles: 2_000 },
+  { id: 'room', name: 'Coin de salle', group: 'castle', maxTriangles: 40_000 },
+  { id: 'chest', name: 'Coffre', group: 'castle', maxTriangles: 2_000 },
+  { id: 'wall', name: 'Mur', group: 'castle', maxTriangles: 2_000 },
+  { id: 'floor', name: 'Sol', group: 'castle', maxTriangles: 300 },
+  { id: 'entrance', name: 'Entrée', group: 'castle', maxTriangles: 300 },
+  { id: 'barricade', name: 'Barricade', group: 'castle', maxTriangles: 2_000 },
+  { id: 'barricade-broken', name: 'Barricade abîmée', group: 'castle', maxTriangles: 2_000 },
+  { id: 'spikes', name: 'Pointes', group: 'trap', maxTriangles: 2_000 },
+  { id: 'fire', name: 'Brasier', group: 'trap', maxTriangles: 2_000 },
+  { id: 'glue', name: 'Toile', group: 'trap', maxTriangles: 2_000 },
+  { id: 'gate', name: 'Herse', group: 'trap', maxTriangles: 2_000 },
+  { id: 'blade-h', name: 'Lame ↔', group: 'trap', maxTriangles: 2_000 },
+  { id: 'blade-v', name: 'Lame ↕', group: 'trap', maxTriangles: 2_000 },
+  { id: 'mine', name: 'Mine', group: 'trap', maxTriangles: 2_000 },
 ]
 
 export const MODELS: readonly ModelEntry[] = STYLES.flatMap((style) =>

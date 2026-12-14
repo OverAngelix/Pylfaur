@@ -19,7 +19,8 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 | Fichier de `engine/tools/models/` | Rôle |
 |---|---|
 | `kit.py` | Formes, couleurs, contour encré, animations, export |
-| `style_a.py` … `style_e.py` | Les objets de chaque style |
+| `style_e.py` | Château du style futuriste : sol, mur, coffre, barricade |
+| `style_e_traps.py` | Ses pièges, la barricade abîmée et l'entrée |
 | `build.py` | Point d'entrée lancé par Blender, assemblage du coin de salle |
 | `generate.ts` | La commande `npm run models` |
 
@@ -27,21 +28,20 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 
 - 1 unité = 1 case ; dans Blender, la face avant regarde vers -Y.
 - Une couleur par sommet et un seul matériau peint : très peu d'appels de dessin, aucune texture à charger.
-- Les animations portent un nom de clip : `open` (ouverture), `idle` (ambiance en boucle).
+- Les animations portent un nom de clip : `open` (ouverture), `idle` (ambiance en boucle), `warning` (alerte) et `active` (déclenchement).
+- Pointes, brasier et herse : `warning` et `active` durent 3 s et se complètent ; joués ensemble, ils montrent le cycle.
+- Lames : le nœud `carriage` parcourt une case de chaque côté en 4 s aller-retour ; dans le jeu, sa place viendra de la simulation.
 - Le contour encré est une copie gonflée et retournée de la forme : les matériaux ne dessinent que la face avant.
 
-## Styles
+## Style retenu
 
-Identifiants `<style>-<objet>` avec les objets `room`, `chest`, `wall`, `floor`, `barricade`.
+Identifiants `<style>-<objet>`.
 
-| Style | Idée |
+| Famille | Objets |
 |---|---|
-| `a` Station orbitale | Panneaux blancs, hublots, bandes de danger ; coffre en capsule cryogénique à verrière coulissante |
-| `b` Carte mère | Circuit imprimé : puces, pistes de cuivre, condensateurs ; le coffre est un processeur |
-| `c` Néon arcade | Noir profond, arêtes magenta et cyan ; coffre en cube qui se déplie |
-| `d` Vivant et mécanique | Os, câbles, membranes, lueurs vertes ; coffre en cocon à mâchoire |
-| `e` Béton futuriste (préféré) | Brutalisme, métal, lueurs rouges, contour encré ; rien qui flotte |
+| Château | `room` (coin de salle), `chest`, `wall`, `floor`, `entrance`, `barricade`, `barricade-broken` |
+| Pièges | `spikes`, `fire`, `glue`, `gate`, `blade-h`, `blade-v`, `mine` |
 
-Écartés et supprimés : figurine, facettes, carton et donjon sombre (première série), puis rétro-futur, vitrail et kintsugi (deuxième série). Les lettres libres resservent aux essais suivants.
+Le style `e`, **béton futuriste** (brutalisme, métal, lueurs rouges, contour encré, rien qui flotte), est le seul gardé. Ont été essayés puis supprimés : figurine, facettes, carton, donjon sombre, rétro-futur, vitrail, kintsugi, carte mère, station orbitale, néon arcade et vivant mécanique. Ils restent dans l'historique git.
 
-Le jeu dessine encore ses formes simples : les modèles y entreront une fois le style validé. Chaque style a sa lumière dans le lecteur (`mood` dans `model-catalog.ts`), qu'il faudra porter dans le jeu. Les verres du vitrail coûtent un appel de dessin par couleur : à surveiller sur un grand château.
+Le jeu dessine encore ses formes simples : les modèles y entreront après leur relecture. La lumière du style (`mood` dans `model-catalog.ts`) devra suivre.

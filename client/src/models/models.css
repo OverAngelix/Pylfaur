@@ -1,24 +1,19 @@
 /* Lecteur des modèles (/model). La page du jeu bloque le défilement et les gestes : on les rend ici. */
 .models-list, .models-viewer { position: absolute; inset: 0; }
-.models-list {
-  overflow-y: auto;
-  touch-action: pan-y;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
-  align-content: start;
-  gap: 16px;
-  padding: 16px;
-  box-sizing: border-box;
-}
-.models-list header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; }
-.models-list h1, .models-list h2, .models-list p { margin: 0; }
+.models-list { overflow-y: auto; touch-action: pan-y; padding: 16px; box-sizing: border-box; }
+.models-list header { display: flex; align-items: baseline; justify-content: space-between; }
+.models-list h1, .models-list h2, .models-list h3, .models-list p { margin: 0; }
 .models-list a, .models-viewer a { color: #ffd24a; }
-.models-style { display: flex; flex-direction: column; gap: 8px; background: #1f222b; border-radius: 12px; padding: 12px; }
+.models-style { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .models-style p { color: #aab; }
-.models-thumb { display: grid; place-items: center; aspect-ratio: 3 / 2; background: #0f1015; border-radius: 8px; overflow: hidden; }
-.models-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.models-style nav, .models-viewer nav { display: flex; flex-wrap: wrap; gap: 6px; }
-.models-style nav a { padding: 8px 12px; border-radius: 8px; background: #2b2f3b; text-decoration: none; }
+.models-style nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.models-style nav a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 10px; background: #1f222b; text-decoration: none; }
+.models-style img, .models-thumb { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; background: #1a1718; }
+.models-viewer nav { display: flex; gap: 6px; }
+.models-strip { max-width: 100%; overflow-x: auto; touch-action: pan-x; }
+.models-strip button { flex: none; }
+.models-strip button:first-child { margin-left: auto; }
+.models-strip button:last-child { margin-right: auto; }
 
 .models-viewer { display: flex; flex-direction: column; }
 .models-stage { flex: 1; position: relative; min-height: 0; }
@@ -27,7 +22,7 @@
 .models-viewer footer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; }
 .models-viewer h1 { margin: 4px 0; font-size: 18px; }
 .models-viewer header p { margin: 0; color: #bbc; font-size: 13px; }
-.models-viewer footer nav { justify-content: center; }
+.models-viewer footer nav:not(.models-strip) { flex-wrap: wrap; justify-content: center; }
 .models-viewer button {
   min-height: 40px; min-width: 40px; padding: 0 14px; border: 1px solid #555b6b; border-radius: 8px;
   background: #232631e6; color: #eee; font: inherit; cursor: pointer;

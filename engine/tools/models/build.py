@@ -12,11 +12,9 @@ sys.dont_write_bytecode = True
 
 import kit  # noqa: E402
 
-OBJECTS = ('chest', 'wall', 'floor', 'barricade', 'room')
-
 
 def room(style):
-    """Coin de salle pour comparer les styles : sol, mur du fond et des côtés, coffre et barricades."""
+    """Coin de salle pour juger les modèles ensemble : sol, murs, coffre, barricades et quelques pièges."""
     root = kit.node('room')
     tiles = [style.floor(0), style.floor(1)]
     placed = [False, False]
@@ -37,27 +35,22 @@ def room(style):
     for x in (-3, 3):
         for y in (-1.5, -0.5, 0.5, 1.5):
             kit.instance(wall, root, at=(x, y, 0))
-    chest = style.chest()
-    chest.parent = root
-    chest.location = (0, 1.4, 0)
-    barricade = style.barricade()
-    barricade.parent = root
-    barricade.location = (-1.5, 0.3, 0)
-    second = style.barricade()
-    second.parent = root
-    second.location = (1.5, -0.6, 0)
+    # Posés au centre de leur case, comme dans le jeu ; les platines recouvrent le sol.
+    for build_object, x, y in ((style.chest, 0, 1.5), (style.barricade, -2, 0.5), (style.barricade_broken, 2, -0.5),
+                               (style.spikes, -1, -0.5), (style.mine, 1, 0.5), (style.glue, 0, -0.5), (style.entrance, 0, -1.5)):
+        item = build_object()
+        item.parent = root
+        item.location = (x, y, 0.002)
 
 
 def build(model, directory):
     style_id, name = model.split('-', 1)
-    if name not in OBJECTS:
-        raise ValueError(f'Objet inconnu : {name}')
     kit.reset()
     style = importlib.import_module(f'style_{style_id}')
     if name == 'room':
         room(style)
     else:
-        getattr(style, name)()
+        getattr(style, name.replace('-', '_'))()
     kit.export(os.path.join(directory, f'{model}.glb'))
 
 

@@ -103,3 +103,7 @@ def barricade():
     part.add(kit.box(0.3, 0.012, 0.03), RED, at=(-0.03, -0.186, 0.55), rotate=(0, 0, 0.05), material=kit.glow(RED), ink=0)
     kit.node('slabs', part, root)
     return root
+
+
+# Placés après les couleurs : ce module les reprend.
+from style_e_traps import barricade_broken, blade_h, blade_v, entrance, fire, gate, glue, mine, spikes  # noqa: E402,F401

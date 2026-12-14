@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
-import { MODELS, OBJECTS, STYLES, findModel } from './model-catalog.ts'
+import { GROUPS, MODELS, OBJECTS, STYLES, findModel } from './model-catalog.ts'
 import type { ModelEntry } from './model-catalog.ts'
 import { parseModelPath } from './model-route.ts'
 import { ModelViewer, renderThumbnails } from './model-viewer.ts'
 import type { ModelInfo, ViewName } from './model-viewer.ts'
 
-const CLIP_LABELS: Record<string, string> = { open: 'Ouverture', idle: 'Ambiance' }
+const CLIP_LABELS: Record<string, string> = { open: 'Ouverture', warning: 'Alerte', active: 'Déclenchement', idle: 'Ambiance' }
+const GROUPED = GROUPS.map((group) => ({ ...group, objects: OBJECTS.filter((o) => o.group === group.id) }))
 
 const path = ref(location.pathname)
 const route = computed(() => parseModelPath(path.value) ?? { page: 'list' as const })
@@ -50,12 +51,18 @@ async function show(): Promise<void> {
     return
   }
   await nextTick()
+  // Sur un écran étroit, les boutons d'objets défilent : celui qui est choisi reste visible.
+  for (const pressed of document.querySelectorAll('.models-strip [aria-pressed="true"]')) pressed.scrollIntoView?.({ block: 'nearest', inline: 'center' })
   try {
     viewer.value ??= new ModelViewer(canvas.value!)
     const keepView = shown?.object.id === next.object.id
     shown = next
     const loaded = await viewer.value.load(next, keepView)
-    if (loaded) info.value = loaded
+    if (loaded) {
+      // Toujours dans le même ordre : l'alerte précède le déclenchement.
+      const order = Object.keys(CLIP_LABELS)
+      info.value = { ...loaded, clips: [...loaded.clips].sort((a, b) => order.indexOf(a) - order.indexOf(b)) }
+    }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Modèle illisible'
   }
@@ -66,7 +73,7 @@ async function loadThumbnails(): Promise<void> {
   if (thumbnailsStarted || route.value.page !== 'list') return
   thumbnailsStarted = true
   try {
-    await renderThumbnails(MODELS.filter((m) => m.object.id === 'room'), (id, image) => (thumbnails[id] = image))
+    await renderThumbnails(MODELS, (id, image) => (thumbnails[id] = image))
   } catch {
     // Sans vignettes, les liens restent utilisables.
   }
@@ -97,15 +104,16 @@ onBeforeUnmount(() => {
     <section v-for="style in STYLES" :key="style.id" class="models-style">
       <h2>{{ style.id.toUpperCase() }} · {{ style.name }}</h2>
       <p>{{ style.summary }}</p>
-      <a class="models-thumb" :href="`/model/${style.id}-room`" @click.prevent="navigate(`/model/${style.id}-room`)">
-        <img v-if="thumbnails[`${style.id}-room`]" :src="thumbnails[`${style.id}-room`]" :alt="`Coin de salle, style ${style.name}`" />
-        <span v-else>Coin de salle…</span>
-      </a>
-      <nav>
-        <a v-for="object in OBJECTS" :key="object.id" :href="`/model/${style.id}-${object.id}`" @click.prevent="navigate(`/model/${style.id}-${object.id}`)">
-          {{ object.name }}
-        </a>
-      </nav>
+      <template v-for="group in GROUPED" :key="group.id">
+        <h3>{{ group.name }}</h3>
+        <nav>
+          <a v-for="object in group.objects" :key="object.id" :href="`/model/${style.id}-${object.id}`" @click.prevent="navigate(`/model/${style.id}-${object.id}`)">
+            <img v-if="thumbnails[`${style.id}-${object.id}`]" :src="thumbnails[`${style.id}-${object.id}`]" alt="" />
+            <span v-else class="models-thumb" />
+            {{ object.name }}
+          </a>
+        </nav>
+      </template>
     </section>
   </main>
 
@@ -120,7 +128,7 @@ onBeforeUnmount(() => {
       </header>
       <div class="models-stage"><canvas ref="canvas" /></div>
       <footer>
-        <nav aria-label="Style">
+        <nav v-if="STYLES.length > 1" aria-label="Style">
           <button
             v-for="style in STYLES" :key="style.id" type="button" :aria-pressed="style.id === entry.style.id" :title="style.name"
             :data-style="style.id" @click="navigate(`/model/${style.id}-${entry.object.id}`)"
@@ -128,9 +136,9 @@ onBeforeUnmount(() => {
             {{ style.id.toUpperCase() }}
           </button>
         </nav>
-        <nav aria-label="Objet">
+        <nav v-for="group in GROUPED" :key="group.id" class="models-strip" :aria-label="group.name">
           <button
-            v-for="object in OBJECTS" :key="object.id" type="button" :aria-pressed="object.id === entry.object.id"
+            v-for="object in group.objects" :key="object.id" type="button" :aria-pressed="object.id === entry.object.id"
             :data-object="object.id" @click="navigate(`/model/${entry.style.id}-${object.id}`)"
           >
             {{ object.name }}

@@ -46,10 +46,11 @@ describe('adresses du lecteur', () => {
 })
 
 describe('lecteur de modèles', () => {
-  test('la liste présente chaque style et ses objets', async () => {
+  test('la liste présente chaque style et ses objets, rangés par famille', async () => {
     const wrapper = await open('/model')
     expect(wrapper.findAll('.models-style')).toHaveLength(STYLES.length)
     expect(wrapper.findAll('.models-style nav a')).toHaveLength(MODELS.length)
+    expect(wrapper.findAll('h3').map((h) => h.text())).toEqual(['Château', 'Pièges'])
     expect(viewer.thumbnails).toHaveBeenCalledTimes(1)
     expect(viewer.load).not.toHaveBeenCalled()
   })
@@ -68,15 +69,13 @@ describe('lecteur de modèles', () => {
     expect(viewer.setView).toHaveBeenCalledWith('front')
   })
 
-  test('changer de style garde la caméra, changer d’objet la recadre', async () => {
-    const wrapper = await open('/model/b-chest')
-    await wrapper.get('[data-style="e"]').trigger('click')
+  test('changer d’objet charge l’autre modèle et recadre ; un seul style, pas de sélecteur', async () => {
+    const wrapper = await open('/model/e-chest')
+    expect(wrapper.find('[data-style]').exists()).toBe(STYLES.length > 1)
+    await wrapper.get('[data-object="blade-h"]').trigger('click')
     await flushPromises()
-    expect(location.pathname).toBe('/model/e-chest')
-    expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-chest'), true)
-    await wrapper.get('[data-object="wall"]').trigger('click')
-    await flushPromises()
-    expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-wall'), false)
+    expect(location.pathname).toBe('/model/e-blade-h')
+    expect(viewer.load).toHaveBeenLastCalledWith(findModel('e-blade-h'), false)
   })
 
   test('un modèle inconnu ou illisible le dit', async () => {

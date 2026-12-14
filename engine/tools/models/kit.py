@@ -83,12 +83,6 @@ def prism(points, depth, axis='y'):
     return bm
 
 
-def arch(half_width, height, steps):
-    """Profil d'un couvercle bombé, posé sur z = 0."""
-    return [(half_width * math.cos(math.pi * i / steps), height * math.sin(math.pi * i / steps))
-            for i in range(steps + 1)]
-
-
 def lathe(profile, sides=16):
     """Pièce tournée autour de Z. profile : [(rayon, z)] de bas en haut ; un rayon nul ferme la forme en pointe."""
     bm = bmesh.new()
@@ -244,12 +238,13 @@ def instance(source, parent=None, at=(0, 0, 0), rotate=(0, 0, 0)):
     return copy
 
 
-def animate(obj, clip, keys):
+def animate(obj, clip, keys, linear=False):
     """keys : [(image, {'location' | 'rotation_euler' | 'scale': valeur})]. Les pistes de même nom forment un seul clip."""
     rest = {attr: getattr(obj, attr).copy() for attr in ('location', 'rotation_euler', 'scale')}
     obj.animation_data_create()
     action = bpy.data.actions.new(f'{clip}.{obj.name}')
     obj.animation_data.action = action
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR' if linear else 'BEZIER'
     for frame, values in keys:
         for attr, value in values.items():
             setattr(obj, attr, value)
