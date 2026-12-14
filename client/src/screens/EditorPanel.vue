@@ -58,10 +58,11 @@ const highlighted = computed(() => {
 
 const isLocked = (tool: Tool): boolean => props.state.lockedTools.includes(tool)
 
-function pick(tool: Tool): void {
+// Un outil choisi dans un sous-menu le laisse ouvert (on pose souvent plusieurs gardiens ou pièges de suite) ; un outil de base le referme.
+function pick(tool: Tool, fromDrawer = false): void {
   if (isLocked(tool)) return
   emit('selectTool', tool)
-  open.value = null
+  if (!fromDrawer) open.value = null
 }
 </script>
 
@@ -175,7 +176,7 @@ function pick(tool: Tool): void {
         <span class="tool-icon"><Icon :name="isLocked(info.tool) ? 'lock' : TOOL_ICON[info.tool]" /></span>
         <span class="tool-label">{{ info.label }}</span>
         <span v-if="isLocked(info.tool)" class="tool-cost">Niv. {{ info.unlockLevel }}</span>
-        <span v-else-if="info.cost > 0" class="tool-cost">{{ info.cost }} pts</span>
+        <span v-else-if="info.cost > 0" class="tool-cost">{{ info.cost }}<span class="visually-hidden"> pts</span></span>
       </button>
     </section>
 
@@ -212,11 +213,12 @@ function pick(tool: Tool): void {
           :aria-disabled="isLocked(info.tool)"
           :title="isLocked(info.tool) ? `Niveau ${info.unlockLevel} requis` : info.hint"
           :data-tool="info.tool"
-          @click="pick(info.tool)"
+          @click="pick(info.tool, true)"
         >
           <span class="tool-icon"><Icon :name="isLocked(info.tool) ? 'lock' : TOOL_ICON[info.tool]" /></span>
           <span class="tool-label">{{ info.label }}</span>
-          <span class="tool-cost">{{ isLocked(info.tool) ? `Niv. ${info.unlockLevel}` : `${info.cost} pts` }}</span>
+          <span v-if="isLocked(info.tool)" class="tool-cost">Niv. {{ info.unlockLevel }}</span>
+          <span v-else class="tool-cost">{{ info.cost }}<span class="visually-hidden"> pts</span></span>
         </button>
       </div>
     </section>

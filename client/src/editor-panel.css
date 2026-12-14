@@ -3,6 +3,7 @@
 .panel {
   --tone: var(--amber);
   --pc: 6px;
+  --icon-size: 34px;
   --panel-chamfer: polygon(var(--pc) 0, 100% 0, 100% calc(100% - var(--pc)), calc(100% - var(--pc)) 100%, 0 100%, 0 var(--pc));
   display: flex; flex-direction: column; gap: 10px; width: 340px; padding: 12px; box-sizing: border-box; overflow-y: auto; touch-action: pan-y;
   border-left: 1px solid var(--plate-line);
@@ -51,23 +52,29 @@
 .tool:active { transform: translateY(2px); }
 .tool:focus-visible, .category-head:focus-visible, .panel-actions button:focus-visible, .panel-handle:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 .tool-icon {
-  display: grid; place-items: center; flex: none; width: 34px; height: 34px; color: var(--tone); font-size: 21px;
+  display: grid; place-items: center; flex: none; width: var(--icon-size); height: var(--icon-size); color: var(--tone); font-size: 21px;
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); background: linear-gradient(#0e0c0f, #1f1b1e);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 .tool-icon .icon { filter: drop-shadow(0 0 4px currentColor); }
 .tool-label { font-size: 12px; font-weight: 700; color: #fff; }
 .tool-cost { font-size: 10px; font-weight: 500; color: var(--ink-soft); }
+/* Coût (le chiffre seul, « pts » est masqué) ou niveau requis : petit badge à cheval sur le coin haut droit de l'icône. Les salles gardent leur ligne sous le nom. */
+.tool-base, .tool-trap, .tool-guardian { padding-top: 12px; }
+.tool-base .tool-cost, .tool-trap .tool-cost, .tool-guardian .tool-cost {
+  position: absolute; top: 6px; left: calc(50% + var(--icon-size) / 2 + 3px); transform: translateX(-100%); padding: 0 4px; font-weight: 700; line-height: 1.35; color: #fff;
+  background: rgba(0, 0, 0, 0.78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); white-space: nowrap;
+}
 .tool-active {
   background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 2px), linear-gradient(#5a1d17, #2e0f0c);
   box-shadow: inset 0 0 0 2px var(--red), inset 0 0 14px rgba(255, 59, 42, 0.35);
 }
-.tool-active .tool-cost { color: #ffc9c1; }
+.tool-active .tool-cost { box-shadow: inset 0 0 0 1px rgba(255, 140, 120, 0.5); }
 .tool-locked {
   opacity: 0.55; filter: grayscale(0.9); cursor: not-allowed;
   background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0 6px, transparent 6px 12px), linear-gradient(#2c2729, #1d1a1c);
 }
-.tool-locked .tool-cost { color: #ffb48f; font-weight: 700; }
+.tool-locked .tool-cost { color: #ffb48f; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255, 180, 143, 0.35); }
 .tool-hand { --tone: var(--cyan); }
 .panel-base { grid-template-columns: repeat(3, 1fr); }
 .panel-traps { --tone: var(--red); }
@@ -146,8 +153,7 @@
   .panel-budget-flag { order: 3; }
   .panel-budget .chip { order: 4; }
   .panel-base { grid-template-columns: repeat(6, 1fr); gap: 4px; }
-  .panel-base .tool { padding: 6px 1px; }
-  .panel-base .tool-cost { display: none; }
+  .panel-base .tool { padding: 12px 1px 6px; }
   .panel-base .tool-label { font-size: 10px; }
 }
 
@@ -160,7 +166,8 @@
   .panel-help, .action-label, .panel-test-hint { display: none; }
   .panel-card { padding: 8px; }
   .panel-rooms .panel-tools:not(.panel-room-models):not(.panel-room-actions) { grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .tool-icon { width: 30px; height: 30px; font-size: 19px; }
+  .panel { --icon-size: 30px; }
+  .tool-icon { font-size: 19px; }
   .category-drawer { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
   .tool-trap, .tool-guardian { min-height: 64px; }
   .panel-test { min-height: 46px; }
@@ -176,7 +183,8 @@
   .panel-card { padding: 6px 8px; }
   .tool { min-height: 44px; padding: 4px 1px; }
   .panel-base { gap: 4px; }
-  .tool-icon { width: 28px; height: 28px; font-size: 18px; }
+  .panel { --icon-size: 28px; }
+  .tool-icon { font-size: 18px; }
   .panel-actions button { min-height: 40px; }
   .panel-test { min-height: 44px; }
 }

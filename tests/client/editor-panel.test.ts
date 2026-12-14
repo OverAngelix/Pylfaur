@@ -226,13 +226,31 @@ describe('EditorPanel : sous-menus des pièges et des gardiens', () => {
     expect(drawer(wrapper, 'guardian').findAll('[data-tool]').map((b) => b.attributes('data-tool'))).toEqual(['soldier', 'bowman', 'priest', 'shield', 'chief', 'darkmage'])
   })
 
-  test('choisir un outil l’envoie et referme le sous-menu', async () => {
+  test('choisir un outil l’envoie et laisse le sous-menu ouvert, pour en poser plusieurs de suite', async () => {
     const wrapper = panel()
     await head(wrapper, 'trap').trigger('click')
     await wrapper.get('[data-tool="mine"]').trigger('click')
-    expect(wrapper.emitted('selectTool')).toEqual([['mine']])
-    expect(hidden(wrapper, 'trap')).toBe(true)
-    expect(head(wrapper, 'trap').attributes('aria-expanded')).toBe('false')
+    await wrapper.get('[data-tool="spikes"]').trigger('click')
+    expect(wrapper.emitted('selectTool')).toEqual([['mine'], ['spikes']])
+    expect(hidden(wrapper, 'trap')).toBe(false)
+    expect(head(wrapper, 'trap').attributes('aria-expanded')).toBe('true')
+  })
+
+  test('même chose pour les gardiens : le sous-menu reste ouvert après un soldat', async () => {
+    const wrapper = panel()
+    await head(wrapper, 'guardian').trigger('click')
+    await wrapper.get('[data-tool="soldier"]').trigger('click')
+    expect(wrapper.emitted('selectTool')).toEqual([['soldier']])
+    expect(hidden(wrapper, 'guardian')).toBe(false)
+  })
+
+  test('un outil verrouillé du sous-menu n’envoie rien et ne le ferme pas', async () => {
+    const editor = new CastleEditor()
+    const wrapper = mount(EditorPanel, { props: { state: { ...readEditorState(editor), lockedTools: ['chief'] }, handMode: false } })
+    await head(wrapper, 'guardian').trigger('click')
+    await wrapper.get('[data-tool="chief"]').trigger('click')
+    expect(wrapper.emitted('selectTool')).toBeUndefined()
+    expect(hidden(wrapper, 'guardian')).toBe(false)
   })
 
   test('choisir un outil de base referme aussi le sous-menu ouvert', async () => {
