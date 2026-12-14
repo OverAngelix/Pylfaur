@@ -1,47 +1,57 @@
-/* Interface du raid : HUD, compétences, contrôles tactiles et verdict. Même parchemin translucide que les menus (voir theme.css),
-   posé sur la scène 3D sombre du raid. */
+/* Interface du raid « citadelle » : HUD, compétences, contrôles tactiles et verdict. Plaques de métal pleines (jamais de texte posé sur la scène),
+   lueurs rouges pour l'alerte, ambre pour ce qui est prêt. Les écrans du raid et du replay portent la classe `themed` (voir RaidScreen.vue). */
+.raid-screen.themed, .replay-screen.themed { overflow: hidden; touch-action: none; }
 .hud, .hint, .verdict, .skills, .touch-controls, .fps, .quit-button { font-family: var(--font-display); }
+
+/* Plaque : fond plein, contour, coins coupés. */
+.hp, .time, .hint, .skill-button, .verdict-card::before {
+  clip-path: var(--chamfer); box-shadow: inset 0 0 0 1px var(--plate-line), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+  background: linear-gradient(rgba(255, 255, 255, 0.07), transparent 2px), linear-gradient(var(--plate-1), var(--plate-2));
+}
 
 /* --- HUD du haut --- */
 .hud {
   position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px; pointer-events: none;
   padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
 }
-.hp, .time {
-  background: rgba(255, 248, 230, 0.9); border: 3px solid var(--edge); color: var(--ink); border-radius: 999px;
-  box-shadow: 0 3px 0 rgba(148, 102, 43, 0.6), 0 8px 16px rgba(0, 0, 0, 0.3);
-}
-.hp { display: flex; align-items: center; flex: 1; max-width: 340px; padding: 3px 10px 3px 3px; }
+.hp { display: flex; align-items: center; flex: 1; max-width: 340px; padding: 4px 12px 4px 4px; }
 .hp-icon {
-  display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: 8px; border-radius: 50%; color: #fff; font-size: 17px;
-  background: linear-gradient(#ff8a7a, #e04a3f); box-shadow: 0 2px 0 #a8281f;
+  display: grid; place-items: center; flex: none; width: 32px; height: 38px; margin-right: 10px; color: var(--red); font-size: 18px;
+  clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%); background: linear-gradient(#4a4345, #151215);
 }
-.hp-track { position: relative; flex: 1; height: 20px; border-radius: 999px; background: rgba(120, 80, 30, 0.25); overflow: hidden; }
-.hp-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(#8bde70, #3f9f38); transition: width 0.1s linear; }
-.hp-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
-.hp[data-low='true'] { border-color: var(--red); animation: pulse 0.9s ease-in-out infinite; }
-.hp[data-low='true'] .hp-fill { background: linear-gradient(#ff8a7a, #d63a30); }
+.hp-icon .icon { filter: drop-shadow(0 0 5px var(--red)); }
+.hp-track { position: relative; flex: 1; height: 20px; overflow: hidden; background: #0d0b0e; box-shadow: inset 0 0 0 1px #4a4345; }
+.hp-fill { height: 100%; width: 100%; background: linear-gradient(#6fcf55, #2f8a2a); box-shadow: 0 0 10px rgba(134, 220, 111, 0.45); transition: width 0.1s linear; }
+/* Dix segments, comme le budget de défense de l'éditeur. */
+.hp-track::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #0d0b0e calc(10% - 2px) 10%);
+}
+.hp-text { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #fff; -webkit-text-stroke: 3px #0a090c; paint-order: stroke fill; }
+.hp[data-low='true'] { box-shadow: inset 0 0 0 2px var(--red), inset 0 0 14px rgba(255, 59, 42, 0.4); animation: pulse 0.9s ease-in-out infinite; }
+.hp[data-low='true'] .hp-fill { background: linear-gradient(#ff6a55, var(--red-deep)); box-shadow: 0 0 10px rgba(255, 59, 42, 0.6); }
 
 .time {
-  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 14px 3px 10px;
-  font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 16px 4px 10px;
+  font-size: 22px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: #fff;
 }
-.time-icon { display: grid; place-items: center; font-size: 20px; color: var(--edge-dark); }
-.time[data-urgent='true'] { background: #ffe0dc; border-color: var(--red); color: #a8281f; animation: pulse 0.9s ease-in-out infinite; }
+.time-icon { display: grid; place-items: center; font-size: 20px; color: var(--amber); }
+.time-icon .icon { filter: drop-shadow(0 0 4px rgba(245, 176, 65, 0.7)); }
+.time[data-urgent='true'] { box-shadow: inset 0 0 0 2px var(--red), inset 0 0 14px rgba(255, 59, 42, 0.4); color: #ffb3a8; animation: pulse 0.9s ease-in-out infinite; }
 .time[data-urgent='true'] .time-icon { color: var(--red); }
 @keyframes pulse { 50% { transform: scale(1.06); } }
 
 .fps {
-  position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(52px, calc(env(safe-area-inset-top) + 42px));
-  padding: 2px 10px; border-radius: 999px; background: rgba(255, 248, 230, 0.85); color: var(--ink-soft);
-  font: 700 12px ui-monospace, monospace; pointer-events: none;
+  position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(56px, calc(env(safe-area-inset-top) + 46px)); padding: 2px 10px 2px 8px;
+  clip-path: polygon(5px 0, 100% 0, 100% 100%, 0 100%, 0 5px); background: #0f0d10; box-shadow: inset 0 0 0 1px #4a4345; color: var(--ink-soft);
+  font: 500 12px 'Chakra Petch', ui-monospace, monospace; letter-spacing: 0.04em; pointer-events: none;
 }
 .quit-button { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(56px, calc(env(safe-area-inset-top) + 46px)); }
 
 .hint {
   position: absolute; left: 50%; bottom: 28%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); box-sizing: border-box;
-  padding: 8px 20px; border-radius: 999px; text-align: center; font-size: 17px; font-weight: 800; color: var(--ink); pointer-events: none;
-  background: rgba(255, 248, 230, 0.93); border: 3px solid var(--edge); box-shadow: 0 3px 0 rgba(148, 102, 43, 0.6), 0 8px 16px rgba(0, 0, 0, 0.3);
+  padding: 10px 22px; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 0.02em; color: #fff; pointer-events: none;
+  background: linear-gradient(var(--red), var(--red)) 0 0 / 3px 100% no-repeat, linear-gradient(rgba(255, 255, 255, 0.07), transparent 2px), linear-gradient(var(--plate-1), var(--plate-2));
   animation: hint-bob 1.6s ease-in-out infinite;
 }
 @keyframes hint-bob { 50% { transform: translateX(-50%) translateY(-4px); } }
@@ -67,50 +77,54 @@
 .verdict {
   position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; overflow-y: auto; box-sizing: border-box;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background: rgba(20, 30, 60, 0.55); backdrop-filter: blur(4px); animation: verdict-in 0.3s ease 0.8s both;
+  background: rgba(3, 4, 9, 0.78); backdrop-filter: blur(5px); animation: verdict-in 0.3s ease 0.8s both;
 }
 /* Le verdict attend un instant, le temps de voir sa victoire ou sa chute ; caché, il ne reçoit aucun appui. */
 @keyframes verdict-in { from { opacity: 0; visibility: hidden; } }
 .verdict-card {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(420px, 100%); box-sizing: border-box;
-  margin: 40px 0 8px; padding: 46px 20px 20px; text-align: center; color: var(--ink);
-  background: rgba(255, 248, 230, 0.97); border: 3px solid var(--edge); border-radius: 24px;
-  box-shadow: 0 6px 0 rgba(148, 102, 43, 0.6), 0 18px 36px rgba(0, 0, 0, 0.4); animation: card-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.8s both;
+  margin: 48px 0 8px; padding: 56px 20px 20px; text-align: center; color: var(--ink); isolation: isolate;
+  animation: card-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.8s both;
 }
+/* Le fond de la carte est un pseudo-élément : son coin coupé ne rogne pas l'écu de l'emblème, qui dépasse. */
+.verdict-card::before { content: ''; position: absolute; inset: 0; z-index: -1; }
 @keyframes card-in { from { opacity: 0; transform: translateY(16px) scale(0.94); } }
 /* À la victoire, le verdict laisse le coffre s'ouvrir. */
 .verdict:has(.verdict-card[data-status='won']), .verdict-card[data-status='won'] { animation-delay: 1.7s; }
 .verdict-emblem {
-  position: absolute; top: -36px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 70px; height: 70px;
-  border-radius: 50%; border: 4px solid #fff; color: #fff; font-size: 36px;
-  background: linear-gradient(#a9b6c9, #5f7390); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25), 0 10px 20px rgba(0, 0, 0, 0.3);
+  --glow: #8a9bb0;
+  position: absolute; top: -46px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 78px; height: 90px; color: #fff; font-size: 38px;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); background: linear-gradient(#8a9bb0, #4a5668);
 }
-.verdict-emblem[data-status='won'] { background: linear-gradient(#ffe27a, #e0a010); color: #6b4300; }
-.verdict-emblem[data-status='dead'] { background: linear-gradient(#ff8a7a, #d63a30); }
-.verdict-title { margin: 0; font: 900 34px/1.1 var(--font-display); }
-.verdict-title[data-status='won'] { color: #b97f00; }
-.verdict-title[data-status='dead'] { color: #b5352f; }
-.verdict-title[data-status='timeout'] { color: #3d5a80; }
+.verdict-emblem .icon { filter: drop-shadow(0 0 6px var(--glow)); }
+.verdict-emblem[data-status='won'] { --glow: #fff0c8; background: linear-gradient(#ffe0a0, var(--amber)); color: #2a1a00; }
+.verdict-emblem[data-status='dead'] { --glow: #ffd0c8; background: linear-gradient(#ff6a55, #a8170d); }
+.verdict-title { margin: 0; font: 900 34px/1.1 var(--font-title); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; text-shadow: 0 3px 0 #000; }
+.verdict-title[data-status='won'] { color: #ffd98a; text-shadow: 0 3px 0 #000, 0 0 22px rgba(245, 176, 65, 0.6); }
+.verdict-title[data-status='dead'] { color: #ff8a7a; text-shadow: 0 3px 0 #000, 0 0 22px rgba(255, 59, 42, 0.55); }
+.verdict-title[data-status='timeout'] { color: #cfe3f0; }
 .verdict-stats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0; }
 
+/* Bandeaux du verdict : le serveur a-t-il rejoué le raid, et ce que le règlement a rapporté. */
 .verdict-verification, .verdict-settlement {
-  display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; box-sizing: border-box; border-radius: 12px; text-align: left;
-  font-size: 14px; font-weight: 800; line-height: 1.3; background: #ece3cf; border: 2px solid #cfc3a8; color: var(--ink-soft);
+  --kind: #5b5254;
+  display: flex; align-items: center; gap: 8px; align-self: stretch; margin: 0; padding: 8px 12px; box-sizing: border-box; text-align: left;
+  font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ink-soft); background: #161315;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 3px 0 0 var(--kind);
 }
-.verdict-verification-icon, .verdict-settlement-icon { display: grid; place-items: center; flex: none; font-size: 20px; }
+.verdict-verification-icon, .verdict-settlement-icon { display: grid; place-items: center; flex: none; font-size: 20px; color: var(--kind); }
 .verdict-verification:not([data-kind]) { display: none; }
-.verdict-verification[data-kind='pending'] { background: #dcecff; border-color: var(--blue); color: #1f3f78; }
-.verdict-verification[data-kind='match'] { background: #dff5d8; border-color: var(--green); color: #1f5a1b; }
-.verdict-verification[data-kind='mismatch'], .verdict-verification[data-kind='error'] { background: #ffe0dc; border-color: var(--red); color: #7a1f19; }
-.verdict-settlement { background: #fff0c2; border-color: var(--gold); color: #5b3a00; }
-.verdict-settlement-icon { color: #d89a08; }
+.verdict-verification[data-kind='pending'] { --kind: var(--cyan); background: #13232b; color: #d6f4fb; }
+.verdict-verification[data-kind='match'] { --kind: var(--green); background: #15261a; color: #dbf6d2; }
+.verdict-verification[data-kind='mismatch'], .verdict-verification[data-kind='error'] { --kind: var(--red); background: #2c1412; color: #ffd6cf; }
+.verdict-settlement { --kind: var(--amber); background: #2b2210; color: #fbe7c0; }
 
 .verdict-buttons .btn { flex: 1 1 140px; }
 .action-button { flex: none; width: 100%; }
-.verdict-action-result { margin: 0; font-size: 14px; font-weight: 800; }
+.verdict-action-result { margin: 0; font-size: 14px; font-weight: 600; }
 .verdict-action-result:empty { display: none; }
-.verdict-action-result[data-kind='ok'] { color: #2f7d2a; }
-.verdict-action-result[data-kind='error'] { color: #b5352f; }
+.verdict-action-result[data-kind='ok'] { color: var(--green); }
+.verdict-action-result[data-kind='error'] { color: #ff8a7a; }
 .verdict-action-result[data-kind='pending'] { color: var(--ink-soft); }
 .verdict-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
 
@@ -121,66 +135,78 @@
 }
 @media (pointer: coarse) { .touch-controls { display: flex; } }
 body.force-touch .touch-controls { display: flex; }
+/* Joystick : anneau de métal à crans, pommeau ambre. */
 .joystick {
   position: relative; width: 140px; height: 140px; border-radius: 50%; pointer-events: auto; touch-action: none;
-  background: radial-gradient(circle, rgba(255, 248, 230, 0.3), rgba(255, 248, 230, 0.12)); border: 3px solid rgba(255, 248, 230, 0.75);
-  box-shadow: inset 0 0 0 7px rgba(201, 154, 82, 0.28), 0 6px 14px rgba(0, 0, 0, 0.3);
+  background: radial-gradient(circle, rgba(10, 9, 12, 0.7), rgba(10, 9, 12, 0.5)); border: 3px solid rgba(241, 233, 220, 0.6);
+  box-shadow: inset 0 0 0 7px rgba(91, 82, 84, 0.7), 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+.joystick::before {
+  content: ''; position: absolute; inset: 11px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgba(241, 233, 220, 0.5) 0 3deg, transparent 3deg 45deg);
+  -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%); mask: radial-gradient(circle, transparent 66%, #000 67%);
 }
 .joystick-knob {
-  position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; border: 3px solid #8a4a12;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc83d 65%, #e0a010); box-shadow: 0 3px 0 #8a4a12;
+  position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; border: 3px solid #0a090c;
+  background: radial-gradient(circle at 35% 30%, #ffe3a8, var(--amber) 65%, #a8740c); box-shadow: 0 3px 0 #0a090c, 0 0 14px rgba(245, 176, 65, 0.5);
 }
+/* Bouton d'attaque : écu octogonal rouge, même zone de toucher qu'avant. */
 .attack-button {
-  display: grid; place-items: center; width: 96px; height: 96px; padding: 0; border-radius: 50%; border: 4px solid #fff; color: #fff; font-size: 44px;
-  background: radial-gradient(circle at 35% 30%, #ff9a85, #e8433a 60%, #c22f28); box-shadow: 0 5px 0 #8a1f18, 0 10px 18px rgba(0, 0, 0, 0.35);
-  pointer-events: auto; touch-action: none;
+  display: grid; place-items: center; width: 96px; height: 96px; padding: 0; border: 0; color: #fff; font-size: 44px; pointer-events: auto; touch-action: none;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  background: radial-gradient(circle at 35% 30%, #ff8a72, #e0321f 55%, #a8170d);
+  box-shadow: inset 0 0 0 4px #0a090c, inset 0 0 0 6px rgba(255, 150, 130, 0.65), inset 0 -10px 18px rgba(0, 0, 0, 0.3);
 }
-.attack-button:active { transform: translateY(3px); box-shadow: 0 2px 0 #8a1f18, 0 4px 8px rgba(0, 0, 0, 0.35); }
+.attack-button .icon { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7)); }
+.attack-button:active { transform: scale(0.94); filter: brightness(1.1); }
 
 /* --- Compétences --- */
 .skills {
   position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; z-index: 5;
 }
 .skill-button {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 74px; height: 78px;
-  padding: 4px 2px 3px; box-sizing: border-box; overflow: hidden; border-radius: 16px; border: 3px solid var(--edge); color: var(--ink);
-  background: linear-gradient(rgba(255, 250, 240, 0.94), rgba(251, 238, 208, 0.94)); font: 800 10px/1.05 var(--font-display);
-  box-shadow: 0 4px 0 rgba(148, 102, 43, 0.65), 0 8px 14px rgba(0, 0, 0, 0.3); touch-action: none; cursor: pointer;
-  transition: transform 0.1s, filter 0.2s;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 74px; height: 78px;
+  padding: 4px 2px 3px; box-sizing: border-box; overflow: hidden; border: 0; color: #fff; font: 700 10px/1.05 var(--font-display); letter-spacing: 0.02em;
+  touch-action: none; cursor: pointer; transition: transform 0.1s, filter 0.2s;
 }
 .skill-button:active { transform: translateY(2px); }
-.skill-button[data-ready='true'] { border-color: var(--gold); box-shadow: 0 4px 0 #b97f00, 0 0 0 3px rgba(255, 200, 61, 0.5), 0 8px 14px rgba(0, 0, 0, 0.3); }
-.skill-button[data-ready='false'] { filter: saturate(0.5); }
+.skill-button[data-ready='true'] { box-shadow: inset 0 0 0 2px var(--amber), inset 0 0 14px rgba(245, 176, 65, 0.3); }
+.skill-button[data-ready='false'] { filter: saturate(0.4) brightness(0.85); }
 .skill-key {
-  position: absolute; top: 3px; left: 3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 6px;
-  background: var(--ink); color: #fff; font-size: 11px; font-weight: 900;
+  position: absolute; top: 3px; left: 3px; z-index: 1; display: grid; place-items: center; width: 17px; height: 17px;
+  background: #0a090c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); color: #fff; font-size: 11px; font-weight: 700;
 }
-.skill-icon { display: grid; place-items: center; margin-top: 4px; font-size: 30px; }
+.skill-icon {
+  display: grid; place-items: center; width: 40px; height: 40px; margin-top: 6px; color: var(--amber); font-size: 26px;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); background: linear-gradient(#0e0c0f, #1f1b1e);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.skill-icon .icon { filter: drop-shadow(0 0 5px currentColor); }
 .skill-name { text-align: center; white-space: nowrap; }
 /* Voile de recharge : un secteur sombre qui se referme dans le sens des aiguilles d'une montre. */
 .skill-button::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: conic-gradient(rgba(30, 24, 40, 0.74) calc(var(--cooldown, 0) * 360deg), transparent 0);
+  background: conic-gradient(rgba(10, 9, 12, 0.78) calc(var(--cooldown, 0) * 360deg), transparent 0);
 }
 .skill-timer {
-  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font: 900 26px var(--font-display); font-variant-numeric: tabular-nums;
-  color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 8px rgba(0, 0, 0, 0.8);
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font: 700 26px var(--font-display); font-variant-numeric: tabular-nums;
+  color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 8px rgba(0, 0, 0, 0.9);
 }
 /* Sur écran tactile, les compétences passent au-dessus du bouton d'attaque, à droite, sans nom. */
 @media (pointer: coarse) {
   .skills { left: auto; right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 108px); transform: none; }
   .skill-button { width: 58px; height: 62px; }
   .skill-name { display: none; }
-  .skill-icon { font-size: 32px; margin-top: 8px; }
+  .skill-icon { width: 38px; height: 38px; font-size: 24px; margin-top: 8px; }
 }
 body.force-touch .skills { left: auto; right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 108px); transform: none; }
 body.force-touch .skill-button { width: 58px; height: 62px; }
 body.force-touch .skill-name { display: none; }
-body.force-touch .skill-icon { font-size: 32px; margin-top: 8px; }
+body.force-touch .skill-icon { width: 38px; height: 38px; font-size: 24px; margin-top: 8px; }
 
 /* Écran peu haut : verdict compact. */
 @media (max-height: 520px) {
-  .verdict-card { margin-top: 36px; gap: 8px; padding: 42px 16px 14px; }
+  .verdict-card { margin-top: 44px; gap: 8px; padding: 50px 16px 14px; }
   .verdict-title { font-size: 26px; }
 }
 

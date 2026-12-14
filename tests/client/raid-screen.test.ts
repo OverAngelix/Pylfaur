@@ -51,3 +51,18 @@ describe('RaidScreen', () => {
     expect(wrapper.emitted('exit')).toHaveLength(1)
   })
 })
+
+describe('RaidScreen : thème citadelle', () => {
+  test('la racine porte le thème, sans le défilement ni le geste vertical de `.themed` (gérés en CSS)', () => {
+    const root = mount(RaidScreen, { props }).get('.screen')
+    expect(root.classes()).toEqual(expect.arrayContaining(['screen', 'raid-screen', 'themed']))
+  })
+
+  test('le bouton de sortie et le volume sont dans l’écran thémé', () => {
+    const wrapper = mount(RaidScreen, { props })
+    const root = wrapper.get('.themed')
+    expect(root.find('.quit-button.btn').exists()).toBe(true)
+    expect(root.find('.volume-on-game').exists()).toBe(true)
+  })
+})
+

@@ -28,7 +28,7 @@ onBeforeUnmount(() => viewer?.dispose())
 </script>
 
 <template>
-  <div class="screen replay-screen">
+  <div class="screen replay-screen themed">
     <div ref="stage" class="replay-stage"></div>
     <div ref="bar" class="replay-bar"></div>
     <div v-if="error" class="screen-error"><Banner kind="error">{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>

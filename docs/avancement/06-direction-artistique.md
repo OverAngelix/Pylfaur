@@ -154,11 +154,25 @@ Plan validé par l'utilisateur avec l'option recommandée (panneau repliable sur
 - [x] Tests (main par défaut et reprise, mise en avant des outils et des sous-menus, poignée, budget plein, thème, volume) ; captures dans Chrome sans écran (ordinateur, téléphone, paysage) ; suite complète, type-check et build verts
 - [ ] Relecture par l'utilisateur
 
+### 6d · Raid, replay et verdict (à valider)
+
+Plan validé par l'utilisateur avec les options recommandées : jauge de vie vert acide (rouge sous 30 %) et bouton d'attaque en écu octogonal. Les effets visuels (chiffres de dégâts, flashs de couleur, voile sur les bords) ne changent pas.
+
+- [x] Écrans du raid et du replay thémés (`raid-screen`, `replay-screen` + `themed`, sans le défilement ni le geste vertical de `.themed`)
+- [x] HUD : vie en plaque avec écu-cœur et jauge à dix segments (rouge et pulsée sous 30 %), chrono en plaque (alerte rouge dans les 10 dernières secondes), FPS en relevé, message d'amorçage en plaque à liseré rouge
+- [x] Compétences en plaques à alvéole sombre et icône ambre, touche en badge, voile de recharge conservé ; prête : cerclée d'ambre
+- [x] Contrôles tactiles : joystick en anneau de métal à crans avec pommeau ambre, bouton d'attaque en écu octogonal rouge (même zone de toucher de 96 px)
+- [x] Verdict : carte en plaque sombre dont le fond est un pseudo-élément (l'écu de l'emblème dépasse sans être rogné), titre gravé, emblème or, rouge ou acier selon l'issue, bandeaux de vérification (cyan, vert, rouge) et de règlement (ambre)
+- [x] Replay : barre en plaque d'acier, curseur segmenté avec losange, lecture/pause en rouge, vitesses et vue d'ensemble à bascule
+- [x] Volume en plaque citadelle partout (éditeur, raid, replay)
+- [x] Tests (écrans, nouveau test du replay, feuilles de style : aucun reste de parchemin, écu non rogné, plaques pleines, zone de toucher) ; captures dans Chrome sans écran du vrai raid, du vrai replay et de chaque verdict ; suite complète, type-check et build verts
+- [ ] Relecture par l'utilisateur
+
 ### Suite (plans à valider)
 
-- [ ] 6b · Écrans secondaires (héros, liste, journal, atelier, réglages, tutoriel)
-- [ ] 6c · Panneau de l'éditeur
-- [ ] 6d · HUD du raid et du replay, verdict
+- [ ] 6b · Écrans secondaires (déjà fait, à valider ci-dessus)
+- [ ] 6c · Panneau de l'éditeur (déjà fait, à valider ci-dessus)
+- [ ] 6d · HUD du raid et du replay, verdict (déjà fait, à valider ci-dessus)
 - [ ] 6e · Icônes et sons d'interface
 - [ ] 6f · Château du jeu plus médiéval (à discuter)
 

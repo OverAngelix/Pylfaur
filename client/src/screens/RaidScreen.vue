@@ -51,7 +51,7 @@ onBeforeUnmount(() => game?.dispose())
 </script>
 
 <template>
-  <div class="screen">
+  <div class="screen raid-screen themed">
     <div ref="container" class="screen-canvas"></div>
     <div v-if="error" class="screen-error"><Banner kind="error">{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
     <button type="button" class="quit-button btn btn-ghost btn-small" @click="emit('exit')"><Icon name="back" />{{ exitLabel }}</button>
