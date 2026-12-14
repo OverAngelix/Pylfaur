@@ -100,7 +100,7 @@ export function raidEvents(before: RaidSnapshot, state: RaidState): RaidEvent[] 
   const played = state.tick - 1
 
   // La mêlée frappe même dans le vide ; à distance, sans cible, il ne se passe rien.
-  if (def.attack.targets === 'all') {
+  if (def.attack.targets === 'front') {
     if (hero.attackCooldown === def.attack.cooldown && before.attackCooldown <= 1) events.push({ kind: 'swing' })
   } else if (hero.shotTick === played) {
     events.push({ kind: state.heroId === 'mage' ? 'bolt' : 'arrow' })

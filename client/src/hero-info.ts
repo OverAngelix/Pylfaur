@@ -22,7 +22,7 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
   sword: {
     name: 'Épéiste',
     role: 'Solide et lent',
-    attack: 'Frappe au contact toutes les barricades autour de lui.',
+    attack: 'Frappe tout ce qui est devant lui, dans un arc de 120°.',
     skills: [
       { name: 'Tourbillon', icon: 'whirl', description: '2 dégâts aux barricades à 1,5 case.' },
       { name: 'Garde', icon: 'shield', description: 'Invulnérable pendant 1,5 s.' },

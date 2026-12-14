@@ -21,8 +21,9 @@ export interface AttackDef {
   range: number
   damage: number
   cooldown: number
-  // 'all' : toutes les cibles à portée (mêlée) ; 'nearest' : la plus proche seulement (visée automatique).
-  targets: 'all' | 'nearest'
+  // 'front' : toutes les cibles à portée dans un arc de 120° devant le héros (mêlée, voir `inFront`) ;
+  // 'nearest' : la plus proche seulement, où qu'elle soit (visée automatique).
+  targets: 'front' | 'nearest'
   // Rayon de zone autour de la cible visée (0 = aucune).
   splash: number
 }
@@ -64,7 +65,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     maxHp: 120,
     speed: 115,
     half: HERO_HALF,
-    attack: { range: ATTACK_RANGE, damage: 1, cooldown: ATTACK_COOLDOWN, targets: 'all', splash: 0 },
+    attack: { range: ATTACK_RANGE, damage: 1, cooldown: ATTACK_COOLDOWN, targets: 'front', splash: 0 },
     skills: [
       { id: 'whirlwind', cooldown: seconds(5), effect: { type: 'sweep', radius: 1.5 * UNIT, damage: 2 }, fxRadius: 1.5 * UNIT },
       { id: 'guard', cooldown: seconds(12), effect: { type: 'guard', ticks: seconds(1.5) }, fxRadius: 0.8 * UNIT },

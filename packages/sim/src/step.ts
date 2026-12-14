@@ -155,12 +155,12 @@ function nearestBarricade(state: RaidState, range: number): Barricade | null {
 }
 
 // Dégâts de zone autour d'un point ; renvoie vrai si au moins une barricade vivante a été touchée.
-function damageBarricadesAround(state: RaidState, x: number, y: number, radius: number, damage: number): boolean {
+function damageBarricadesAround(state: RaidState, x: number, y: number, radius: number, damage: number, only?: (x: number, y: number) => boolean): boolean {
   let hit = false
   for (const b of state.barricades) {
     if (b.hp <= 0) continue
     const c = center(b)
-    if (distanceSquared(c.x, c.y, x, y) <= radius * radius) {
+    if (distanceSquared(c.x, c.y, x, y) <= radius * radius && (!only || only(c.x, c.y))) {
       damageBarricade(b, damage)
       hit = true
     }
@@ -168,13 +168,28 @@ function damageBarricadesAround(state: RaidState, x: number, y: number, radius: 
   return hit
 }
 
+// Collé au héros, une cible est touchée quel que soit son côté : son centre peut être derrière celui du héros.
+const POINT_BLANK = UNIT / 4
+
+// Dans l'arc de 120° centré sur la direction du regard : angle d'au plus 60°, soit cos ≥ 1/2, en entiers
+// (2·(d·f) ≥ |d|·|f|, élevé au carré ; les valeurs restent bien en deçà de 2^53).
+export function inFront(hero: { x: number; y: number; faceX: number; faceY: number }, x: number, y: number): boolean {
+  const dx = x - hero.x
+  const dy = y - hero.y
+  const length = dx * dx + dy * dy
+  if (length <= POINT_BLANK * POINT_BLANK) return true
+  const dot = dx * hero.faceX + dy * hero.faceY
+  return dot > 0 && 4 * dot * dot >= length * (hero.faceX * hero.faceX + hero.faceY * hero.faceY)
+}
+
 // Attaque du héros. À distance, le tir est enregistré pour le rendu (flèche ou trait magique) ; les dégâts sont immédiats.
 function performAttack(room: Room, state: RaidState, def: HeroDef): void {
   const attack = def.attack
   const hero = state.hero
-  if (attack.targets === 'all') {
-    damageBarricadesAround(state, hero.x, hero.y, attack.range, attack.damage)
-    damageGuardiansAround(room, state, hero.x, hero.y, attack.range, attack.damage, true)
+  if (attack.targets === 'front') {
+    const ahead = (x: number, y: number) => inFront(hero, x, y)
+    damageBarricadesAround(state, hero.x, hero.y, attack.range, attack.damage, ahead)
+    damageGuardiansAround(room, state, hero.x, hero.y, attack.range, attack.damage, true, ahead)
     return
   }
   // Un gardien en vue passe avant une barricade.

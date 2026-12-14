@@ -53,10 +53,14 @@ export function damageGuardian(state: RaidState, g: Guardian, damage: number): v
 }
 
 // Gardiens vivants à portée (centre à centre) d'un point. Avec `sight`, le héros doit les voir (pas de mur entre eux).
-export function damageGuardiansAround(room: Room, state: RaidState, x: number, y: number, radius: number, damage: number, sight: boolean): boolean {
+// `only` : filtre supplémentaire sur la position du gardien (l'arc devant le héros pour la mêlée).
+export function damageGuardiansAround(
+  room: Room, state: RaidState, x: number, y: number, radius: number, damage: number, sight: boolean, only?: (x: number, y: number) => boolean,
+): boolean {
   let hit = false
   for (const g of state.guardians) {
     if (g.hp <= 0 || distanceSquared(g.x, g.y, x, y) > radius * radius) continue
+    if (only && !only(g.x, g.y)) continue
     if (sight && !hasSight(room, state.hero.x, state.hero.y, g.x, g.y)) continue
     damageGuardian(state, g, damage)
     hit = true

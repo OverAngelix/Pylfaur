@@ -33,7 +33,7 @@ export type { Rng } from './rng.ts'
 export { REPLAY_VERSION, InvalidReplayError, assertValidReplay, createInputRecorder, createReplayPlayer, runRaid } from './replay.ts'
 export type { InputChange, RaidResult, Replay, ReplayPlayer } from './replay.ts'
 export { DEMO_ROOM_ROWS, demoRoom, parseRoom } from './room.ts'
-export { IDLE_INPUT, bladeCenter, createRaid, isTrapActive, normalizeInput, step } from './step.ts'
+export { IDLE_INPUT, bladeCenter, createRaid, inFront, isTrapActive, normalizeInput, step } from './step.ts'
 export type { Barricade, Cell, Guardian, Hero, Projectile, RaidInput, RaidState, RaidStatus, Room, RoomGuardian, RoomTrap, Trap } from './types.ts'
 export {
   DEFAULT_MODULAR_ROOMS, DEFAULT_ROOMS, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_COLS, ROOM_H, ROOM_ROWS, ROOM_SLOTS, ROOM_TEMPLATES,

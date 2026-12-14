@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   FREE_CASTLE_VERSION, GUARDIANS, GUARDIAN_KINDS, GUARDIAN_MIN_START_DISTANCE, GUARDIAN_VISION, HEROES, RAID_MAX_TICKS, TICK_RATE, UNIT, castleCost,
-  emptyCastle, hashState, isGuardianKind, matchup, runRaid, scaleDamage, validateCastle,
+  emptyCastle, hashState, inFront, isGuardianKind, matchup, runRaid, scaleDamage, validateCastle,
 } from '@pylfaur/sim'
 import type { GuardianKind, HeroId, RaidInput } from '@pylfaur/sim'
 import { IDLE, newRaid, runTicks } from './helpers.ts'
@@ -371,11 +371,29 @@ describe('dégâts du héros sur les gardiens', () => {
     expect(state.guardians[0]!.hp).toBeLessThan(GUARDIANS.soldier.hp)
   })
 
-  test('l’épéiste frappe tout ce qui est au contact, gardiens et barricades ensemble', () => {
-    const { room, state } = setup(HALL('.1.B'), 'sword', [3, 2])
+  test('l’épéiste frappe devant lui, gardiens et barricades ensemble, et rien derrière', () => {
+    // Gardien à gauche, barricade à droite ; le héros regarde d'abord vers la droite.
+    const { room, state } = setup(HALL('.1.B1'), 'sword', [3, 2])
     runTicks(room, state, ATTACK, 1)
     expect(state.barricades[0]!.hp).toBe(1)
-    expect(state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 10)
+    expect(state.guardians.map((g) => g.hp)).toEqual([GUARDIANS.soldier.hp, GUARDIANS.soldier.hp])
+    const back = setup(HALL('.1.B'), 'sword', [3, 2])
+    back.state.hero.faceX = -127
+    runTicks(back.room, back.state, ATTACK, 1)
+    expect(back.state.guardians[0]!.hp).toBe(GUARDIANS.soldier.hp - 10)
+    expect(back.state.barricades[0]!.hp).toBe(2)
+  })
+
+  test('l’arc de l’épée couvre 120° devant le héros, et ce qui le touche presque', () => {
+    const hero = { x: 0, y: 0, faceX: 127, faceY: 0 }
+    expect(inFront(hero, 1000, 0)).toBe(true)
+    expect(inFront(hero, 1000, 1000)).toBe(true) // 45°
+    expect(inFront(hero, 1000, 1700)).toBe(true) // 59,5°
+    expect(inFront(hero, 1000, 1800)).toBe(false) // 61°
+    expect(inFront(hero, 0, 1000)).toBe(false)
+    expect(inFront(hero, -1000, 0)).toBe(false)
+    expect(inFront(hero, -200, 0)).toBe(true)
+    expect(inFront({ ...hero, faceX: 0, faceY: -127 }, 0, -1000)).toBe(true)
   })
 
   test('le mage touche aussi les gardiens autour de sa cible (zone)', () => {
