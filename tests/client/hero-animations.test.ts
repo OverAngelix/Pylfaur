@@ -66,6 +66,31 @@ describe('animations des héros', () => {
     expect(Math.abs(turned)).toBeGreaterThan(Math.PI * 1.6)
   })
 
+  test('tourbillon : l’épéiste tourne en l’air, les deux pieds décollés', async () => {
+    const frames = sample(await load('sword'), 'skill1', [BONES.right, BONES.left])
+    const [right, left] = frames[Math.round((17 / 42) * frames.length)]!
+    expect(Math.min(right!.y, left!.y)).toBeGreaterThan(0.15)
+  })
+
+  // Pieds au sol d'une image à l'autre : ils ne bougent plus à l'horizontale.
+  test.each([
+    ['sword', 'skill1'],
+    ['sword', 'victory'],
+    ['mage', 'skill3'],
+    ['mage', 'victory'],
+  ])('%s, « %s » : les pieds au sol ne glissent pas', async (hero, clip) => {
+    const model = await load(hero)
+    // Une mesure par image du clip (30 par seconde) : entre deux images, l'interpolation bouge de quelques millimètres.
+    const count = Math.round(model.clips.find((c) => c.name === clip)!.duration * 30)
+    const frames = sample(model, clip, [BONES.right, BONES.left], count)
+    frames.slice(1).forEach((feet, i) => {
+      feet.forEach((foot, side) => {
+        const before = frames[i]![side]!
+        if (foot.y < 0.07 && before.y < 0.07) expect(Math.hypot(foot.x - before.x, foot.z - before.z)).toBeLessThan(0.003)
+      })
+    })
+  })
+
   test.each(HEROES)('%s : à l’attente les pieds ne glissent pas, à la course ils se lèvent tour à tour', async (hero) => {
     const model = await load(hero)
     const feet = [BONES.right, BONES.left]
@@ -148,7 +173,24 @@ describe('animations des héros', () => {
     }
     expect(at(9)).toBeGreaterThan(1)
     expect(at(20)).toBeLessThan(0.01)
-    expect(at(36)).toBeGreaterThan(1.5)
+    expect(at(38)).toBeGreaterThan(1.5)
+  })
+
+  test('mage : l’éclair la fait rétrécir jusqu’à disparaître, puis elle reprend sa taille', async () => {
+    const model = await load('mage')
+    const clip = model.clips.find((c) => c.name === 'skill2')!
+    const mixer = new AnimationMixer(model.root)
+    mixer.clipAction(clip).play()
+    const height = (frame: number) => {
+      mixer.setTime(frame / 30)
+      model.root.updateMatrixWorld(true)
+      const head = model.root.getObjectByName(BONES.head)!.getWorldPosition(new Vector3())
+      const foot = model.root.getObjectByName(BONES.right)!.getWorldPosition(new Vector3())
+      return head.y - foot.y
+    }
+    const standing = height(0)
+    expect(height(19)).toBeLessThan(standing * 0.1)
+    expect(height(40)).toBeGreaterThan(standing * 0.9)
   })
 
   test.each(HEROES)('%s : attente debout et détendue', async (hero) => {

@@ -88,30 +88,37 @@ def animations(rig, hands):
     end = throw[-1][0]
     fireball = q.compose(rig, 'fireball', glowing(throw, [(0, 0.001), (8, 2.4), (10, 2.6), (12, 0.001), (end, 0.001)], 'orb_r'), hands)
 
-    # Éclair : la boule se forme, rétrécit avec elle quand elle disparaît, puis regrossit à l'arrivée.
+    # Les pieds restent sur les appuis de l'attente : rien ne glisse quand le corps change de pose.
+    ground = {'plant': q.footing(rig, idle, {}, hands)}
+
+    # Éclair : la mage et sa boule rétrécissent en tournant au-dessus du sol jusqu'à disparaître, puis regrossissent
+    # à l'arrivée ; elle s'y pose et la boule s'y ravive.
     crouch = ('Crouch_Idle_Loop', 0)
     spread = {'arm_r': (-0.86, -0.22, 0.45), 'forearm_r': (-0.8, -0.3, 0.52), 'arm_l': (0.86, -0.22, 0.45), 'forearm_l': (0.8, -0.3, 0.52)}
     blink = q.compose(rig, 'blink', [
-        (0, idle, {}), (9, crouch, {'orb': 1.6}), (13, crouch, {'size': 0.5, 'spin': 110, 'orb': 0.6}),
-        (17, crouch, {'size': 0.03, 'spin': 220}), (22, crouch, {'size': 0.03, 'spin': 320}),
-        (28, idle, {**spread, 'size': 1.08, 'spin': 360, 'orb': 0.15}), (36, idle, {**spread, 'spin': 360, 'orb': 2.0}),
-        (46, idle, {**spread, 'spin': 360, 'orb': 1.6}), (60, idle, {'spin': 360}),
+        (0, idle, ground), (9, crouch, {**ground, 'orb': 1.6}),
+        (13, crouch, {**ground, 'tuck': 0.08, 'lift': 0.12, 'size': 0.5, 'spin': 110, 'orb': 0.8}),
+        (17, crouch, {**ground, 'tuck': 0.08, 'lift': 0.15, 'size': 0.03, 'spin': 220}),
+        (22, crouch, {**ground, 'tuck': 0.08, 'lift': 0.15, 'size': 0.03, 'spin': 320}),
+        (28, idle, {**spread, **ground, 'tuck': 0.05, 'lift': 0.12, 'size': 0.6, 'spin': 360, 'orb': 0.15}),
+        (33, idle, {**spread, **ground, 'spin': 360, 'orb': 0.9}), (38, idle, {**spread, **ground, 'spin': 360, 'orb': 2.0}),
+        (46, idle, {**spread, **ground, 'spin': 360, 'orb': 1.6}), (60, idle, {**ground, 'spin': 360}),
     ], hands)
 
     # Barrière : les avant-bras se croisent, puis s'ouvrent en repoussant.
     cross = {'arm_r': (0.3, -0.86, -0.42), 'forearm_r': (0.8, -0.2, 0.56), 'arm_l': (-0.3, -0.86, -0.42), 'forearm_l': (-0.8, -0.25, 0.55),
-             'orb': 1.0}
+             'orb': 1.0, **ground}
     ward = {'arm_r': (-0.82, -0.5, 0.2), 'forearm_r': (-0.45, -0.6, 0.66), 'arm_l': (0.82, -0.5, 0.2), 'forearm_l': (0.45, -0.6, 0.66),
-            'orb': 1.7}
+            'orb': 1.7, **ground}
     barrier = q.compose(rig, 'barrier', [
-        (0, idle, {}), (10, crouch, cross), (17, crouch, cross), (22, idle, ward), (40, idle, {**ward, 'orb': 2.0}), (46, idle, ward),
-        (62, idle, {}),
+        (0, idle, ground), (10, crouch, cross), (17, crouch, cross), (22, idle, ward), (40, idle, {**ward, 'orb': 2.0}), (46, idle, ward),
+        (62, idle, ground),
     ], hands)
 
     triumph = {'arm_l': (0.36, -0.42, 0.83), 'forearm_l': (-0.1, -0.16, 0.98), 'arm_r': (-0.7, 0.15, -0.7), 'forearm_r': (0.75, -0.15, -0.65),
-               'orb': 1.7}
+               'orb': 1.7, **ground}
     victory = q.compose(rig, 'victory', [
-        (0, idle, {}), (20, idle, triumph), (44, idle, {**triumph, 'orb': 2.3}), (68, idle, triumph), (90, idle, {}),
+        (0, idle, ground), (20, idle, triumph), (44, idle, {**triumph, 'orb': 2.3}), (68, idle, triumph), (90, idle, ground),
     ], hands)
 
     q.publish(rig, {

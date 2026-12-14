@@ -69,21 +69,29 @@ def animations(rig, hands):
     # La respiration de leur attente est gardée image par image, seule la prise de la lame est ajoutée.
     relaxed = q.compose(rig, 'atEase', [(frame, (source, at), AT_EASE) for frame, (source, at), _ in q.sequence('Idle_Loop', step=3)], hands)
     low = ('Sword_Block', 12)
+    # Les pieds restent sur les appuis de l'attente : rien ne glisse quand le corps change de pose.
+    ground = {'plant': q.footing(rig, idle, AT_EASE, hands)}
     extended = {'arm_r': (-1, -0.12, -0.05), 'forearm_r': (-1, -0.12, 0.02), 'weapon': (-1, 0, 0),
-                'arm_l': (0.9, 0.3, -0.3), 'forearm_l': (0.8, -0.45, -0.2)}
+                'arm_l': (0.9, 0.3, -0.3), 'forearm_l': (0.8, -0.45, -0.2), **ground}
     windup = {'arm_r': (-0.6, 0.7, -0.35), 'forearm_r': (-0.25, 0.95, -0.1), 'weapon': (0.15, 1, -0.05),
-              'arm_l': (-0.2, -0.9, -0.4), 'forearm_l': (-0.8, -0.5, 0.1), 'spin': -35}
-    # Tourbillon : élan en arrière, puis un tour complet lame à l'horizontale.
+              'arm_l': (-0.2, -0.9, -0.4), 'forearm_l': (-0.8, -0.5, 0.1),
+              'turn': {'spine_01': -10, 'spine_02': -14, 'spine_03': -14}, **ground}
+    # Tourbillon : élan en arrière pieds au sol, saut, un tour complet en l'air lame à l'horizontale, réception.
+    takeoff, landing = 10, 24
+    spin = []
+    for frame in range(takeoff, landing + 1):
+        u = (frame - takeoff) / (landing - takeoff)
+        flight = {'lift': 0.3 * 4 * u * (1 - u), 'tuck': 0.14 * math.sin(math.pi * u)} if 0 < u < 1 else {}
+        spin.append((frame, low, {**extended, 'spin': 360 * u, **flight}))
     whirl = q.compose(rig, 'whirlwind', [
-        (0, idle, AT_EASE), (8, low, windup), (11, low, {**extended, 'spin': 0}), (15, low, {**extended, 'spin': 90}),
-        (19, low, {**extended, 'spin': 180}), (23, low, {**extended, 'spin': 270}), (27, low, {**extended, 'spin': 360}),
-        (31, low, {**extended, 'spin': 385, 'weapon': (-0.8, -0.6, -0.05)}), (44, idle, {**AT_EASE, 'spin': 360}),
+        (0, idle, {**AT_EASE, **ground}), (7, low, windup), *spin,
+        (29, low, {**extended, 'spin': 360, 'weapon': (-0.8, -0.6, -0.05)}), (42, idle, {**AT_EASE, **ground, 'spin': 360}),
     ], hands)
     raised = {'arm_r': (-0.35, -0.12, 0.93), 'forearm_r': (-0.02, -0.16, 0.99), 'weapon': (0.08, -0.12, 0.99),
-              'arm_l': (0.7, 0.15, -0.7), 'forearm_l': (-0.75, -0.15, -0.65)}
+              'arm_l': (0.7, 0.15, -0.7), 'forearm_l': (-0.75, -0.15, -0.65), **ground}
     victory = q.compose(rig, 'victory', [
-        (0, idle, AT_EASE), (12, low, {}), (22, idle, raised), (44, idle, {**raised, 'weapon': (0.2, -0.3, 0.93)}),
-        (64, idle, raised), (84, idle, AT_EASE),
+        (0, idle, {**AT_EASE, **ground}), (12, low, ground), (22, idle, raised), (44, idle, {**raised, 'weapon': (0.2, -0.3, 0.93)}),
+        (64, idle, raised), (84, idle, {**AT_EASE, **ground}),
     ], hands)
     q.publish(rig, {
         'idle': relaxed,

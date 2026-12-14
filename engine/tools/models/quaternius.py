@@ -333,7 +333,12 @@ def orient_held(rig, hand, axis, up, direction, upward):
 
 def reach(rig, side, target, pole):
     """Amène le poignet sur une cible en pliant le coude vers `pole`."""
-    upper, lower, hand = (rig.pose.bones[f'{n}_{side}'] for n in ('upperarm', 'lowerarm', 'hand'))
+    _limb(rig, *(f'{n}_{side}' for n in ('upperarm', 'lowerarm', 'hand')), target, pole)
+
+
+def _limb(rig, upper, lower, end, target, pole):
+    """Résolution à deux os : amène la tête de `end` sur une cible, l'articulation pliée vers `pole`."""
+    upper, lower, hand = (rig.pose.bones[name] for name in (upper, lower, end))
     start = upper.head.copy()
     a, b = (lower.head - upper.head).length, (hand.head - lower.head).length
     span = Vector(target) - start
@@ -358,6 +363,23 @@ def curl(rig, side, hand, angles, fingers=('index', 'middle', 'ring', 'pinky')):
 
 
 FIST = (62, 78, 50)
+
+
+def footing(rig, source, tweaks=None, hands=None):
+    """Appuis des pieds (position et orientation) d'une pose, à garder ensuite avec la retouche 'plant'."""
+    _evaluate(rig, action(source[0]), source[1])
+    _adjust(rig, tweaks or {}, hands or {})
+    return {side: rig.pose.bones[f'foot_{side}'].matrix.copy() for side in ('l', 'r')}
+
+
+def _plant(rig, feet, tuck=0.0):
+    """Repose les pieds sur leurs appuis (relevés de `tuck`), genoux pliés vers l'avant du bassin."""
+    forward = _moved(rig, 'pelvis').to_3x3() @ Vector((0, -1, 0))
+    for side, sign in (('l', 1), ('r', -1)):
+        place = _moved(rig, 'root') @ Matrix.Translation((0, 0, tuck)) @ feet[side]
+        _limb(rig, f'thigh_{side}', f'calf_{side}', f'foot_{side}', place.to_translation(), forward + Vector((0.15 * sign, 0, 0)))
+        rig.pose.bones[f'foot_{side}'].matrix = place
+        bpy.context.view_layer.update()
 
 
 def _place(rig, side, point, target, orient, pole):
@@ -423,7 +445,7 @@ def _adjust(rig, tweaks, hands):
 
     turn {os: degrés autour de la verticale}, lean {os: degrés vers l'avant}, arm_r/forearm_r/arm_l/forearm_l
     (directions), weapon (direction de l'arme), bow (direction, corde), archery (voir _archery), grip (mains refermées),
-    orb (taille), size et spin (corps).
+    orb (taille), plant (appuis de footing, relevés de tuck), size, lift (hauteur) et spin (corps).
     Le personnage regarde vers -Y, sa droite est vers -X.
     """
     bones = rig.pose.bones
@@ -452,8 +474,15 @@ def _adjust(rig, tweaks, hands):
     for name in ('orb', 'orb_r'):
         if name in bones:
             bones[name].scale = (max(0.001, tweaks.get(name, 0.001)),) * 3
+    if 'plant' in tweaks:
+        _plant(rig, tweaks['plant'], tweaks.get('tuck', 0.0))
     if 'size' in tweaks:
         bones['root'].scale = (tweaks['size'],) * 3
+        # Sans cette mise à jour, la rotation suivante repartirait de l'ancienne matrice et annulerait la taille.
+        bpy.context.view_layer.update()
+    if 'lift' in tweaks:
+        bones['root'].matrix = Matrix.Translation((0, 0, tweaks['lift'])) @ bones['root'].matrix
+        bpy.context.view_layer.update()
     if 'spin' in tweaks:
         _turn(rig, 'root', Quaternion((0, 0, 1), math.radians(tweaks['spin'])))
     bpy.context.view_layer.update()
@@ -480,7 +509,49 @@ def compose(rig, name, keys, hands=None):
             for channel in ('location', 'rotation_quaternion', 'scale'):
                 bone.keyframe_insert(channel, frame=frame)
     rig.animation_data.action = None
+    _hold_feet(rig, result, [(frame, tweaks) for frame, _, tweaks in keys])
     return result
+
+
+LEGS = tuple(f'{bone}_{side}' for side in ('l', 'r') for bone in ('thigh', 'calf', 'foot'))
+
+
+def _grounded(start, end):
+    """Deux clés aux mêmes appuis, sans que le corps ne bouge d'un bloc entre elles."""
+    if 'plant' not in start or start.get('plant') is not end.get('plant'):
+        return False
+    if any(key in tweaks for tweaks in (start, end) for key in ('lift', 'tuck')):
+        return False
+    return start.get('spin', 0) == end.get('spin', 0) and start.get('size', 1) == end.get('size', 1)
+
+
+def _hold_feet(rig, result, keys):
+    """Entre deux clés posées au sol, l'interpolation ferait glisser les pieds : on recale les jambes image par image."""
+    scene = bpy.context.scene
+    for (start, tweaks), (end, following) in zip(keys, keys[1:]):
+        if not _grounded(tweaks, following):
+            continue
+        for frame in range(start + 1, end):
+            rig.animation_data.action = result
+            rig.animation_data.action_slot = result.slots[0]
+            scene.frame_set(frame)
+            bpy.context.view_layer.update()
+            pose = _capture(rig)
+            rig.animation_data.action = None
+            for bone in rig.pose.bones:
+                bone.location, bone.rotation_quaternion, bone.scale = pose[bone.name]
+            bpy.context.view_layer.update()
+            _plant(rig, tweaks['plant'])
+            legs = {name: (rig.pose.bones[name].location.copy(), rig.pose.bones[name].rotation_quaternion.copy()) for name in LEGS}
+            rig.animation_data.action = result
+            rig.animation_data.action_slot = result.slots[0]
+            for name, (location, rotation) in legs.items():
+                bone = rig.pose.bones[name]
+                rotation.make_compatible(pose[name][1])
+                bone.location, bone.rotation_quaternion = location, rotation
+                bone.keyframe_insert('location', frame=frame)
+                bone.keyframe_insert('rotation_quaternion', frame=frame)
+            rig.animation_data.action = None
 
 
 def sequence(*sources, step=2):

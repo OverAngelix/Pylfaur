@@ -59,6 +59,7 @@ Choix de l'utilisateur : partir de leurs corps, tenues et animations (CC0) plut�
 - [x] Textures réduites, pièces fusionnées, pistes inutiles retirées, accessoires cachés au repos
 - [x] Tests ; vues et planches des poses dans Chrome sans écran
 - [x] Retours de l'utilisateur : tir de l'archer refait (flèche et bras), boule du mage dans la main qui agit, qui rétrécit puis regrossit à l'éclair ; mains refermées sur les armes
+- [x] Seconds retours : à l'éclair, la mage rétrécit vraiment (la taille du corps était perdue) et réapparaît à l'arrivée ; tourbillon en saut, pieds qui ne glissent plus au sol (aussi pour la victoire, la barrière)
 - [ ] Relecture par l'utilisateur
 
 ### 3c · Héros dans le jeu (plan à valider)

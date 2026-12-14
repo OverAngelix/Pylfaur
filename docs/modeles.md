@@ -76,7 +76,7 @@ Le squelette est celui de la tenue (65 os, les mêmes que les bibliothèques d'a
 
 ### Animations
 
-Le tir de l'archer est construit autour de la flèche (droite, sous l'œil, les deux mains posées dessus, image par image). À l'export, les pistes immobiles sont gardées : sans elles, des doigts fermés du début à la fin reviendraient ouverts.
+Le tir de l'archer est construit autour de la flèche (droite, sous l'œil, les deux mains posées dessus, image par image). Dans les clips composés, la retouche `plant` garde les pieds sur les appuis de l'attente (jambes recalculées, image par image entre deux clés au sol) : le tourbillon prend son élan pieds posés et fait son tour en l'air (`lift`), l'éclair fait rétrécir la mage au-dessus du sol (`size`) puis la repose. À l'export, les pistes immobiles sont gardées : sans elles, des doigts fermés du début à la fin reviendraient ouverts.
 
 Neuf clips : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des compétences du jeu), `hurt`, `death`, `victory`. Ceux « composés » sont écrits dans le script du héros à partir de poses des bibliothèques (directions des bras et des armes, cible d'une main).
 
