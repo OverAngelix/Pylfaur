@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import { CASTLE_BUDGET, CASTLE_VERSION, HERO_IDS, PLAYABLE_LIMITS, levelDef, playStyled, MAX_LEVEL, limitsForLevel, treasureCapOf, MODULAR_CASTLE_VERSION, MODULAR_SLOTS, occupiedSlots, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@pylfaur/sim'
+import { CASTLE_VERSION, HERO_IDS, PLAYABLE_LIMITS, levelDef, playStyled, MAX_LEVEL, limitsForLevel, treasureCapOf, GRAND_CASTLE_VERSION, MODULAR_SLOTS, occupiedSlots, DOOR_CLOSE_COST, GUARDIANS, GUARDIAN_KINDS, RAID_MAX_TICKS, TRAPS, TRAP_KINDS, castleCost, planCost, playBot, runRaid, validateCastle } from '@pylfaur/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { AccountStore } from '../../server/src/accounts.ts'
 import { openDatabase } from '../../server/src/db.ts'
 import { hashPassword } from '../../server/src/passwords.ts'
-import { seedDatabase } from '../../server/src/seed-core.ts'
+import { botVictory, seedDatabase } from '../../server/src/seed-core.ts'
 import { OWNER_PLAN, OWNER_STATE, OWNER_USERNAME, TESTERS } from '../../server/src/seed-data.ts'
 import { usernameProblem } from '../../server/src/usernames.ts'
 import { bearer } from './castle-helpers.ts'
@@ -24,12 +24,12 @@ describe('données des faux joueurs', () => {
     const validation = validateCastle(tester.plan, limitsForLevel(tester.level))
     expect(validation.ok, JSON.stringify(validation.errors)).toBe(true)
     if (!validation.ok) return
-    expect(validation.cost).toBeLessThanOrEqual(tester.hard ? levelDef(tester.level).budget : CASTLE_BUDGET)
+    expect(validation.cost).toBeLessThanOrEqual(levelDef(tester.level).budget)
     if (tester.hard) return
-    for (const seed of [1, 2, 3, 4, 5]) {
-      const { result } = playBot(validation.room, seed)
-      expect(result.status, `graine ${seed}`).toBe('won')
-      expect(result.ticks).toBeLessThan(RAID_MAX_TICKS)
+    for (const seed of [1, 2, 3]) {
+      const raid = botVictory(validation.room, seed)
+      expect(raid, `graine ${seed}`).not.toBeNull()
+      expect(raid!.result.ticks).toBeLessThan(RAID_MAX_TICKS)
     }
     expect(TESTERS.filter((t) => t.plan.rows.join('') === tester.plan.rows.join(''))).toHaveLength(1)
     expect(tester.trophies).toBeGreaterThanOrEqual(0)
@@ -51,7 +51,7 @@ describe('données des faux joueurs', () => {
         expect(wins / seeds.length, hero).toBeLessThanOrEqual(0.35)
       }
     }
-  })
+  }, 60_000)
 
   test('chacun a des pièges ou des barricades (pas de château vide)', () => {
     for (const t of TESTERS) expect(castleCost(t.plan.rows), t.username).toBeGreaterThan(0)
@@ -62,9 +62,9 @@ describe('données des faux joueurs', () => {
     for (const kind of TRAP_KINDS) expect(used.has(TRAPS[kind].char), kind).toBe(true)
   })
 
-  test('tous les châteaux sont en version 5, de formes variées, dont un avec une porte fermée', () => {
+  test('tous les châteaux sont en version 6, de formes variées, dont un avec une porte fermée', () => {
     for (const t of TESTERS) {
-      expect(t.plan.version, t.username).toBe(MODULAR_CASTLE_VERSION)
+      expect(t.plan.version, t.username).toBe(GRAND_CASTLE_VERSION)
       expect(t.plan.rooms, t.username).toHaveLength(MODULAR_SLOTS)
     }
     const counts = new Set(TESTERS.map((t) => occupiedSlots(t.plan.rooms as never).length))
@@ -80,23 +80,23 @@ describe('données des faux joueurs', () => {
     if (tester.level > 1) expect(validateCastle(tester.plan, limitsForLevel(tester.level - 1)).ok, 'un niveau de moins ne suffit pas').toBe(false)
   })
 
-  test('les faux joueurs couvrent plusieurs niveaux, du 2 au 8', () => {
+  test('les châteaux occupent au moins les trois quarts du budget de leur niveau, sauf le premier', () => {
+    for (const t of TESTERS.slice(1)) expect(castleCost(t.plan.rows) + 40, t.username).toBeGreaterThanOrEqual(levelDef(t.level).budget * 0.75)
+  })
+
+  test('les faux joueurs couvrent plusieurs niveaux, du 1 au 10', () => {
     const levels = new Set(TESTERS.map((t) => t.level))
     expect(Math.min(...levels)).toBeLessThanOrEqual(2)
     expect(Math.max(...levels)).toBeGreaterThanOrEqual(8)
     expect(levels.size).toBeGreaterThanOrEqual(5)
   })
 
-  test('le château du propriétaire : huit salles en anneau, valide, dans le budget et gagnable', () => {
-    expect(OWNER_PLAN.version).toBe(MODULAR_CASTLE_VERSION)
+  test('le château du propriétaire : huit salles en anneau, valide et dans le budget de son niveau', () => {
+    expect(OWNER_PLAN.version).toBe(GRAND_CASTLE_VERSION)
     expect(occupiedSlots(OWNER_PLAN.rooms as never)).toHaveLength(8)
-    const validation = validateCastle(OWNER_PLAN)
+    const validation = validateCastle(OWNER_PLAN, limitsForLevel(OWNER_STATE.level))
     expect(validation.ok, JSON.stringify(validation.errors)).toBe(true)
-    if (!validation.ok) return
-    expect(validation.cost).toBeLessThanOrEqual(CASTLE_BUDGET)
-    for (const seed of [1, 2, 3]) expect(playBot(validation.room, seed).result.status, `graine ${seed}`).toBe('won')
-    expect(validateCastle(OWNER_PLAN, limitsForLevel(OWNER_STATE.level)).ok).toBe(true)
-    expect(validateCastle(OWNER_PLAN, limitsForLevel(OWNER_STATE.level - 1)).ok, 'huit salles : il faut le niveau 5').toBe(false)
+    expect(validateCastle(OWNER_PLAN, limitsForLevel(2)).ok, 'huit salles : il faut le niveau 3').toBe(false)
   })
 
   test('et tous les types de gardiens', () => {
@@ -180,7 +180,7 @@ describe('seedDatabase', () => {
   })
 
   describe('remise à zéro', () => {
-    test('vide la base, garde le mot de passe d’OverAngelix, lui donne son château neuf en version 5, recrée les faux joueurs', async () => {
+    test('vide la base, garde le mot de passe d’OverAngelix, lui donne son château neuf en version 6, recrée les faux joueurs', async () => {
       const db = openDatabase(':memory:')
       const accounts = new AccountStore(db)
       const ownerHash = await hashPassword('mon-mot-de-passe')

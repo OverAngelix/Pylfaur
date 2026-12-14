@@ -39,11 +39,11 @@ describe('profil et niveau', () => {
   test('un nouveau compte : niveau 1, ce qu’il permet et ce que le niveau 2 apporte', async () => {
     const p = await profile(ALICE)
     expect(p).toMatchObject({ level: 1, gold: 0, materials: 0, materialsCap: 50, trophies: 100, castle: null })
-    expect(p.limits).toMatchObject({ rooms: 4, budget: 60, treasureCap: 1000 })
-    expect(p.limits.unlocked).toEqual(['1', 'B', 'G', '^'])
+    expect(p.limits).toMatchObject({ rooms: 6, budget: 250, treasureCap: 1000 })
+    expect(p.limits.unlocked).toEqual(['1', '2', 'B', 'F', 'G', '^'])
     expect(p.next).toEqual({
-      level: 2, gold: 600, materials: 20, rooms: 4, budget: 70, treasureCap: 1000,
-      newContent: [{ kind: 'fire', name: 'Brasier' }, { kind: 'bowman', name: 'Archer' }],
+      level: 2, gold: 600, materials: 20, rooms: 6, budget: 290, treasureCap: 1000,
+      newContent: [{ kind: 'mine', name: 'Mine' }, { kind: 'priest', name: 'Mage blanc' }],
     })
   })
 
@@ -51,7 +51,7 @@ describe('profil et niveau', () => {
     setAccount(ALICE, { level: 10 })
     const p = await profile(ALICE)
     expect(p.next).toBeNull()
-    expect(p.limits).toMatchObject({ rooms: 12, budget: 200, treasureCap: 15000 })
+    expect(p.limits).toMatchObject({ rooms: 16, budget: 800, treasureCap: 15000 })
     expect(p.materialsCap).toBe(500)
   })
 
@@ -85,7 +85,7 @@ describe('améliorer le château', () => {
     const res = await call(ALICE, 'POST', '/api/castle/upgrade')
     expect(res.statusCode).toBe(200)
     expect(json(res)).toMatchObject({ level: 2, gold: 100, materials: 5, materialsCap: 100 })
-    expect(json(res).next).toMatchObject({ level: 3, gold: 1000, materials: 40, rooms: 6, budget: 80, treasureCap: 3000 })
+    expect(json(res).next).toMatchObject({ level: 3, gold: 1000, materials: 40, rooms: 8, budget: 340, treasureCap: 3000 })
     expect(row(ALICE)).toMatchObject({ level: 2, gold: 100, materials: 5 })
   })
 
@@ -144,32 +144,32 @@ describe('publication selon le niveau', () => {
   const post = async (who: string, plan: CastlePlan) => call(who, 'POST', '/api/castles', { plan, proof: diagonalProof() })
 
   test('trop de salles pour le niveau : refusé, accepté une fois le niveau atteint', async () => {
-    const res = await post(ALICE, emptyModularCastle(rooms(5)))
+    const res = await post(ALICE, emptyModularCastle(rooms(7)))
     expect(res.statusCode).toBe(400)
     expect(json(res).errors.map((e: { code: string }) => e.code)).toEqual(['rooms'])
-    expect(json(res).error).toContain('4 salles')
+    expect(json(res).error).toContain('6 salles')
     setAccount(ALICE, { level: 3 })
-    expect((await publish(ALICE, emptyModularCastle(rooms(5)))).statusCode).toBe(201)
+    expect((await publish(ALICE, emptyModularCastle(rooms(7)))).statusCode).toBe(201)
   })
 
   test('un contenu verrouillé : refusé avec son nom et son niveau', async () => {
     const plan = emptyModularCastle()
-    plan.rows[3] = plan.rows[3]!.slice(0, 4) + 'F' + plan.rows[3]!.slice(5)
+    plan.rows[3] = plan.rows[3]!.slice(0, 4) + 'X' + plan.rows[3]!.slice(5)
     const res = await post(ALICE, plan)
     expect(json(res).errors.map((e: { code: string }) => e.code)).toEqual(['locked'])
-    expect(json(res).error).toBe('Contenu verrouillé : Brasier (niveau 2).')
+    expect(json(res).error).toBe('Contenu verrouillé : Mine (niveau 2).')
     setAccount(ALICE, { level: 2 })
     expect((await publish(ALICE, plan)).statusCode).toBe(201)
   })
 
-  test('budget du niveau : 60 au niveau 1, 70 au niveau 2', async () => {
+  test('budget du niveau : 250 au niveau 1, 290 au niveau 2', async () => {
     const plan = emptyModularCastle()
-    // Onze pointes (66 points) : sept sur la ligne 2, quatre sur la ligne 4.
-    const withSpikes: CastlePlan = { ...plan, rows: plan.rows.map((r, y) => (y === 2 ? r.slice(0, 1) + '^'.repeat(7) + r.slice(8) : y === 4 ? r.slice(0, 1) + '^'.repeat(4) + r.slice(5) : r)) }
-    expect(json(await post(ALICE, withSpikes)).errors.map((e: { code: string }) => e.code)).toContain('budget')
+    // 45 pointes (270 points) dans les salles du haut et du bas, colonnes 2 à 6 et 9 à 12.
+    const spiked: CastlePlan = { ...plan, rows: plan.rows.map((r, y) => (y >= 1 && y <= 5 ? r.slice(0, 2) + '^'.repeat(5) + r.slice(7, 9) + '^'.repeat(4) + r.slice(13) : r)) }
+    expect(json(await post(ALICE, spiked)).errors.map((e: { code: string }) => e.code)).toContain('budget')
     setAccount(ALICE, { level: 2 })
-    // 66 points tiennent dans le budget du niveau 2 ; la preuve fausse est refusée plus loin, pas pour le budget
-    const res = await post(ALICE, withSpikes)
+    // 270 points tiennent dans le budget du niveau 2 ; la preuve fausse est refusée plus loin, pas pour le budget
+    const res = await post(ALICE, spiked)
     expect(json(res).errors ?? []).toEqual([])
   })
 

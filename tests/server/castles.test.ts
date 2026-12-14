@@ -83,7 +83,7 @@ describe('POST /api/castles', () => {
   })
 
   test('refuse un plan invalide en listant toutes les erreurs', async () => {
-    const rows = emptyCastle().rows.map((r, y) => (y === 1 ? r.replace('S', '.') : y === 4 ? '#' + '^'.repeat(13) + '#' : r))
+    const rows = emptyCastle().rows.map((r, y) => (y === 1 ? r.replace('S', '.') : y >= 3 && y <= 6 ? '#' + '^'.repeat(13) + '#' : r))
     const res = await publish(ALICE, { plan: { version: 1, rows }, proof: diagonalProof() })
     expect(res.statusCode).toBe(400)
     const codes = (asJson(res).errors as { code: string }[]).map((e) => e.code)

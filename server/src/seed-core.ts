@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { REPLAY_VERSION, limitsForLevel, playBot, treasureCapOf, validateCastle } from '@pylfaur/sim'
-import type { CastlePlan, Replay } from '@pylfaur/sim'
+import { HERO_IDS, REPLAY_VERSION, limitsForLevel, playBot, playStyled, treasureCapOf, validateCastle } from '@pylfaur/sim'
+import type { BotRaid, CastlePlan, Replay, Room } from '@pylfaur/sim'
 import { AccountStore } from './accounts.ts'
 import { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'
@@ -24,14 +24,25 @@ export interface SeedReport {
   refreshed: string[]
 }
 
-// Preuve de victoire fabriquée par le robot, vérifiée avant l'enregistrement : le plan doit être valide et gagnable.
+// La première victoire trouvée en essayant chaque héros avec les deux robots, ou null.
+export function botVictory(room: Room, seed = 1): BotRaid | null {
+  for (const hero of HERO_IDS) {
+    for (const play of [() => playStyled(room, seed, hero, 'fight'), () => playBot(room, seed, hero)]) {
+      const raid = play()
+      if (raid.result.status === 'won') return raid
+    }
+  }
+  return null
+}
+
+// Preuve de victoire fabriquée par un robot, vérifiée avant l'enregistrement : le plan doit être valide et gagnable.
 function proofFor(plan: CastlePlan, label: string, level: number, hard = false): { cost: number; replay: Replay } {
   const validation = validateCastle(plan, limitsForLevel(level))
   if (!validation.ok) throw new Error(`château de ${label} invalide : ${validation.errors[0]?.message}`)
   // Un château volontairement imbattable garde une preuve vide : le serveur ne la rejoue qu'à la publication par l'API, pas ici.
   if (hard) return { cost: validation.cost, replay: { version: REPLAY_VERSION, hero: 'sword', seed: 1, inputs: [] } }
-  const bot = playBot(validation.room, 1)
-  if (bot.result.status !== 'won') throw new Error(`le robot ne gagne pas le château de ${label}`)
+  const bot = botVictory(validation.room)
+  if (!bot) throw new Error(`aucun robot ne gagne le château de ${label}`)
   return { cost: validation.cost, replay: bot.replay }
 }
 
@@ -55,7 +66,8 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
     })
     report.ownerPasswordKept = keptHash !== null
     const owner = accounts.create(OWNER_USERNAME, keptHash ?? (await hashPassword(options.password)))
-    const { cost, replay } = proofFor(OWNER_PLAN, OWNER_USERNAME, OWNER_STATE.level)
+    // Trop fortifié pour le robot : pas de preuve, à toi de le battre quand tu le republieras.
+    const { cost, replay } = proofFor(OWNER_PLAN, OWNER_USERNAME, OWNER_STATE.level, true)
     // Niveau, or et matériaux d'abord : le château neuf a le trésor plein de son niveau.
     db.prepare('UPDATE accounts SET level = ?, gold = ?, materials = ? WHERE id = ?').run(OWNER_STATE.level, OWNER_STATE.gold, OWNER_STATE.materials, owner.id)
     castles.publish(owner.id, OWNER_PLAN, cost, replay)
@@ -69,8 +81,8 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
 
     const existing = accounts.findByUsername(tester.username)
     const account = existing ?? accounts.create(tester.username, testerHash)
-    // Le niveau n'est posé qu'à la création (comme le reste de la progression) ; le château neuf a le trésor plein de ce niveau.
-    if (!existing) db.prepare('UPDATE accounts SET level = ? WHERE id = ?').run(tester.level, account.id)
+    // Le compte a au moins le niveau de son château (jamais rabaissé) ; le château neuf a le trésor plein de ce niveau.
+    db.prepare('UPDATE accounts SET level = MAX(level, ?) WHERE id = ?').run(tester.level, account.id)
     castles.publish(account.id, tester.plan, cost, replay)
     if (existing) {
       report.refreshed.push(tester.username)

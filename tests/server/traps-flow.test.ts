@@ -68,12 +68,12 @@ describe('publier des châteaux avec les nouveaux pièges', () => {
   })
 
   test('une version inconnue, un caractère inconnu et un budget dépassé sont refusés avec leur motif', async () => {
-    const version = await call(ALICE, 'POST', '/api/castles', { plan: { ...withTrap('F'), version: 6 }, proof: diagonalProof() })
+    const version = await call(ALICE, 'POST', '/api/castles', { plan: { ...withTrap('F'), version: 7 }, proof: diagonalProof() })
     expect(version.statusCode).toBe(400)
     expect(json(version).errors[0].code).toBe('version')
     const unknown = await call(ALICE, 'POST', '/api/castles', { plan: withTrap('Z'), proof: diagonalProof() })
     expect(json(unknown).errors.map((e: { code: string }) => e.code)).toContain('unknown-tile')
-    const rows = emptyCastle().rows.map((r, y) => (y === 4 ? '#' + 'F'.repeat(13) + '#' : r))
+    const rows = emptyCastle().rows.map((r, y) => (y >= 2 && y <= 6 ? '#' + 'F'.repeat(13) + '#' : r))
     db.prepare('UPDATE accounts SET level = 1').run()
     const budget = await call(ALICE, 'POST', '/api/castles', { plan: { version: 2, rows }, proof: diagonalProof() })
     expect(json(budget).errors.map((e: { code: string }) => e.code)).toContain('budget')

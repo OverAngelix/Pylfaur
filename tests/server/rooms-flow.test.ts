@@ -62,7 +62,9 @@ describe('publier un château en salles', () => {
   test('trop de murs payants : budget dépassé', async () => {
     db.prepare('UPDATE accounts SET level = 1').run()
     const walls = [...[1, 2, 10, 11].flatMap((y) => [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, y])), ...[9, 10, 11, 12, 13, 14, 15].map((x): [number, number] => [x, 4])].map(([x, y]): [number, number, string] => [x, y, '#'])
-    const res = await call(ALICE, 'POST', '/api/castles', { plan: build(walls.slice(0, 62), ['square', 'square', 'square', 'square']), proof: diagonalProof() })
+    // 62 murs (62 points) et 35 pointes (210 points) : au-delà des 250 points du niveau 1.
+    const spikes = [7, 8, 9].flatMap((y) => [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15].map((x): [number, number, string] => [x, y, '^'])).slice(0, 35)
+    const res = await call(ALICE, 'POST', '/api/castles', { plan: build([...walls.slice(0, 62), ...spikes], ['square', 'square', 'square', 'square']), proof: diagonalProof() })
     expect(json(res).errors.map((e: { code: string }) => e.code)).toContain('budget')
   })
 

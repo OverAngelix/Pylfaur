@@ -1,9 +1,9 @@
-import { emptyModularCastle } from '@pylfaur/sim'
+import { MODULAR_COLS, MODULAR_SLOTS, ROOM_H, ROOM_W, TILE_COSTS, emptyModularCastle, limitsForLevel, planCost, roomLayout, slotOrigin } from '@pylfaur/sim'
 import type { CastlePlan, RoomSlot, RoomTemplateId } from '@pylfaur/sim'
 
 // Compte du propriétaire du projet : recréé à chaque remise à zéro avec son château (OWNER_PLAN) et son mot de passe conservé.
 export const OWNER_USERNAME = 'OverAngelix'
-// Niveau 5 (huit salles) avec de quoi essayer l'amélioration.
+// Niveau 5 avec de quoi essayer l'amélioration.
 export const OWNER_STATE = { level: 5, gold: 20000, materials: 500 } as const
 
 export interface Tester {
@@ -18,70 +18,142 @@ export interface Tester {
   // Ce que le château a de particulier, pour s'y retrouver en test.
   note: string
   plan: CastlePlan
-  // Château volontairement imbattable par les robots (test à la main) : pas de preuve de victoire à fabriquer.
+  // Château que les robots ne battent pas : pas de preuve de victoire à fabriquer (elle ne sert qu'à la publication par l'API).
   hard?: boolean
 }
 
-// Château modulable (version 5) : salles posées sur la grille de 4 × 3 (null = case vide, numérotées de gauche à droite puis de haut en bas),
-// puis les ajouts en coordonnées du château. Une salle fait 7 × 5 cases : la salle n occupe à partir de (1 + 8 × colonne, 1 + 6 × ligne).
-const modularPlan = (rooms: RoomSlot[], cells: [number, number, string][]): CastlePlan => {
+// Les châteaux se composent à partir de « postes de défense » : des motifs posés dans une salle de 7 × 5 cases, en
+// coordonnées de la salle. Une case murée par le modèle de la salle, ou déjà prise, est simplement sautée.
+type Post = readonly (readonly [number, number, string])[]
+
+export const POSTS = {
+  // Gardiens
+  guards: [[4, 1, '1'], [4, 3, '1'], [6, 2, '1']],
+  patrol: [[3, 0, '1'], [3, 4, '1'], [5, 1, '1'], [5, 3, '1']],
+  archers: [[6, 0, '2'], [6, 4, '2'], [4, 2, '1']],
+  volley: [[6, 0, '2'], [6, 4, '2'], [6, 2, '2'], [4, 0, '2']],
+  bastion: [[1, 2, '4'], [5, 2, '3'], [3, 0, '1'], [3, 4, '1']],
+  coven: [[6, 0, '6'], [6, 4, '6'], [4, 2, '4'], [2, 0, '6']],
+  throne: [[4, 2, '5'], [3, 0, '1'], [3, 4, '1'], [6, 2, '3']],
+  wardens: [[2, 2, '4'], [5, 0, '2'], [5, 4, '2'], [6, 2, '3']],
+  // Pièges
+  spikes: [[2, 0, '^'], [2, 1, '^'], [2, 2, '^'], [2, 3, '^'], [2, 4, '^']],
+  carpet: [[1, 0, '^'], [1, 2, '^'], [1, 4, '^'], [3, 1, '^'], [3, 3, '^'], [5, 0, '^'], [5, 2, '^'], [5, 4, '^']],
+  inferno: [[2, 1, 'F'], [4, 3, 'F'], [4, 0, 'F'], [2, 4, 'F'], [3, 2, 'G']],
+  minefield: [[2, 0, 'X'], [2, 4, 'X'], [4, 2, 'X'], [6, 1, 'X'], [6, 3, 'X'], [3, 2, 'G']],
+  blades: [[3, 0, 'W'], [3, 4, 'W'], [5, 2, 'V'], [1, 2, 'W']],
+  gates: [[1, 2, 'H'], [5, 2, 'H'], [3, 0, 'H'], [3, 4, 'H'], [3, 2, '^']],
+  web: [[1, 1, 'G'], [1, 3, 'G'], [2, 2, 'G'], [4, 0, 'G'], [4, 4, 'G']],
+  barricades: [[5, 1, 'B'], [5, 2, 'B'], [5, 3, 'B']],
+} satisfies Record<string, Post>
+
+export type PostName = keyof typeof POSTS
+
+// Une case de salle occupée : son modèle et les postes qu'on y installe.
+export type Defense = readonly [slot: number, room: RoomTemplateId, ...posts: PostName[]]
+
+// Château modulable : les salles données sur la grille de 4 × 4 (numérotées de gauche à droite puis de haut en bas), remplies
+// avec leurs postes jusqu'à `share` du budget du niveau, sans dépasser ce que ce niveau a débloqué. Les salles sont servies à
+// tour de rôle, un élément chacune, pour qu'aucune ne reste vide. La salle n occupe à partir de (1 + 8 × colonne, 1 + 6 × ligne).
+// `edits` : retouches posées avant le remplissage, en coordonnées du château (porte fermée, trésor déplacé) ; leurs murs comptent.
+export const fortress = (level: number, share: number, defenses: readonly Defense[], edits: readonly (readonly [number, number, string])[] = []): CastlePlan => {
+  const rooms: RoomSlot[] = Array.from({ length: MODULAR_SLOTS }, () => null)
+  for (const [slot, room] of defenses) rooms[slot] = room
   const base = emptyModularCastle(rooms)
+  const layout = roomLayout(rooms)
   const rows = base.rows.map((row) => row.split(''))
-  for (const [x, y, tile] of cells) (rows[y] as string[])[x] = tile
+  const { budget, unlocked } = limitsForLevel(level)
+  const queues = defenses.map(([slot, , ...posts]) => {
+    const origin = slotOrigin(slot, MODULAR_COLS)
+    return posts.flatMap((post) => POSTS[post]).map(([dx, dy, tile]) => ({ x: origin.x + dx, y: origin.y + dy, inside: dx < ROOM_W && dy < ROOM_H, tile: tile as string }))
+  })
+  for (const [x, y, tile] of edits) (rows[y] as string[])[x] = tile
+  let cost = planCost({ ...base, rows: rows.map((row) => row.join('')) })
+  for (let i = 0; i < Math.max(...queues.map((q) => q.length)); i++) {
+    for (const queue of queues) {
+      const item = queue[i]
+      if (!item || !item.inside || !unlocked?.has(item.tile)) continue
+      const price = TILE_COSTS[item.tile] ?? 0
+      if (cost + price > budget * share) continue
+      const row = rows[item.y]
+      if (layout[item.y]?.[item.x]?.kind !== 'floor' || row?.[item.x] !== '.') continue
+      row[item.x] = item.tile
+      cost += price
+    }
+  }
   return { ...base, rows: rows.map((row) => row.join('')) }
 }
 
-const N = null
-
-// Quatre salles en carré (cases 0, 1, 4 et 5 de la grille) ou deux/trois salles en ligne : les formes simples.
-const square = (a: RoomTemplateId, b: RoomTemplateId, c: RoomTemplateId, d: RoomTemplateId): RoomSlot[] => [a, b, N, N, c, d, N, N, N, N, N, N]
-const row = (...ids: RoomTemplateId[]): RoomSlot[] => [...ids, ...Array<RoomSlot>(12 - ids.length).fill(N)]
-
-// Le même carré de salles que l'ancien format, avec ses ajouts.
-const roomPlan = (rooms: [RoomTemplateId, RoomTemplateId, RoomTemplateId, RoomTemplateId], cells: [number, number, string][]): CastlePlan =>
-  modularPlan(square(...rooms), cells)
-
 // Château du propriétaire à la remise à zéro : anneau de huit salles (deux chemins du départ au trésor), de quoi tester les niveaux élevés.
-export const OWNER_PLAN: CastlePlan = modularPlan(
-  ['square', 'chicane', 'pillars', N, 'cross', N, 'arena', N, 'corridors', 'alcoves', 'nave', N],
-  [[4, 3, '^'], [12, 3, '1'], [20, 3, 'X'], [12, 15, 'F'], [20, 15, 'G']],
-)
+export const OWNER_PLAN: CastlePlan = fortress(5, 0.6, [
+  [0, 'square', 'spikes'],
+  [1, 'chicane', 'guards', 'web'],
+  [2, 'pillars', 'archers', 'minefield'],
+  [4, 'cross', 'bastion'],
+  [6, 'arena', 'coven', 'inferno'],
+  [8, 'corridors', 'patrol', 'blades'],
+  [9, 'alcoves', 'wardens'],
+  [10, 'nave', 'throne', 'gates'],
+])
 
 // Faux joueurs avec chacun son château, pour tester sans avoir besoin d'un second appareil.
-// Les châteaux restent dans le budget du niveau 1 (60 points) et sont gagnables par le robot.
+// Du plus abordable (niveau 1, 4 salles) au plus redoutable (niveau 10, seize salles). Les robots ne battent que les trois premiers.
 export const TESTERS: readonly Tester[] = [
   {
     username: 'Gaspard_Fer',
-    level: 2,
-    trophies: 140,
+    level: 1,
+    trophies: 90,
     gold: 320,
-    note: 'Deux salles à couloirs : deux brasiers, deux pointes et une barricade au passage de la porte.',
-    plan: modularPlan(row('corridors', 'corridors'), [[3, 3, 'F'], [5, 3, '^'], [9, 3, 'B'], [11, 3, 'F'], [13, 3, '^']]),
+    note: 'Quatre salles en ligne : pointes, toiles, soldats et archers. Le premier à tenter.',
+    plan: fortress(1, 0.7, [
+      [0, 'square', 'spikes'],
+      [1, 'corridors', 'guards', 'web'],
+      [2, 'square', 'archers', 'carpet'],
+      [3, 'square', 'patrol', 'barricades'],
+    ]),
   },
   {
     username: 'Ysaure_Lune',
-    level: 4,
+    level: 1,
     trophies: 100,
     gold: 80,
-    note: 'Trésor au milieu de la deuxième salle, muré par une barricade, un bouclier et un soldat ; une pointe à l\'entrée.',
-    plan: modularPlan(row('square', 'square'), [[15, 3, '.'], [12, 3, 'T'], [11, 3, 'B'], [10, 3, '4'], [13, 3, '1'], [4, 3, '^']]),
+    note: 'Carré de salles : brasiers, pointes et soldats.',
+    plan: fortress(1, 0.9, [
+      [0, 'square', 'inferno'],
+      [1, 'pillars', 'archers', 'carpet'],
+      [4, 'arena', 'guards', 'spikes'],
+      [5, 'square', 'patrol', 'barricades', 'inferno'],
+    ]),
   },
   {
     username: 'Bram_Sylve',
-    level: 4,
-    trophies: 90,
+    level: 2,
+    trophies: 110,
     gold: 0,
-    note: 'Trois salles en ligne : une herse après la porte, deux toiles collantes et trois pointes autour.',
-    plan: modularPlan(row('square', 'square', 'square'), [[9, 3, 'H'], [4, 2, 'G'], [4, 4, 'G'], [12, 2, '^'], [12, 4, '^'], [20, 2, '^']]),
+    note: 'Cinq salles : mines et toiles, puis des archers derrière des pointes.',
+    plan: fortress(2, 1, [
+      [0, 'square', 'web'],
+      [1, 'square', 'minefield', 'guards'],
+      [2, 'nave', 'volley', 'carpet'],
+      [6, 'square', 'bastion', 'spikes'],
+      [5, 'pillars', 'patrol', 'inferno'],
+    ]),
   },
   {
-    username: 'Mathilde_Brume',
-    level: 6,
-    trophies: 60,
-    gold: 510,
-    treasure: 400,
-    note: 'Quatre salles carrées : un archer, un soldat, un mage noir, une lame verticale et une pointe ; trésor presque vidé (400).',
-    plan: roomPlan(['square', 'square', 'square', 'square'], [[4, 3, '^'], [12, 2, '2'], [12, 9, '1'], [13, 8, 'V'], [10, 8, '6']]),
+    username: 'Odile_Marne',
+    level: 3,
+    trophies: 130,
+    gold: 150,
+    note: 'Six salles en serpent : herses, boucliers et mages blancs.',
+    hard: true,
+    plan: fortress(3, 0.95, [
+      [0, 'pillars', 'carpet'],
+      [1, 'chicane', 'bastion', 'gates'],
+      [2, 'nave', 'archers', 'spikes'],
+      [6, 'alcoves', 'wardens', 'minefield'],
+      [5, 'square', 'patrol', 'inferno'],
+      [4, 'square', 'bastion', 'barricades', 'carpet'],
+    ]),
   },
   {
     username: 'Roland_Acier',
@@ -89,78 +161,157 @@ export const TESTERS: readonly Tester[] = [
     trophies: 180,
     gold: 1200,
     shieldHours: 24,
-    note: 'Trésor gardé par un soldat entre deux barricades, un mage blanc devant ; protégé par un bouclier (grisé dans la liste).',
-    plan: roomPlan(
-      ['square', 'pillars', 'square', 'arena'],
-      [[15, 9, '.'], [12, 3, 'T'], [11, 3, 'B'], [13, 3, 'B'], [10, 3, '3'], [12, 2, '1'], [4, 2, '^'], [4, 4, '^']],
-    ),
+    note: 'Forteresse de soldats et de boucliers ; protégée par un bouclier (grisée dans la liste).',
+    hard: true,
+    plan: fortress(3, 1, [
+      [0, 'square', 'spikes'],
+      [1, 'square', 'bastion', 'carpet'],
+      [2, 'pillars', 'patrol', 'guards'],
+      [4, 'arena', 'wardens', 'gates'],
+      [5, 'square', 'bastion', 'inferno'],
+      [6, 'square', 'guards', 'barricades', 'patrol'],
+    ]),
   },
   {
     username: 'Edwige_Cendre',
-    level: 5,
-    trophies: 110,
+    level: 4,
+    trophies: 150,
     gold: 240,
-    note: 'Trois salles en ligne : une barricade, puis une lame coulissante ; une mine entre les deux et une pointe.',
-    plan: modularPlan(row('chicane', 'square', 'square'), [[3, 3, 'B'], [12, 3, 'X'], [17, 3, 'W'], [20, 5, '^']]),
-  },
-  {
-    username: 'Hildegarde_Roc',
-    level: 8,
-    trophies: 120,
-    gold: 600,
-    note: 'Quatre salles carrées, deux barricades et un chef qui garde le trésor.',
-    plan: roomPlan(['square', 'square', 'square', 'square'], [[12, 5, 'B'], [12, 9, 'B'], [14, 9, '5']]),
-  },
-  {
-    username: 'Odile_Marne',
-    level: 3,
-    trophies: 130,
-    gold: 150,
-    note: 'Salles : piliers, chicane, nef, alcôves. Une pointe, un soldat dans la chicane, une mine et un archer dans les alcôves.',
-    plan: roomPlan(['pillars', 'chicane', 'nave', 'alcoves'], [[4, 2, '^'], [12, 3, '1'], [6, 8, 'X'], [13, 8, '2']]),
+    note: 'Lames horizontales et mages noirs sur deux rangées.',
+    hard: true,
+    plan: fortress(4, 0.95, [
+      [0, 'square', 'spikes'],
+      [1, 'chicane', 'blades', 'guards'],
+      [2, 'square', 'coven', 'carpet'],
+      [3, 'corridors', 'patrol', 'blades'],
+      [7, 'square', 'coven', 'minefield'],
+      [6, 'square', 'volley', 'inferno'],
+      [5, 'pillars', 'bastion', 'gates'],
+      [4, 'square', 'wardens', 'spikes'],
+    ]),
   },
   {
     username: 'Thibault_Rivage',
-    level: 4,
-    trophies: 150,
+    level: 3,
+    trophies: 160,
     gold: 420,
-    note: 'Salles : croix, couloirs, carrée, arène. Porte du haut fermée (10 pts) : le chemin fait le tour, bouclier, herse, toile, un mur ajouté et le trésor au cœur des couloirs.',
-    plan: roomPlan(
-      ['cross', 'corridors', 'square', 'arena'],
-      [[8, 3, '#'], [4, 5, 'G'], [4, 9, '4'], [11, 9, 'H'], [12, 5, 'B'], [10, 3, '#'], [15, 9, '.'], [12, 3, 'T']],
+    note: 'Porte du haut fermée : le chemin fait le tour par le bas avant d’atteindre le trésor, au cœur des couloirs.',
+    hard: true,
+    plan: fortress(
+      3,
+      0.9,
+      [
+        [0, 'cross', 'inferno'],
+        [1, 'corridors', 'bastion', 'carpet'],
+        [4, 'square', 'guards', 'gates'],
+        [5, 'arena', 'wardens', 'minefield'],
+      ],
+      [[8, 3, '#'], [15, 9, '.'], [12, 3, 'T']],
     ),
   },
   {
     username: 'Aelis_Vent',
-    level: 3,
+    level: 4,
     trophies: 170,
     gold: 800,
-    note: 'Version 5 : croix de cinq salles (piliers au départ). Le trésor est dans le bras droit (nef) ; les bras gauche et bas sont des leurres. Pointe, soldat, mine, archer.',
-    plan: modularPlan(
-      [N, 'pillars', N, N, 'chicane', 'cross', 'nave', N, N, 'alcoves', N, N],
-      [[12, 5, '^'], [12, 9, '1'], [18, 9, 'X'], [22, 7, '2'], [15, 9, '.'], [20, 9, 'T'], [15, 15, '.']],
-    ),
+    note: 'Croix de salles : le trésor est dans le bras du bas, les autres bras sont des leurres.',
+    hard: true,
+    plan: fortress(4, 1, [
+      [1, 'pillars', 'carpet'],
+      [5, 'cross', 'bastion', 'inferno'],
+      [4, 'chicane', 'guards', 'minefield'],
+      [6, 'nave', 'coven', 'blades'],
+      [7, 'square', 'patrol', 'wardens'],
+      [9, 'alcoves', 'archers', 'gates'],
+    ]),
+  },
+  {
+    username: 'Mathilde_Brume',
+    level: 5,
+    trophies: 190,
+    gold: 510,
+    treasure: 400,
+    note: 'Premier chef : lames verticales, mages noirs et herses ; trésor presque vidé (400).',
+    hard: true,
+    plan: fortress(5, 1, [
+      [0, 'square', 'inferno'],
+      [1, 'square', 'coven', 'blades'],
+      [2, 'arena', 'patrol', 'gates'],
+      [3, 'square', 'volley', 'minefield'],
+      [7, 'square', 'bastion', 'carpet'],
+      [6, 'pillars', 'wardens', 'spikes'],
+      [5, 'square', 'guards', 'inferno'],
+      [4, 'square', 'throne', 'blades'],
+    ]),
   },
   {
     username: 'Corentin_Lac',
-    level: 5,
-    trophies: 210,
+    level: 7,
+    trophies: 220,
     gold: 1500,
-    note: 'Version 5 : serpent de sept salles. Le trésor est au bout, dans la dernière salle ; mage blanc, soldat, archer et pointe sur le chemin.',
-    plan: modularPlan(
-      ['corridors', 'chicane', 'arena', 'square', N, N, N, 'pillars', N, N, 'alcoves', 'nave'],
-      [[12, 3, '1'], [20, 3, '2'], [28, 3, '3'], [29, 9, '^'], [31, 15, '.'], [20, 15, 'T']],
-    ),
+    note: 'Serpent de douze salles : une longue marche, gardée partout.',
+    hard: true,
+    plan: fortress(7, 1, [
+      [0, 'corridors', 'spikes'],
+      [1, 'chicane', 'guards', 'web'],
+      [2, 'arena', 'archers', 'carpet'],
+      [3, 'square', 'bastion', 'minefield'],
+      [7, 'pillars', 'patrol', 'inferno'],
+      [6, 'nave', 'coven', 'spikes'],
+      [5, 'square', 'volley', 'gates'],
+      [4, 'alcoves', 'wardens', 'blades'],
+      [8, 'square', 'guards', 'carpet'],
+      [9, 'square', 'bastion', 'inferno'],
+      [10, 'pillars', 'coven', 'minefield'],
+      [11, 'nave', 'throne', 'barricades'],
+    ]),
+  },
+  {
+    username: 'Hildegarde_Roc',
+    level: 8,
+    trophies: 260,
+    gold: 2200,
+    note: 'Douze salles en bloc, deux chefs près du trésor.',
+    hard: true,
+    plan: fortress(8, 1, [
+      [0, 'square', 'carpet'],
+      [1, 'square', 'coven', 'spikes'],
+      [2, 'square', 'patrol', 'inferno'],
+      [3, 'square', 'volley', 'blades'],
+      [4, 'pillars', 'bastion', 'minefield'],
+      [5, 'arena', 'wardens', 'gates'],
+      [6, 'cross', 'coven', 'inferno'],
+      [7, 'square', 'patrol', 'carpet'],
+      [8, 'square', 'guards', 'minefield'],
+      [9, 'square', 'bastion', 'blades'],
+      [10, 'square', 'throne', 'gates'],
+      [11, 'square', 'throne', 'barricades'],
+    ]),
   },
   {
     username: 'Gontran_Forteresse',
-    level: 6,
-    trophies: 250,
+    level: 10,
+    trophies: 320,
     gold: 3000,
-    note: 'DONJON TRÈS DUR (119 points) : bouclier derrière la porte, archer, mage noir et mage blanc au milieu, deux soldats et un archer devant le trésor, pointes, brasier et mine. Aucun robot ne le bat.',
+    note: 'DONJON DES DONJONS : seize salles sur quatre rangées. Aucun robot n’en vient à bout.',
     hard: true,
-    plan: modularPlan(row('square', 'square', 'square'), [
-      [9, 3, '4'], [12, 2, '2'], [13, 4, '3'], [14, 3, '1'], [11, 3, '6'], [4, 3, '^'], [5, 2, '^'], [20, 3, 'F'], [21, 2, '1'], [21, 4, '1'], [22, 3, '2'], [6, 3, 'X'],
+    plan: fortress(10, 1, [
+      [0, 'square', 'carpet'],
+      [1, 'square', 'guards', 'web'],
+      [2, 'pillars', 'archers', 'spikes'],
+      [3, 'square', 'bastion', 'inferno'],
+      [7, 'arena', 'coven', 'minefield'],
+      [6, 'square', 'patrol', 'blades'],
+      [5, 'nave', 'wardens', 'gates'],
+      [4, 'square', 'volley', 'carpet'],
+      [8, 'square', 'bastion', 'spikes'],
+      [9, 'cross', 'coven', 'inferno'],
+      [10, 'square', 'patrol', 'minefield'],
+      [11, 'square', 'wardens', 'blades'],
+      [15, 'square', 'coven', 'gates'],
+      [14, 'square', 'bastion', 'carpet'],
+      [13, 'pillars', 'throne', 'inferno'],
+      [12, 'square', 'throne', 'guards', 'barricades'],
     ]),
   },
 ]

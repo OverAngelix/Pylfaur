@@ -61,7 +61,7 @@ describe('publier un château gardé', () => {
     const near = await call(ALICE, 'POST', '/api/castles', { plan: withGuardian('1', 2, 2), proof: diagonalProof() })
     expect(near.statusCode).toBe(400)
     expect(json(near).errors.map((e: { code: string }) => e.code)).toEqual(['guardian-near-start'])
-    const rows = emptyCastle().rows.map((r, y) => (y === 4 ? '#' + '5'.repeat(13) + '#' : r))
+    const rows = emptyCastle().rows.map((r, y) => (y >= 2 && y <= 6 ? '#' + '5'.repeat(13) + '#' : r))
     const budget = await call(ALICE, 'POST', '/api/castles', { plan: { version: 3, rows }, proof: diagonalProof() })
     expect(json(budget).errors.map((e: { code: string }) => e.code)).toContain('budget')
   })
