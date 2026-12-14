@@ -86,6 +86,14 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
     return { hero }
   })
 
+  // Le joueur a fermé le tutoriel d'accueil : il ne s'ouvrira plus tout seul.
+  app.put('/api/profile/tutorial', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    accounts.markTutorialSeen(account.id)
+    return { tutorialSeen: true }
+  })
+
   // Profil du joueur : bourse, matériaux, trophées, niveau (avec ce qu'il permet et ce que le suivant apporte) et état de son château.
   const profileBody = (account: { id: string; username: string }) => {
     const profile = accounts.profile(account.id)
@@ -98,6 +106,7 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
       username: account.username,
       newRaids: raids.unreadCount(account.id),
       hero: accounts.hero(account.id),
+      tutorialSeen: accounts.tutorialSeen(account.id),
       gold: profile?.gold ?? 0,
       materials: profile?.materials ?? 0,
       materialsCap: materialsCapOf(level),

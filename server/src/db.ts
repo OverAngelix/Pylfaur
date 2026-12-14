@@ -105,6 +105,11 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    CREATE INDEX raids_defender_finished ON raids (defender_id, finished_at);
    CREATE INDEX raids_replay_age ON raids (finished_at) WHERE replay IS NOT NULL;`,
   },
+  {
+    // Le tutoriel d'accueil se montre une fois par compte, les comptes déjà créés compris (ils ne l'ont jamais vu).
+    name: 'add-tutorial-seen',
+    sql: 'ALTER TABLE accounts ADD COLUMN tutorial_seen INTEGER NOT NULL DEFAULT 0;',
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).

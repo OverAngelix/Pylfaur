@@ -44,6 +44,7 @@ export const ICONS = {
   arrowUp: { stroke: ['M12 20V5', 'M6 11l6-6 6 6'] },
   sound: { fill: ['M4 9h4l5-4.5v15L8 15H4z'], stroke: ['M16 8.8a4.5 4.5 0 0 1 0 6.4', 'M18.8 6a8.5 8.5 0 0 1 0 12'] },
   mute: { fill: ['M4 9h4l5-4.5v15L8 15H4z'], stroke: ['M16 9.5l5 5', 'M21 9.5l-5 5'] },
+  help: { stroke: ['M8.5 9a3.5 3.5 0 1 1 5.2 3.1c-1.1.6-1.7 1.3-1.7 2.6'], discs: [[12, 19, 1.6]] },
   music: { stroke: ['M9 17.5V5l10-2v12.5'], discs: [[6.5, 17.5, 2.8], [16.5, 15.5, 2.8]] },
   vibrate: { fill: ['M9 4h6a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'], stroke: ['M5 8.5v7', 'M2.5 10.5v3', 'M19 8.5v7', 'M21.5 10.5v3'] },
   back: { stroke: ['M15 5l-7 7 7 7'] },

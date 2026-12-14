@@ -75,7 +75,7 @@ describe('MenuScreen', () => {
 
   describe('profil', () => {
     const now = new Date('2026-12-08T12:00:00.000Z')
-    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, materials: 42, materialsCap: 250, level: 5, trophies: 125, newRaids: 0 }
+    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, materials: 42, materialsCap: 250, level: 5, trophies: 125, newRaids: 0, tutorialSeen: true }
     const show = (profile: Profile | null) => buttons({ canEdit: true, canRaidOthers: true, username: 'Alice', profile, now })
 
     test('trophées et or affichés', () => {
@@ -137,7 +137,7 @@ describe('MenuScreen', () => {
   })
 
   describe('Mon héros', () => {
-    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids: 0, castle: null })
+    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null })
 
     test('la case affiche le héros choisi et ouvre l’écran de choix', async () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: profile('mage') })
@@ -164,7 +164,7 @@ describe('MenuScreen', () => {
 })
 
 describe('MenuScreen : nouveaux raids', () => {
-  const profile = (newRaids: number): Profile => ({ username: 'Alice', hero: 'sword', gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids, castle: null })
+  const profile = (newRaids: number): Profile => ({ username: 'Alice', hero: 'sword', gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids, tutorialSeen: true, castle: null })
   const journal = (newRaids: number) => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, profile: profile(newRaids) } }).get('[data-action="journal"]')
 
   test('pas de pastille sans nouveau raid', () => {
@@ -183,7 +183,7 @@ describe('MenuScreen : nouveaux raids', () => {
 })
 
 describe('MenuScreen : amélioration possible', () => {
-  const profile = (level: number, gold: number, materials: number): Profile => ({ username: 'Alice', hero: 'sword', gold, materials, materialsCap: 500, level, trophies: 100, newRaids: 0, castle: null })
+  const profile = (level: number, gold: number, materials: number): Profile => ({ username: 'Alice', hero: 'sword', gold, materials, materialsCap: 500, level, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null })
   const workshop = (p: Profile) => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, profile: p } }).get('[data-action="workshop"]')
 
   test('pastille et texte quand l’or et les matériaux suffisent', () => {
@@ -205,5 +205,15 @@ describe('MenuScreen : amélioration possible', () => {
 
   test('pas de pastille au niveau maximum', () => {
     expect(workshop(profile(MAX_LEVEL, 1_000_000, 500)).find('.menu-badge').exists()).toBe(false)
+  })
+})
+
+describe('MenuScreen : aide', () => {
+  test('le « ? » rouvre le tutoriel', async () => {
+    const wrapper = mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, username: 'Alice' } })
+    const button = wrapper.get('[data-action="help"]')
+    expect(button.attributes('aria-label')).toBe('Comment jouer')
+    await button.trigger('click')
+    expect(wrapper.emitted('help')).toHaveLength(1)
   })
 })

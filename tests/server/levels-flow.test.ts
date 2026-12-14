@@ -251,3 +251,17 @@ describe('raids, butin et matériaux', () => {
     expect(castles.map((c) => c.loot)).toEqual([1200, 200, 3000])
   })
 })
+
+describe('tutoriel d’accueil', () => {
+  test('pas encore vu à la création, puis noté vu pour ce compte seulement', async () => {
+    expect((await profile(ALICE)).tutorialSeen).toBe(false)
+    const res = await call(ALICE, 'PUT', '/api/profile/tutorial')
+    expect(res.statusCode).toBe(200)
+    expect((await profile(ALICE)).tutorialSeen).toBe(true)
+    expect((await profile(BOB)).tutorialSeen).toBe(false)
+  })
+
+  test('exige un compte (401)', async () => {
+    expect((await app.inject({ method: 'PUT', url: '/api/profile/tutorial' })).statusCode).toBe(401)
+  })
+})

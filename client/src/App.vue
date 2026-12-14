@@ -9,7 +9,7 @@ import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts
 import type { CastleSummary } from './castles-api.ts'
 import { fetchReceivedRaids, fetchSentRaids } from './journal-api.ts'
 import type { ReceivedRaid, SentRaid } from './journal-api.ts'
-import { fetchProfile, setHero, upgradeCastle } from './profile-api.ts'
+import { fetchProfile, markTutorialSeen, setHero, upgradeCastle } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
 import { fetchReplay } from './replay-api.ts'
@@ -22,6 +22,7 @@ import { backdropFor } from './backdrop-mode.ts'
 import { useBoot } from './boot.ts'
 import { applyMotionSetting, useSettings } from './use-settings.ts'
 import BackdropLayer from './components/BackdropLayer.vue'
+import TutorialModal from './components/TutorialModal.vue'
 import SplashScreen from './components/SplashScreen.vue'
 import AuthScreen from './screens/AuthScreen.vue'
 import HeroScreen from './screens/HeroScreen.vue'
@@ -117,6 +118,29 @@ watch(screen, (next) => {
   if (next === 'menu') void refreshProfile()
 })
 
+// Tutoriel d'accueil : il s'ouvre seul la première fois, au menu, une fois le chargement fini ; le « ? » du menu le rouvre.
+const tutorialOpen = ref(false)
+// Fermé pendant cette visite : un profil relu avant que le serveur l'ait noté ne le rouvre pas.
+let tutorialClosed = false
+watch(
+  () => bootFinished.value && screen.value === 'menu' && profile.value?.tutorialSeen === false,
+  (first) => {
+    if (first && !tutorialClosed) tutorialOpen.value = true
+  },
+)
+
+async function closeTutorial(): Promise<void> {
+  tutorialOpen.value = false
+  tutorialClosed = true
+  if (!profile.value || profile.value.tutorialSeen) return
+  profile.value = { ...profile.value, tutorialSeen: true }
+  try {
+    await withToken((token) => markTutorialSeen(token))
+  } catch {
+    // serveur injoignable : il se rouvrira à la prochaine visite
+  }
+}
+
 function startSession(next: Session): void {
   saveSession(next)
   session.value = next
@@ -130,6 +154,8 @@ function resetPlayerState(): void {
   clearSession()
   session.value = null
   profile.value = null
+  tutorialOpen.value = false
+  tutorialClosed = false
   editor.load(emptyModularCastle())
   editorLoaded = false
   notice.value = undefined
@@ -384,6 +410,7 @@ async function raidCastle(id: string): Promise<void> {
     @journal="enterJournal"
     @hero="openHero"
     @settings="screen = 'settings'"
+    @help="tutorialOpen = true"
     @logout="signOut"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" @test="startTest" @back="screen = 'menu'" />
@@ -448,6 +475,7 @@ async function raidCastle(id: string): Promise<void> {
     @exit="screen = 'editor'"
   />
   </Transition>
+  <TutorialModal v-if="tutorialOpen && session" @close="closeTutorial" />
   <Transition name="splash">
     <SplashScreen v-if="!bootFinished" :progress="bootProgress" :label="bootLabel" />
   </Transition>

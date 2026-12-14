@@ -8,7 +8,7 @@ import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 
 const props = defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }>()
-defineEmits<{ edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; logout: [] }>()
+defineEmits<{ edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; help: []; logout: [] }>()
 
 const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const satisfies Record<string, IconName>
 
@@ -54,6 +54,9 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
               <span v-if="hero" class="menu-hero-name">{{ hero.name }} · {{ hero.role }}</span>
             </div>
             <div class="menu-tools">
+              <button type="button" class="menu-help btn btn-small btn-ghost" data-action="help" title="Comment jouer" aria-label="Comment jouer" @click="$emit('help')">
+                <Icon name="help" />
+              </button>
               <button type="button" class="menu-settings btn btn-small btn-ghost" data-action="settings" title="Réglages" aria-label="Réglages" @click="$emit('settings')">
                 <Icon name="gear" />
               </button>

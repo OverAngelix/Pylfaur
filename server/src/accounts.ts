@@ -125,6 +125,15 @@ export class AccountStore {
     this.db.prepare('UPDATE accounts SET hero = ? WHERE id = ?').run(hero, accountId)
   }
 
+  tutorialSeen(accountId: string): boolean {
+    const row = this.db.prepare('SELECT tutorial_seen FROM accounts WHERE id = ?').get(accountId) as { tutorial_seen: number } | undefined
+    return row?.tutorial_seen === 1
+  }
+
+  markTutorialSeen(accountId: string): void {
+    this.db.prepare('UPDATE accounts SET tutorial_seen = 1 WHERE id = ?').run(accountId)
+  }
+
   createSession(accountId: string): { token: string; expiresAt: string } {
     const token = randomBytes(32).toString('base64url')
     const now = this.now()

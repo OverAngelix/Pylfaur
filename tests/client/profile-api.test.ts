@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '../../client/src/api.ts'
-import { fetchProfile, setHero, upgradeCastle } from '../../client/src/profile-api.ts'
+import { fetchProfile, markTutorialSeen, setHero, upgradeCastle } from '../../client/src/profile-api.ts'
 
 const base = { username: 'A', gold: 0, materials: 0, materialsCap: 50, trophies: 100, level: 1, newRaids: 0 }
 
@@ -15,7 +15,7 @@ describe('fetchProfile', () => {
   test('lit or, trophées et état du château avec le jeton', async () => {
     const capture: { url?: string; init?: RequestInit } = {}
     const answer = {
-      username: 'Alice', hero: 'sword', gold: 200, materials: 12, materialsCap: 100, trophies: 125, level: 2, newRaids: 3,
+      username: 'Alice', hero: 'sword', gold: 200, materials: 12, materialsCap: 100, trophies: 125, level: 2, newRaids: 3, tutorialSeen: false,
       castle: { id: 'AbCdEfGh', treasure: 800, treasureCap: 1000, shieldUntil: '2026-12-08T12:10:00.000Z' },
     }
     expect(await fetchProfile('tok', fakeFetch(200, answer, capture))).toEqual(answer)
@@ -100,5 +100,19 @@ describe('upgradeCastle', () => {
     const failing = (async () => { throw new TypeError('offline') }) as unknown as typeof fetch
     expect((await upgradeCastle('tok', failing).catch((e) => e)).message).toBe('Serveur injoignable')
     expect((await upgradeCastle('tok', fakeFetch(200, { ok: true })).catch((e) => e)).message).toContain('inattendue')
+  })
+})
+
+describe('tutoriel', () => {
+  test('le profil dit s’il a été vu ; un serveur qui n’en parle pas ne l’impose pas', async () => {
+    expect((await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', castle: null }))).tutorialSeen).toBe(true)
+    expect((await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', castle: null, tutorialSeen: false }))).tutorialSeen).toBe(false)
+  })
+
+  test('le marquer comme vu', async () => {
+    const capture: { url?: string; init?: RequestInit } = {}
+    await markTutorialSeen('tok', fakeFetch(200, { tutorialSeen: true }, capture))
+    expect(capture.url).toBe('/api/profile/tutorial')
+    expect(capture.init).toMatchObject({ method: 'PUT', headers: { authorization: 'Bearer tok' } })
   })
 })

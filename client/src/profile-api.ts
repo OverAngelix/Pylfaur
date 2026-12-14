@@ -12,6 +12,8 @@ export interface Profile {
   hero: HeroId
   // Raids subis pas encore vus dans le journal.
   newRaids: number
+  // Faux tant que le tutoriel d'accueil n'a pas été fermé une fois.
+  tutorialSeen: boolean
   gold: number
   // Matériaux (revenu passif compris) et plafond du revenu passif à ce niveau.
   materials: number
@@ -33,7 +35,8 @@ export function parseProfile(body: unknown, status?: number): Profile {
   ) {
     throw unexpected(status)
   }
-  const base = { username: p.username, hero: p.hero, newRaids: p.newRaids, gold: p.gold, materials: p.materials, materialsCap: p.materialsCap, trophies: p.trophies, level: p.level }
+  // Champ absent (serveur d'avant) : on n'impose pas le tutoriel.
+  const base = { username: p.username, hero: p.hero, tutorialSeen: p.tutorialSeen !== false, newRaids: p.newRaids, gold: p.gold, materials: p.materials, materialsCap: p.materialsCap, trophies: p.trophies, level: p.level }
   const c = p.castle
   if (c === null || c === undefined) return { ...base, castle: null }
   if (typeof c.id !== 'string' || typeof c.treasure !== 'number' || typeof c.treasureCap !== 'number' || (c.shieldUntil !== null && typeof c.shieldUntil !== 'string')) {
@@ -64,4 +67,8 @@ export async function setHero(token: string, hero: HeroId, fetchImpl: FetchFn = 
   const saved = (body as { hero?: unknown } | null)?.hero
   if (!isHeroId(saved)) throw new ApiError('Réponse inattendue du serveur', status)
   return saved
+}
+
+export async function markTutorialSeen(token: string, fetchImpl: FetchFn = defaultFetch): Promise<void> {
+  await callApi(fetchImpl, '/api/profile/tutorial', { method: 'PUT', headers: bearer(token) })
 }
