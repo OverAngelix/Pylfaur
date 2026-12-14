@@ -404,7 +404,6 @@ async function raidCastle(id: string): Promise<void> {
   <BackdropLayer
     v-if="backdrop"
     :blurred="backdrop.blurred"
-    :focus="backdrop.focus"
     :enabled="settings.backdrop3d"
     :reduced-motion="settings.reduceMotion"
     @ready="completeBoot('scene')"

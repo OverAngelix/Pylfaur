@@ -22,7 +22,8 @@
     "balance": "npm run balance -w server --",
     "economy": "npm run economy -w server --",
     "sounds": "node engine/tools/sounds/generate.ts",
-    "models": "node engine/tools/models/generate.ts"
+    "models": "node engine/tools/models/generate.ts",
+    "backdrop": "node engine/tools/models/backdrop.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

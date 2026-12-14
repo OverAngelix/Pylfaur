@@ -60,7 +60,7 @@ describe('index.html', () => {
     expect(app).toContain('role="status"')
   })
 
-  test('la barre du navigateur prend la couleur du ciel', () => {
-    expect(html).toContain('<meta name="theme-color" content="#4aa6f0"')
+  test('la barre du navigateur prend la couleur du ciel de nuit', () => {
+    expect(html).toContain('<meta name="theme-color" content="#07080f"')
   })
 })

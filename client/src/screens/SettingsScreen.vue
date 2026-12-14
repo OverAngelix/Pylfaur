@@ -19,7 +19,7 @@ const OPTIONS: readonly Option[] = [
   { key: 'vibration', label: 'Vibrations', description: 'Le téléphone vibre quand ton héros est touché. Sans effet sur iPhone.', icon: 'vibrate' },
   { key: 'showFps', label: 'Afficher les FPS', description: 'Compteur d’images par seconde pendant un raid, utile pour repérer un appareil trop lent.', icon: 'bolt' },
   { key: 'reduceMotion', label: 'Animations réduites', description: 'Fige le décor, coupe les animations, la secousse et les éclats du raid.', icon: 'sparkle' },
-  { key: 'backdrop3d', label: 'Décor 3D animé', description: 'Désactive-le pour économiser la batterie : il ne reste qu’un simple ciel.', icon: 'castle' },
+  { key: 'backdrop3d', label: 'Décor animé', description: 'Désactive-le pour économiser la batterie : la citadelle reste, sans braises ni lumières qui bougent.', icon: 'castle' },
 ]
 </script>
 

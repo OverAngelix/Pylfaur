@@ -110,3 +110,15 @@ Le raid, le replay et l'éditeur dessinent ces modèles, et le raid et le replay
 Le jeu ne joue pas les clips des pièges : il déplace leurs nœuds (`points`, `pillars`, `flamesSides`, `flamesCorners`, `lamps`, `carriage`, `cap`, `lamp`, `blast`, `bubble0` à `2`). **Ces noms doivent survivre** à tout remplacement d'un modèle. Le clip `open` du coffre, lui, est joué à la victoire.
 
 La lumière et le fond viennent du `mood` du style dans `model-catalog.ts`, sans la lampe d'appoint du lecteur. Sur le plus grand château d'essai : environ 160 000 triangles et 100 appels de dessin à l'écran ; un héros en ajoute environ 28 000 et 7.
+
+## Décor des menus
+
+La citadelle de nuit derrière le menu et la connexion n'est pas un modèle du jeu : c'est une image rendue par Blender, avec ses repères.
+
+```bash
+npm run backdrop                # crée les images si elles manquent
+npm run backdrop -- --force     # les refait (environ 30 s)
+npm run backdrop -- --draft     # rendu rapide, pour régler la scène
+```
+
+`engine/tools/models/backdrop.py` écrit `client/public/backdrop/citadel-wide.webp` (paysage) et `citadel-tall.webp` (portrait), puis `client/src/scene/citadel-anchors.json` : la place des balises, des projecteurs et de la porte dans chaque image, que le client anime par-dessus (braises, clignotements, faisceaux). Changer la scène sans refaire les repères est impossible : les deux fichiers viennent du même rendu.

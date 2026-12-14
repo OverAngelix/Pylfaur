@@ -88,18 +88,41 @@ Choix de l'utilisateur : taille en jeu d'environ 0,8 (murs de 0,86) ; attaque su
 
 Les clips ne sont pas recoupés dans les fichiers : le jeu en joue des passages (table `TIMINGS` de `hero-view.ts`), calés sur l'âge de l'action dans la simulation. Un héros ajoute environ 28 000 triangles et 7 appels de dessin.
 
+## Lot 4 · Gardiens (plan validé)
+
+Choix de l'utilisateur : gardiens au visage caché (masques, casques, capuches), un corps de garde anonyme du château ; couleurs aplaties sur les sommets avec contour encré, comme le château ; la couleur de chacun suit son affinité, comme les trois classes de héros (bleu mêlée : soldat, bouclier ; vert distance : archer ; violet magie : mage blanc, mage noir ; le chef, neutre, garde le rouge du château) ; à la mort, chute puis effacement (rendu seulement) ; modèles aussi dans l'éditeur.
+
+### 4a · Six gardiens et leurs animations, dans le lecteur
+
+- [ ] Six modèles sur les packs de Quaternius, pièces faites par script : soldat, archer, mage blanc, bouclier, chef, mage noir
+- [ ] Animations : attente, marche, attaque (coup, tir, sort ou soin), coup reçu, mort
+- [ ] Légers : environ 3 000 triangles, 1 ou 2 matériaux, moins de 300 Ko compressés chacun
+- [ ] Groupe « Gardiens » dans le lecteur `/model`
+- [ ] Tests ; planches des poses dans Chrome sans écran
+- [ ] Relecture par l'utilisateur
+
+### 4b · Gardiens dans le jeu
+
+- [ ] Raid et replay : modèle animé d'après l'état de la simulation, formes simples en secours
+- [ ] Orientation, barres de vie, alerte et projectiles recalés ; chute puis effacement à la mort
+- [ ] Couleurs des formes simples alignées sur les affinités
+- [ ] Performance : seuls les gardiens proches animés, rien de dessiné hors écran ; mesure sur le plus grand château
+- [ ] Éditeur : modèles figés, en série par type
+- [ ] Tests ; vues dans Chrome sans écran (ordinateur, format téléphone) ; essai par l'utilisateur
+
 ## Lot 6 · Interface médiévale futuriste
 
 Demandée par l'utilisateur : revoir toute la DA du jeu, en commençant par le menu. Un premier essai (thème clair repeint en sombre) a été refusé ; parmi trois maquettes (citadelle de nuit, bastion d'aube héraldique, table de guerre holographique), choix de la **citadelle de nuit**, sans l'anneau autour de la lune, avec plus d'éléments futuristes et des boutons bien contrastés (fonds pleins, pas de texte posé sur le décor).
 
-### 6a · Menu, connexion et décor (plan validé)
+### 6a · Menu, connexion et décor (à valider)
 
-- [ ] Décor : citadelle de béton fabriquée par un script Blender (donjon en gradins, flèches, fenêtres en ogive rouges, bannières, antennes et balises, conduits lumineux, sigle projeté au-dessus de la porte, citadelles lointaines), rendue en deux cadrages (paysage, portrait)
-- [ ] Animation légère par-dessus l'image : braises, balises qui clignotent, projecteurs qui balaient le ciel, porte qui pulse ; image fixe avec « Animations réduites » ou décor animé coupé
-- [ ] Thème sombre partagé (`theme.css`) : couleurs, polices Cinzel et Chakra Petch (OFL, hébergées par le jeu), cadres, boutons, puces, bandeaux
-- [ ] Menu principal, connexion et écran de chargement refaits
-- [ ] Écrans secondaires lisibles avec le nouveau thème (finition en 6b)
-- [ ] Tests ; captures dans Chrome sans écran (ordinateur, téléphone, téléphone en paysage)
+- [x] Décor : citadelle de béton fabriquée par un script Blender (`engine/tools/models/backdrop.py`, commande `npm run backdrop`) : donjon en gradins, flèches, fenêtres en ogive rouges, bannières, antennes et balises, projecteurs, conduits lumineux sur la falaise, sigle projeté au-dessus de la porte, citadelles lointaines ; deux images WebP (paysage, portrait, environ 35 Ko chacune) et un fichier de repères (`client/src/scene/citadel-anchors.json`)
+- [x] Animation légère par-dessus l'image, sur un canevas 2D (`scene/menu-backdrop.ts`) : braises, balises qui clignotent, projecteurs qui balaient le ciel, porte qui pulse ; image fixe avec « Animations réduites », figée derrière les écrans flous ; le réglage « Décor animé » coupe seulement l'animation
+- [x] Thème sombre partagé (`theme.css`) : plaques de métal pleines à coins coupés, contour encré, lueurs rouges, polices Cinzel (titres) et Chakra Petch (interface), hébergées par le jeu (`client/public/fonts/`, licence OFL jointe)
+- [x] Menu principal (entrées en plaques pleines et contrastées, sans numéros, jauge du trésor), connexion, écran de chargement et page d'attente refaits ; mises en page ordinateur, tablette, téléphone et téléphone en paysage
+- [x] Écrans secondaires lisibles avec le nouveau thème (héros, liste, journal, réglages, atelier) ; leur finition reste en 6b
+- [x] Tests (repères, recadrage, animation déterministe, cycle de vie, composant, fichiers du décor, polices, menu) ; captures dans Chrome sans écran ; suite complète, type-check et build verts
+- [ ] Relecture par l'utilisateur
 
 ### Suite (plans à valider)
 
@@ -111,5 +134,4 @@ Demandée par l'utilisateur : revoir toute la DA du jeu, en commençant par le m
 
 ## Lots suivants (plan à valider)
 
-- [ ] 4 · Gardiens et leurs animations
 - [ ] 5 · Effets visuels, dans le code du jeu

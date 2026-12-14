@@ -3,7 +3,6 @@ import { ref } from 'vue'
 import { login, registerAccount } from '../auth-api.ts'
 import type { Session } from '../session.ts'
 import Banner from '../components/Banner.vue'
-import Icon from '../ui/Icon.vue'
 
 const props = defineProps<{ notice?: string }>()
 const emit = defineEmits<{ authenticated: [session: Session] }>()
@@ -43,14 +42,15 @@ async function submit(): Promise<void> {
 
 <template>
   <main class="screen auth-screen themed">
+    <div class="auth-column">
     <header class="menu-header">
-      <span class="menu-crest" aria-hidden="true"><Icon name="castle" /></span>
       <h1 class="menu-title">Pylfaur</h1>
-      <p class="menu-subtitle">Connecte-toi pour jouer.</p>
+      <p class="menu-subtitle">Bâtis · Piège · Pille</p>
     </header>
     <Banner v-if="props.notice" kind="info" class="auth-notice">{{ props.notice }}</Banner>
 
     <div class="auth-card card">
+    <p class="auth-lead">Connecte-toi pour jouer.</p>
     <div class="auth-tabs" role="tablist">
       <button type="button" role="tab" data-tab="login" :aria-selected="mode === 'login'" :class="{ active: mode === 'login' }" @click="setMode('login')">
         Se connecter
@@ -86,6 +86,7 @@ async function submit(): Promise<void> {
       <Banner v-if="error" kind="error" class="auth-error">{{ error }}</Banner>
       <button type="submit" class="btn btn-primary" :disabled="busy">{{ mode === 'register' ? 'Créer mon compte' : 'Se connecter' }}</button>
     </form>
+    </div>
     </div>
   </main>
 </template>

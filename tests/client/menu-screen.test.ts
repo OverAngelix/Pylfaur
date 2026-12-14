@@ -208,6 +208,49 @@ describe('MenuScreen : amélioration possible', () => {
   })
 })
 
+describe('MenuScreen : citadelle', () => {
+  const profile = (shieldUntil: string | null, treasure = 250, treasureCap = 1000): Profile => ({
+    username: 'Alice', hero: 'sword', gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true,
+    castle: { id: 'a', treasure, treasureCap, shieldUntil },
+  })
+  const show = (p: Profile) => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, profile: p, now: new Date('2026-12-08T12:00:00.000Z') } })
+
+  test('les entrées n’ont pas de numéro', () => {
+    const wrapper = buttons({ canEdit: true, canRaidOthers: true })
+    expect(wrapper.find('.menu-button-num').exists()).toBe(false)
+    for (const b of wrapper.findAll('.menu-button')) expect(b.text()).not.toMatch(/^\s*0\d/)
+  })
+
+  test('le titre et la devise sont affichés', () => {
+    const wrapper = buttons({ canEdit: true, canRaidOthers: true })
+    expect(wrapper.get('.menu-title').text()).toBe('Pylfaur')
+    expect(wrapper.get('.menu-subtitle').text()).toBe('Bâtis · Piège · Pille')
+  })
+
+  test('la jauge du trésor suit l’or du château', () => {
+    const meter = (p: Profile) => show(p).get('.menu-castle-meter i').attributes('style')
+    expect(meter(profile(null, 250, 1000))).toContain('width: 25%')
+    expect(meter(profile(null, 1000, 1000))).toContain('width: 100%')
+    expect(meter(profile(null, 5000, 1000))).toContain('width: 100%')
+    expect(meter(profile(null, 0, 0))).toContain('width: 0%')
+  })
+
+  test.each([
+    [null, 'Exposé', 'exposed'],
+    ['2026-12-08T13:00:00.000Z', 'Protégé', 'shielded'],
+  ])('bouclier %s : étiquette « %s »', (shieldUntil, tag, kind) => {
+    const status = show(profile(shieldUntil)).get('.menu-castle')
+    expect(status.get('.menu-castle-tag').text()).toBe(tag)
+    expect(status.attributes('data-kind')).toBe(kind)
+  })
+
+  test('sans château publié : étiquette « Aucun » et pas de jauge', () => {
+    const wrapper = show({ ...profile(null), castle: null })
+    expect(wrapper.get('.menu-castle-tag').text()).toBe('Aucun')
+    expect(wrapper.get('.menu-castle-meter i').attributes('style')).toContain('width: 0%')
+  })
+})
+
 describe('MenuScreen : aide', () => {
   test('le « ? » rouvre le tutoriel', async () => {
     const wrapper = mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, username: 'Alice' } })

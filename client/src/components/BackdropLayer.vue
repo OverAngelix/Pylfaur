@@ -1,59 +1,76 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { MenuBackdrop } from '../scene/menu-backdrop.ts'
-import type { BackdropFocus } from '../scene/menu-backdrop.ts'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { BACKDROP_ART, MenuBackdrop, pickVariant } from '../scene/menu-backdrop.ts'
+import type { BackdropVariant } from '../scene/menu-backdrop.ts'
 
-// Décor 3D derrière les écrans de menu. `blurred` : écrans secondaires (flou, image plus légère).
-// `focus` : où se place le château pour laisser la place à l'interface. `enabled` faux : pas de rendu 3D, il reste le ciel CSS.
-// `reducedMotion` : image fixe (en plus de la préférence du système). Sans WebGL, le dégradé de ciel CSS reste aussi.
-const props = withDefaults(defineProps<{ blurred?: boolean; focus?: BackdropFocus; enabled?: boolean; reducedMotion?: boolean }>(), {
+// Décor derrière les écrans de menu : la citadelle (image) et ses effets animés (canevas). `blurred` : écrans secondaires (flou,
+// animation figée). `enabled` faux : l'image reste, sans animation. `reducedMotion` : une image fixe des effets.
+const props = withDefaults(defineProps<{ blurred?: boolean; enabled?: boolean; reducedMotion?: boolean }>(), {
   blurred: false,
-  focus: 'center',
   enabled: true,
   reducedMotion: false,
 })
 
-// `ready` : le décor est monté (première image dessinée, ou pas de rendu 3D) ; le splash s'en sert pour savoir quand se retirer.
+// `ready` : l'image est chargée (ou en échec, ou trop lente) ; le splash s'en sert pour savoir quand se retirer.
 const emit = defineEmits<{ ready: [] }>()
+const READY_TIMEOUT_MS = 4000
 
-const container = ref<HTMLElement | null>(null)
-// Le rendu vit hors de la réactivité de Vue.
-let backdrop: MenuBackdrop | null = null
+const canvas = ref<HTMLCanvasElement | null>(null)
+const variant = ref<BackdropVariant>(pickVariant(window.innerWidth, window.innerHeight))
+const image = computed(() => BACKDROP_ART[variant.value])
+const position = computed(() => `${image.value.focus[0] * 100}% ${image.value.focus[1] * 100}%`)
+
+// L'animation vit hors de la réactivité de Vue.
+let effects: MenuBackdrop | null = null
+let announced = false
+let readyTimer: ReturnType<typeof setTimeout> | undefined
 
 const systemReducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
+function announce(): void {
+  if (announced) return
+  announced = true
+  clearTimeout(readyTimer)
+  emit('ready')
+}
+
 function start(): void {
-  if (!container.value || backdrop) return
-  try {
-    backdrop = new MenuBackdrop(container.value, { reducedMotion: props.reducedMotion || systemReducedMotion() })
-    backdrop.setBlurred(props.blurred)
-    backdrop.setFocus(props.focus)
-  } catch {
-    backdrop = null
-  }
+  if (!canvas.value || effects) return
+  effects = new MenuBackdrop(canvas.value, { reducedMotion: props.reducedMotion || systemReducedMotion(), paused: props.blurred })
 }
 
 function stop(): void {
-  backdrop?.dispose()
-  backdrop = null
+  effects?.dispose()
+  effects = null
+}
+
+function onResize(): void {
+  variant.value = pickVariant(window.innerWidth, window.innerHeight)
+  effects?.resize()
 }
 
 onMounted(() => {
+  readyTimer = setTimeout(announce, READY_TIMEOUT_MS)
+  window.addEventListener('resize', onResize)
   if (props.enabled) start()
-  emit('ready')
 })
 
-watch(() => props.enabled, (enabled) => (enabled ? start() : stop()))
-watch(() => props.blurred, (blurred) => backdrop?.setBlurred(blurred))
-watch(() => props.focus, (focus) => backdrop?.setFocus(focus))
-watch(() => props.reducedMotion, (reduced) => backdrop?.setReducedMotion(reduced || systemReducedMotion()))
+// Après la mise à jour du DOM : le canevas vient d'apparaître (ou de disparaître).
+watch(() => props.enabled, (enabled) => (enabled ? start() : stop()), { flush: 'post' })
+watch(() => props.blurred, (blurred) => effects?.setPaused(blurred))
+watch(() => props.reducedMotion, (reduced) => effects?.setReducedMotion(reduced || systemReducedMotion()))
 
-onBeforeUnmount(stop)
+onBeforeUnmount(() => {
+  clearTimeout(readyTimer)
+  window.removeEventListener('resize', onResize)
+  stop()
+})
 </script>
 
 <template>
-  <div class="backdrop" :data-blurred="blurred" aria-hidden="true">
-    <div ref="container" class="backdrop-canvas"></div>
+  <div class="backdrop" :data-blurred="blurred" :data-variant="variant" aria-hidden="true">
+    <img class="backdrop-art" :src="image.src" alt="" decoding="async" :style="{ objectPosition: position }" @load="announce" @error="announce" />
+    <canvas v-if="enabled" ref="canvas" class="backdrop-fx"></canvas>
     <div class="backdrop-veil"></div>
   </div>
 </template>
