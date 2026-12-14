@@ -22,7 +22,7 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 | `style_e.py` | Château du style futuriste : sol, mur, coffre, barricade |
 | `style_e_traps.py` | Ses pièges, la barricade abîmée et l'entrée |
 | `rig.py` | Personnages : squelette, peau pondérée, poses et animations |
-| `anatomy.py` | Corps nu de base (homme et femme) : peau, tête, mains, pieds |
+| `anatomy.py` | Mannequin de base (homme et femme) : pièces lisses, rotules, mains |
 | `moves.py` | Mouvements communs : attente, course, coup reçu, chute |
 | `hero_sword.py`, `hero_archer.py`, `hero_mage.py` | Arme et animations de chaque héros |
 | `build.py` | Point d'entrée lancé par Blender, assemblage du coin de salle |
@@ -51,21 +51,21 @@ Le style `e`, **béton futuriste** (brutalisme, métal, lueurs rouges, contour e
 
 ## Héros
 
-Pour l'instant, **des corps nus sans tenue ni cheveux**, avec leur arme : on valide le corps, le squelette et les mouvements avant d'habiller. Rendu à aplats en trois tons (`client/src/models/toon.ts`) avec le trait encré.
+Pour l'instant, **un mannequin articulé lisse, blanc et sans visage**, avec son arme : on valide le corps, le squelette et les mouvements avant d'habiller.
 
-| Héros | Corps | Arme |
+| Héros | Mannequin | Arme |
 |---|---|---|
 | Épéiste | femme | grande lame, tenue à deux mains pour la taille, la garde et la charge |
 | Archer | homme | arc dont la corde se tend, flèche encochée |
 | Mage | femme | énergie qui se forme dans la main droite |
 
-**La peau** est d'un seul tenant : des volumes à sections (muscles compris) soudés par un remaillage, avec des poids adoucis aux articulations. La tête a son visage modelé, les mains cinq doigts, les pieds cinq orteils. Environ 26 000 triangles, trait compris, 3 ou 4 appels de dessin, 600 Ko compressés par héros : prévu pour un seul héros à l'écran, **pas pour les gardiens** tels quels.
+**Le corps** est fait de pièces rigides aux bouts arrondis, avec une rotule grise à chaque articulation ; seul le torse est souple. Rien ne se déforme donc mal. Environ 20 000 triangles, 2 ou 3 appels de dessin, 400 Ko compressés par héros : prévu pour un seul héros à l'écran, **pas pour les gardiens** tels quels.
 
 **Le squelette** suit les noms habituels : `hips`, `spine`, `chest`, `neck`, `head`, et de chaque côté `clavicle`, `arm`, `forearm`, `hand`, `fingers`, `fingersTip`, `thumb`, `thigh`, `shin`, `foot`. Os en plus : `weapon`, `nock` et `arrow` (archer), `orb` (mage).
 
 **Les animations** : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des compétences du jeu), `hurt`, `death`, `victory`. Une pose donne des rotations, des directions ou des cibles que les pieds et les mains doivent atteindre ; tout est exprimé par rapport au personnage, qui peut donc tourner sur lui-même.
 
-Dans le lecteur : « Pose de base », « Squelette » et « Maillage » pour inspecter. Ils ne sont pas encore dans le jeu.
+Dans le lecteur, les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. Ils ne sont pas encore dans le jeu.
 
 ## Dans le jeu
 

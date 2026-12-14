@@ -40,12 +40,12 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 
 ### 3a · Corps de base et animations (à valider)
 
-Premier essai (personnages habillés, faits de volumes emboîtés) refusé : trop de défauts, animations à revoir. Repris depuis un corps nu avec un vrai squelette, sans tenue ni cheveux.
+Deux essais refusés : personnages habillés faits de volumes emboîtés (trop de défauts), puis corps nus modelés avec visage (« fait peur »). La base retenue d'après l'image donnée par l'utilisateur est un **mannequin articulé, lisse, blanc et sans visage**.
 
-- [x] Corps de base homme et femme : peau continue, visage, mains à cinq doigts, orteils
-- [x] Squelette complet (clavicules, doigts), pondération adoucie aux articulations
-- [x] Animations refaites : pieds posés au sol, deux mains sur la lame, tourbillon dont la lame tourne avec le corps, roulade au sol
-- [x] Lecteur : pose de base, squelette et maillage
+- [x] Mannequin homme et femme : pièces lisses, rotules, mains à cinq doigts
+- [x] Squelette complet (clavicules, doigts)
+- [x] Animations : pieds posés au sol, deux mains sur la lame, tourbillon dont la lame tourne avec le corps, roulade et chute au sol
+- [x] Lecteur : éclairage de studio et ombre, pose de base, squelette, maillage
 - [x] Tests (tourbillon, appuis, seconde main, chute) ; planches des poses dans Chrome sans écran
 - [ ] Relecture par l'utilisateur
 
