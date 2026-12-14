@@ -138,7 +138,7 @@ Pas jugé nécessaire par l'utilisateur.
 
 ### 5f · Musique et sons des menus (à valider)
 
-- [x] Musique en boucle de 45 s fabriquée par le code (`client/tools/sounds/music.ts`), remplaçable (`music-menu.wav`, 1,4 Mo, chargé à part) ; fondus, coupée en raid et en replay, suspendue quand l'onglet est caché
+- [x] Musique en boucle de 45 s fabriquée par le code (`engine/tools/sounds/music.ts`), remplaçable (`music-menu.wav`, 1,4 Mo, chargé à part) ; fondus, coupée en raid et en replay, suspendue quand l'onglet est caché
 - [x] Sons de clic, pose, effacement, refus, amélioration et publication
 - [x] Deux pistes avec chacune son volume, « Musique » et « Effets sonores » : curseurs dans les réglages et par un haut-parleur en raid, replay et éditeur (ils remplacent les interrupteurs ; à 0, coupé)
 - [x] Écran « Mon héros » : retrait de la mention « effet à venir avec les gardiens »

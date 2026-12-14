@@ -13,6 +13,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 4 | Contenu du MVP | Aucune classe ne domine dans les tests | Terminé | [04-contenu-du-mvp.md](04-contenu-du-mvp.md) |
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | En cours | [05-beta-fermee.md](05-beta-fermee.md) |
 | 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
+| transverse | Direction artistique et modèles 3D | — | En cours (lot 1 à valider) | [06-direction-artistique.md](06-direction-artistique.md) |
 | bonus | Déploiement sur le VPS | Le jeu répond en HTTPS sur son domaine | À valider (en ligne, à essayer) | [bonus-deploiement.md](bonus-deploiement.md) |
 | bonus | Renommage en Pylfaur | Comptes et châteaux retrouvés sur la nouvelle adresse | Terminé | [bonus-renommage.md](bonus-renommage.md) |
 
@@ -57,7 +58,7 @@ En parallèle de l'étape 4, hors feuille de route du GDD. Plans validés par l'
 - Code : identifiants en anglais, commentaires en français et rares, UI / docs / commits en français.
 - Base de données : SQLite (`node:sqlite`), volume persistant en production (remplace PostgreSQL du GDD). La base arrive à l'étape 2b (châteaux publiés).
 - Pas de commande `/etape` pour l'instant.
-- Design brut (formes primitives) jusqu'à nouvel ordre ; les assets Synty viennent plus tard. Les écrans de menu ont un thème « fantasy clair » avec décor 3D en blocs (voir le chantier d'habillage ci-dessus) ; raid et éditeur restent sombres.
+- Design brut (formes primitives) dans le jeu tant que le style n'est pas choisi ; les modèles sont fabriqués par nos scripts ([06](06-direction-artistique.md)), à la place des assets Synty. Les écrans de menu ont un thème « fantasy clair » avec décor 3D en blocs (voir le chantier d'habillage ci-dessus) ; raid et éditeur restent sombres.
 - Travail par étapes : plan validé avant chaque étape, compte rendu et mode d'emploi du test à la fin.
 - Tests dans `/tests` (`sim`, `server`, `client`).
 - Tout en français.

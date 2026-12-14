@@ -15,7 +15,7 @@ Référence complète : [docs/Projet Pylfaur - GDD et choix de stack.md](docs/Pr
 - **Fin d'étape** : dire ce qui a été fait, expliquer les fichiers et fonctionnalités importants, et **comment le tester** (commande, URL, scénario) quand c'est testable.
 - **Commits** : on peut commiter en avance, au fil de l'étape, avec `/commit` (voir plus bas). Ne jamais pousser sans demande explicite.
 - **Suivi** : tenir [docs/avancement/](docs/avancement/README.md) à jour au fur et à mesure (cases `[x]` / `[~]` / `[ ]`, statut dans le tableau). Un fichier par étape, créé quand son plan est validé.
-- **Design brut pour l'instant** : formes primitives Three.js (boîtes, cylindres, couleurs unies), HTML/CSS minimal. Pas d'assets Synty ni de travail de style avant que l'utilisateur le décide. Garder le chargement de modèles remplaçable (un identifiant d'asset → un modèle) pour brancher les vrais GLB plus tard.
+- **Direction artistique en cours** : des styles sont à l'essai dans le lecteur `/model` ([docs/modeles.md](docs/modeles.md)). Tant que l'utilisateur n'en a pas choisi un, le jeu reste en formes primitives Three.js, HTML/CSS minimal. Modèles et animations sont fabriqués par nos scripts (`engine/tools/models/`), pas d'assets achetés ni Synty. Garder le chargement de modèles remplaçable (un identifiant → un fichier).
 
 ## Stack et architecture cible
 
@@ -27,6 +27,7 @@ TypeScript partout. Monorepo npm (workspaces) :
 | `client/` | Three.js (rendu, caméra, entrées clavier/souris/tactile), Vite ; interface en HTML/CSS ; **Vue 3** pour les écrans (`client/src/screens/` : menu, raid, éditeur, replay) ; le HUD du raid reste en DOM natif ; Three.js, la simulation et l'éditeur (`client/src/editor/`, classes simples) restent hors de la réactivité de Vue. |
 | `server/` | Node.js + Fastify : API, appariement, **rejeu et validation des raids** (`POST /api/raids/start` puis `/:id/finish` : graine tirée par le serveur, butin, trophées et bouclier réglés dans une transaction ; `/verify` rejoue un raid sans rien régler, le client ne l'appelle plus), replays (`GET /api/raids/:id/replay`, attaquant et défenseur seulement, rejoué avant envoi et effacé après 14 jours), châteaux publiés (`/api/castles`, détail dans [docs/avancement/02-editeur-de-chateau.md](docs/avancement/02-editeur-de-chateau.md)). Base **SQLite** (`node:sqlite`) à partir de l'étape 2b : châteaux, puis comptes et replays. |
 | `tests/` | Tous les tests : `tests/sim/`, `tests/server/`, `tests/client/` (voir plus bas). |
+| `engine/` | Outils qui fabriquent les fichiers du jeu, hors de l'application : `tools/sounds/` (synthétiseur TypeScript) et `tools/models/` (scripts Python lancés par Blender sans interface). Seuls leurs résultats vont dans `client/public/`. |
 | `docs/` | GDD, suivi d'avancement (`docs/avancement/`), modèles de manifestes K3s (`docs/deploy/`). |
 
 Outils retenus (à confirmer dans le plan de l'étape 1) : Vitest pour tous les tests, jsdom pour le client, Playwright seulement si un test de bout en bout devient utile.
@@ -72,10 +73,12 @@ npm run seed           # faux joueurs avec leur château (ajoute ou rafraîchit,
 npm run seed:reset     # sauvegarde la base, la remet à zéro : compte OverAngelix niveau 5 avec un château neuf en version 6 + faux joueurs (niveaux de 1 à 10)
 npm run economy        # jours pour atteindre chaque niveau selon le rythme de jeu (--win=, --fill=) : tableau Markdown pour le suivi
 npm run sounds         # fabrique les fichiers son manquants (client/public/sounds/), voir docs/sons.md
+npm run models         # fabrique les modèles 3D manquants (client/public/models/, Blender requis), voir docs/modeles.md
 npm run balance        # taux de victoire des robots de chaque classe (--seeds=N, --testers) : tableaux Markdown pour le suivi
 ```
 
 - Test sur téléphone : `npm run dev`, puis ouvrir l'adresse « Network » affichée par Vite (`http://<IP>:5190`), le téléphone sur le même Wi-Fi. Le serveur n'a pas besoin d'être joignable directement : Vite relaie `/api`.
+- Modèles 3D : fichiers GLB de `client/public/models/`, table `client/src/models/model-catalog.ts` ; lecteur `/model` et `/model/<identifiant>` (sans compte, chargé à part du jeu par `main.ts`). Détail dans [docs/modeles.md](docs/modeles.md).
 - Sons : fichiers remplaçables de `client/public/sounds/`, table `client/src/audio/sound-manifest.ts`, déclenchés par les événements de `client/src/game/raid-events.ts` (comparaison de deux états, la simulation n'émet rien) ; menus et éditeur : `client/src/audio/ui-sounds.ts` ; musique en boucle hors raid et replay (`SoundPlayer.setMusic`) ; détail dans [docs/sons.md](docs/sons.md).
 - Effets visuels : `client/src/scene/effects.ts`, mêmes événements que le son ; à appeler après `updateRoomScene` ; rien de fort avec « Animations réduites ».
 - Réglages du joueur (`client/src/settings.ts`) : `showFps` (vrai par défaut), `reduceMotion` (faux), `backdrop3d` et `vibration` (vrais), `musicVolume` et `sfxVolume` (0 à 100, 80 par défaut ; curseurs `VolumeSliders.vue`, aussi accessibles par le haut-parleur en raid, replay et éditeur) ; l'écran Réglages (engrenage du menu) appelle `SettingsStore.set` via `use-settings.ts`. Pas de réglage par l'URL.
