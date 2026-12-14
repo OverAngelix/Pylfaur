@@ -8,6 +8,9 @@ import type { GuardianKind, HeroId, RaidState, Room, Trap } from '@pylfaur/sim'
 import { GAME_MOOD } from './game-models.ts'
 import type { ModelSet } from './game-models.ts'
 import { GUARDIAN_STYLE, guardianGeometry } from './guardian-style.ts'
+import { instantiateHero } from './hero-models.ts'
+import type { HeroModel } from './hero-models.ts'
+import { HeroView } from './hero-view.ts'
 import { buildModelRoom } from './room-models.ts'
 import type { ModelRoom } from './room-models.ts'
 import { TRAP_STYLE } from './trap-style.ts'
@@ -112,7 +115,11 @@ export interface SceneRefs {
   // Tir de l'attaque du héros (flèche ou trait magique) et boule de feu en vol.
   shot: { arrow: Mesh; bolt: Mesh }
   fireball: Mesh
-  hero: Mesh<CylinderGeometry, MeshLambertMaterial>
+  // Placé à la position du héros : la caméra et les effets le suivent. Il porte le héros animé, ou le cylindre de
+  // secours tant que son modèle manque.
+  hero: Group
+  heroBody: Mesh<CylinderGeometry, MeshLambertMaterial> | null
+  heroView: HeroView | null
   treasure: Object3D
   barricades: Object3D[]
   // Décor en modèles 3D ; null avec les formes simples (modèles non chargés).
@@ -170,7 +177,7 @@ function buildPlainDecor(scene: Scene, room: Room) {
   return { walls, floor, treasure, barricades }
 }
 
-export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: ModelSet | null = null): SceneRefs {
+export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: ModelSet | null = null, heroModel: HeroModel | null = null): SceneRefs {
   const scene = new Scene()
   scene.background = new Color(modelSet ? GAME_MOOD.background : COLORS.background)
   scene.add(new AmbientLight(modelSet ? GAME_MOOD.ambient.color : 0xffffff, modelSet ? GAME_MOOD.ambient.intensity : 1.4))
@@ -242,9 +249,11 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: M
   }
   const fireball = projectile(new SphereGeometry(0.24, 14, 10), COLORS.fireball)
 
-  const hero = new Mesh(new CylinderGeometry(0.3, 0.3, 0.7, 20), new MeshLambertMaterial({ color: COLORS.hero[heroId] }))
-  hero.position.y = 0.35
+  const hero = new Group()
   scene.add(hero)
+  const heroBody = new Mesh(new CylinderGeometry(0.3, 0.3, 0.7, 20), new MeshLambertMaterial({ color: COLORS.hero[heroId] }))
+  heroBody.position.y = 0.35
+  hero.add(heroBody)
 
   // Anneaux posés à plat au-dessus du sol : rayon extérieur 1 case, mis à l'échelle selon l'effet.
   const ring = (color: number, inner: number) => {
@@ -258,22 +267,42 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: M
   const barrier = ring(COLORS.barrier, 0.8)
   const flash = ring(COLORS.skillFlash, 0.0)
 
-  const refs: SceneRefs = { scene, guardians, projectiles: [], shot, fireball, hero, treasure, barricades, models, traps, trapZones, room, barrier, flash, walls, floor }
+  const refs: SceneRefs = {
+    scene, guardians, projectiles: [], shot, fireball, hero, heroBody, heroView: null, treasure, barricades, models, traps, trapZones, room,
+    barrier, flash, walls, floor,
+  }
+  if (heroModel) attachHeroModel(refs, heroModel)
   return refs
 }
 
-// Aligne la scène sur l'état de la simulation. `alpha` (0 à 1) place le héros entre le tick précédent et le courant.
-export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: number; y: number }, alpha: number): void {
+// Remplace le cylindre par le héros animé, à la construction ou dès que son modèle arrive pendant la partie.
+export function attachHeroModel(refs: SceneRefs, model: HeroModel): void {
+  if (refs.heroView) return
+  if (refs.heroBody) {
+    refs.hero.remove(refs.heroBody)
+    refs.heroBody.geometry.dispose()
+    refs.heroBody.material.dispose()
+    refs.heroBody = null
+  }
+  refs.heroView = new HeroView(refs.hero, instantiateHero(model))
+}
+
+// Aligne la scène sur l'état de la simulation. `alpha` (0 à 1) place le héros entre le tick précédent et le courant ;
+// `seconds` est le temps de jeu écoulé depuis l'image précédente (0 en pause), pour les animations.
+export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: number; y: number }, alpha: number, seconds = 0): void {
   const { hero } = state
   refs.hero.position.x = toWorld(prev.x + (hero.x - prev.x) * alpha)
   refs.hero.position.z = toWorld(prev.y + (hero.y - prev.y) * alpha)
 
   const def = HEROES[state.heroId]
-  const attacking = hero.attackCooldown > def.attack.cooldown - 4
-  const guarded = hero.invulnTicks > 0 && hero.invulnFromSkill
-  const hurt = hero.invulnTicks > 0 && !hero.invulnFromSkill && state.tick % 4 < 2
-  const color = attacking ? COLORS.heroAttack : guarded ? COLORS.heroGuard : hurt ? COLORS.heroHurt : COLORS.hero[state.heroId]
-  refs.hero.material.color.setHex(color)
+  if (refs.heroBody) {
+    const attacking = hero.attackCooldown > def.attack.cooldown - 4
+    const guarded = hero.invulnTicks > 0 && hero.invulnFromSkill
+    const hurt = hero.invulnTicks > 0 && !hero.invulnFromSkill && state.tick % 4 < 2
+    const color = attacking ? COLORS.heroAttack : guarded ? COLORS.heroGuard : hurt ? COLORS.heroHurt : COLORS.hero[state.heroId]
+    refs.heroBody.material.color.setHex(color)
+  }
+  refs.heroView?.update(state, prev, seconds)
 
   // Barrière d'énergie : un anneau autour du héros tant qu'elle tient.
   refs.barrier.visible = hero.barrier > 0
@@ -363,6 +392,7 @@ function updateModelDecor(refs: SceneRefs, models: ModelRoom, state: RaidState):
 
 // Libère ce que la scène a envoyé à la carte graphique : les modèles, gardés en mémoire, serviront à la suivante.
 export function disposeRoomScene(refs: SceneRefs): void {
+  refs.heroView?.dispose()
   refs.scene.traverse((object) => {
     if (object instanceof InstancedMesh) object.dispose()
     if (!(object instanceof Mesh)) return

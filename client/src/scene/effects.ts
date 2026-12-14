@@ -202,9 +202,12 @@ export class RaidEffects {
     this.chestMs = 0
     this.refs.models?.chest.open(0)
     this.sinceHitStop = HIT_STOP_REST_MS
-    this.refs.hero.rotation.z = 0
-    this.refs.hero.position.y = 0.35
-    this.refs.hero.scale.set(1, 1, 1)
+    const body = this.refs.heroBody
+    if (body) {
+      body.rotation.z = 0
+      body.position.y = 0.35
+      body.scale.set(1, 1, 1)
+    }
     this.container.classList.remove('raid-lost')
   }
 
@@ -422,9 +425,11 @@ export class RaidEffects {
     this.particles.length = kept
   }
 
+  // Écrasement au coup reçu et bascule à la mort : pour le cylindre de secours, le héros animé a ses propres clips.
   private updateHero(delta: number): void {
-    const mesh = this.refs.hero
+    const mesh = this.refs.heroBody
     this.heroSquash = Math.max(0, this.heroSquash - delta)
+    if (!mesh) return
     const squash = this.heroSquash / SQUASH_MS
     mesh.scale.set(1 + 0.4 * squash, 1 - 0.35 * squash, 1 + 0.4 * squash)
     if (this.fallAge === null) return

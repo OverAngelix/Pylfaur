@@ -12,7 +12,8 @@ import { KeyboardInput } from '../input/keyboard.ts'
 import { createCamera, fitFollowCamera, followHero } from '../scene/camera.ts'
 import { RaidEffects, motionReduced } from '../scene/effects.ts'
 import { modelSet } from '../scene/game-models.ts'
-import { buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import { heroModel, loadHero } from '../scene/hero-models.ts'
+import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
 import { Hud, settlementText } from '../ui/hud.ts'
@@ -87,7 +88,14 @@ export class RaidGame {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     container.append(this.renderer.domElement)
 
-    this.refs = buildRoomScene(options.room, options.hero ?? DEFAULT_HERO, modelSet())
+    const hero = options.hero ?? DEFAULT_HERO
+    this.refs = buildRoomScene(options.room, hero, modelSet(), heroModel(hero))
+    // Héros pas encore chargé : le cylindre joue en attendant, remplacé dès que le modèle arrive.
+    if (!this.refs.heroView) {
+      void loadHero(hero).then((model) => {
+        if (model && !this.disposed) attachHeroModel(this.refs, model)
+      })
+    }
     const follow = createCamera(this.aspect())
     this.camera = follow.camera
     this.cameraOffset = follow.offset
@@ -239,10 +247,13 @@ export class RaidGame {
     }
 
     let alpha = 1
+    // Temps des animations : figé pendant un arrêt sur image, comme le reste.
+    let seconds = delta / 1000
     if (this.started && !this.session.finished && this.freezeMs > 0) {
       // La simulation compte en ticks : un arrêt sur image ne coûte rien au chronomètre du raid.
       this.freezeMs -= delta
       alpha = this.alpha
+      seconds = 0
     } else if (this.started && !this.session.finished) {
       const advance = this.clock.advance(delta)
       for (let i = 0; i < advance.steps; i++) this.tick(input)
@@ -255,7 +266,7 @@ export class RaidGame {
     }
 
     this.alpha = alpha
-    updateRoomScene(this.refs, this.session.state, this.session.prevHero, alpha)
+    updateRoomScene(this.refs, this.session.state, this.session.prevHero, alpha, seconds)
     this.hud.update(this.session.state)
     this.skills.update(this.session.state)
     this.fps.frame(now, this.clock.slowFrames)

@@ -1,37 +1,12 @@
 // Les animations des héros, rejouées sur les vrais fichiers (sans navigateur ni WebGL).
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { AnimationMixer, MathUtils, Quaternion, Vector3 } from 'three'
 import type { AnimationClip, Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { describe, expect, test } from 'vitest'
-
-// Le faux navigateur ne décode pas les images : on les retire, seules les poses nous intéressent.
-function withoutTextures(bytes: Buffer): ArrayBuffer {
-  const length = bytes.readUInt32LE(12)
-  const json = JSON.parse(bytes.toString('utf8', 20, 20 + length)) as { materials?: unknown[]; textures?: unknown; images?: unknown }
-  json.materials = json.materials?.map(() => ({}))
-  delete json.textures
-  delete json.images
-  const text = Buffer.from(JSON.stringify(json))
-  const header = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, ' ')])
-  const binary = bytes.subarray(20 + length)
-  // Recopié dans un ArrayBuffer du faux navigateur : celui de Node n'y est pas reconnu comme tel.
-  const data = new ArrayBuffer(20 + header.length + binary.length)
-  const view = new DataView(data)
-  const out = new Uint8Array(data)
-  out.set(bytes.subarray(0, 12))
-  view.setUint32(8, data.byteLength, true)
-  view.setUint32(12, header.length, true)
-  out.set(bytes.subarray(16, 20), 16)
-  out.set(header, 20)
-  out.set(binary, 20 + header.length)
-  return data
-}
+import { readModel } from './glb.ts'
 
 async function load(hero: string): Promise<{ root: Object3D; clips: AnimationClip[] }> {
-  const bytes = readFileSync(join(__dirname, `../../client/public/models/e-hero-${hero}.glb`))
-  const gltf = await new GLTFLoader().parseAsync(withoutTextures(bytes), '')
+  const gltf = await new GLTFLoader().parseAsync(await readModel(`/models/e-hero-${hero}.glb`), '')
   return { root: gltf.scene, clips: gltf.animations }
 }
 

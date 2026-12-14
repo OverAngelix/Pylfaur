@@ -22,6 +22,7 @@ import { backdropFor } from './backdrop-mode.ts'
 import { useBoot } from './boot.ts'
 import { applyMotionSetting, useSettings } from './use-settings.ts'
 import { modelsReady } from './scene/game-models.ts'
+import { loadHero } from './scene/hero-models.ts'
 import BackdropLayer from './components/BackdropLayer.vue'
 import TutorialModal from './components/TutorialModal.vue'
 import SplashScreen from './components/SplashScreen.vue'
@@ -83,7 +84,13 @@ function pickSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] ?? 1
 }
 
-void modelsReady().then(() => completeBoot('models'))
+// Le héros choisi se charge dès qu'on le connaît, et le nouveau dès qu'on en change.
+watch(
+  () => profile.value?.hero,
+  (hero) => {
+    if (hero) void loadHero(hero)
+  },
+)
 
 // Au démarrage, on vérifie que le jeton est encore accepté. Serveur injoignable : on garde la session, les appels diront l'erreur.
 onMounted(async () => {
@@ -104,6 +111,9 @@ onMounted(async () => {
     // Sans session (ou session expirée), il n'y a ni serveur à attendre ni profil à charger.
     completeBoot('session')
     completeBoot('profile')
+    // Le décor comprend le château et, si on le connaît, le héros choisi (un échec n'empêche pas de jouer).
+    const hero = profile.value?.hero
+    void Promise.all([modelsReady(), hero ? loadHero(hero) : null]).then(() => completeBoot('models'))
   }
 })
 

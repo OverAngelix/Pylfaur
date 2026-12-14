@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { demoRoom, runRaid } from '@pylfaur/sim'
+import { DEFAULT_HERO, demoRoom, runRaid } from '@pylfaur/sim'
+import { forgetHeroes, loadHero } from '../../client/src/scene/hero-models.ts'
+import type { SceneRefs } from '../../client/src/scene/room-scene.ts'
+import { readModel } from './glb.ts'
 import { fitCamera, fitOverviewCamera, floorBounds } from '../../client/src/scene/camera.ts'
 import type { RaidReplay } from '../../client/src/replay-api.ts'
 import { scriptedWin } from '../sim/scripts.ts'
@@ -116,6 +119,28 @@ describe('ReplayViewer', () => {
     start({ result: { ...result, hash: result.hash + 1 } })
     play(200)
     expect(get('.replay-result').textContent).toContain('recharge la page')
+  })
+
+  test('le héros animé suit la lecture : il bouge en lecture, se fige en pause', async () => {
+    await loadHero(replay.hero ?? DEFAULT_HERO, readModel)
+    start()
+    const refs = (viewer as unknown as { refs: SceneRefs }).refs
+    expect(refs.heroView).not.toBeNull()
+    expect(refs.heroBody).toBeNull()
+    const hand = () => {
+      refs.hero.updateMatrixWorld(true)
+      return refs.hero.getObjectByName('hand_r')!.getWorldPosition(new Vector3()).sub(refs.hero.position)
+    }
+    play(5)
+    get('.replay-play').click()
+    play(1)
+    const paused = hand()
+    play(5)
+    expect(hand().distanceTo(paused)).toBe(0)
+    get('.replay-play').click()
+    play(3)
+    expect(hand().distanceTo(paused)).toBeGreaterThan(0)
+    forgetHeroes()
   })
 
   test('dispose retire tout et arrête la boucle', () => {

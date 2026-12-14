@@ -62,9 +62,9 @@ describe('RaidEffects', () => {
     expect(numbers().map((n) => [n.textContent, n.dataset.tone])).toEqual([['-10', 'hurt']])
     expect(flash()).toBeGreaterThan(0.5)
     expect(s.effects.shakeOffset.x).not.toBe(0)
-    expect(s.refs.hero.scale.y).toBeLessThan(1)
+    expect(s.refs.heroBody!.scale.y).toBeLessThan(1)
     run(s, 1000)
-    expect(s.refs.hero.scale.y).toBe(1)
+    expect(s.refs.heroBody!.scale.y).toBe(1)
   })
 
   test.each([[1, 'strong'], [-1, 'weak'], [0, 'hit']] as const)('dégâts sur un gardien : l’avantage %i se lit dans la couleur', (advantage, tone) => {
@@ -122,10 +122,10 @@ describe('RaidEffects', () => {
     const s = setup()
     s.effects.handle([event('defeat')], s.state)
     run(s, 800)
-    expect(s.refs.hero.rotation.z).toBeCloseTo(Math.PI / 2)
+    expect(s.refs.heroBody!.rotation.z).toBeCloseTo(Math.PI / 2)
     expect(container.classList.contains('raid-lost')).toBe(true)
     s.effects.reset()
-    expect(s.refs.hero.rotation.z).toBe(0)
+    expect(s.refs.heroBody!.rotation.z).toBe(0)
     expect(container.classList.contains('raid-lost')).toBe(false)
   })
 
@@ -147,7 +147,7 @@ describe('RaidEffects', () => {
     expect(stop).toBe(0)
     expect(s.effects.activeParticles).toBe(0)
     expect(s.effects.shakeOffset).toEqual({ x: 0, z: 0 })
-    expect(s.refs.hero.scale.y).toBe(1)
+    expect(s.refs.heroBody!.scale.y).toBe(1)
     expect(numbers()).toHaveLength(1)
   })
 

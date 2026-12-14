@@ -62,7 +62,26 @@ Choix de l'utilisateur : partir de leurs corps, tenues et animations (CC0) plut�
 - [x] Seconds retours : à l'éclair, la mage rétrécit vraiment (la taille du corps était perdue) et réapparaît à l'arrivée ; tourbillon en saut, pieds qui ne glissent plus au sol (aussi pour la victoire, la barrière) ; à la fin du tourbillon, la lame redescend en garde image par image, pointe devant elle
 - [ ] Relecture par l'utilisateur
 
-### 3c · Héros dans le jeu (plan à valider)
+### 3c · Héros dans le jeu (plan validé)
+
+Choix de l'utilisateur : taille en jeu d'environ 0,8 (murs de 0,86) ; attaque sur le haut du corps quand le héros court ; éclair avec un décalage visuel d'environ 0,2 s (rétrécit au départ, regrossit à l'arrivée), sans toucher à la simulation. Gardiens au lot 4, héros dans « Mon héros » plus tard.
+
+#### 3c-1 · Héros visible, qui court, meurt et gagne
+
+- [x] Chargement du seul héros choisi (au démarrage, puis à la demande) ; cylindre en secours
+- [x] Matériaux légers avec textures ; copie par scène, squelette compris
+- [x] Attente, course à la vitesse réelle, mort, victoire ; orientation douce vers le déplacement ou la cible
+- [x] Ombre ronde sous les pieds ; éclat rouge quand il est touché
+- [x] Replay : pause, vitesse et sauts dans le temps suivis
+- [x] Tests ; vues dans Chrome sans écran (ordinateur, format téléphone)
+- [x] Fichiers des héros allégés de 30 % (couches des packs inutilisées retirées ; environ 1 Mo compressé chacun, inchangé)
+
+#### 3c-2 · Attaques et compétences calées sur le jeu
+
+- [ ] Attaque rejouée à chaque coup, sur le haut du corps en courant ; clip de l'épéiste raccourci au coup
+- [ ] Neuf compétences à leur durée en jeu (désarmement, charge, roulade raccourcis) ; coup reçu
+- [ ] Éclair : rétrécit au départ, regrossit à l'arrivée
+- [ ] Tests ; vues dans Chrome sans écran ; essai par l'utilisateur
 
 ## Lots suivants (plan à valider)
 

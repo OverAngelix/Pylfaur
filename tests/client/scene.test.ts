@@ -107,11 +107,11 @@ describe('updateRoomScene', () => {
     const state = createRaid(room, 1)
     const prev = { x: state.hero.x, y: state.hero.y }
     updateRoomScene(refs, state, prev, 1)
-    const normal = refs.hero.material.color.getHex()
+    const normal = refs.heroBody!.material.color.getHex()
     step(room, state, { mx: 0, my: 0, attack: true })
     expect(state.hero.attackCooldown).toBe(HEROES.sword.attack.cooldown)
     updateRoomScene(refs, state, prev, 1)
-    expect(refs.hero.material.color.getHex()).not.toBe(normal)
+    expect(refs.heroBody!.material.color.getHex()).not.toBe(normal)
   })
 })
 
@@ -139,7 +139,7 @@ describe('rendu des héros et des compétences', () => {
     const state = createRaid(r, 1, hero)
     const refs = buildRoomScene(r, hero)
     updateRoomScene(refs, state, state.hero, 1)
-    expect(refs.hero.material.color.getHex()).toBe(COLORS.hero[hero])
+    expect(refs.heroBody!.material.color.getHex()).toBe(COLORS.hero[hero])
   })
 
   test('les trois classes ont trois couleurs différentes', () => {
@@ -203,11 +203,11 @@ describe('rendu des héros et des compétences', () => {
     const refs = buildRoomScene(r, 'sword')
     step(r, state, { mx: 0, my: 0, attack: false, skill: 2 })
     updateRoomScene(refs, state, state.hero, 1)
-    expect(refs.hero.material.color.getHex()).toBe(COLORS.heroGuard)
+    expect(refs.heroBody!.material.color.getHex()).toBe(COLORS.heroGuard)
     state.hero.invulnFromSkill = false
     state.tick = 0
     updateRoomScene(refs, state, state.hero, 1)
-    expect(refs.hero.material.color.getHex()).toBe(COLORS.heroHurt)
+    expect(refs.heroBody!.material.color.getHex()).toBe(COLORS.heroHurt)
   })
 
   test('le piège désarmé change de couleur', () => {
