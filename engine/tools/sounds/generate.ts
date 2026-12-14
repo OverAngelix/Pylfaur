@@ -1,4 +1,5 @@
 // Fabrique les fichiers son de départ dans client/public/sounds/.
+// Les outils vivent dans engine/, hors du jeu ; seuls les fichiers fabriqués vont dans le client.
 //   npm run sounds                     crée les fichiers manquants (ne touche à aucun fichier présent)
 //   npm run sounds -- hurt victory     régénère ces sons-là
 //   npm run sounds -- --all            régénère tout (écrase les fichiers remplacés à la main)
@@ -9,7 +10,7 @@ import { MUSIC_SAMPLE_RATE, renderMenuMusic } from './music.ts'
 import { RECIPES } from './recipes.ts'
 import { encodeWav, normalize, render } from './synth.ts'
 
-export const OUTPUT_DIR = fileURLToPath(new URL('../../public/sounds', import.meta.url))
+export const OUTPUT_DIR = fileURLToPath(new URL('../../../client/public/sounds', import.meta.url))
 
 // Chaque fichier à fabriquer, et comment.
 export const BUILDERS: Readonly<Record<string, () => Uint8Array>> = {

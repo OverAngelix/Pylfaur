@@ -5,10 +5,10 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 import { MUSIC, SOUNDS, UI_SOUND_IDS } from '../../client/src/audio/sound-manifest.ts'
 import { RAID_EVENT_KINDS } from '../../client/src/game/raid-events.ts'
-import { LOOP_SECONDS, MUSIC_SAMPLE_RATE, renderMenuMusic } from '../../client/tools/sounds/music.ts'
-import { BUILDERS, OUTPUT_DIR, generateSounds } from '../../client/tools/sounds/generate.ts'
-import { RECIPES } from '../../client/tools/sounds/recipes.ts'
-import { SAMPLE_RATE, encodeWav, normalize, render } from '../../client/tools/sounds/synth.ts'
+import { LOOP_SECONDS, MUSIC_SAMPLE_RATE, renderMenuMusic } from '../../engine/tools/sounds/music.ts'
+import { BUILDERS, OUTPUT_DIR, generateSounds } from '../../engine/tools/sounds/generate.ts'
+import { RECIPES } from '../../engine/tools/sounds/recipes.ts'
+import { SAMPLE_RATE, encodeWav, normalize, render } from '../../engine/tools/sounds/synth.ts'
 
 describe('fichiers son', () => {
   test('chaque événement du raid et chaque son de menu a son fichier, et la musique aussi', () => {

@@ -1,4 +1,4 @@
-import type { SoundId } from '../../src/audio/sound-manifest.ts'
+import type { SoundId } from '../../../client/src/audio/sound-manifest.ts'
 import type { Layer } from './synth.ts'
 
 // Une note brève, pour les petites mélodies.

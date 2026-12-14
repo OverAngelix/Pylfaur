@@ -12,7 +12,7 @@ Préférer `wav` ou `mp3`, lus partout (l'iPhone ne lit pas toujours l'`ogg`). U
 
 ## Sons de départ
 
-Ils sont fabriqués par le code (`client/tools/sounds/`), donc sans licence tierce.
+Ils sont fabriqués par le code (`engine/tools/sounds/`), donc sans licence tierce.
 
 ```bash
 npm run sounds                    # crée les fichiers manquants, ne touche à aucun fichier présent
