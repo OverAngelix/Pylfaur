@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { PerspectiveCamera } from 'three'
+import { Mesh, PerspectiveCamera, RingGeometry } from 'three'
 import { createRaid, parseRoom } from '@pylfaur/sim'
 import type { RaidEvent, RaidEventKind } from '../../client/src/game/raid-events.ts'
 import { RAID_EVENT_KINDS } from '../../client/src/game/raid-events.ts'
@@ -53,6 +53,31 @@ describe('RaidEffects', () => {
     expect(numbers()).toHaveLength(0)
     expect(s.effects.shakeOffset).toEqual({ x: 0, z: 0 })
     expect(flash()).toBe(0)
+  })
+
+  test('coup d’épée : la lame balaie l’arc de 120° devant le héros, sans passer derrière', () => {
+    const s = setup()
+    // Regard vers le bas de l'écran (+y de la simulation).
+    Object.assign(s.state.hero, { faceX: 0, faceY: 127 })
+    const blade = s.refs.scene.children.find(
+      (o): o is Mesh<RingGeometry> => o instanceof Mesh && o.geometry instanceof RingGeometry && o.geometry.parameters.thetaLength < 1,
+    )!
+    s.effects.handle([event('swing')], s.state)
+    const angles: number[] = []
+    for (let t = 0; t < 200; t += 16) {
+      s.effects.update(16, s.camera)
+      if (!blade.visible) continue
+      const half = blade.geometry.parameters.thetaLength / 2
+      // Centre de la lame et ses deux bords, en direction du monde (x, z).
+      for (const edge of [-half, 0, half]) angles.push(Math.atan2(-Math.sin(blade.rotation.z + edge), Math.cos(blade.rotation.z + edge)))
+    }
+    expect(angles.length).toBeGreaterThan(3)
+    // De sa droite vers sa gauche : en regardant vers +z, sa droite est vers -x, sa gauche vers +x.
+    const centres = angles.filter((_, i) => i % 3 === 1)
+    expect(Math.cos(centres[0]!)).toBeLessThan(Math.cos(centres.at(-1)!))
+    const facing = Math.atan2(1, 0)
+    for (const angle of angles) expect(Math.abs(angle - facing)).toBeLessThanOrEqual(Math.PI / 3 + 1e-6)
+    expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(Math.PI / 2)
   })
 
   test('coup reçu : bord rouge, chiffre, secousse, héros écrasé un instant', () => {

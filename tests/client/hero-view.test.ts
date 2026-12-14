@@ -323,3 +323,14 @@ describe('attaques et compétences', () => {
     expect(feet(30)).toBeCloseTo(grounded, 2)
   })
 })
+
+describe('tirs', () => {
+  // Dans les deux clips, le projectile quitte la main à l'image 20 (la flèche décochée, la boule lancée).
+  test.each(['archer', 'mage'] as const)('%s : le geste lâche son tir aussitôt, quand le projectile part', (hero) => {
+    const release = 20 / 30
+    const at = (ticks: number) =>
+      heroLayers(after(hero, ticks, (s) => (s.hero.attackCooldown = HEROES[hero].attack.cooldown - ticks + 1)), false)[0]!.time!
+    expect(at(1)).toBeLessThan(release)
+    expect(at(4)).toBeGreaterThan(release)
+  })
+})

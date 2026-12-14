@@ -82,9 +82,31 @@ Choix de l'utilisateur : taille en jeu d'environ 0,8 (murs de 0,86) ; attaque su
 - [x] Neuf compétences à leur durée en jeu (désarmement, charge, roulade raccourcis) ; coup reçu
 - [x] Éclair : rétrécit au départ, regrossit à l'arrivée
 - [x] Tests ; vues dans Chrome sans écran (ordinateur, format téléphone)
+- [x] Retours de l'utilisateur : l'épéiste frappe devant lui, dans un arc de 120° (règle de la simulation, `inFront` ; l'effet visuel balaie cet arc de sa droite vers sa gauche, comme la lame) au lieu de tout autour ; tirs de l'archer et de la mage de nouveau visibles (le geste lâche le projectile au tick du tir, vol un peu plus lent). Les robots d'équilibrage gagnent autant qu'avant ; les replays enregistrés avant ce changement où l'épéiste frappait derrière lui ne correspondent plus
 - [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
 
 Les clips ne sont pas recoupés dans les fichiers : le jeu en joue des passages (table `TIMINGS` de `hero-view.ts`), calés sur l'âge de l'action dans la simulation. Un héros ajoute environ 28 000 triangles et 7 appels de dessin.
+
+## Lot 6 · Interface médiévale futuriste
+
+Demandée par l'utilisateur : revoir toute la DA du jeu, en commençant par le menu. Un premier essai (thème clair repeint en sombre) a été refusé ; parmi trois maquettes (citadelle de nuit, bastion d'aube héraldique, table de guerre holographique), choix de la **citadelle de nuit**, sans l'anneau autour de la lune, avec plus d'éléments futuristes et des boutons bien contrastés (fonds pleins, pas de texte posé sur le décor).
+
+### 6a · Menu, connexion et décor (plan validé)
+
+- [ ] Décor : citadelle de béton fabriquée par un script Blender (donjon en gradins, flèches, fenêtres en ogive rouges, bannières, antennes et balises, conduits lumineux, sigle projeté au-dessus de la porte, citadelles lointaines), rendue en deux cadrages (paysage, portrait)
+- [ ] Animation légère par-dessus l'image : braises, balises qui clignotent, projecteurs qui balaient le ciel, porte qui pulse ; image fixe avec « Animations réduites » ou décor animé coupé
+- [ ] Thème sombre partagé (`theme.css`) : couleurs, polices Cinzel et Chakra Petch (OFL, hébergées par le jeu), cadres, boutons, puces, bandeaux
+- [ ] Menu principal, connexion et écran de chargement refaits
+- [ ] Écrans secondaires lisibles avec le nouveau thème (finition en 6b)
+- [ ] Tests ; captures dans Chrome sans écran (ordinateur, téléphone, téléphone en paysage)
+
+### Suite (plans à valider)
+
+- [ ] 6b · Écrans secondaires (héros, liste, journal, atelier, réglages, tutoriel)
+- [ ] 6c · Panneau de l'éditeur
+- [ ] 6d · HUD du raid et du replay, verdict
+- [ ] 6e · Icônes et sons d'interface
+- [ ] 6f · Château du jeu plus médiéval (à discuter)
 
 ## Lots suivants (plan à valider)
 

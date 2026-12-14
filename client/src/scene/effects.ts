@@ -19,6 +19,9 @@ export const HIT_STOP_REST_MS = 160
 
 const SQUASH_MS = 200
 const SLASH_MS = 170
+// Coup d'épée : une lame de lumière de SLASH_WIDTH radians balaie l'arc de 120° de la simulation, devant le héros.
+const SLASH_WIDTH = 0.8
+const SLASH_SWEEP = (2 * Math.PI) / 3 - SLASH_WIDTH
 const FALL_MS = 450
 const RING_MS = 380
 
@@ -107,7 +110,7 @@ export class RaidEffects {
       refs.scene.add(mesh)
       return mesh
     }
-    this.slash = flat(new RingGeometry(0.55, 1, 20, 1, -1.1, 2.2), 0xffffff)
+    this.slash = flat(new RingGeometry(0.55, 1, 12, 1, -SLASH_WIDTH / 2, SLASH_WIDTH), 0xffffff)
     this.shockwave = flat(new RingGeometry(0.75, 1, 40), 0xffd27a)
   }
 
@@ -151,8 +154,8 @@ export class RaidEffects {
     this.slash.visible = this.slashAge < SLASH_MS
     if (this.slash.visible) {
       const t = this.slashAge / SLASH_MS
-      // L'épée frappe tout autour : l'arc fait un tour complet.
-      this.slash.rotation.z = this.slashFrom - t * Math.PI * 2
+      // L'épée frappe devant, de la droite vers la gauche du héros comme sa lame (angle croissant = vers sa gauche).
+      this.slash.rotation.z = this.slashFrom - SLASH_SWEEP * (0.5 - t)
       this.slash.position.set(this.refs.hero.position.x, 0.45, this.refs.hero.position.z)
       this.slash.material.opacity = 0.85 * (1 - t * t)
     }

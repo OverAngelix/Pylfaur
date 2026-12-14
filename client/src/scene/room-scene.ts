@@ -62,7 +62,7 @@ export const COLORS = {
 }
 
 // Vitesse d'affichage des tirs du héros, en unités par tick : la flèche vole vite, la boule de feu plus lentement.
-export const SHOT_SPEED = { archer: 700, mage: 450, fireball: 400 } as const
+export const SHOT_SPEED = { archer: 550, mage: 380, fireball: 400 } as const
 
 // Durée d'affichage de l'éclat d'une compétence, en ticks.
 export const SKILL_FLASH_TICKS = 10
@@ -244,7 +244,7 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: M
     return mesh
   }
   const shot = {
-    arrow: projectile(new BoxGeometry(0.5, 0.05, 0.05), COLORS.heroArrow),
+    arrow: projectile(new BoxGeometry(0.6, 0.07, 0.07), COLORS.heroArrow),
     bolt: projectile(new SphereGeometry(0.12, 12, 8), COLORS.heroBolt),
   }
   const fireball = projectile(new SphereGeometry(0.24, 14, 10), COLORS.fireball)

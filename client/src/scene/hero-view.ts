@@ -49,8 +49,8 @@ const TIMINGS: Readonly<Record<HeroId, Readonly<Record<ActionClip, ActionTiming>
     hurt: { segments: [[0, 0.33, 0.33]], upper: true },
   },
   archer: {
-    // Corde déjà tirée : la flèche part presque aussitôt, comme dans la simulation.
-    attack: { segments: [[0.5, 1.33, attackSeconds('archer')]], upper: true },
+    // Corde déjà tirée : la décoche (image 20) tombe au tick du tir, quand la flèche part dans la simulation.
+    attack: { segments: [[0.6, 1.33, attackSeconds('archer')]], upper: true },
     skill1: { segments: [[0, 1.47, 0.6]], upper: false },
     skill2: { segments: [[0, 2.13, 1.3]], upper: true },
     // À genoux, puis directement le relevé : le geste du milieu dure plusieurs secondes.
@@ -58,7 +58,8 @@ const TIMINGS: Readonly<Record<HeroId, Readonly<Record<ActionClip, ActionTiming>
     hurt: { segments: [[0, 0.33, 0.33]], upper: true },
   },
   mage: {
-    attack: { segments: [[0.2, 1.6, attackSeconds('mage')]], upper: true },
+    // Boule déjà formée : elle part de la main (image 20) au moment du tir.
+    attack: { segments: [[0.55, 1.6, attackSeconds('mage')]], upper: true },
     skill1: { segments: [[0.1, 1.33, 0.9]], upper: true },
     skill2: { segments: [[0, 0.57, BLINK_VANISH_SECONDS], [0.57, 2, 1.2]], upper: false },
     skill3: { segments: [[0, 2.07, 1.4]], upper: true },
