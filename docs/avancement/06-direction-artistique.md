@@ -94,11 +94,12 @@ Choix de l'utilisateur : gardiens au visage caché (masques, casques, capuches),
 
 ### 4a · Six gardiens et leurs animations, dans le lecteur
 
-- [ ] Six modèles sur les packs de Quaternius, pièces faites par script : soldat, archer, mage blanc, bouclier, chef, mage noir
-- [ ] Animations : attente, marche, attaque (coup, tir, sort ou soin), coup reçu, mort
-- [ ] Légers : environ 3 000 triangles, 1 ou 2 matériaux, moins de 300 Ko compressés chacun
-- [ ] Groupe « Gardiens » dans le lecteur `/model`
-- [ ] Tests ; planches des poses dans Chrome sans écran
+- [x] Six modèles sur les packs de Quaternius, pièces faites par script : soldat, archer, mage blanc, bouclier, chef, mage noir
+- [x] Animations : attente, marche, attaque (coup, tir, sort ou soin), coup reçu, mort
+- [x] Légers : environ 2 000 triangles (le double avec le contour encré), 3 à 5 appels de dessin, 250 à 320 Ko compressés chacun
+- [x] Groupe « Gardiens » dans le lecteur `/model` ; le lecteur ne joue au départ que l'ambiance des autres modèles
+- [x] Tests ; planches des poses dans Chrome sans écran
+- [x] Retours de l'utilisateur pendant l'étape : bouclier devant l'avant-bras ; carquois des archers avec les empennages dehors (aussi pour le héros) ; salve du héros archer en une seule flèche chargée 1 s, immobile, qui touche à la décoche (règle de la simulation)
 - [ ] Relecture par l'utilisateur
 
 ### 4b · Gardiens dans le jeu

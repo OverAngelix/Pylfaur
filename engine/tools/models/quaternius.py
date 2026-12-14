@@ -67,10 +67,11 @@ def outfit(name, keep):
     return rig, meshes
 
 
-def attach(path, rig, skin_only=False):
+def attach(path, rig, skin_only=False, keep=None):
     """Ajoute des pièces d'un autre fichier sur le squelette, chaque sommet replacé d'après les os qu'il suit.
 
     skin_only : d'un corps entier, ne garder que ce que la tenue laisse voir (tête, cou, bouts des doigts).
+    keep : à la place, ne garder que les sommets pour lesquels keep({os: poids}) est vrai.
     """
     parts = _import(path)
     other = next(o for o in parts if o.type == 'ARMATURE')
@@ -79,6 +80,8 @@ def attach(path, rig, skin_only=False):
     for obj in [o for o in parts if o.type == 'MESH']:
         if skin_only:
             _keep_skin(obj)
+        elif keep:
+            _keep_where(obj, keep)
         world = obj.matrix_world.copy()
         obj.parent = rig
         obj.matrix_world = world
@@ -100,15 +103,19 @@ FINGERTIPS = tuple(f'{finger}_0{joint}' for finger in ('thumb', 'index', 'middle
 
 def _keep_skin(obj):
     """Retire d'un corps tout ce que la tenue couvre."""
-    names = {group.index: group.name for group in obj.vertex_groups}
 
-    def shown(vertex):
-        head = sum(g.weight for g in vertex.groups if names[g.group] in ('Head', 'neck_01'))
-        tips = sum(g.weight for g in vertex.groups if names[g.group].startswith(FINGERTIPS))
+    def shown(weights):
+        head = sum(w for name, w in weights.items() if name in ('Head', 'neck_01'))
+        tips = sum(w for name, w in weights.items() if name.startswith(FINGERTIPS))
         # Seuil bas : la peau passe un peu sous les mitaines, sans jour entre les deux.
         return head >= 0.45 or tips >= 0.12
 
-    hidden = [v.index for v in obj.data.vertices if not shown(v)]
+    _keep_where(obj, shown)
+
+
+def _keep_where(obj, shown):
+    names = {group.index: group.name for group in obj.vertex_groups}
+    hidden = [v.index for v in obj.data.vertices if not shown({names[g.group]: g.weight for g in v.groups})]
     if not hidden or len(hidden) == len(obj.data.vertices):
         return
     bm = bmesh.new()
@@ -253,15 +260,17 @@ def add_bones(rig, bones):
 class Gear:
     """Accessoires dessinés par nos scripts, réunis en un seul maillage qui suit les os."""
 
-    def __init__(self):
-        self.part = kit.Part()
+    def __init__(self, ink=0.0):
+        self.part = kit.Part(ink=ink)
         self.weights = []
 
     def add(self, weights, bm, color, **options):
         """weights : un nom d'os, ou un {os: poids} par sommet de la forme."""
         each = [{weights: 1.0}] * len(bm.verts) if isinstance(weights, str) else list(weights)
+        before = len(self.part.verts)
         self.part.add(bm, color, **options)
-        self.weights += each
+        # Avec un contour encré, la coque reprend les sommets de la forme : ils suivent les mêmes os.
+        self.weights += each * ((len(self.part.verts) - before) // len(each))
 
     def strut(self, weights_a, weights_b, start, end, radius, color, sides=8, **options):
         """Barre ronde dont chaque bout suit son os : membrure d'arc, corde."""
@@ -643,8 +652,8 @@ def publish(rig, clips, hidden=()):
     bpy.context.scene['hidden_bones'] = ','.join(hidden)
 
 
-def fit(rig, meshes):
-    """Met le héros à la taille du jeu (l'échelle est portée par le squelette)."""
+def fit(rig, meshes, height=HEIGHT):
+    """Met le personnage à la taille du jeu (l'échelle est portée par le squelette)."""
     top = max((obj.matrix_world @ v.co).z for obj in meshes for v in obj.data.vertices)
-    rig.scale = (HEIGHT / top,) * 3
-    return HEIGHT / top
+    rig.scale = (height / top,) * 3
+    return height / top

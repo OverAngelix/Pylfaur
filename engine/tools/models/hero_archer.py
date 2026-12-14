@@ -34,7 +34,7 @@ def bow_bones(rig, hand, scale):
     return at
 
 
-def bow(gear, at, unit):
+def bow(gear, at, unit, energy=ENERGY, trim=GREEN):
     """unit : longueur, dans le squelette, d'une unité du jeu."""
     gear.strut('hand_l', 'hand_l', at(0, -0.055, 0), at(0, 0.055, 0), 0.0135 * unit, WOOD, sides=12)
     for end in (-1, 1):
@@ -43,79 +43,89 @@ def bow(gear, at, unit):
             gear.strut('hand_l', 'hand_l', at(0, end * a[0], a[1]), at(0, end * b[0], b[1]), (0.0135 - 0.0013 * i) * unit,
                        METAL_DARK if i < 2 else METAL, sides=8, material='paint')
         for y, z in ((0.14, -0.022), (0.28, 0.038)):
-            gear.strut('hand_l', 'hand_l', at(0, end * (y - 0.008), z), at(0, end * (y + 0.008), z), 0.014 * unit, GREEN)
-        gear.strut('hand_l', 'nock', at(0, end * HALF, STRING), at(0, 0, STRING), 0.0024 * unit, ENERGY, sides=5,
-                   material=kit.glow(ENERGY))
+            gear.strut('hand_l', 'hand_l', at(0, end * (y - 0.008), z), at(0, end * (y + 0.008), z), 0.014 * unit, trim)
+        gear.strut('hand_l', 'nock', at(0, end * HALF, STRING), at(0, 0, STRING), 0.0024 * unit, energy, sides=5,
+                   material=kit.glow(energy), ink=0)
 
 
-def arrow(gear, rig, unit):
+def arrow(gear, rig, unit, energy=ENERGY, trim=GREEN):
     start = rig.data.bones['arrow'].head_local.copy()
     forward = (rig.data.bones['arrow'].tail_local - start).normalized()
     side = forward.orthogonal().normalized()
     tip = start + forward * 0.42 * unit
     gear.strut('arrow', 'arrow', start, tip, 0.0045 * unit, WOOD, sides=6)
     turn = Vector((0, 0, 1)).rotation_difference(forward).to_euler()
-    gear.add('arrow', kit.cylinder(0.012 * unit, 0.04 * unit, 8, top=0.0), ENERGY, at=tuple(tip + forward * 0.016 * unit),
-             rotate=tuple(turn), material=kit.glow(ENERGY))
+    gear.add('arrow', kit.cylinder(0.012 * unit, 0.04 * unit, 8, top=0.0), energy, at=tuple(tip + forward * 0.016 * unit),
+             rotate=tuple(turn), material=kit.glow(energy), ink=0)
     for angle in (0.0, 2.1, 4.2):
         offset = (Matrix.Rotation(angle, 3, forward) @ side) * 0.01 * unit
         gear.strut('arrow', 'arrow', start + offset + forward * 0.012 * unit, start + offset + forward * 0.065 * unit, 0.004 * unit,
-                   GREEN, sides=4)
+                   trim, sides=4)
 
 
-def quiver(gear, rig, unit):
+def quiver(gear, rig, unit, trim=GREEN):
     back = rig.data.bones['spine_03'].head_local + Vector((0.05, 0.2, -0.04))
     up = Vector((-0.45, 0.04, 0.9)).normalized()
     bottom, top = back - up * 0.13 * unit, back + up * 0.13 * unit
     gear.strut('spine_03', 'spine_03', bottom, top, 0.042 * unit, LEATHER, sides=12)
-    gear.strut('spine_03', 'spine_03', top - up * 0.02 * unit, top + up * 0.008 * unit, 0.047 * unit, GREEN, sides=12)
+    gear.strut('spine_03', 'spine_03', top - up * 0.02 * unit, top + up * 0.008 * unit, 0.047 * unit, trim, sides=12)
+    turn = Vector((0, 0, 1)).rotation_difference(up)
+    # Pointes au fond du carquois : ce sont les empennages qui dépassent.
     for shift, extra in ((-0.022, 0.0), (0.002, 0.026), (0.024, -0.008)):
         base = top + Vector((shift, 0, 0)) * unit
-        tip = base + up * (0.09 + extra) * unit
-        gear.strut('spine_03', 'spine_03', base, tip, 0.0045 * unit, WOOD, sides=5)
-        turn = Vector((0, 0, 1)).rotation_difference(up).to_euler()
-        gear.add('spine_03', kit.cylinder(0.017 * unit, 0.055 * unit, 4, top=0.0), ENERGY, at=tuple(tip + up * 0.02 * unit),
-                 rotate=tuple(turn), material=kit.glow(ENERGY))
+        end = base + up * (0.08 + extra) * unit
+        gear.strut('spine_03', 'spine_03', base, end, 0.0045 * unit, WOOD, sides=5)
+        for vane in (0.0, math.pi / 2):
+            angle = (turn @ Matrix.Rotation(vane, 3, 'Z').to_quaternion()).to_euler()
+            gear.add('spine_03', kit.box(0.026 * unit, 0.003 * unit, 0.05 * unit), trim, at=tuple(end - up * 0.022 * unit),
+                     rotate=tuple(angle))
 
 
-def animations(rig, hands):
+# De profil : bassin et épaules tournés, tête ramenée vers la cible.
+SIDE_ON = {'pelvis': -25, 'spine_02': -22, 'spine_03': -15, 'neck_01': 30, 'Head': 28}
+HOLDING = {'grip': ('l',)}
+
+
+def archer(direction, **shot):
+    return {'turn': SIDE_ON, 'archery': {'direction': direction, **shot}}
+
+
+def pull(first, last, direction, base, **extra):
+    """La corde passe du repos à la joue image par image : la main glisse le long de la flèche."""
+    keys = []
+    for frame in range(first, last + 1):
+        t = (frame - first) / (last - first)
+        keys.append((frame, base, {**archer(direction, draw=t * t * (3 - 2 * t)), **extra}))
+    return keys
+
+
+def shot_clip(rig, hands):
+    """Tir à l'horizontale : l'arc se lève, la corde se tend, la flèche part (image 20), retour au repos."""
     idle = ('Idle_Loop', 0)
-    holding = {'grip': ('l',)}
-    # L'attente de la bibliothèque, doigts refermés sur l'arc.
-    relaxed = q.compose(rig, 'atEase', [(frame, (source, at), holding) for frame, (source, at), _ in q.sequence('Idle_Loop', step=3)], hands)
-
-    # De profil : bassin et épaules tournés, tête ramenée vers la cible.
-    side_on = {'pelvis': -25, 'spine_02': -22, 'spine_03': -15, 'neck_01': 30, 'Head': 28}
-
-    def archer(direction, **shot):
-        return {'turn': side_on, 'archery': {'direction': direction, **shot}}
-
-    def pull(first, last, direction, base, **extra):
-        """La corde passe du repos à la joue image par image : la main glisse le long de la flèche."""
-        keys = []
-        for frame in range(first, last + 1):
-            t = (frame - first) / (last - first)
-            keys.append((frame, base, {**archer(direction, draw=t * t * (3 - 2 * t)), **extra}))
-        return keys
-
     level = (0, -1, 0)
     # Entre l'attente et la visée : les deux mains se rejoignent devant le corps.
     rising = {'turn': {'pelvis': -12, 'spine_02': -11, 'spine_03': -8, 'neck_01': 15, 'Head': 14}, 'arm_l': (0.15, -0.8, -0.58),
               'forearm_l': (-0.05, -0.97, -0.24), 'arm_r': (-0.3, -0.3, -0.9), 'forearm_r': (0.35, -0.9, 0.25), 'grip': ('l',)}
     loosed = archer(level, arrow=False, hold=False)
-    shot = q.compose(rig, 'shot', [(0, idle, holding), (4, idle, rising), *pull(8, 15, level, idle), (19, idle, archer(level, draw=1.0)),
-                                   (20, idle, loosed), (28, idle, loosed), (34, idle, rising), (40, idle, holding)], hands)
+    return q.compose(rig, 'shot', [(0, idle, HOLDING), (4, idle, rising), *pull(8, 15, level, idle), (19, idle, archer(level, draw=1.0)),
+                                   (20, idle, loosed), (28, idle, loosed), (34, idle, rising), (40, idle, HOLDING)], hands)
 
-    # Salve : un genou à terre, l'arc levé, trois flèches d'affilée.
+
+def animations(rig, hands):
+    idle = ('Idle_Loop', 0)
+    holding = HOLDING
+    # L'attente de la bibliothèque, doigts refermés sur l'arc.
+    relaxed = q.compose(rig, 'atEase', [(frame, (source, at), holding) for frame, (source, at), _ in q.sequence('Idle_Loop', step=3)], hands)
+    shot = shot_clip(rig, hands)
+
+    # Salve : un genou à terre, une seule flèche bandée lentement vers le ciel pendant la seconde de charge, lâchée à
+    # l'image 30 (quand la simulation la fait toucher), puis relevé.
     kneel = ('Fixing_Kneeling', 40)
     high = (0, -0.77, 0.64)
     upright = {'lean': {'spine_01': -20, 'spine_02': -12}}
     away = {**archer(high, arrow=False, hold=False), **upright}
-    keys = [(0, idle, holding)]
-    for start in (9, 21, 33):
-        keys += pull(start, start + 6, high, kneel, **upright)
-        keys += [(start + 8, kneel, away), (start + 9, kneel, away)]
-    keys += [(50, kneel, away), (64, idle, holding)]
+    keys = [(0, idle, holding), *pull(4, 27, high, kneel, **upright), (29, kneel, {**archer(high, draw=1.0), **upright}),
+            (30, kneel, away), (34, kneel, away), (42, idle, holding)]
     volley = q.compose(rig, 'volley', keys, hands)
 
     cheer = {'arm_l': (0.35, -0.15, 0.92), 'forearm_l': (0.08, -0.1, 1), 'bow': ((0, -1, 0.1), (0, 0.1, 1)),

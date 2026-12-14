@@ -2,14 +2,17 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import type { HeroId } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
-import { GROUPS, MODELS, OBJECTS, STYLES, findModel } from './model-catalog.ts'
+import { GROUPS, MODELS, OBJECTS, STYLES, findModel, isCharacter } from './model-catalog.ts'
 import type { ModelEntry } from './model-catalog.ts'
 import { parseModelPath } from './model-route.ts'
 import { ModelViewer, renderThumbnails } from './model-viewer.ts'
 import type { ModelInfo, ViewName } from './model-viewer.ts'
 
 const CLIP_LABELS: Record<string, string> = { open: 'Ouverture', warning: 'Alerte', active: 'Déclenchement', idle: 'Ambiance' }
-const HERO_CLIPS = ['idle', 'run', 'attack', 'skill1', 'skill2', 'skill3', 'hurt', 'death', 'victory']
+const HERO_CLIPS = ['idle', 'run', 'move', 'attack', 'skill1', 'skill2', 'skill3', 'hurt', 'death', 'victory']
+const CHARACTER_LABELS: Record<string, string> = {
+  idle: 'Attente', run: 'Course', move: 'Marche', attack: 'Attaque', hurt: 'Touché', death: 'Mort', victory: 'Victoire',
+}
 const GROUPED = GROUPS.map((group) => ({ ...group, objects: OBJECTS.filter((o) => o.group === group.id) }))
 
 const path = ref(location.pathname)
@@ -26,14 +29,16 @@ const stopped = ref(new Set<string>())
 const current = ref('idle')
 const skeleton = ref(false)
 const wireframe = ref(false)
-const isHero = computed(() => entry.value?.object.group === 'hero')
+// Héros et gardiens : une animation à la fois.
+const isHero = computed(() => !!entry.value && isCharacter(entry.value.object))
 
 function clipLabel(clip: string): string {
   if (!isHero.value) return CLIP_LABELS[clip] ?? clip
-  const info = HERO_INFO[entry.value!.object.id.slice('hero-'.length) as HeroId]
   const skill = /^skill([123])$/.exec(clip)
-  if (skill) return info.skills[Number(skill[1]) - 1]!.name
-  return { idle: 'Attente', run: 'Course', attack: 'Attaque', hurt: 'Touché', death: 'Mort', victory: 'Victoire' }[clip] ?? clip
+  if (skill && entry.value!.object.group === 'hero') {
+    return HERO_INFO[entry.value!.object.id.slice('hero-'.length) as HeroId].skills[Number(skill[1]) - 1]!.name
+  }
+  return CHARACTER_LABELS[clip] ?? clip
 }
 const pressed = (clip: string) => (isHero.value ? current.value === clip : !stopped.value.has(clip))
 let shown: ModelEntry | undefined
@@ -97,8 +102,10 @@ async function show(): Promise<void> {
     const loaded = await viewer.value.load(next, keepView)
     if (loaded) {
       // Toujours dans le même ordre : l'alerte précède le déclenchement.
-      const order = next.object.group === 'hero' ? HERO_CLIPS : Object.keys(CLIP_LABELS)
+      const order = isCharacter(next.object) ? HERO_CLIPS : Object.keys(CLIP_LABELS)
       info.value = { ...loaded, clips: [...loaded.clips].sort((a, b) => order.indexOf(a) - order.indexOf(b)) }
+      // Seule l'ambiance joue au départ : les autres animations du décor se lancent d'un clic.
+      stopped.value = new Set(loaded.clips.filter((clip) => clip !== 'idle'))
     }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Modèle illisible'
@@ -145,7 +152,7 @@ onBeforeUnmount(() => {
         <h3>{{ group.name }}</h3>
         <nav>
           <a v-for="object in group.objects" :key="object.id" :href="`/model/${style.id}-${object.id}`" @click.prevent="navigate(`/model/${style.id}-${object.id}`)">
-            <img v-if="thumbnails[`${style.id}-${object.id}`]" :src="thumbnails[`${style.id}-${object.id}`]" alt="" :class="{ 'models-studio': group.id === 'hero' }" />
+            <img v-if="thumbnails[`${style.id}-${object.id}`]" :src="thumbnails[`${style.id}-${object.id}`]" alt="" :class="{ 'models-studio': group.id === 'hero' || group.id === 'guardian' }" />
             <span v-else class="models-thumb" />
             {{ object.name }}
           </a>

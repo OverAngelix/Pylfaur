@@ -5,6 +5,7 @@ import {
 import type { AnimationAction, AnimationClip, Material, Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { isCharacter } from './model-catalog.ts'
 import type { ModelEntry, Mood } from './model-catalog.ts'
 
 export type ViewName = 'game' | 'side' | 'front'
@@ -59,7 +60,7 @@ async function loadModel({ url, object }: ModelEntry): Promise<Loaded> {
     triangles += (object.geometry.index?.count ?? object.geometry.attributes.position!.count) / 3
   })
   const clips = gltf.animations
-  const hero = object.group === 'hero'
+  const hero = isCharacter(object)
   if (hero) gltf.scene.traverse((child) => void (child.castShadow = true))
   // Un héros se cadre sur sa stature debout : ni son arme au repos ni sa chute ne doivent le faire paraître minuscule.
   const bounds = hero ? HERO_BOUNDS.clone() : sweptBounds(gltf.scene, clips)
@@ -84,7 +85,7 @@ function studio(scene: Scene): void {
 
 function lights(scene: Scene, { style, object }: ModelEntry): void {
   // Le fond des héros est celui de la page, en dégradé.
-  if (object.group === 'hero') return studio(scene)
+  if (isCharacter(object)) return studio(scene)
   const mood: Mood = style.mood
   scene.background = new Color(mood.background)
   scene.add(new AmbientLight(mood.ambient.color, mood.ambient.intensity))
@@ -183,9 +184,8 @@ export class ModelViewer {
     this.bounds = loaded.bounds
     this.mixer = new AnimationMixer(loaded.root)
     this.actions = new Map(loaded.clips.map((clip) => [clip.name, this.mixer!.clipAction(clip).setLoop(LoopRepeat, Infinity)]))
-    // Le décor joue tout ensemble ; un héros n'a qu'une animation à la fois, à commencer par l'attente.
-    if (entry.object.group === 'hero') this.actions.get('idle')?.play()
-    else for (const action of this.actions.values()) action.play()
+    // Au départ, seule l'ambiance (ou l'attente d'un personnage) joue ; les autres animations se lancent d'un clic.
+    this.actions.get('idle')?.play()
     this.bones = null
     this.showSkeleton(this.inspect.skeleton)
     this.showWireframe(this.inspect.wireframe)
@@ -282,7 +282,7 @@ export async function renderThumbnails(entries: readonly ModelEntry[], done: (id
       lights(scene, entry)
       scene.add(loaded.root)
       const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1.5, 0.05, 200)
-      frame(camera, loaded.bounds, entry.object.group === 'hero' ? 'side' : 'game')
+      frame(camera, loaded.bounds, isCharacter(entry.object) ? 'side' : 'game')
       renderer.render(scene, camera)
       done(entry.id, canvas.toDataURL('image/png'))
       release(loaded.root)

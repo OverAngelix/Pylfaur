@@ -93,6 +93,28 @@ Neuf clips : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des com
 
 Dans le lecteur, les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. À l'assemblage, les couches des packs que rien n'utilise (cartes de texture et couleurs par sommet en trop) sont retirées : environ 2,4 Mo par héros, 1 Mo compressé.
 
+La salve de l'archer est une seule flèche bandée lentement, un genou à terre, lâchée à l'image 30 : à cet instant, la simulation, qui l'a gardé sur place une seconde, applique les dégâts.
+
+## Gardiens
+
+Script `engine/tools/models/guardians.py`, mêmes packs que les héros. Un corps de garde au visage caché, pensé pour être nombreux à l'écran :
+
+- **Corps** : tenue de paysan (soldat, bouclier, chef) ou de rôdeur à capuche (archer, mages), mains et avant-bras du corps de base en gants sombres, tête retirée. Le tout réduit à environ 1 700 triangles.
+- **Couleurs aplaties** : la texture du pack ne sert qu'à classer chaque face en trois tons (sombre, moyen, clair), lissés entre faces voisines, puis repeints : charbon, ardoise et la couleur du gardien. Pas de texture dans le fichier.
+- **Contour encré** : coque gonflée et retournée, qui suit les mêmes os (le double des triangles, mais un seul appel de dessin).
+- **Pièces** (`Armour`) dessinées en unités du jeu et posées sur les os : casque fermé à visière rouge ou masque sous la capuche, plaques, armes, bouclier-dalle ; l'arc, le carquois, la boule et la cape viennent des scripts des héros, avec d'autres couleurs.
+
+| Gardien | Affinité, couleur | Allure | `attack` |
+|---|---|---|---|
+| Soldat | mêlée, bleu | casque, plastron, épée courte | `Sword_Regular_A` puis `_Rec` |
+| Bouclier | mêlée, bleu nuit | plus massif, bouclier-dalle levé même en marchant, masse | `Shield_OneShot` |
+| Archer | distance, vert | capuche, masque, arc à corde rouge | le tir de notre archer |
+| Mage blanc | magie, violet pâle | capuche, cape claire, boule blanche | sort (`Spell_Simple_*`), qui soigne |
+| Mage noir | magie, violet profond | capuche, cape sombre, boule violette | sort (`Spell_Simple_*`) |
+| Chef | neutre, rouge | plus grand (×1,15), armure lourde, cornes, grande lame | `Sword_Regular_C` |
+
+Cinq clips : `idle`, `move` (course, marche pour le bouclier), `attack`, `hurt` (`Hit_Chest`), `death` (`Death01`). Environ 4 300 à 5 600 triangles contour compris, 3 à 5 appels de dessin, 250 à 320 Ko compressés chacun. Dans le lecteur, comme les héros : une animation à la fois, éclairage de studio. Les autres modèles n'y jouent au départ que leur ambiance.
+
 ## Dans le jeu
 
 Le raid, le replay et l'éditeur dessinent ces modèles, et le raid et le replay les héros animés. Les gardiens gardent leurs formes simples en attendant les leurs.

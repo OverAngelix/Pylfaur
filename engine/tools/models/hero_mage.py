@@ -20,12 +20,12 @@ LINING = 0x7E46C9
 GOLD = 0xD9B45A
 
 
-def orb(gear, bone, centre, unit):
-    gear.add(bone, kit.ball(0.03 * unit, 3), ENERGY, at=tuple(centre), material=kit.glow(ENERGY), smooth=True)
-    gear.add(bone, kit.ball(0.018 * unit, 2), CORE, at=tuple(centre + Vector((0.016, -0.012, 0.012)) * unit), material=kit.glow(CORE))
+def orb(gear, bone, centre, unit, energy=ENERGY, core=CORE):
+    gear.add(bone, kit.ball(0.03 * unit, 3), energy, at=tuple(centre), material=kit.glow(energy), smooth=True, ink=0)
+    gear.add(bone, kit.ball(0.018 * unit, 2), core, at=tuple(centre + Vector((0.016, -0.012, 0.012)) * unit), material=kit.glow(core), ink=0)
     for turn in (0.0, 1.05, 2.1):
         ring = [(0.043 * unit, -0.0012 * unit), (0.046 * unit, 0.0), (0.043 * unit, 0.0012 * unit)]
-        gear.add(bone, kit.lathe(ring, 24), CORE, at=tuple(centre), rotate=(turn, turn * 0.8, 0), material=kit.glow(CORE))
+        gear.add(bone, kit.lathe(ring, 24), core, at=tuple(centre), rotate=(turn, turn * 0.8, 0), material=kit.glow(core), ink=0)
 
 
 def _cape_weights(z):
@@ -40,10 +40,10 @@ def _cape_weights(z):
     return {'spine_03': 1.0}
 
 
-def cape(gear, top):
+def cape(gear, top, colors=(CAPE, LINING, GOLD), bottom=0.56, rows=14):
     """Panneau courbe dans le dos, doublé pour se voir des deux côtés, avec un ourlet doré."""
-    columns, rows = 10, 14
-    bottom = 0.56
+    outside, lining, hem = colors
+    columns = 10
 
     def point(i, j, shift):
         u, v = i / columns * 2 - 1, j / rows
@@ -52,18 +52,18 @@ def cape(gear, top):
         y = 0.175 + 0.12 * v - 0.085 * u * u * (1 - 0.4 * v) + shift + 0.012 * math.sin(u * 7) * v
         return Vector((u * half, y, z))
 
-    for shift, color, outward in ((0.006, CAPE, True), (-0.006, LINING, False)):
-        for first, last, tone in ((0, rows - 1, color), (rows - 1, rows, GOLD)):
+    for shift, color, outward in ((0.006, outside, True), (-0.006, lining, False)):
+        for first, last, tone in ((0, rows - 1, color), (rows - 1, rows, hem)):
             bm = bmesh.new()
             grid = [[bm.verts.new(point(i, j, shift)) for i in range(columns + 1)] for j in range(first, last + 1)]
             for upper, lower in zip(grid, grid[1:]):
                 for i in range(columns):
                     quad = (upper[i], upper[i + 1], lower[i + 1], lower[i])
                     bm.faces.new(quad if outward else tuple(reversed(quad)))
-            gear.add([_cape_weights(v.co.z) for v in bm.verts], bm, tone, smooth=True)
+            gear.add([_cape_weights(v.co.z) for v in bm.verts], bm, tone, smooth=True, ink=0)
     # Agrafes aux épaules.
     for x in (-0.14, 0.14):
-        gear.add('spine_03', kit.ball(0.028, 2), GOLD, at=(x, 0.11, top - 0.01), material='paint')
+        gear.add('spine_03', kit.ball(0.028, 2), hem, at=(x, 0.11, top - 0.01), material='paint')
 
 
 def animations(rig, hands):

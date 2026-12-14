@@ -111,3 +111,5 @@ from style_e_traps import barricade_broken, blade_h, blade_v, entrance, fire, ga
 from hero_archer import build as hero_archer  # noqa: E402,F401
 from hero_mage import build as hero_mage  # noqa: E402,F401
 from hero_sword import build as hero_sword  # noqa: E402,F401
+from guardians import bowman as guardian_bowman, chief as guardian_chief, darkmage as guardian_darkmage  # noqa: E402,F401
+from guardians import priest as guardian_priest, shield as guardian_shield, soldier as guardian_soldier  # noqa: E402,F401
