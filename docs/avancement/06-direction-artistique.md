@@ -38,15 +38,20 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 
 ## Lot 3 · Héros
 
-### 3a · Modèles et animations (à valider)
+### 3a · Corps de base et animations (à valider)
 
-- [x] Trois personnages originaux dans la direction de l'image donnée (encre, aplats, futuriste), sans en recopier les personnages
-- [x] Neuf animations chacun : attente, course, attaque, les trois compétences, touché, mort, victoire
-- [x] Lecteur : famille « Héros », une animation à la fois, compétences nommées
-- [x] Tests ; planches des poses et lecteur vérifiés dans Chrome sans écran
+Premier essai (personnages habillés, faits de volumes emboîtés) refusé : trop de défauts, animations à revoir. Repris depuis un corps nu avec un vrai squelette, sans tenue ni cheveux.
+
+- [x] Corps de base homme et femme : peau continue, visage, mains à cinq doigts, orteils
+- [x] Squelette complet (clavicules, doigts), pondération adoucie aux articulations
+- [x] Animations refaites : pieds posés au sol, deux mains sur la lame, tourbillon dont la lame tourne avec le corps, roulade au sol
+- [x] Lecteur : pose de base, squelette et maillage
+- [x] Tests (tourbillon, appuis, seconde main, chute) ; planches des poses dans Chrome sans écran
 - [ ] Relecture par l'utilisateur
 
-### 3b · Héros dans le jeu (plan à valider)
+### 3b · Tenues, cheveux (plan à valider, une fois le corps validé)
+
+### 3c · Héros dans le jeu (plan à valider)
 
 ## Lots suivants (plan à valider)
 
