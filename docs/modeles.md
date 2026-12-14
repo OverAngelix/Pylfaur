@@ -21,12 +21,8 @@ npm run models -- --all           # régénère tout (écrase aussi les remplace
 | `kit.py` | Formes, couleurs, contour encré, animations, export |
 | `style_e.py` | Château du style futuriste : sol, mur, coffre, barricade |
 | `style_e_traps.py` | Ses pièges, la barricade abîmée et l'entrée |
-| `rig.py` | Personnages : squelette, peau pondérée, poses et animations |
-| `anatomy.py` | Mannequin de base (homme et femme) : pièces lisses, rotules, mains |
-| `moves.py` | Mouvements communs : attente, course, coup reçu, chute |
-| `quaternius.py` | Assemblage d'un héros à partir des packs de Quaternius |
-| `hero_sword.py` | Épéiste (packs de Quaternius) |
-| `hero_archer.py`, `hero_mage.py` | Archer et mage, encore sur le mannequin |
+| `quaternius.py` | Assemblage des héros : tenue, tête, textures, mains, poses, accessoires |
+| `hero_sword.py`, `hero_archer.py`, `hero_mage.py` | Chaque héros : allure, arme et animations |
 | `build.py` | Point d'entrée lancé par Blender, assemblage du coin de salle |
 | `generate.ts` | La commande `npm run models` |
 
@@ -53,7 +49,7 @@ Le style `e`, **béton futuriste** (brutalisme, métal, lueurs rouges, contour e
 
 ## Héros
 
-L'**épéiste** est assemblé à partir des packs de [Quaternius](https://quaternius.itch.io/) ; l'archer et le mage sont encore sur notre mannequin, en attendant que l'épéiste soit validée.
+Les trois héros sont assemblés à partir des packs de [Quaternius](https://quaternius.itch.io/) (corps, tenues, cheveux, animations) ; armes, cape, carquois et animations manquantes sont faits par nos scripts.
 
 ### Packs à télécharger
 
@@ -66,29 +62,36 @@ Versions gratuites (« Standard »), licence **CC0** (domaine public, redistribu
 | `base/` | [Universal Base Characters](https://quaternius.itch.io/universal-base-characters) |
 | `outfits/` | [Modular Character Outfits - Fantasy](https://quaternius.itch.io/modular-character-outfits-fantasy) |
 
-Sans eux, le jeu, les tests et le déploiement fonctionnent : seuls les fichiers GLB enregistrés servent. Ils ne sont nécessaires que pour refaire l'épéiste.
+Sans eux, le jeu, les tests et le déploiement fonctionnent : seuls les fichiers GLB enregistrés servent. Ils ne sont nécessaires que pour refaire les héros.
 
-### Épéiste
+### Allure
 
-Tenue de rôdeur recolorée en bleu, mèche longue argent, grande lame (dessinée par nos scripts). Le squelette est celui de la tenue (65 os, les mêmes que les bibliothèques d'animations) ; la tête et les bouts des doigts viennent du corps de base, replacés os par os. Environ 24 000 triangles, 6 appels de dessin, 900 Ko compressés.
+| Héros | Allure | Arme |
+|---|---|---|
+| Épéiste | femme, tenue de rôdeur bleue, épaulière, cheveux argent | grande lame |
+| Archer | homme, capuche et tenue vertes, barbe, carquois | arc à corde lumineuse, flèche encochée |
+| Mage | femme, tenue et cape violettes, chignons violets | boule d'énergie dans la main qui agit |
 
-| Clip | Origine |
-|---|---|
-| `idle`, `run`, `attack` | `Sword_Idle`, `Jog_Fwd_Loop`, `Sword_Attack` |
-| `skill1` (tourbillon) | composé par `hero_sword.py` à partir de leurs poses |
-| `skill2` (garde), `skill3` (charge) | `Sword_Block`, `Sword_Dash` |
-| `hurt`, `death` | `Hit_Chest`, `Death01` |
-| `victory` | composé par `hero_sword.py` |
+Le squelette est celui de la tenue (65 os, les mêmes que les bibliothèques d'animations, plus `nock` et `arrow`, ou `orb` et `orb_r`, la boule de chaque main) ; la tête et les bouts des doigts viennent du corps de base, replacés os par os. Environ 27 000 triangles, 6 ou 7 appels de dessin et 1 Mo compressé par héros : prévu pour un seul héros à l'écran, **pas pour les gardiens** tels quels.
 
-### Mannequin (archer et mage)
+### Animations
 
-Pièces lisses et rotules (`anatomy.py`), sans visage, avec leur arme.
+Le tir de l'archer est construit autour de la flèche (droite, sous l'œil, les deux mains posées dessus, image par image). À l'export, les pistes immobiles sont gardées : sans elles, des doigts fermés du début à la fin reviendraient ouverts.
 
-**Le squelette** suit les noms habituels : `hips`, `spine`, `chest`, `neck`, `head`, et de chaque côté `clavicle`, `arm`, `forearm`, `hand`, `fingers`, `fingersTip`, `thumb`, `thigh`, `shin`, `foot`. Os en plus : `weapon`, `nock` et `arrow` (archer), `orb` (mage).
+Neuf clips : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des compétences du jeu), `hurt`, `death`, `victory`. Ceux « composés » sont écrits dans le script du héros à partir de poses des bibliothèques (directions des bras et des armes, cible d'une main).
 
-**Les animations** : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des compétences du jeu), `hurt`, `death`, `victory`. Une pose donne des rotations, des directions ou des cibles que les pieds et les mains doivent atteindre ; tout est exprimé par rapport au personnage, qui peut donc tourner sur lui-même.
+| Clip | Épéiste | Archer | Mage |
+|---|---|---|---|
+| `idle` | composé sur `Idle_Loop` | `Idle_Loop` | `Idle_Loop` |
+| `run` | `Jog_Fwd_Loop` | `Jog_Fwd_Loop` | `Jog_Fwd_Loop` |
+| `attack` | `Sword_Attack` | composé (tir) | composé (`Spell_Simple_*`) |
+| `skill1` | composé (tourbillon) | `Roll` | composé (`OverhandThrow`) |
+| `skill2` | `Sword_Block` | composé (salve) | composé (éclair) |
+| `skill3` | `Sword_Dash` | `Fixing_Kneeling` | composé (barrière) |
+| `hurt`, `death` | `Hit_Chest`, `Death01` | idem | idem |
+| `victory` | composé | composé | composé |
 
-Dans le lecteur, tous les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. Ils ne sont pas encore dans le jeu.
+Dans le lecteur, les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. Ils ne sont pas encore dans le jeu.
 
 ## Dans le jeu
 

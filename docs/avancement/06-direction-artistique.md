@@ -49,16 +49,17 @@ Deux essais refusés : personnages habillés faits de volumes emboîtés (trop d
 - [x] Tests (tourbillon, appuis, seconde main, chute) ; planches des poses dans Chrome sans écran
 - [ ] Relecture par l'utilisateur
 
-### 3b · Héros à partir des packs de Quaternius (épéiste à valider)
+### 3b · Héros à partir des packs de Quaternius (à valider)
 
-Choix de l'utilisateur : partir de leurs corps, tenues et animations (CC0) plutôt que de tout fabriquer.
+Choix de l'utilisateur : partir de leurs corps, tenues et animations (CC0) plutôt que de tout fabriquer. Le mannequin et ses scripts sont supprimés.
 
 - [x] Packs gratuits dans `engine/vendor/`, hors de git
-- [x] Épéiste : tenue recolorée, cheveux, lame, neuf animations (tourbillon et victoire composés)
-- [x] Textures réduites, pièces fusionnées, pistes inutiles retirées
+- [x] Épéiste, validée par l'utilisateur ; attente refaite à sa demande, debout comme les deux autres
+- [x] Archer (tir et salve composés) et mage (sort, boule de feu, éclair, barrière composés)
+- [x] Textures réduites, pièces fusionnées, pistes inutiles retirées, accessoires cachés au repos
 - [x] Tests ; vues et planches des poses dans Chrome sans écran
-- [ ] Relecture de l'épéiste par l'utilisateur
-- [ ] Archer (tir à l'arc et salve à créer) et mage (éclair et barrière à créer)
+- [x] Retours de l'utilisateur : tir de l'archer refait (flèche et bras), boule du mage dans la main qui agit, qui rétrécit puis regrossit à l'éclair ; mains refermées sur les armes
+- [ ] Relecture par l'utilisateur
 
 ### 3c · Héros dans le jeu (plan à valider)
 
