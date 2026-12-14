@@ -76,7 +76,7 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 - Pas de musique, ni de sons dans les menus et l'éditeur.
 - Pas de bouton muet pendant le raid : le réglage est dans le menu.
 
-### 5c-2 · Effets visuels (à valider)
+### 5c-2 · Effets visuels (validée)
 
 - [x] Effets en formes simples (`client/src/scene/effects.ts`), tirés des mêmes événements que le son ; simulation et serveur inchangés
 - [x] Coup reçu : bord rouge, secousse, chiffre, héros écrasé un instant ; barrière : étincelles
@@ -87,7 +87,7 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 - [x] « Animations réduites » (ou le réglage du système) : ni secousse, ni éclats, ni arrêt sur image ; chiffres fixes et flash atténué
 - [x] Replays : mêmes effets (sans arrêt sur image), figés en pause, remis à zéro au retour en arrière
 - [x] Tests ; captures dans Chrome sans écran (ordinateur et format téléphone)
-- [ ] Essai par l'utilisateur, sur ordinateur et téléphone (intensités à régler, fluidité sur téléphone)
+- [x] Validation de l'utilisateur (passage à la suite) ; intensités ajustables au fil des essais
 
 #### Tester
 1. `npm run dev`, piller un château ou tester le sien : frapper un gardien avec chacun des trois héros (couleur des chiffres), marcher sur une mine, gagner, mourir.
@@ -98,3 +98,41 @@ Contenu prévu par le GDD : classement, replays, retours des premiers joueurs. L
 #### Limites assumées
 - Jusqu'à 220 éclats affichés à la fois, un objet chacun : à regrouper (`InstancedMesh`) si un téléphone peine.
 - Le compteur de butin n'apparaît que sur un raid réglé par le serveur.
+
+## Retours des premiers joueurs
+
+Des amis de l'utilisateur ont essayé le jeu : bien trop facile (ils n'ont peiné que sur le donjon de niveau 8). Plan validé : difficulté (5d), raid guidé à l'arrivée (5e), musique et sons des menus (5f).
+
+### 5d · Difficulté (à valider)
+
+- [x] Niveaux de château (`packages/sim/src/levels.ts`) : 250 à 800 points de défense (au lieu de 60 à 200), 6 à 16 salles (au lieu de 4 à 12)
+- [x] Contenus débloqués plus tôt : brasier et archer dès le niveau 1, tout au niveau 5
+- [x] Format de château en **version 6** (grille 4 × 4) ; la version 5 reste jouable et se convertit sans perte dans l'éditeur
+- [x] Douze faux joueurs refaits, remplis à partir de « postes de défense » (`server/src/seed-data.ts`), du niveau 1 au niveau 10 ; base locale rafraîchie (`npm run seed`)
+- [x] Script du VPS (`real-deploiement/`, hors git) : remplace désormais le château des comptes existants ; essayé sur une base neuve
+- [x] Tests ; éditeur à 16 salles vérifié dans Chrome sans écran
+- [ ] Essai par l'utilisateur et ses amis
+- [ ] Mise en ligne (`git push`), puis `creer-comptes.sh`
+
+#### Mesures (robots, 27 essais par château)
+
+| Château | Niveau | Défense | Victoires des robots |
+|---|---|---|---|
+| Gaspard_Fer | 1 | 174 / 250 | 9 |
+| Ysaure_Lune | 1 | 224 / 250 | 7 |
+| Bram_Sylve | 2 | 281 / 290 | 5 |
+| Les neuf autres | 3 à 10 | remplis | 0 |
+
+#### Tester
+1. `npm run dev`, puis piller les faux joueurs dans l'ordre : Gaspard_Fer (le plus simple), Ysaure_Lune, Bram_Sylve, puis les suivants.
+2. Éditeur : ajouter des salles sur la quatrième rangée ; un ancien château se charge tel quel.
+
+#### Limites assumées
+- **Les châteaux forts n'ont pas été prouvés gagnables** : les robots jouent mal et perdent dès le niveau 3. Seuls des humains diront s'ils sont faisables.
+- Les châteaux déjà publiés restent tels quels tant que leur propriétaire ne les republie pas.
+- Durée d'un raid inchangée (2 min 30), prix des améliorations inchangés : à revoir si les raids échouent trop souvent.
+
+### 5e · Raid guidé à l'arrivée (à faire)
+
+### 5f · Musique et sons des menus (à faire)
+

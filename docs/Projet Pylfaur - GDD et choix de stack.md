@@ -95,7 +95,7 @@ Chaque étape alimente la suivante : le butin finance l'amélioration, et le pla
 | Pièges | 6 | Dégâts de zone, ralentissement, blocage, mur mobile |
 | Gardiens | 5 | Mêlée, distance, soigneur, bloqueur, mini-boss |
 | Salles | 8 modèles | Tailles et formes variées |
-| Niveaux de château | 10 | Budget, nombre de salles (4 à 12, disposition libre), plafond du trésor et déblocages croissants |
+| Niveaux de château | 10 | Budget (250 à 800 points), nombre de salles (6 à 16, disposition libre), plafond du trésor et déblocages croissants (tout au niveau 5) |
 | Ressources | 2 | Or et matériaux |
 
 ### Direction artistique, plateformes et interface

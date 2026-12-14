@@ -138,6 +138,7 @@ kubectl -n dev exec deploy/pylfaur-server -- env SEED_PASSWORD='<mot de passe lo
 
 - **Toujours donner `SEED_PASSWORD`** : le mot de passe par défaut est écrit dans le dépôt, qui est public.
 - **Ne jamais ajouter `--reset`** en production : il efface tous les comptes et châteaux.
+- Relancer la commande remplace les châteaux des faux joueurs par ceux de la version en ligne (niveau relevé si besoin, progression conservée).
 
 ## Mettre à jour, revenir en arrière
 
