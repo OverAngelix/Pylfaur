@@ -44,4 +44,16 @@ Identifiants `<style>-<objet>`.
 
 Le style `e`, **béton futuriste** (brutalisme, métal, lueurs rouges, contour encré, rien qui flotte), est le seul gardé. Ont été essayés puis supprimés : figurine, facettes, carton, donjon sombre, rétro-futur, vitrail, kintsugi, carte mère, station orbitale, néon arcade et vivant mécanique. Ils restent dans l'historique git.
 
-Le jeu dessine encore ses formes simples : les modèles y entreront après leur relecture. La lumière du style (`mood` dans `model-catalog.ts`) devra suivre.
+## Dans le jeu
+
+Le raid, le replay et l'éditeur dessinent ces modèles. Les héros et les gardiens gardent leurs formes simples en attendant les leurs.
+
+| Fichier de `client/src/scene/` | Rôle |
+|---|---|
+| `game-models.ts` | Chargement au démarrage (étape du splash), matériaux légers partagés. Si un modèle manque, tout retombe sur les formes simples |
+| `room-models.ts` | Décor d'un raid : murs et sol répétés, barricades, coffre |
+| `trap-views.ts` | Pose de chaque piège d'après la simulation : il blesse quand on le voit se déclencher |
+
+Le jeu ne joue pas les clips des pièges : il déplace leurs nœuds (`points`, `pillars`, `flamesSides`, `flamesCorners`, `lamps`, `carriage`, `cap`, `lamp`, `blast`, `bubble0` à `2`). **Ces noms doivent survivre** à tout remplacement d'un modèle. Le clip `open` du coffre, lui, est joué à la victoire.
+
+La lumière et le fond viennent du `mood` du style dans `model-catalog.ts`, sans la lampe d'appoint du lecteur. Sur le plus grand château d'essai : environ 160 000 triangles et 100 appels de dessin à l'écran.

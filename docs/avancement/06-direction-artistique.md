@@ -26,7 +26,15 @@ Demandée par l'utilisateur, en parallèle de la bêta fermée. Remplace la règ
 - [x] Lecteur : objets rangés en « Château » et « Pièges », avec leurs vignettes
 - [ ] Relecture par l'utilisateur
 
-### 2b · Branchement dans le jeu et l'éditeur (plan à valider)
+### 2b · Branchement dans le jeu et l'éditeur (à valider)
+
+- [x] Raid, replay et éditeur dessinent les modèles ; formes simples en secours s'ils manquent
+- [x] Pièges posés d'après la simulation (déclenchement, alerte, désarmement, mine explosée, lame sur son rail)
+- [x] Coffre qui s'ouvre à la victoire ; le verdict attend la fin de l'ouverture
+- [x] Lumière et fond du style ; murs et sol répétés (InstancedMesh), modèles de mur et de sol allégés
+- [x] Chargement au démarrage, sous le splash ; compression des GLB par nginx
+- [x] Tests (scène construite avec les vrais fichiers) ; essai dans Chrome sans écran, ordinateur et format téléphone
+- [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
 
 ## Lots suivants (plan à valider)
 
