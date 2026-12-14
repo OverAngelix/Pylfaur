@@ -13,7 +13,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 4 | Contenu du MVP | Aucune classe ne domine dans les tests | Terminé | [04-contenu-du-mvp.md](04-contenu-du-mvp.md) |
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | En cours | [05-beta-fermee.md](05-beta-fermee.md) |
 | 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
-| transverse | Direction artistique et modèles 3D | — | En cours (héros à valider, puis à mettre dans le jeu) | [06-direction-artistique.md](06-direction-artistique.md) |
+| transverse | Direction artistique et modèles 3D | — | En cours (héros animés dans le raid et le replay, à essayer ; gardiens ensuite) | [06-direction-artistique.md](06-direction-artistique.md) |
 | bonus | Déploiement sur le VPS | Le jeu répond en HTTPS sur son domaine | À valider (en ligne, à essayer) | [bonus-deploiement.md](bonus-deploiement.md) |
 | bonus | Renommage en Pylfaur | Comptes et châteaux retrouvés sur la nouvelle adresse | Terminé | [bonus-renommage.md](bonus-renommage.md) |
 

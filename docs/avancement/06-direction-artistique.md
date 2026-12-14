@@ -62,7 +62,7 @@ Choix de l'utilisateur : partir de leurs corps, tenues et animations (CC0) plut�
 - [x] Seconds retours : à l'éclair, la mage rétrécit vraiment (la taille du corps était perdue) et réapparaît à l'arrivée ; tourbillon en saut, pieds qui ne glissent plus au sol (aussi pour la victoire, la barrière) ; à la fin du tourbillon, la lame redescend en garde image par image, pointe devant elle
 - [ ] Relecture par l'utilisateur
 
-### 3c · Héros dans le jeu (plan validé)
+### 3c · Héros dans le jeu (à valider)
 
 Choix de l'utilisateur : taille en jeu d'environ 0,8 (murs de 0,86) ; attaque sur le haut du corps quand le héros court ; éclair avec un décalage visuel d'environ 0,2 s (rétrécit au départ, regrossit à l'arrivée), sans toucher à la simulation. Gardiens au lot 4, héros dans « Mon héros » plus tard.
 
@@ -78,10 +78,13 @@ Choix de l'utilisateur : taille en jeu d'environ 0,8 (murs de 0,86) ; attaque su
 
 #### 3c-2 · Attaques et compétences calées sur le jeu
 
-- [ ] Attaque rejouée à chaque coup, sur le haut du corps en courant ; clip de l'épéiste raccourci au coup
-- [ ] Neuf compétences à leur durée en jeu (désarmement, charge, roulade raccourcis) ; coup reçu
-- [ ] Éclair : rétrécit au départ, regrossit à l'arrivée
-- [ ] Tests ; vues dans Chrome sans écran ; essai par l'utilisateur
+- [x] Attaque rejouée à chaque coup, sur le haut du corps en courant ; clip de l'épéiste raccourci au coup
+- [x] Neuf compétences à leur durée en jeu (désarmement, charge, roulade raccourcis) ; coup reçu
+- [x] Éclair : rétrécit au départ, regrossit à l'arrivée
+- [x] Tests ; vues dans Chrome sans écran (ordinateur, format téléphone)
+- [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
+
+Les clips ne sont pas recoupés dans les fichiers : le jeu en joue des passages (table `TIMINGS` de `hero-view.ts`), calés sur l'âge de l'action dans la simulation. Un héros ajoute environ 28 000 triangles et 7 appels de dessin.
 
 ## Lots suivants (plan à valider)
 

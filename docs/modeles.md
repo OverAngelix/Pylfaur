@@ -91,18 +91,22 @@ Neuf clips : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des com
 | `hurt`, `death` | `Hit_Chest`, `Death01` | idem | idem |
 | `victory` | composé | composé | composé |
 
-Dans le lecteur, les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. Ils ne sont pas encore dans le jeu.
+Dans le lecteur, les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. À l'assemblage, les couches des packs que rien n'utilise (cartes de texture et couleurs par sommet en trop) sont retirées : environ 2,4 Mo par héros, 1 Mo compressé.
 
 ## Dans le jeu
 
-Le raid, le replay et l'éditeur dessinent ces modèles. Les héros et les gardiens gardent leurs formes simples en attendant les leurs.
+Le raid, le replay et l'éditeur dessinent ces modèles, et le raid et le replay les héros animés. Les gardiens gardent leurs formes simples en attendant les leurs.
 
 | Fichier de `client/src/scene/` | Rôle |
 |---|---|
 | `game-models.ts` | Chargement au démarrage (étape du splash), matériaux légers partagés. Si un modèle manque, tout retombe sur les formes simples |
 | `room-models.ts` | Décor d'un raid : murs et sol répétés, barricades, coffre |
 | `trap-views.ts` | Pose de chaque piège d'après la simulation : il blesse quand on le voit se déclencher |
+| `hero-models.ts` | Chargement d'un héros à la demande (le héros choisi au démarrage, un autre pour un replay), copie par scène ; cylindre tant qu'il manque |
+| `hero-view.ts` | Le héros dans la scène : clip d'après l'état de la simulation, orientation, ombre, clignotement rouge au coup reçu |
+
+**Héros.** Taille de 0,8 case (`HERO_HEIGHT` ; les murs font 0,86). Attente et course sont des boucles, la course va à la vitesse réelle du héros (`RUN_GROUND_SPEED`, la toile la ralentit). Attaque, compétences et coup reçu sont calés sur la simulation : leur instant dans le clip vient de l'âge de l'action (recharge de l'attaque, tick de la compétence), ce qui tient la pause, la vitesse et les sauts du replay. La table `TIMINGS` choisit les passages joués de chaque clip et leur durée à l'écran (l'attaque de l'épéiste ne garde que le coup, le désamorçage passe de « à genoux » au relevé). En courant, attaques et compétences sans déplacement ne jouent que sur le haut du corps (os sous `spine_01`), les jambes continuent de courir. L'archer et la mage se tournent vers leur cible. L'éclair est dessiné au point de départ pendant 0,2 s (`BLINK_VANISH_SECONDS`), le temps que la mage y rétrécisse, puis à l'arrivée : un décalage du dessin seulement, la simulation n'en sait rien. Les clips doivent garder leurs noms (`idle`, `run`, `attack`, `skill1` à `3`, `hurt`, `death`, `victory`), comme les os `spine_01`, `Head` et `foot_l`/`foot_r`.
 
 Le jeu ne joue pas les clips des pièges : il déplace leurs nœuds (`points`, `pillars`, `flamesSides`, `flamesCorners`, `lamps`, `carriage`, `cap`, `lamp`, `blast`, `bubble0` à `2`). **Ces noms doivent survivre** à tout remplacement d'un modèle. Le clip `open` du coffre, lui, est joué à la victoire.
 
-La lumière et le fond viennent du `mood` du style dans `model-catalog.ts`, sans la lampe d'appoint du lecteur. Sur le plus grand château d'essai : environ 160 000 triangles et 100 appels de dessin à l'écran.
+La lumière et le fond viennent du `mood` du style dans `model-catalog.ts`, sans la lampe d'appoint du lecteur. Sur le plus grand château d'essai : environ 160 000 triangles et 100 appels de dessin à l'écran ; un héros en ajoute environ 28 000 et 7.
