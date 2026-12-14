@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { SoundPlayer, getSoundPlayer } from '../../client/src/audio/sound-player.ts'
+import { SoundPlayer, getSoundPlayer, volumeGain } from '../../client/src/audio/sound-player.ts'
 import { SOUNDS } from '../../client/src/audio/sound-manifest.ts'
 import { SettingsStore } from '../../client/src/settings.ts'
 
@@ -7,6 +7,7 @@ import { SettingsStore } from '../../client/src/settings.ts'
 function fakeContext(initial: 'running' | 'suspended' = 'running') {
   const started: { volume: number }[] = []
   const loops: { stopped: boolean }[] = []
+  const gains: { value: number }[] = []
   const ended: (() => void)[] = []
   const node = () => ({ connect: (next: unknown) => next, disconnect() {} })
   const context = {
@@ -27,6 +28,7 @@ function fakeContext(initial: 'running' | 'suspended' = 'running') {
           gain.value = v
         },
       }
+      gains.push(gain)
       return { ...node(), gain }
     },
     suspend: vi.fn(async () => {
@@ -56,7 +58,7 @@ function fakeContext(initial: 'running' | 'suspended' = 'running') {
     },
     decodeAudioData: async (data: ArrayBuffer) => data as unknown as AudioBuffer,
   }
-  return { context, started, loops, ended }
+  return { context, started, loops, ended, gains }
 }
 
 async function setup(initial?: 'running' | 'suspended', fetchFile = vi.fn(async () => new ArrayBuffer(8))) {
@@ -80,11 +82,23 @@ describe('SoundPlayer', () => {
     expect(started).toEqual([{ volume: SOUNDS.hurt.volume * 0.5 }])
   })
 
-  test('le réglage « Son » coupé rend tout muet, tout de suite', async () => {
+  test('les effets à 0 rendent tout muet, tout de suite', async () => {
     const { player, started, settings } = await setup()
-    settings.set({ sound: false })
+    settings.set({ sfxVolume: 0 })
     player.play('hurt')
     expect(started).toHaveLength(0)
+  })
+
+  test('chaque piste a son volume, réglé à la volée', async () => {
+    const { gains, settings } = await setup()
+    // Les deux premiers gains créés sont les pistes : effets puis musique.
+    const [sfx, music] = gains
+    expect([sfx!.value, music!.value]).toEqual([1, 1])
+    settings.set({ sfxVolume: 40 })
+    expect([sfx!.value, music!.value]).toEqual([0.25, 1])
+    settings.set({ musicVolume: 100 })
+    expect(music!.value).toBeCloseTo(volumeGain(100))
+    expect(music!.value).toBeGreaterThan(1)
   })
 
   test('le même son ne s’empile pas en quelques millisecondes', async () => {
@@ -171,15 +185,15 @@ describe('SoundPlayer : musique', () => {
     expect(loops).toHaveLength(0)
   })
 
-  test('le réglage « Musique » la coupe et la relance, sans toucher aux bruitages', async () => {
+  test('la piste musique à 0 la coupe, la remonter la relance, sans toucher aux bruitages', async () => {
     const { player, loops, started, settings } = await setup()
     player.setMusic(true)
     await settle()
-    settings.set({ music: false })
+    settings.set({ musicVolume: 0 })
     expect(playing(loops)).toBe(0)
     player.play('click')
     expect(started).toHaveLength(1)
-    settings.set({ music: true })
+    settings.set({ musicVolume: 50 })
     await settle()
     expect(playing(loops)).toBe(1)
   })

@@ -5,7 +5,7 @@ import type { Settings } from '../../client/src/settings.ts'
 import SettingsScreen from '../../client/src/screens/SettingsScreen.vue'
 
 const show = (settings: Settings = DEFAULT_SETTINGS) => mount(SettingsScreen, { props: { settings } })
-const KEYS = ['sound', 'music', 'vibration', 'showFps', 'reduceMotion', 'backdrop3d'] as const
+const KEYS = ['vibration', 'showFps', 'reduceMotion', 'backdrop3d'] as const
 
 describe('SettingsScreen', () => {
   test('un interrupteur par réglage, avec libellé, explication et icône', () => {
@@ -49,5 +49,21 @@ describe('SettingsScreen', () => {
     const wrapper = show()
     expect(wrapper.get('.panel-title').text()).toBe('Réglages')
     expect(wrapper.get('.list-note').text()).toContain('cet appareil')
+  })
+})
+
+describe('SettingsScreen : volumes', () => {
+  test('deux pistes, musique et effets, qui suivent les réglages', () => {
+    const wrapper = show({ ...DEFAULT_SETTINGS, musicVolume: 0 })
+    expect(wrapper.findAll('.volume').map((v) => v.attributes('data-volume'))).toEqual(['musicVolume', 'sfxVolume'])
+    expect(wrapper.get('[data-volume="musicVolume"] .volume-value').text()).toBe('0 %')
+    expect(wrapper.get('[data-volume="musicVolume"] svg').attributes('data-icon')).toBe('mute')
+    expect((wrapper.get('[data-volume="sfxVolume"] input').element as HTMLInputElement).value).toBe('80')
+  })
+
+  test('bouger un curseur demande le nouveau volume de cette piste seule', async () => {
+    const wrapper = show()
+    await wrapper.get('[data-volume="sfxVolume"] input').setValue('35')
+    expect(wrapper.emitted('change')![0]).toEqual([{ sfxVolume: 35 }])
   })
 })

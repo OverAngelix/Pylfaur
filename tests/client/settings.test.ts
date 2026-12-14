@@ -13,7 +13,7 @@ function memoryStorage(initial?: string) {
 
 describe('parseSettings', () => {
   test('par défaut : FPS affichés, animations et décor 3D actifs', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ showFps: true, reduceMotion: false, backdrop3d: true, sound: true, music: true, vibration: true })
+    expect(DEFAULT_SETTINGS).toEqual({ showFps: true, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true })
     expect(parseSettings(undefined)).toEqual(DEFAULT_SETTINGS)
   })
 
@@ -23,6 +23,13 @@ describe('parseSettings', () => {
     expect(parseSettings({ showFps: 'non', reduceMotion: 1, backdrop3d: null, inconnu: 1 })).toEqual(DEFAULT_SETTINGS)
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS)
     expect(parseSettings('texte')).toEqual(DEFAULT_SETTINGS)
+  })
+
+  test('les volumes sont bornés de 0 à 100 ; un ancien « Sons » coupé reste muet', () => {
+    expect(parseSettings({ musicVolume: 250, sfxVolume: -3 })).toMatchObject({ musicVolume: 100, sfxVolume: 0 })
+    expect(parseSettings({ musicVolume: 'fort', sfxVolume: Number.NaN })).toMatchObject({ musicVolume: 80, sfxVolume: 80 })
+    expect(parseSettings({ sound: false }).sfxVolume).toBe(0)
+    expect(parseSettings({ sound: false, sfxVolume: 40 }).sfxVolume).toBe(40)
   })
 
   test('un réglage invalide ne fait pas perdre les autres', () => {

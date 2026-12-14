@@ -6,15 +6,14 @@ export interface Settings {
   reduceMotion: boolean
   // Décor 3D animé derrière les menus ; coupé, il ne reste que le ciel en dégradé (économise la batterie).
   backdrop3d: boolean
-  // Bruitages des raids, des replays et des menus.
-  sound: boolean
-  // Musique des menus et de l'éditeur.
-  music: boolean
+  // Volumes de 0 (coupé) à 100 : la musique des menus, et les bruitages (raids, replays, menus).
+  musicVolume: number
+  sfxVolume: number
   // Vibrations du téléphone pendant un raid.
   vibration: boolean
 }
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true, reduceMotion: false, backdrop3d: true, sound: true, music: true, vibration: true }
+export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true }
 
 const STORAGE_KEY = 'pylfaur:settings'
 
@@ -22,14 +21,18 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>
 
 // Lit les réglages d'une donnée quelconque : champs inconnus ignorés, valeurs invalides remplacées par le défaut.
 export function parseSettings(raw: unknown): Settings {
-  const settings = { ...DEFAULT_SETTINGS }
-  if (typeof raw === 'object' && raw !== null) {
-    const record = raw as Record<string, unknown>
-    for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
-      const value = record[key]
-      if (typeof value === 'boolean') settings[key] = value
-    }
+  const settings: Settings = { ...DEFAULT_SETTINGS }
+  if (typeof raw !== 'object' || raw === null) return settings
+  const record = raw as Record<string, unknown>
+  const target = settings as unknown as Record<string, boolean | number>
+  for (const [key, fallback] of Object.entries(DEFAULT_SETTINGS)) {
+    const value = record[key]
+    if (typeof fallback === 'boolean') {
+      if (typeof value === 'boolean') target[key] = value
+    } else if (typeof value === 'number' && Number.isFinite(value)) target[key] = Math.round(Math.min(100, Math.max(0, value)))
   }
+  // Ancien interrupteur « Sons » coupé : le volume des effets reste à zéro.
+  if (record.sound === false && record.sfxVolume === undefined) settings.sfxVolume = 0
   return settings
 }
 

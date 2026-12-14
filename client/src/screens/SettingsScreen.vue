@@ -1,22 +1,21 @@
 <script setup lang="ts">
+import VolumeSliders from '../components/VolumeSliders.vue'
 import type { Settings } from '../settings.ts'
 import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 
-// Chaque interrupteur s'enregistre tout de suite : le parent écrit dans le magasin de réglages.
+// Chaque curseur et chaque interrupteur s'enregistre tout de suite : le parent écrit dans le magasin de réglages.
 defineProps<{ settings: Readonly<Settings> }>()
 defineEmits<{ change: [patch: Partial<Settings>]; back: [] }>()
 
 interface Option {
-  key: keyof Settings
+  key: 'vibration' | 'showFps' | 'reduceMotion' | 'backdrop3d'
   label: string
   description: string
   icon: IconName
 }
 
 const OPTIONS: readonly Option[] = [
-  { key: 'sound', label: 'Sons', description: 'Bruitages des raids, des replays et des menus.', icon: 'sound' },
-  { key: 'music', label: 'Musique', description: 'La musique des menus et de l’éditeur.', icon: 'music' },
   { key: 'vibration', label: 'Vibrations', description: 'Le téléphone vibre quand ton héros est touché. Sans effet sur iPhone.', icon: 'vibrate' },
   { key: 'showFps', label: 'Afficher les FPS', description: 'Compteur d’images par seconde pendant un raid, utile pour repérer un appareil trop lent.', icon: 'bolt' },
   { key: 'reduceMotion', label: 'Animations réduites', description: 'Fige le décor, coupe les animations, la secousse et les éclats du raid.', icon: 'sparkle' },
@@ -31,6 +30,8 @@ const OPTIONS: readonly Option[] = [
       <h2 class="panel-title">Réglages</h2>
       <span></span>
     </header>
+
+    <VolumeSliders class="settings-volumes" :settings="settings" @change="$emit('change', $event)" />
 
     <ul class="list-items">
       <li v-for="option in OPTIONS" :key="option.key">

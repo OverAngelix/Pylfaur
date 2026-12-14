@@ -7,6 +7,7 @@ import type { CastleEditor, Tool } from '../editor/castle-editor.ts'
 import { EditorCanvas } from '../editor/editor-canvas.ts'
 import { readEditorState } from '../editor/editor-ui-state.ts'
 import Banner from '../components/Banner.vue'
+import VolumeButton from '../components/VolumeButton.vue'
 import EditorPanel from './EditorPanel.vue'
 
 const props = defineProps<{ editor: CastleEditor; notice?: string }>()
@@ -51,6 +52,7 @@ function selectTool(tool: Tool): void {
 <template>
   <div class="screen editor-layout">
     <div ref="container" class="editor-view" :class="{ 'editor-view-hand': handMode }">
+      <VolumeButton class="volume-on-editor" />
       <div v-if="error" class="screen-error"><Banner kind="error">{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
     </div>
     <EditorPanel

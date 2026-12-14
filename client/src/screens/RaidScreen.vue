@@ -7,6 +7,7 @@ import type { RaidAction } from '../game/raid-game.ts'
 import type { RaidSession } from '../game/session.ts'
 import { getSettings } from '../settings.ts'
 import Banner from '../components/Banner.vue'
+import VolumeButton from '../components/VolumeButton.vue'
 import Icon from '../ui/Icon.vue'
 
 // Une prop booléenne absente vaut `false` en Vue : la valeur par défaut doit être explicite.
@@ -54,5 +55,6 @@ onBeforeUnmount(() => game?.dispose())
     <div ref="container" class="screen-canvas"></div>
     <div v-if="error" class="screen-error"><Banner kind="error">{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
     <button type="button" class="quit-button btn btn-ghost btn-small" @click="emit('exit')"><Icon name="back" />{{ exitLabel }}</button>
+    <VolumeButton class="volume-on-game" />
   </div>
 </template>

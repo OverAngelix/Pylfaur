@@ -6,6 +6,10 @@ import type { SoundAsset, SoundId } from './sound-manifest.ts'
 // Écart minimal entre deux départs du même son, en secondes : sans lui, plusieurs ticks rapprochés s'empilent.
 const MIN_GAP = 0.06
 const MAX_VOICES = 16
+// Volume (0 à 100) → gain. La courbe suit mieux l'oreille ; à 80, le niveau prévu, avec un peu de marge au-dessus.
+export function volumeGain(volume: number): number {
+  return (volume / 80) ** 2
+}
 // Fondus de la musique, en secondes.
 const FADE_IN = 1.2
 const FADE_OUT = 0.4
@@ -34,7 +38,9 @@ async function fetchSound(url: string): Promise<ArrayBuffer> {
 // Joue les fichiers de la table des sons avec Web Audio.
 export class SoundPlayer implements SoundOutput {
   private context: AudioContext | null = null
-  private output: AudioNode | null = null
+  // Les deux pistes : bruitages (à travers le compresseur) et musique.
+  private output: GainNode | null = null
+  private musicBus: GainNode | null = null
   private readonly buffers = new Map<SoundId, AudioBuffer>()
   private readonly lastStart = new Map<SoundId, number>()
   private loading: Promise<void> | null = null
@@ -44,7 +50,10 @@ export class SoundPlayer implements SoundOutput {
   private musicBuffer: Promise<AudioBuffer | null> | null = null
 
   constructor(private readonly options: SoundPlayerOptions) {
-    options.settings.subscribe(() => this.syncMusic())
+    options.settings.subscribe(() => {
+      this.applyVolumes()
+      this.syncMusic()
+    })
   }
 
   // Les navigateurs n'autorisent le son qu'après un geste, et l'iPhone le suspend au retour d'arrière-plan :
@@ -89,7 +98,7 @@ export class SoundPlayer implements SoundOutput {
   play(id: SoundId, gain = 1): void {
     const context = this.context
     const buffer = this.buffers.get(id)
-    if (!context || !this.output || !buffer || context.state !== 'running' || !this.options.settings.get().sound) return
+    if (!context || !this.output || !buffer || context.state !== 'running' || this.options.settings.get().sfxVolume === 0) return
     const volume = (this.options.assets ?? SOUNDS)[id].volume * gain
     if (volume <= 0 || this.voices >= MAX_VOICES) return
     const now = context.currentTime
@@ -109,8 +118,14 @@ export class SoundPlayer implements SoundOutput {
     source.start()
   }
 
+  private applyVolumes(): void {
+    const { sfxVolume, musicVolume } = this.options.settings.get()
+    if (this.output) this.output.gain.value = volumeGain(sfxVolume)
+    if (this.musicBus) this.musicBus.gain.value = volumeGain(musicVolume)
+  }
+
   private shouldPlayMusic(): boolean {
-    return this.musicWanted && this.options.settings.get().music && this.context?.state === 'running'
+    return this.musicWanted && this.options.settings.get().musicVolume > 0 && this.context?.state === 'running'
   }
 
   private syncMusic(): void {
@@ -123,14 +138,14 @@ export class SoundPlayer implements SoundOutput {
     this.musicBuffer ??= this.loadFile(context, MUSIC.file)
     void this.musicBuffer.then((buffer) => {
       // Entre-temps, on a pu entrer en raid ou couper la musique, ou un autre appel l'a déjà lancée.
-      if (!buffer || this.music || !this.output || !this.shouldPlayMusic()) return
+      if (!buffer || this.music || !this.musicBus || !this.shouldPlayMusic()) return
       const source = context.createBufferSource()
       source.buffer = buffer
       source.loop = true
       const level = context.createGain()
       level.gain.setValueAtTime(0, context.currentTime)
       level.gain.linearRampToValueAtTime(MUSIC.volume, context.currentTime + FADE_IN)
-      source.connect(level).connect(this.output)
+      source.connect(level).connect(this.musicBus)
       source.start()
       this.music = { source, level }
     })
@@ -160,10 +175,14 @@ export class SoundPlayer implements SoundOutput {
     if (this.context || !this.options.createContext) return this.context
     try {
       this.context = this.options.createContext()
-      // Évite la saturation quand plusieurs sons tombent ensemble.
+      // Évite la saturation quand plusieurs sons tombent ensemble ; la musique n'y passe pas, pour ne pas être écrasée par eux.
       const compressor = this.context.createDynamicsCompressor()
       compressor.connect(this.context.destination)
-      this.output = compressor
+      this.output = this.context.createGain()
+      this.output.connect(compressor)
+      this.musicBus = this.context.createGain()
+      this.musicBus.connect(this.context.destination)
+      this.applyVolumes()
     } catch {
       this.context = null
     }
