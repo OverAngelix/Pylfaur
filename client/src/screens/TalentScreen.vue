@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TALENT_HUB, TALENT_ROOTS, talentNode, talentStatus } from '@pylfaur/sim'
-import type { HeroId, TalentNode, TalentStatus } from '@pylfaur/sim'
+import type { HeroId, TalentStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import type { HeroState } from '../profile-api.ts'
-import { TREE_RADIUS, talentLayout, talentLinks } from '../talent-layout.ts'
+import { talentLayout, talentLinks } from '../talent-layout.ts'
 import type { Point } from '../talent-layout.ts'
-import { describe, HERO_EMBLEM, STATUS_LABEL } from '../talent-text.ts'
+import { describe, HERO_EMBLEM, isDormant, STATUS_LABEL } from '../talent-text.ts'
 import { DRAG_THRESHOLD, fitView, keepInside, panBy, pinch, zoomAt } from '../talent-view.ts'
 import type { View } from '../talent-view.ts'
 import Banner from '../components/Banner.vue'
@@ -30,23 +30,33 @@ const statusOf = (id: string): Status =>
   TALENT_ROOTS.includes(id) ? 'root' : (talentStatus(props.hero, props.state.build, props.state.level, id) as TalentStatus)
 
 const nodes = computed(() =>
-  [...layout.value].map(([id, at]) => ({ id, at, status: statusOf(id), node: talentNode(props.hero, id), kind: kindOf(id) })),
+  [...layout.value.points].map(([id, at]) => ({ id, at, status: statusOf(id), kind: kindOf(id) })),
 )
-// Rayon du dessin d'un nœud selon sa nature.
-function kindOf(id: string): 'hub' | 'base' | 'skill' | 'strong' | 'bonus' {
+type Kind = 'hub' | 'base' | 'skill' | 'key' | 'notable' | 'small'
+// Nature du dessin d'un nœud : le moyeu, les compétences de base, puis les quatre types de nœuds.
+function kindOf(id: string): Kind {
   if (id === TALENT_HUB) return 'hub'
   if (TALENT_ROOTS.includes(id)) return 'base'
-  const node = talentNode(props.hero, id) as TalentNode
-  return node.effect.type === 'skill' ? 'skill' : node.cost > 2 ? 'strong' : 'bonus'
+  return (talentNode(props.hero, id) as { kind: Kind }).kind
 }
-const RADIUS = { hub: 36, base: 30, skill: 26, strong: 22, bonus: 17 } as const
+// Les compétences sont les plus grosses ; un petit bonus est le plus petit.
+const RADIUS: Record<Kind, number> = { hub: 52, base: 48, skill: 42, key: 29, notable: 22, small: 13 }
 
 const octagon = (r: number): string => {
   const k = Math.round(r * 41.4) / 100
   return `M${-k} ${-r}H${k}L${r} ${-k}V${k}L${k} ${r}H${-k}L${-r} ${k}V${-k}Z`
 }
-const RINGS = [130, 240, 350, 460].map(octagon)
-const SPOKES = Array.from({ length: 12 }, (_, i) => ({ x: Math.cos((i * 30 * Math.PI) / 180) * 470, y: Math.sin((i * 30 * Math.PI) / 180) * 470 }))
+const hexagon = (r: number): string =>
+  `M${[0, 1, 2, 3, 4, 5].map((i) => `${Math.round(Math.cos(((i * 60 - 30) * Math.PI) / 180) * r * 10) / 10} ${Math.round(Math.sin(((i * 60 - 30) * Math.PI) / 180) * r * 10) / 10}`).join('L')}Z`
+const star = (r: number): string =>
+  `M${Array.from({ length: 8 }, (_, i) => {
+    const rr = i % 2 ? r * 0.7 : r
+    return `${Math.round(Math.cos(((i * 45 - 90) * Math.PI) / 180) * rr * 10) / 10} ${Math.round(Math.sin(((i * 45 - 90) * Math.PI) / 180) * rr * 10) / 10}`
+  }).join('L')}Z`
+// Forme selon la nature : octogone (bonus, bases, moyeu), hexagone (notables, compétences), étoile (clés de voûte).
+const shape = (kind: Kind, r: number): string => (kind === 'notable' || kind === 'skill' ? hexagon(r) : kind === 'key' ? star(r) : octagon(r))
+const RINGS = [200, 440, 680, 920, 1160].map(octagon)
+const SPOKES = Array.from({ length: 12 }, (_, i) => ({ x: Math.cos((i * 30 * Math.PI) / 180) * 1200, y: Math.sin((i * 30 * Math.PI) / 180) * 1200 }))
 
 // Un chemin est allumé quand ses deux bouts sont acquis ; pointillé quand il mène à un nœud qu'on peut acheter.
 function linkClass(a: string, b: string): string {
@@ -81,9 +91,11 @@ const equippable = computed<{ slot: number; option: number } | null>(() => {
   const id = selected.value
   if (!id) return null
   if (/^s[1-3]$/.test(id)) return { slot: Number(id.slice(1)) - 1, option: 0 }
-  const effect = selectedNode.value?.effect
-  return effect?.type === 'skill' && selectedStatus.value === 'owned' ? { slot: effect.slot, option: effect.option } : null
+  const unlock = selectedNode.value?.unlock
+  return unlock && selectedStatus.value === 'owned' ? { slot: unlock.slot, option: unlock.option } : null
 })
+// Un bonus de compétence dort tant qu'une autre compétence occupe son emplacement.
+const dormant = computed(() => !!selectedNode.value && isDormant(props.hero, props.state.build, selectedNode.value))
 const equipped = computed(() => !!equippable.value && props.state.build.slots[equippable.value.slot] === equippable.value.option)
 function equip(): void {
   const target = equippable.value
@@ -115,10 +127,13 @@ let size = { width: 800, height: 660 }
 function measure(): void {
   size = { width: stage.value?.clientWidth || 800, height: stage.value?.clientHeight || 660 }
 }
-function recenter(): void {
+// On ouvre sur le centre de l'arbre (le reste se découvre en se déplaçant) ; « Tout voir » montre l'arbre entier.
+const FOCUS_RADIUS = 520
+function recenter(all = false): void {
   measure()
-  view.value = fitView(size.width, size.height, TREE_RADIUS)
+  view.value = fitView(size.width, size.height, all ? layout.value.radius : Math.min(FOCUS_RADIUS, layout.value.radius))
 }
+const onResize = (): void => recenter()
 const local = (e: PointerEvent | WheelEvent): Point => {
   const rect = stage.value?.getBoundingClientRect()
   return { x: e.clientX - (rect?.left ?? 0), y: e.clientY - (rect?.top ?? 0) }
@@ -164,14 +179,17 @@ const zoomButton = (factor: number) => (view.value = zoomAt(view.value, factor, 
 onMounted(() => {
   recenter()
   stage.value?.addEventListener('wheel', wheel, { passive: false })
-  window.addEventListener('resize', recenter)
+  window.addEventListener('resize', onResize)
 })
 onBeforeUnmount(() => {
   stage.value?.removeEventListener('wheel', wheel)
-  window.removeEventListener('resize', recenter)
+  window.removeEventListener('resize', onResize)
 })
 // Après un achat ou une remise à zéro, le nœud choisi reste choisi : le panneau montre son nouvel état.
-watch(() => props.hero, () => (selected.value = null))
+watch(() => props.hero, () => {
+  selected.value = null
+  recenter()
+})
 </script>
 
 <template>
@@ -226,16 +244,16 @@ watch(() => props.hero, () => (selected.value = null))
               @keydown.space.prevent="select(n.id)"
             >
               <path :d="octagon(RADIUS[n.kind] + 16)" class="talent-hit" />
-              <path :d="octagon(RADIUS[n.kind] + 7)" class="talent-select" />
-              <path :d="octagon(RADIUS[n.kind])" class="talent-body" />
-              <path v-if="n.kind !== 'hub'" :d="octagon(RADIUS[n.kind] * 0.62)" class="talent-inner" />
+              <path :d="shape(n.kind, RADIUS[n.kind] + 7)" class="talent-select" />
+              <path :d="shape(n.kind, RADIUS[n.kind])" class="talent-body" />
+              <path v-if="n.kind !== 'hub'" :d="shape(n.kind, RADIUS[n.kind] * 0.62)" class="talent-inner" />
               <g v-if="n.kind === 'hub'" :transform="`translate(${-RADIUS.hub * 0.7} ${-RADIUS.hub * 0.7})`" data-test="emblem" :data-icon="HERO_EMBLEM[hero]">
                 <Icon :name="HERO_EMBLEM[hero]" class="talent-icon" :width="RADIUS.hub * 1.4" :height="RADIUS.hub * 1.4" />
               </g>
               <g v-else-if="describe(hero, n.id)" :transform="`translate(${-RADIUS[n.kind] * 0.55} ${-RADIUS[n.kind] * 0.55})`">
                 <Icon :name="describe(hero, n.id)!.icon" class="talent-icon" :width="RADIUS[n.kind] * 1.1" :height="RADIUS[n.kind] * 1.1" />
               </g>
-              <text v-if="n.kind === 'base'" class="talent-label" :y="RADIUS[n.kind] + 17">{{ describe(hero, n.id)?.title }}</text>
+              <text v-if="n.kind !== 'small' && n.kind !== 'hub'" class="talent-label" :y="RADIUS[n.kind] + (n.kind === 'base' || n.kind === 'skill' ? 22 : 16)">{{ describe(hero, n.id)?.title }}</text>
             </g>
           </g>
         </svg>
@@ -243,7 +261,7 @@ watch(() => props.hero, () => (selected.value = null))
         <div class="talent-zoom" role="group" aria-label="Zoom">
           <button type="button" class="btn btn-small" data-action="zoom-in" aria-label="Zoom avant" @click="zoomButton(1.25)">+</button>
           <button type="button" class="btn btn-small" data-action="zoom-out" aria-label="Zoom arrière" @click="zoomButton(1 / 1.25)">−</button>
-          <button type="button" class="btn btn-small" data-action="fit" aria-label="Tout voir" @click="recenter"><Icon name="fit" /></button>
+          <button type="button" class="btn btn-small" data-action="fit" aria-label="Tout voir" @click="recenter(true)"><Icon name="fit" /></button>
         </div>
         <ul class="talent-legend" aria-label="Légende">
           <li><i data-status="owned"></i>Acquis</li>
@@ -263,6 +281,7 @@ watch(() => props.hero, () => (selected.value = null))
             <span class="chip" :class="{ 'chip-short': selectedStatus === 'poor' }" data-test="cost">Coût <b>{{ cost }}</b> point{{ cost > 1 ? 's' : '' }}</span>
           </p>
           <p v-if="reason" class="talent-reason" data-test="reason">{{ reason }}</p>
+          <p v-if="dormant" class="talent-dormant" data-test="dormant">Ce bonus dort : une autre compétence est équipée à cet emplacement.</p>
           <button
             v-if="selectedNode && selectedStatus !== 'owned'"
             type="button"

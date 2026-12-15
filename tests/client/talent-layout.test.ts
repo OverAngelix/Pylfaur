@@ -1,60 +1,82 @@
 import { describe, expect, test } from 'vitest'
 import { HERO_IDS, TALENTS, TALENT_EDGES, TALENT_HUB, TALENT_ROOTS } from '@pylfaur/sim'
-import { ARM_ANGLE, TREE_RADIUS, linkPath, talentLayout, talentLinks } from '../../client/src/talent-layout.ts'
+import { ARM_RANGE, linkPath, talentLayout, talentLinks } from '../../client/src/talent-layout.ts'
 
 describe.each(HERO_IDS)('disposition de l’arbre : %s', (hero) => {
-  const layout = talentLayout(hero)
-  const ids = [...layout.keys()]
+  const { points, depth, radius } = talentLayout(hero)
+  const ids = [...points.keys()]
 
   test('chaque nœud et chaque racine a une position', () => {
-    for (const id of [...TALENT_ROOTS, ...TALENTS[hero].map((n) => n.id)]) expect(layout.has(id), id).toBe(true)
-    expect(layout.size).toBe(TALENT_ROOTS.length + TALENTS[hero].length)
+    for (const id of [...TALENT_ROOTS, ...TALENTS[hero].map((n) => n.id)]) expect(points.has(id), id).toBe(true)
+    expect(points.size).toBe(TALENT_ROOTS.length + TALENTS[hero].length)
   })
 
   test('le moyeu est au centre, tout le reste tient dans la zone de l’arbre', () => {
-    expect(layout.get(TALENT_HUB)).toEqual({ x: 0, y: 0 })
-    for (const [id, at] of layout) expect(Math.hypot(at.x, at.y), id).toBeLessThan(TREE_RADIUS)
+    expect(points.get(TALENT_HUB)).toEqual({ x: 0, y: 0 })
+    for (const [id, at] of points) expect(Math.hypot(at.x, at.y), id).toBeLessThan(radius)
   })
 
   test('deux nœuds ne se chevauchent jamais : de quoi les toucher au doigt', () => {
     let closest = Infinity
     for (let i = 0; i < ids.length; i++) {
       for (let j = i + 1; j < ids.length; j++) {
-        const a = layout.get(ids[i]!)!
-        const b = layout.get(ids[j]!)!
+        const a = points.get(ids[i]!)!
+        const b = points.get(ids[j]!)!
         closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y))
       }
     }
-    expect(closest).toBeGreaterThan(36)
+    expect(closest).toBeGreaterThan(44)
   })
 
-  test('chaque lien a ses deux bouts placés et une courbe qui les relie', () => {
+  test('chaque lien a ses deux bouts placés et une courbe qui les relie ; les échelles et les ponts sont des liens de réseau', () => {
     const links = talentLinks(hero)
     expect(links).toHaveLength(TALENT_EDGES[hero].length)
     for (const { a, b, d } of links) {
-      const pa = layout.get(a)!
-      const pb = layout.get(b)!
+      const pa = points.get(a)!
+      const pb = points.get(b)!
       expect(d.startsWith(`M${pa.x} ${pa.y}Q`), `${a}-${b}`).toBe(true)
       expect(d.endsWith(`${pb.x} ${pb.y}`), `${a}-${b}`).toBe(true)
     }
+    expect(links.filter((l) => l.cross)).toHaveLength(21)
+    expect(links.filter((l) => !l.cross)).toHaveLength(3 + TALENTS[hero].length)
   })
 
-  test('les trois bras partent dans trois directions différentes, de gauche à droite dans l’ordre des emplacements', () => {
-    const angle = (id: string) => (Math.atan2(layout.get(id)!.y, layout.get(id)!.x) * 180) / Math.PI
-    for (const root of ['s1', 's2', 's3'] as const) expect(angle(root)).toBeCloseTo(ARM_ANGLE[root], 0)
-    expect(new Set(['s1', 's2', 's3'].map((r) => Math.round(angle(r)))).size).toBe(3)
+  test('chaque nœud reste dans le secteur de son bras, sauf pour rejoindre un autre bras par une échelle', () => {
+    for (const node of TALENTS[hero]) {
+      const at = points.get(node.id)!
+      const degrees = (Math.atan2(at.y, at.x) * 180) / Math.PI
+      const [from, to] = ARM_RANGE[node.arm]!
+      const normalized = degrees < from - 1 ? degrees + 360 : degrees
+      expect(normalized, node.id).toBeGreaterThanOrEqual(from - 1)
+      expect(normalized, node.id).toBeLessThanOrEqual(to + 1)
+    }
+  })
+
+  test('la profondeur grandit d’un parent à son enfant, et le rayon avec elle', () => {
+    for (const node of TALENTS[hero]) {
+      expect(depth.get(node.id)).toBe((depth.get(node.parent) as number) + 1)
+      const parent = points.get(node.parent)!
+      const at = points.get(node.id)!
+      expect(Math.hypot(at.x, at.y)).toBeGreaterThan(Math.hypot(parent.x, parent.y))
+    }
   })
 
   test('la disposition est la même d’un appel à l’autre (mise en cache)', () => {
-    expect(talentLayout(hero)).toBe(layout)
+    expect(talentLayout(hero)).toBe(talentLayout(hero))
   })
 })
 
+test('les trois bras partent dans trois directions : emplacement 1 en haut, 2 en bas à droite, 3 en bas à gauche', () => {
+  const { points } = talentLayout('archer')
+  const angle = (id: string) => Math.round((Math.atan2(points.get(id)!.y, points.get(id)!.x) * 180) / Math.PI)
+  expect([angle('s1'), angle('s2'), angle('s3')]).toEqual([-90, 30, 150])
+})
+
 describe('linkPath', () => {
-  test('la courbe bombe d’un côté, puis de l’autre selon le rang du lien', () => {
+  test('la courbe bombe d’un côté, puis de l’autre selon le signe', () => {
     const a = { x: 0, y: 0 }
     const b = { x: 100, y: 0 }
-    expect(linkPath(a, b, 0)).toBe('M0 0Q50 14 100 0')
-    expect(linkPath(a, b, 1)).toBe('M0 0Q50 -14 100 0')
+    expect(linkPath(a, b, 0.14)).toBe('M0 0Q50 14 100 0')
+    expect(linkPath(a, b, -0.14)).toBe('M0 0Q50 -14 100 0')
   })
 })

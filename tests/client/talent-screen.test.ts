@@ -1,23 +1,23 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
-import { DEFAULT_BUILD, TALENTS, TALENT_ROOTS } from '@pylfaur/sim'
+import { DEFAULT_BUILD, TALENT_EDGES, TALENT_ROOTS, pointsOfLevel, spentPoints } from '@pylfaur/sim'
 import type { HeroId } from '@pylfaur/sim'
 import TalentScreen from '../../client/src/screens/TalentScreen.vue'
 import { talentLayout } from '../../client/src/talent-layout.ts'
 import type { HeroState } from '../../client/src/profile-api.ts'
 import { HERO_PROGRESS } from './profile-fixture.ts'
 
-// Huit bonus à 2 points, tous reliés au moyeu ou à une compétence : 16 points dépensés.
-const SPENT_16 = ['hp1', 'hp2', 's1cd1', 's1pow1', 's1pow2', 'dmg1', 's2cd1', 'spd1']
-const SPENT_8 = ['hp1', 'hp2', 's1cd1', 's1pow1']
+// Quatre nœuds de l'archer, tous reliés à une compétence de base : 8 points dépensés.
+const OWNED = ['roll.cd', 'roll.p1', 'g0L0', 'g0L1']
 
 function heroState(level: number, talents: string[], over: Partial<HeroState> = {}): HeroState {
+  const build = { slots: [0, 0, 0] as [number, number, number], talents }
   return {
     ...HERO_PROGRESS.archer,
     level,
-    build: { slots: [0, 0, 0], talents },
-    points: { total: level * 2, spent: talents.length * 2 },
+    build,
+    points: { total: pointsOfLevel(level), spent: spentPoints('archer', build) },
     respecCost: talents.length ? 100 : 0,
     ...over,
   }
@@ -25,7 +25,7 @@ function heroState(level: number, talents: string[], over: Partial<HeroState> = 
 
 type Props = { hero?: HeroId; state?: HeroState; gold?: number; busy?: boolean; error?: string; done?: string }
 const show = (props: Props = {}) =>
-  mount(TalentScreen, { props: { hero: 'archer', state: heroState(8, SPENT_8), gold: 500, ...props }, attachTo: document.body })
+  mount(TalentScreen, { props: { hero: 'archer', state: heroState(8, OWNED), gold: 500, ...props }, attachTo: document.body })
 
 const node = (w: ReturnType<typeof show>, id: string) => w.get(`[data-id="${id}"]`)
 const pick = async (w: ReturnType<typeof show>, id: string) => {
@@ -41,22 +41,46 @@ afterEach(() => {
 describe('TalentScreen : le dessin', () => {
   test('un nœud par position de l’arbre, un lien par chemin', () => {
     const w = show()
-    expect(w.findAll('.talent-node')).toHaveLength(talentLayout('archer').size)
-    expect(w.findAll('[data-test="link"]').length).toBeGreaterThan(TALENTS.archer.length)
+    expect(w.findAll('.talent-node')).toHaveLength(talentLayout('archer').points.size)
+    expect(w.findAll('[data-test="link"]')).toHaveLength(TALENT_EDGES.archer.length)
   })
 
   test('chaque nœud porte son état : racines, acquis, achetable, verrouillé, à venir', () => {
     const w = show()
     for (const root of TALENT_ROOTS) expect(node(w, root).attributes('data-status')).toBe('root')
-    expect(node(w, 'hp1').attributes('data-status')).toBe('owned')
-    expect(node(w, 's1cd2').attributes('data-status')).toBe('available')
-    expect(node(w, 's2cd2').attributes('data-status')).toBe('locked')
-    expect(node(w, 's1u1').attributes('data-status')).toBe('sealed')
+    expect(node(w, 'roll.cd').attributes('data-status')).toBe('owned')
+    expect(node(w, 'roll.p2').attributes('data-status')).toBe('available')
+    expect(node(w, 'volley.p1').attributes('data-status')).toBe('locked')
+    expect(node(w, 'roll.nA').attributes('data-status')).toBe('sealed')
+    expect(node(w, 'retreat').attributes('data-status')).toBe('sealed')
   })
 
   test('sans point restant, un nœud relié est « pas assez de points »', () => {
-    const w = show({ state: heroState(8, SPENT_16) })
-    expect(node(w, 's1cd2').attributes('data-status')).toBe('poor')
+    const w = show({ state: heroState(2, OWNED) })
+    expect(node(w, 'roll.p2').attributes('data-status')).toBe('poor')
+  })
+
+  test('la forme suit la nature du nœud : petit bonus, notable, clé de voûte, compétence', () => {
+    const w = show()
+    expect(node(w, 'roll.cd').classes()).toContain('kind-small')
+    expect(node(w, 'roll.nB').classes()).toContain('kind-notable')
+    expect(node(w, 'gk0R').classes()).toContain('kind-key')
+    expect(node(w, 'retreat').classes()).toContain('kind-skill')
+    expect(node(w, 's1').classes()).toContain('kind-base')
+    expect(node(w, 'hub').classes()).toContain('kind-hub')
+    // Les compétences sont plus grosses que les bonus : la zone tactile le montre.
+    const bbox = (id: string) => Math.max(...(node(w, id).get('.talent-body').attributes('d')!.match(/-?\d+(\.\d+)?/g) ?? ['0']).map((v) => Math.abs(Number(v))))
+    expect(bbox('retreat')).toBeGreaterThan(bbox('roll.nB'))
+    expect(bbox('roll.nB')).toBeGreaterThan(bbox('roll.cd'))
+    expect(bbox('s1')).toBeGreaterThan(bbox('retreat'))
+  })
+
+  test('les noms des notables, clés de voûte et compétences sont écrits sur l’arbre, pas ceux des petits bonus', () => {
+    const w = show()
+    expect(node(w, 'roll.nB').find('.talent-label').text()).toBe('Esquive parfaite')
+    expect(node(w, 'retreat').find('.talent-label').text()).toBe('Repli')
+    expect(node(w, 's1').find('.talent-label').text()).toBe('Roulade')
+    expect(node(w, 'roll.cd').find('.talent-label').exists()).toBe(false)
   })
 
   test('les chemins entre nœuds acquis sont allumés, ceux qui mènent à un achat sont en pointillé', () => {
@@ -68,11 +92,18 @@ describe('TalentScreen : le dessin', () => {
 
   test('chaque nœud est un bouton accessible : nom et état', () => {
     const w = show()
-    const hp = node(w, 'hp1')
-    expect(hp.attributes('role')).toBe('button')
-    expect(hp.attributes('tabindex')).toBe('0')
-    expect(hp.attributes('aria-label')).toBe('Vie : Acquis')
+    const cd = node(w, 'roll.cd')
+    expect(cd.attributes('role')).toBe('button')
+    expect(cd.attributes('tabindex')).toBe('0')
+    expect(cd.attributes('aria-label')).toBe('Recharge : Acquis')
     expect(node(w, 's1').attributes('aria-label')).toContain('Acquis')
+  })
+
+  test('l’en-tête : niveau, points à dépenser sur points gagnés', () => {
+    const w = show()
+    expect(w.get('[data-test="level"]').text()).toBe('Niveau 8')
+    expect(w.get('[data-test="points"]').text()).toBe('Points 24 / 32')
+    expect(w.get('.talent-title').text()).toContain('Archer')
   })
 
   test('au centre : l’arme de la classe (épée, arc, bâton)', async () => {
@@ -83,13 +114,6 @@ describe('TalentScreen : le dessin', () => {
     expect(w.get('[data-test="emblem"]').attributes('data-icon')).toBe('staff')
     await w.setProps({ hero: 'sword' })
     expect(w.get('[data-test="emblem"]').attributes('data-icon')).toBe('sword')
-  })
-
-  test('l’en-tête : niveau, points à dépenser sur points gagnés', () => {
-    const w = show()
-    expect(w.get('[data-test="level"]').text()).toBe('Niveau 8')
-    expect(w.get('[data-test="points"]').text()).toBe('Points 8 / 16')
-    expect(w.get('.talent-title').text()).toContain('Archer')
   })
 
   test('les bannières d’erreur et de réussite', () => {
@@ -108,29 +132,33 @@ describe('TalentScreen : le panneau de détail', () => {
   })
 
   test('un nœud achetable : effet, coût et bouton « Acheter »', async () => {
-    const w = await pick(show(), 's1cd2')
+    const w = await pick(show(), 'roll.p2')
     expect(w.get('[data-test="status"]').text()).toBe('Achetable')
-    expect(w.get('[data-test="effect"]').text()).toContain('recharge −5 %')
+    expect(w.get('[data-test="effect"]').text()).toContain('+0,1 s d’invulnérabilité')
     expect(w.get('[data-test="cost"]').text()).toBe('Coût 2 points')
     const buy = w.get('[data-action="buy"]')
     expect(buy.text()).toBe('Acheter · 2 points')
     expect(buy.attributes('disabled')).toBeUndefined()
-    expect(node(w, 's1cd2').classes()).toContain('selected')
+    expect(node(w, 'roll.p2').classes()).toContain('selected')
   })
 
   test('acheter demande le nœud choisi au parent', async () => {
-    const w = await pick(show(), 's1cd2')
+    const w = await pick(show(), 'roll.p2')
     await w.get('[data-action="buy"]').trigger('click')
-    expect(w.emitted('buy')).toEqual([['s1cd2']])
+    expect(w.emitted('buy')).toEqual([['roll.p2']])
   })
 
-  test('une pièce maîtresse coûte 3 points', async () => {
-    const w = await pick(show(), 'hp8')
+  test('un notable coûte 3 points, une clé de voûte 4', async () => {
+    const w = show({ state: heroState(8, [...OWNED, 'roll.p2']) })
+    await pick(w, 'roll.nB')
     expect(w.get('[data-test="cost"]').text()).toBe('Coût 3 points')
+    expect(w.get('[data-test="status"]').text()).toBe('Achetable')
+    await pick(w, 'gk0R')
+    expect(w.get('[data-test="cost"]').text()).toBe('Coût 4 points')
   })
 
   test('pas assez de points : combien il en manque, bouton bloqué', async () => {
-    const w = await pick(show({ state: heroState(8, SPENT_16) }), 's1cd2')
+    const w = await pick(show({ state: heroState(2, OWNED) }), 'roll.p2')
     expect(w.get('[data-test="status"]').text()).toBe('Pas assez de points')
     expect(w.get('[data-test="reason"]').text()).toContain('Il te manque 2 points')
     expect(w.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
@@ -139,47 +167,61 @@ describe('TalentScreen : le panneau de détail', () => {
   })
 
   test('un point qui manque s’écrit au singulier', async () => {
-    const state = heroState(8, SPENT_16, { points: { total: 17, spent: 16 } })
-    const w = await pick(show({ state }), 's1cd2')
+    const state = heroState(2, OWNED, { points: { total: 9, spent: 8 } })
+    const w = await pick(show({ state }), 'roll.p2')
     expect(w.get('[data-test="reason"]').text()).toContain('Il te manque 1 point :')
   })
 
   test('un nœud non relié : il faut d’abord le relier', async () => {
-    const w = await pick(show(), 's2cd2')
+    const w = await pick(show(), 'volley.p1')
     expect(w.get('[data-test="reason"]').text()).toContain('Relie-le d’abord')
     expect(w.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
   })
 
-  test('une compétence pas encore ajoutée : « Arrive bientôt »', async () => {
-    const w = await pick(show(), 's1u1')
+  test('un nœud sans effet géré, ou une compétence à venir : « Arrive bientôt »', async () => {
+    const w = await pick(show(), 'roll.nA')
     expect(w.get('[data-test="status"]').text()).toBe('Bientôt')
     expect(w.get('[data-action="buy"]').text()).toBe('Arrive bientôt')
+    expect(w.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
+    await pick(w, 'retreat')
+    expect(w.get('.talent-name').text()).toContain('Repli')
     expect(w.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
   })
 
   test('un nœud acquis : « Acquis », sans bouton d’achat', async () => {
-    const w = await pick(show(), 'hp1')
+    const w = await pick(show(), 'roll.cd')
     expect(w.find('[data-action="buy"]').exists()).toBe(false)
     expect(w.get('[data-test="owned"]').text()).toContain('Acquis')
   })
 
+  test('un bonus de compétence dort quand une autre compétence occupe l’emplacement, pas un bonus général', async () => {
+    const state = heroState(8, OWNED, { build: { slots: [1, 0, 0], talents: OWNED } })
+    const w = show({ state })
+    await pick(w, 'roll.p1')
+    expect(w.get('[data-test="dormant"]').text()).toContain('dort')
+    await pick(w, 'g0L0')
+    expect(w.find('[data-test="dormant"]').exists()).toBe(false)
+    const awake = await pick(show(), 'roll.p1')
+    expect(awake.find('[data-test="dormant"]').exists()).toBe(false)
+  })
+
   test('pendant une demande, on ne peut plus acheter', async () => {
-    const w = await pick(show({ busy: true }), 's1cd2')
+    const w = await pick(show({ busy: true }), 'roll.p2')
     expect(w.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
     expect(w.get('[data-action="buy"]').text()).toBe('Achat…')
   })
 
   test('un autre héros remet la sélection à zéro', async () => {
-    const w = await pick(show(), 's1cd2')
+    const w = await pick(show(), 'roll.p2')
     await w.setProps({ hero: 'mage' })
     expect(w.find('[data-test="hint"]').exists()).toBe(true)
   })
 
   test('au clavier : Entrée et espace choisissent un nœud', async () => {
     const w = show()
-    await node(w, 's1cd2').trigger('keydown', { key: 'Enter' })
-    expect(w.get('[data-test="effect"]').text()).toContain('recharge')
-    await node(w, 'hp1').trigger('keydown', { key: ' ' })
+    await node(w, 'roll.p2').trigger('keydown', { key: 'Enter' })
+    expect(w.get('[data-test="effect"]').text()).toContain('invulnérabilité')
+    await node(w, 'roll.cd').trigger('keydown', { key: ' ' })
     expect(w.find('[data-test="owned"]').exists()).toBe(true)
   })
 })
@@ -192,7 +234,7 @@ describe('TalentScreen : équiper une compétence', () => {
   })
 
   test('si un autre choix occupe l’emplacement, on propose de remettre la base', async () => {
-    const state = heroState(8, SPENT_8, { build: { slots: [1, 0, 0], talents: SPENT_8 } })
+    const state = heroState(8, OWNED, { build: { slots: [1, 0, 0], talents: OWNED } })
     const w = await pick(show({ state }), 's1')
     const equip = w.get('[data-action="equip"]')
     expect(equip.text()).toBe('Équiper à l’emplacement 1')
@@ -201,7 +243,7 @@ describe('TalentScreen : équiper une compétence', () => {
   })
 
   test('un bonus ne s’équipe pas', async () => {
-    const w = await pick(show(), 'hp1')
+    const w = await pick(show(), 'roll.cd')
     expect(w.find('[data-action="equip"]').exists()).toBe(false)
     expect(w.find('[data-test="equipped"]').exists()).toBe(false)
   })
@@ -254,6 +296,7 @@ describe('TalentScreen : remise à zéro', () => {
 
 describe('TalentScreen : retour, zoom, glissement', () => {
   const transformOf = (w: ReturnType<typeof show>) => w.get('.talent-tree > g').attributes('transform')!
+  const scaleOf = (w: ReturnType<typeof show>) => Number(/scale\(([\d.]+)\)/.exec(transformOf(w))![1])
   // Le recentrage du montage n'est dessiné qu'au rendu suivant.
   const shown = async () => {
     const w = show()
@@ -267,14 +310,21 @@ describe('TalentScreen : retour, zoom, glissement', () => {
     expect(w.emitted('back')).toHaveLength(1)
   })
 
-  test('les boutons de zoom changent l’échelle, « tout voir » la rétablit', async () => {
+  test('on ouvre sur le centre de l’arbre ; « Tout voir » montre l’arbre entier', async () => {
     const w = await shown()
-    const before = transformOf(w)
-    await w.get('[data-action="zoom-in"]').trigger('click')
-    expect(transformOf(w)).not.toBe(before)
-    await w.get('[data-action="zoom-out"]').trigger('click')
+    const focus = scaleOf(w)
     await w.get('[data-action="fit"]').trigger('click')
-    expect(transformOf(w)).toBe(before)
+    expect(scaleOf(w)).toBeLessThan(focus)
+    expect(scaleOf(w)).toBeGreaterThan(0.2)
+  })
+
+  test('les boutons de zoom changent l’échelle', async () => {
+    const w = await shown()
+    const before = scaleOf(w)
+    await w.get('[data-action="zoom-in"]').trigger('click')
+    expect(scaleOf(w)).toBeGreaterThan(before)
+    await w.get('[data-action="zoom-out"]').trigger('click')
+    expect(scaleOf(w)).toBeCloseTo(before)
   })
 
   test('la molette zoome', async () => {
@@ -291,11 +341,11 @@ describe('TalentScreen : retour, zoom, glissement', () => {
     await stage.trigger('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 })
     await stage.trigger('pointermove', { pointerId: 1, clientX: 160, clientY: 130 })
     expect(transformOf(w)).not.toBe(before)
-    await node(w, 'hp1').trigger('click')
+    await node(w, 'roll.cd').trigger('click')
     expect(w.find('[data-test="hint"]').exists()).toBe(true)
     await stage.trigger('pointerup', { pointerId: 1, clientX: 160, clientY: 130 })
     await new Promise((resolve) => setTimeout(resolve, 5))
-    await node(w, 'hp1').trigger('click')
+    await node(w, 'roll.cd').trigger('click')
     expect(w.find('[data-test="hint"]').exists()).toBe(false)
   })
 
@@ -304,7 +354,7 @@ describe('TalentScreen : retour, zoom, glissement', () => {
     const stage = w.get('[data-test="stage"]')
     await stage.trigger('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 })
     await stage.trigger('pointermove', { pointerId: 1, clientX: 102, clientY: 101 })
-    await node(w, 'hp1').trigger('click')
+    await node(w, 'roll.cd').trigger('click')
     expect(w.find('[data-test="hint"]').exists()).toBe(false)
   })
 

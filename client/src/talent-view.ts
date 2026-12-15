@@ -6,7 +6,7 @@ export interface View {
   k: number
 }
 
-export const MIN_ZOOM = 0.35
+export const MIN_ZOOM = 0.2
 export const MAX_ZOOM = 2.6
 
 export const clampZoom = (k: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k))

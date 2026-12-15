@@ -38,7 +38,7 @@ describe('startRaid', () => {
   })
 
   test('le build du héros fixé par le serveur est lu ; un serveur d’avant les builds donne celui de base', async () => {
-    const boosted = { slots: [0, 0, 0], talents: ['hp1'] }
+    const boosted = { slots: [0, 0, 0], talents: ['g0R0'] }
     expect((await startRaid('tok', 'x', fakeFetch(201, { ...started, build: boosted }))).build).toEqual(boosted)
     const { build: _omitted, ...old } = started
     expect((await startRaid('tok', 'x', fakeFetch(201, old))).build).toEqual({ slots: [0, 0, 0], talents: [] })

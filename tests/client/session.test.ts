@@ -65,7 +65,7 @@ describe('RaidSession', () => {
   })
 
   test('avec un build : le héros en profite, et le replay l’annonce pour que le serveur rejoue la même partie', () => {
-    const build = { slots: [0, 0, 0] as [number, number, number], talents: ['hp1', 'spd1'] }
+    const build = { slots: [0, 0, 0] as [number, number, number], talents: ['g0R0', 'g0L0'] }
     const script = scriptedWin(7)
     const session = new RaidSession(demoRoom(), script.seed, 'sword', build)
     expect(session.state.hero.hp).toBe(127)

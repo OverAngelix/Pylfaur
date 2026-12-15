@@ -32,7 +32,10 @@
 .talent-body { fill: #141214; stroke: #4a4345; stroke-width: 3; }
 .talent-inner { fill: #0a090c; }
 .talent-icon { color: #8d8278; pointer-events: none; }
-.talent-label { fill: var(--ink-soft); font: 700 13px var(--font-display); letter-spacing: 0.04em; text-anchor: middle; pointer-events: none; }
+.talent-label { fill: var(--ink-soft); font: 700 13px var(--font-display); letter-spacing: 0.04em; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #08070a; stroke-width: 4px; stroke-linejoin: round; }
+.talent-node.kind-base .talent-label, .talent-node.kind-skill .talent-label { fill: #fff; font-size: 17px; font-weight: 800; stroke-width: 5px; }
+.talent-node[data-status='sealed'] .talent-label, .talent-node[data-status='locked'] .talent-label { fill: #8d8278; }
+.talent-node.kind-base .talent-label { fill: #fff; }
 
 .talent-node[data-status='owned'] .talent-body, .talent-node[data-status='root'] .talent-body { fill: #1b261a; stroke: var(--hero); filter: drop-shadow(0 0 7px var(--hero)); }
 .talent-node[data-status='owned'] .talent-inner, .talent-node[data-status='root'] .talent-inner { fill: var(--hero); }
@@ -47,7 +50,9 @@
 .talent-node[data-status='sealed'] .talent-icon { color: #5a5256; }
 .talent-node.kind-hub .talent-body { stroke-width: 4; }
 .talent-node.kind-hub .talent-icon { color: var(--hero); filter: drop-shadow(0 0 5px var(--hero)); }
-.talent-node.kind-strong .talent-body { stroke-width: 4.5; }
+.talent-node.kind-key .talent-body { stroke-width: 4.5; }
+.talent-node.kind-key:not([data-status='owned']):not([data-status='available']) .talent-body { stroke: #a8454b; }
+.talent-node.kind-notable:not([data-status='owned']):not([data-status='available']):not([data-status='sealed']) .talent-body { stroke: #6a6063; }
 @keyframes talent-pulse { 50% { stroke: #fff2c8; filter: drop-shadow(0 0 8px var(--amber)); } }
 
 .talent-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; }
@@ -70,6 +75,7 @@
 .talent-cost { margin: 0; }
 .talent-cost .chip b { color: var(--hero); }
 .talent-reason { margin: 0; font-size: 14px; font-weight: 700; color: #ffb48f; }
+.talent-dormant { margin: 0; font-size: 13px; font-weight: 700; color: #e4c477; }
 .talent-buy, .talent-equip { min-height: 52px; }
 .talent-owned { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; color: var(--hero); }
 .talent-owned .icon { width: 20px; height: 20px; }
