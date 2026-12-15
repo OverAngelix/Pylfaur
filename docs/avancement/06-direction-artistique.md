@@ -128,13 +128,13 @@ Demandé par l'utilisateur : voir et placer les éléments en 3D, les pièges et
 
 Choix de l'utilisateur : éclats anguleux et lueurs nettes, dans l'esprit béton futuriste ; chaque effet à la couleur de celui qui le lance ; une page `/model/effets` pour les voir un par un. Tout est fabriqué par le code, aucun fichier à télécharger.
 
-### 5a · Socle de particules et projectiles (à valider)
+### 5a · Socle de particules et projectiles (validé)
 
 - [x] Système de particules commun, une forme par famille dessinée en groupe (éclat, étincelle, halo, fumée, pièce) : cinq appels de dessin au plus au lieu d'un par particule
 - [x] Flèches (héros et gardien archer) à pointe lumineuse et empennage, orbes à halo (mage, mage noir), boule de feu avec flammes et fumée ; couleur du tireur
 - [x] Traînées des projectiles (aucune avec « Animations réduites » ni en pause)
 - [x] Tests ; vues dans Chrome sans écran
-- [ ] Essai par l'utilisateur
+- [x] Essai par l'utilisateur : validé
 
 ### 5b · Impacts, compétences et page des effets
 
@@ -143,7 +143,8 @@ Choix de l'utilisateur : éclats anguleux et lueurs nettes, dans l'esprit béton
 - [x] Gardiens : départ des tirs et des coups, « + » montant des gardiens soignés ; victoire (pièces et halo) et défaite
 - [x] Page `/model/effets` : un bouton par effet, chacun jouant un petit raid avec la vraie simulation
 - [x] Tests ; chaque effet vu dans Chrome sans écran
-- [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
+- [x] Essai par l'utilisateur : validé
+- [ ] Fluidité mesurée sur un vrai téléphone
 
 ## Lot 6 · Interface médiévale futuriste
 
