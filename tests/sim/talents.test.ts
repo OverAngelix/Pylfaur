@@ -167,8 +167,8 @@ describe('validateBuild', () => {
   })
 
   test('on peut entrer dans un bras par un anneau : les chemins comptent, pas l’ordre d’achat', () => {
-    expect(validateBuild('sword', build(['hp2', 's1cd1']), 50).ok).toBe(true) // hp2 touche s1cd1, qui touche s1
-    expect(validateBuild('sword', build(['s1cd1', 'hp2', 'hp1']), 50).ok).toBe(true)
+    expect(validateBuild('sword', build(['hp2', 's1pow1']), 50).ok).toBe(true) // hp2 touche s1pow1, qui touche s1
+    expect(validateBuild('sword', build(['s1pow1', 'hp2', 'hp1']), 50).ok).toBe(true)
     expect(validateBuild('sword', build(['hp3', 'hp2', 'hp1']), 50).ok).toBe(true)
     expect(validateBuild('sword', build(['hp3', 'hp2']), 50).ok).toBe(false) // hp2 ne touche ni le moyeu ni un nœud acquis relié
   })

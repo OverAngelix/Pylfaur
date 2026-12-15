@@ -116,11 +116,12 @@ function buildTree(hero: HeroId): Tree {
   ring('hp', 'maxHp')
   ring('dmg', 'damage')
   ring('spd', 'speed')
-  // Chaque anneau touche les bras voisins : on entre dans un bras par l'anneau, et inversement.
+  // Chaque anneau touche les deux bras voisins, par la voie qui lui fait face (la puissance du bras qui le précède, la recharge de celui qui le
+  // suit, dans le sens des aiguilles d'une montre) : on entre dans un bras par l'anneau, et inversement.
   edges.push(
-    ['hp2', 's1cd1'], ['hp3', 's2cd1'], ['hp5', 's1pow2'], ['hp6', 's2pow2'],
-    ['dmg2', 's2cd1'], ['dmg3', 's3cd1'], ['dmg5', 's2pow2'], ['dmg6', 's3pow2'],
-    ['spd2', 's3cd1'], ['spd3', 's1cd1'],
+    ['hp2', 's1pow1'], ['hp3', 's2cd1'], ['hp5', 's1pow3'], ['hp6', 's2cd3'],
+    ['dmg2', 's2pow1'], ['dmg3', 's3cd1'], ['dmg5', 's2pow3'], ['dmg6', 's3cd3'],
+    ['spd2', 's3pow1'], ['spd3', 's1cd1'],
   )
   return { nodes, edges }
 }
