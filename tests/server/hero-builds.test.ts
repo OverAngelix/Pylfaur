@@ -40,37 +40,37 @@ describe('HeroStore : builds', () => {
   })
 
   test('un build permis est enregistré en forme canonique et relu', () => {
-    expect(store.set(idOf(BOB), 'mage', build(['hp1']))).toEqual({ ok: true })
-    expect(store.get(idOf(BOB), 'mage')).toEqual(build(['hp1']))
+    expect(store.set(idOf(BOB), 'mage', build(['g0L0']))).toEqual({ ok: true })
+    expect(store.get(idOf(BOB), 'mage')).toEqual(build(['g0L0']))
     expect(store.set(idOf(BOB), 'mage', build([]))).toEqual({ ok: true })
     expect(store.get(idOf(BOB), 'mage')).toEqual(DEFAULT_BUILD)
     expect(db.prepare('SELECT COUNT(*) AS n FROM hero_builds').get()).toEqual({ n: 1 })
   })
 
   test('chaque héros et chaque compte ont leur build', () => {
-    store.set(idOf(BOB), 'archer', build(['spd1']))
+    store.set(idOf(BOB), 'archer', build(['g0L0']))
     expect(store.get(idOf(BOB), 'sword')).toEqual(DEFAULT_BUILD)
     expect(store.get(idOf(ALICE), 'archer')).toEqual(DEFAULT_BUILD)
   })
 
-  test('au niveau 1 : 2 points seulement, un second bonus est refusé et rien n’est écrit', () => {
-    const refused = store.set(idOf(BOB), 'sword', build(['hp1', 'hp2']))
+  test('au niveau 1 : 4 points seulement, un notable de plus est refusé et rien n’est écrit', () => {
+    const refused = store.set(idOf(BOB), 'sword', build(['g0R0', 'g0R1', 'g0R2']))
     expect(refused).toMatchObject({ ok: false })
-    expect((refused as { error: string }).error).toContain('4 points dépensés pour 2')
+    expect((refused as { error: string }).error).toContain('7 points dépensés pour 4')
     expect(store.get(idOf(BOB), 'sword')).toEqual(DEFAULT_BUILD)
     expect(db.prepare('SELECT COUNT(*) AS n FROM hero_builds').get()).toEqual({ n: 0 })
   })
 
   test('un talent inconnu ou sans son prérequis est refusé', () => {
     expect(store.set(idOf(BOB), 'sword', build(['nope'])).ok).toBe(false)
-    expect(store.set(idOf(BOB), 'sword', build(['hp2'])).ok).toBe(false)
+    expect(store.set(idOf(BOB), 'sword', build(['g0R1'])).ok).toBe(false)
   })
 
   test('une ligne devenue invalide (arbre retouché, JSON abîmé, trop de points) redonne le build de base : un raid n’est jamais bloqué', () => {
     const id = idOf(BOB)
     const write = (slots: string, talents: string) =>
       db.prepare('INSERT OR REPLACE INTO hero_builds (account_id, hero, slots, talents) VALUES (?, ?, ?, ?)').run(id, 'sword', slots, talents)
-    write('[0,0,0]', '["hp1","hp2"]')
+    write('[0,0,0]', '["g0R0","g0R1","g0R2"]')
     expect(store.get(id, 'sword')).toEqual(DEFAULT_BUILD)
     write('[0,0,0]', '["disparu"]')
     expect(store.get(id, 'sword')).toEqual(DEFAULT_BUILD)
@@ -91,15 +91,15 @@ describe('le build pilote le raid', () => {
 
   test('un build enregistré est fixé au lancement du raid, annoncé au client et rangé sur le raid', async () => {
     const castle = await publishAlice()
-    store.set(idOf(BOB), 'sword', build(['hp1']))
+    store.set(idOf(BOB), 'sword', build(['g0R0']))
     const started = json(await call(BOB, 'POST', '/api/raids/start', { castleId: castle }))
-    expect(started.build).toEqual(build(['hp1']))
-    expect(JSON.parse((db.prepare('SELECT build FROM raids WHERE id = ?').get(started.raidId) as { build: string }).build)).toEqual(build(['hp1']))
+    expect(started.build).toEqual(build(['g0R0']))
+    expect(JSON.parse((db.prepare('SELECT build FROM raids WHERE id = ?').get(started.raidId) as { build: string }).build)).toEqual(build(['g0R0']))
   })
 
   test('le serveur rejoue avec le build : les points de vie en plus se retrouvent dans le résultat', async () => {
     const castle = await publishAlice()
-    store.set(idOf(BOB), 'sword', build(['hp1']))
+    store.set(idOf(BOB), 'sword', build(['g0R0']))
     const started = json(await call(BOB, 'POST', '/api/raids/start', { castleId: castle }))
     const room = roomOf(started.plan as CastlePlan)
     const played = playLikeClient(room, started.seed, go, 'sword', started.build)
@@ -115,7 +115,7 @@ describe('le build pilote le raid', () => {
   test('changer de build en plein raid ne change pas le raid commencé', async () => {
     const castle = await publishAlice()
     const started = json(await call(BOB, 'POST', '/api/raids/start', { castleId: castle }))
-    store.set(idOf(BOB), 'sword', build(['hp1']))
+    store.set(idOf(BOB), 'sword', build(['g0R0']))
     expect(started.build).toEqual(DEFAULT_BUILD)
     const played = playLikeClient(roomOf(started.plan as CastlePlan), started.seed, go, 'sword')
     expect((await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: played.replay })).statusCode).toBe(200)
@@ -126,18 +126,18 @@ describe('le build pilote le raid', () => {
     const room = (plan: unknown) => roomOf(plan as CastlePlan)
 
     const plain = json(await call(BOB, 'POST', '/api/raids/start', { castleId: castle }))
-    const boosted = playLikeClient(room(plain.plan), plain.seed, go, 'sword', build(['hp1']))
+    const boosted = playLikeClient(room(plain.plan), plain.seed, go, 'sword', build(['g0R0']))
     const tooMuch = await call(BOB, 'POST', `/api/raids/${plain.raidId}/finish`, { replay: boosted.replay })
     expect(tooMuch.statusCode).toBe(400)
     expect(json(tooMuch).reason).toBe('build-mismatch')
 
-    store.set(idOf(BOB), 'sword', build(['hp1']))
+    store.set(idOf(BOB), 'sword', build(['g0R0']))
     const withBuild = json(await call(BOB, 'POST', '/api/raids/start', { castleId: castle }))
     const forgot = playLikeClient(room(withBuild.plan), withBuild.seed, go, 'sword')
     const tooLittle = await call(BOB, 'POST', `/api/raids/${withBuild.raidId}/finish`, { replay: forgot.replay })
     expect(tooLittle.statusCode).toBe(400)
     expect(json(tooLittle).reason).toBe('build-mismatch')
-    const right = playLikeClient(room(withBuild.plan), withBuild.seed, go, 'sword', build(['hp1']))
+    const right = playLikeClient(room(withBuild.plan), withBuild.seed, go, 'sword', build(['g0R0']))
     expect((await call(BOB, 'POST', `/api/raids/${withBuild.raidId}/finish`, { replay: right.replay })).statusCode).toBe(200)
   })
 
@@ -162,12 +162,12 @@ describe('le build pilote le raid', () => {
 
   test('le replay du journal annonce le build joué', async () => {
     const castle = await publishAlice()
-    store.set(idOf(BOB), 'sword', build(['hp1']))
+    store.set(idOf(BOB), 'sword', build(['g0R0']))
     const started = json(await call(BOB, 'POST', '/api/raids/start', { castleId: castle }))
     const played = playLikeClient(roomOf(started.plan as CastlePlan), started.seed, go, 'sword', started.build)
     await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: played.replay })
     const replay = json(await call(BOB, 'GET', `/api/raids/${started.raidId}/replay`))
-    expect(replay.replay.build).toEqual(build(['hp1']))
+    expect(replay.replay.build).toEqual(build(['g0R0']))
     expect(replay.result).toEqual(runRaid(roomOf(started.plan as CastlePlan), played.replay))
   })
 })

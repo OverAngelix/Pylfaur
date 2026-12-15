@@ -72,8 +72,8 @@ describe('HeroStore : expérience', () => {
     expect(heroes.xp(idOf(BOB), 'archer')).toBe(1200)
   })
 
-  test('le niveau du héros donne ses points : 2 de plus au niveau 2, de quoi acheter un second bonus', () => {
-    const two: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'hp2'] }
+  test('le niveau du héros donne ses points : 4 de plus au niveau 2, de quoi acheter un notable de plus', () => {
+    const two: HeroBuild = { slots: [0, 0, 0], talents: ['g0R0', 'g0R1', 'g0R2'] }
     expect(heroes.set(idOf(BOB), 'sword', two).ok).toBe(false)
     heroes.addXp(idOf(BOB), 'sword', 52)
     expect(heroes.set(idOf(BOB), 'sword', two)).toEqual({ ok: true })
