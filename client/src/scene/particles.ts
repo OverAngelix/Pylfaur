@@ -3,13 +3,14 @@ import {
   InstancedMesh, LinearFilter, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Euler, TetrahedronGeometry, Vector3,
 } from 'three'
 import type { BufferGeometry, Camera, Scene } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-// Particules des effets d'un raid : une forme par famille, dessinée en une fois (InstancedMesh), soit cinq appels de
+// Particules des effets d'un raid : une forme par famille, dessinée en une fois (InstancedMesh), soit six appels de
 // dessin au plus. Du rendu seulement : le hasard n'y change aucun résultat de la partie.
 
 // shard : éclat anguleux (débris) ; spark : étincelle étirée dans le sens du mouvement ; glow : halo face à la caméra ;
-// smoke : volute qui gonfle ; coin : pièce.
-export const SHAPES = ['shard', 'spark', 'glow', 'smoke', 'coin'] as const
+// smoke : volute qui gonfle ; coin : pièce ; plus : signe de soin, face à la caméra.
+export const SHAPES = ['shard', 'spark', 'glow', 'smoke', 'coin', 'plus'] as const
 export type Shape = (typeof SHAPES)[number]
 
 export const MAX_PARTICLES = 360
@@ -72,12 +73,13 @@ function geometryFor(shape: Shape): BufferGeometry {
   if (shape === 'spark') return new BoxGeometry(1, 0.16, 0.16)
   if (shape === 'glow') return new PlaneGeometry(1, 1)
   if (shape === 'smoke') return new IcosahedronGeometry(0.6, 0)
+  if (shape === 'plus') return mergeGeometries([new PlaneGeometry(1, 0.32), new PlaneGeometry(0.32, 1)])!
   return new CylinderGeometry(0.8, 0.8, 0.3, 10)
 }
 
 function materialFor(shape: Shape): MeshBasicMaterial {
   if (shape === 'glow') return new MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide })
-  if (shape === 'spark') return new MeshBasicMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending })
+  if (shape === 'spark' || shape === 'plus') return new MeshBasicMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide })
   if (shape === 'smoke') return new MeshBasicMaterial({ transparent: true, opacity: 0.34, depthWrite: false })
   return new MeshBasicMaterial()
 }
@@ -100,7 +102,7 @@ export class ParticleSystem {
         mesh.instanceMatrix.setUsage(DynamicDrawUsage)
         mesh.count = 0
         mesh.frustumCulled = false
-        mesh.renderOrder = shape === 'glow' || shape === 'spark' ? 5 : 0
+        mesh.renderOrder = shape === 'glow' || shape === 'spark' || shape === 'plus' ? 5 : 0
         scene.add(mesh)
         return [shape, mesh]
       }),
@@ -159,7 +161,7 @@ export class ParticleSystem {
   }
 
   private draw(camera: Camera): void {
-    const counts: Record<Shape, number> = { shard: 0, spark: 0, glow: 0, smoke: 0, coin: 0 }
+    const counts: Record<Shape, number> = { shard: 0, spark: 0, glow: 0, smoke: 0, coin: 0, plus: 0 }
     const matrix = new Matrix4()
     const turn = new Quaternion()
     const scale = new Vector3()
@@ -178,6 +180,10 @@ export class ParticleSystem {
         scale.setScalar(p.size * (0.8 + 0.4 * t))
         // En mélange additif, assombrir revient à effacer.
         tint.multiplyScalar(1 - t)
+      } else if (p.shape === 'plus') {
+        turn.copy(camera.quaternion)
+        scale.setScalar(p.size * Math.min(1, 4 * t))
+        tint.multiplyScalar(Math.min(1, 2 * (1 - t)))
       } else if (p.shape === 'spark') {
         direction.copy(p.velocity)
         if (direction.lengthSq() > 1e-6) turn.setFromUnitVectors(ahead, direction.normalize())

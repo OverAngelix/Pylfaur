@@ -30,3 +30,9 @@
 }
 .models-viewer button[aria-pressed='true'] { background: #ffd24a; border-color: #ffd24a; color: #2a1b05; text-shadow: none; }
 .models-missing { margin: 0; padding: 24px; text-align: center; }
+
+/* Page des effets : la scène garde la place, les familles de boutons défilent dessous. */
+.effects-stage { overflow: hidden; }
+.effects-viewer footer { max-height: 40%; overflow-y: auto; touch-action: pan-y; gap: 6px; padding: 8px; }
+.effects-group { flex: none; align-self: center; min-width: 84px; margin-left: auto; color: #bbc; font-size: 13px; text-align: right; }
+.effects-viewer .models-strip button:first-of-type { margin-left: 0; }

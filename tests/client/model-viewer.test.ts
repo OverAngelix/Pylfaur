@@ -47,6 +47,7 @@ describe('adresses du lecteur', () => {
     expect(parseModelPath('/model')).toEqual({ page: 'list' })
     expect(parseModelPath('/model/')).toEqual({ page: 'list' })
     expect(parseModelPath('/model/e-chest')).toEqual({ page: 'model', id: 'e-chest' })
+    expect(parseModelPath('/model/effets')).toEqual({ page: 'effects' })
     for (const path of ['/', '/models/e-chest.glb', '/modeles', '/model/a/b']) expect(parseModelPath(path), path).toBeNull()
   })
 })

@@ -137,13 +137,13 @@ describe('RaidEffects', () => {
     expect(drawn(s)).toBeGreaterThan(0)
   })
 
-  test('les particules sont dessinées en groupe : cinq formes, quel que soit leur nombre', () => {
+  test('les particules sont dessinées en groupe : six formes, quel que soit leur nombre', () => {
     const s = setup()
     const before = s.refs.scene.children.length
     s.effects.handle([event('explosion'), event('victory'), event('enemy-down', { guardian: 0 })], s.state)
     run(s, 200)
     expect(s.refs.scene.children.length).toBe(before)
-    expect(pools(s)).toHaveLength(5)
+    expect(pools(s)).toHaveLength(6)
     expect(drawn(s)).toBeGreaterThan(30)
     expect(pools(s).find((m) => m.name === 'fx-coin')!.count).toBeGreaterThan(0)
   })

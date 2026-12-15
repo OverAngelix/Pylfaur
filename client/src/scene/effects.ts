@@ -1,15 +1,18 @@
-import { DoubleSide, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
+import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
 import type { PerspectiveCamera } from 'three'
-import { HEROES, TICK_RATE, UNIT } from '@pylfaur/sim'
+import { GUARDIANS, HEROES, TICK_RATE, UNIT } from '@pylfaur/sim'
 import type { RaidState } from '@pylfaur/sim'
 import type { RaidEvent } from '../game/raid-events.ts'
 import type { SettingsStore } from '../settings.ts'
 import { GUARDIAN_STYLE } from './guardian-style.ts'
 import { MAX_PARTICLES, ParticleSystem } from './particles.ts'
 import type { Shape } from './particles.ts'
+import type { Projectile } from './projectiles.ts'
 import { CHEST_OPEN_MS } from './room-models.ts'
 import { COLORS, SHOT_SPEED, toWorld } from './room-scene.ts'
 import type { SceneRefs } from './room-scene.ts'
+import { SkillEffects } from './skill-effects.ts'
+import { BLINK_VANISH_SECONDS } from './hero-view.ts'
 
 // Effets visuels d'un raid (éclats, secousse, chiffres de dégâts, flashs, petits écrasements). Du rendu seulement :
 // rien ici ne touche à la simulation, et le hasard n'y change aucun résultat.
@@ -30,7 +33,12 @@ const VOLLEY_RELEASE_MS = 500
 const SLASH_WIDTH = 0.8
 const SLASH_SWEEP = (2 * Math.PI) / 3 - SLASH_WIDTH
 const FALL_MS = 450
-const RING_MS = 380
+// Poussière laissée par la charge et la roulade, pendant et juste après le bond.
+const DASH_MS = 260
+// Chaque classe a sa lueur, reprise par ses effets ; le rouge est pour les pièges et la garde du château.
+export const HERO_GLOW = { sword: 0x6fb8ff, archer: 0x56f08a, mage: 0xc99bff } as const
+const EMBER = [0xff8a1f, 0xffd23c, 0xff4a1a] as const
+const SMOKE = 0x3a332e
 
 // Le réglage du jeu, ou celui du système.
 export function motionReduced(settings: SettingsStore): boolean {
@@ -68,7 +76,11 @@ export class RaidEffects {
   private trailClock = 0
   private readonly texts: FloatingText[] = []
   private readonly slash: Mesh<RingGeometry, MeshBasicMaterial>
-  private readonly shockwave: Mesh<RingGeometry, MeshBasicMaterial>
+  private readonly skills: SkillEffects
+  // Projectiles en vol à l'image précédente : quand l'un disparaît, il éclate là où il était.
+  private readonly flying = new Map<Projectile, { x: number; y: number; z: number; color: number }>()
+  private dashMs = 0
+  private facing = Math.PI / 2
   private readonly layer = document.createElement('div')
   private readonly flash = document.createElement('div')
   private readonly random: () => number
@@ -77,7 +89,6 @@ export class RaidEffects {
   private flashAlpha = 0
   private slashAge = SLASH_MS
   private slashFrom = 0
-  private ringAge = RING_MS
   private heroSquash = 0
   private fallAge: number | null = null
   private chestMs = 0
@@ -96,15 +107,14 @@ export class RaidEffects {
     this.layer.append(this.flash)
     container.append(this.layer)
 
-    const flat = (geometry: RingGeometry, color: number) => {
-      const mesh = new Mesh(geometry, new MeshBasicMaterial({ color, transparent: true, side: DoubleSide, depthWrite: false }))
-      mesh.rotation.x = -Math.PI / 2
-      mesh.visible = false
-      refs.scene.add(mesh)
-      return mesh
-    }
-    this.slash = flat(new RingGeometry(0.55, 1, 12, 1, -SLASH_WIDTH / 2, SLASH_WIDTH), 0xffffff)
-    this.shockwave = flat(new RingGeometry(0.75, 1, 40), 0xffd27a)
+    this.slash = new Mesh(
+      new RingGeometry(0.55, 1, 12, 1, -SLASH_WIDTH / 2, SLASH_WIDTH),
+      new MeshBasicMaterial({ color: 0xbfe0ff, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }),
+    )
+    this.slash.rotation.x = -Math.PI / 2
+    this.slash.visible = false
+    refs.scene.add(this.slash)
+    this.skills = new SkillEffects(refs.scene)
   }
 
   get activeParticles(): number {
@@ -153,13 +163,10 @@ export class RaidEffects {
       this.slash.material.opacity = 0.85 * (1 - t * t)
     }
 
-    this.ringAge += delta
-    this.shockwave.visible = this.ringAge < RING_MS
-    if (this.shockwave.visible) {
-      const t = this.ringAge / RING_MS
-      this.shockwave.scale.setScalar(0.3 + 2.2 * Math.sqrt(t))
-      this.shockwave.material.opacity = 0.9 * (1 - t)
-    }
+    this.updateDash(delta)
+    this.updateImpacts()
+    const hero = this.refs.hero.position
+    this.skills.update(delta, { x: hero.x, z: hero.z }, this.refs.heroView?.facing ?? this.facing, this.refs.barrier.visible)
 
     this.updateHero(delta)
     this.updateGuardians(delta)
@@ -190,9 +197,10 @@ export class RaidEffects {
     this.flashAlpha = 0
     this.flash.style.opacity = '0'
     this.slashAge = SLASH_MS
-    this.ringAge = RING_MS
     this.slash.visible = false
-    this.shockwave.visible = false
+    this.skills.clear()
+    this.flying.clear()
+    this.dashMs = 0
     this.heroSquash = 0
     this.fallAge = null
     this.chestMs = 0
@@ -210,11 +218,10 @@ export class RaidEffects {
   dispose(): void {
     this.reset()
     this.layer.remove()
-    this.refs.scene.remove(this.slash, this.shockwave)
-    for (const mesh of [this.slash, this.shockwave]) {
-      mesh.geometry.dispose()
-      mesh.material.dispose()
-    }
+    this.refs.scene.remove(this.slash)
+    this.slash.geometry.dispose()
+    this.slash.material.dispose()
+    this.skills.dispose()
     this.particles.dispose()
   }
 
@@ -236,6 +243,15 @@ export class RaidEffects {
       if (!reduced && event.guardian !== undefined) this.squashed.set(event.guardian, SQUASH_MS)
     }
 
+    const glow = HERO_GLOW[state.heroId]
+    const ring = (color: number, from: number, to: number, life: number, wait = 0, where = at, height = 0.1) => {
+      if (!reduced) this.skills.ring(where, color, from, to, life, wait, height)
+    }
+    const flare = (color: number, size: number, life = 160, where = at, height = 0.45, wait = 0) => {
+      burst({ count: 1, colors: [color], speed: 0, up: 0, gravity: 0, size, life, wait, height, shape: 'glow' }, where)
+    }
+    this.facing = Math.atan2(hero.faceX, hero.faceY)
+
     switch (event.kind) {
       case 'swing': {
         if (reduced) return
@@ -249,18 +265,22 @@ export class RaidEffects {
         flash('255, 40, 40', 0.65)
         shake(0.16)
         if (!reduced) this.heroSquash = SQUASH_MS
-        burst({ count: 8, colors: [COLORS.heroHurt, 0xd63a30], speed: 2.2, up: 2.5 })
+        flare(0xff3b30, 0.9)
+        burst({ count: 9, colors: [0xff5a4a, 0xffc2b0], speed: 3.2, up: 2.4, size: 0.1, life: 380, height: 0.45, shape: 'spark' })
         this.text(here, 1, `-${event.amount ?? 0}`, 'hurt')
         return
       case 'barrier-hit':
-        burst({ count: 10, colors: [COLORS.barrier, 0xffffff], speed: 2.8, up: 1.5, size: 0.08 })
+        if (!reduced) this.skills.hitDome()
+        burst({ count: 10, colors: [COLORS.barrier, 0xffffff], speed: 3, up: 1.5, size: 0.1, life: 320, height: 0.55, shape: 'spark' })
         return
       case 'wood-hit':
+        flare(0xfff0c8, 0.5, 110)
         burst({ count: 5, colors: this.debris(), speed: 1.8, up: 2.5, height: 0.6 })
         return
       case 'wood-break':
         shake(0.07)
-        burst({ count: 18, colors: this.debris(), speed: 2.8, up: 3.5, size: 0.17, life: 750, height: 0.5 })
+        burst({ count: 16, colors: this.debris(), speed: 2.8, up: 3.5, size: 0.17, life: 750, height: 0.5 })
+        burst({ count: 7, colors: [0x8d8880, 0x6f6a63], speed: 0.9, up: 0.7, gravity: -0.4, size: 0.34, life: 700, height: 0.3, shape: 'smoke' })
         return
       case 'enemy-hit':
       case 'enemy-down': {
@@ -270,71 +290,156 @@ export class RaidEffects {
         this.text(at, 1.1, String(event.amount ?? 0), tone)
         if (event.kind === 'enemy-hit') {
           squash()
-          burst({ count: 5, colors: [0xffffff, color], speed: 2.4, up: 2, size: 0.08, height: 0.5 })
+          flare(0xffffff, 0.55, 110)
+          burst({ count: 6, colors: [0xffffff, glow], speed: 3.4, up: 1.8, size: 0.09, life: 300, height: 0.5, shape: 'spark' })
         } else {
           shake(0.09)
-          burst({ count: 22, colors: [color, color, 0xffffff], speed: 3, up: 3.8, size: 0.18, life: 850, height: 0.5 })
+          flare(color, 1.2, 240)
+          ring(color, 0.2, 1, 340)
+          burst({ count: 18, colors: [color, color, 0xffffff], speed: 3, up: 3.8, size: 0.17, life: 850, height: 0.5 })
+          burst({ count: 8, colors: [0xffffff, color], speed: 4, up: 2.5, size: 0.11, life: 420, height: 0.5, shape: 'spark' })
         }
         return
       }
       case 'explosion':
         flash('255, 150, 40', 0.7)
         shake(0.32)
-        if (!reduced) {
-          this.shockwave.position.set(at.x, 0.1, at.z)
-          this.ringAge = 0
-        }
-        burst({ count: 34, colors: [0xff8a1f, 0xffd23c, 0x4a3a32], speed: 4.2, up: 4.5, size: 0.19, life: 800 })
+        flare(0xffd27a, 2.6, 260)
+        ring(0xffd27a, 0.3, 2.5, 380)
+        burst({ count: 22, colors: EMBER, speed: 4.6, up: 4.2, size: 0.13, life: 650, shape: 'spark' })
+        burst({ count: 14, colors: [0x4a3a32, 0x716e69], speed: 3.6, up: 4.5, size: 0.19, life: 800 })
+        burst({ count: 12, colors: [SMOKE, 0x55504a], speed: 1.3, up: 1.6, gravity: -0.6, size: 0.55, life: 1000, height: 0.3, shape: 'smoke' })
         return
       case 'fire':
-        burst({ count: 9, colors: [0xff8a1f, 0xffd23c], speed: 0.8, up: 2, gravity: -1, size: 0.09, life: 600 })
+        burst({ count: 7, colors: EMBER, speed: 0.5, up: 1.7, gravity: -1.2, size: 0.22, life: 520, height: 0.2, shape: 'glow' })
+        burst({ count: 3, colors: [SMOKE], speed: 0.3, up: 1.1, gravity: -0.5, size: 0.28, life: 800, height: 0.6, shape: 'smoke' })
         return
-      case 'heal':
-        burst({ count: 8, colors: [0x8dff9a, 0xe9ffd0], speed: 0.8, up: 1.4, gravity: 0, size: 0.08, life: 650, height: 0.4 })
+      case 'spikes':
+        burst({ count: 6, colors: [0xffffff, 0xff8a70], speed: 2, up: 3, size: 0.08, life: 260, height: 0.15, shape: 'spark' })
         return
-      case 'guard':
-        burst({ count: 14, colors: [COLORS.heroGuard, 0xffffff], speed: 1.6, up: 2, gravity: 2, size: 0.09 })
+      case 'gate-close':
+        burst({ count: 8, colors: [0x8d8880, 0x6f6a63], speed: 1.2, up: 0.6, gravity: 0, size: 0.3, life: 550, height: 0.1, shape: 'smoke' })
         return
-      case 'barrier':
-        burst({ count: 16, colors: [COLORS.barrier], speed: 1.4, up: 2.2, gravity: 1, size: 0.1, life: 700 })
+      case 'blade':
+        burst({ count: 7, colors: [0xffffff, 0xffb37a], speed: 3, up: 2.2, size: 0.09, life: 260, height: 0.4, shape: 'spark' })
+        return
+      case 'glue':
+        burst({ count: 9, colors: [0x9fe04a, 0x6fa82c], speed: 1.2, up: 1.6, size: 0.12, life: 450, height: 0.15 })
+        ring(0x9fe04a, 0.15, 0.6, 320)
+        return
+      case 'enemy-swing':
+        flare(0xff6a52, 0.6, 110)
+        burst({ count: 4, colors: [0xffffff, 0xff6a52], speed: 2.4, up: 1.2, size: 0.08, life: 220, height: 0.5, shape: 'spark' })
+        return
+      case 'enemy-arrow':
+        flare(COLORS.guardianArrow, 0.55, 140)
+        return
+      case 'enemy-bolt':
+        flare(COLORS.guardianSpell, 0.8, 180)
+        return
+      case 'heal': {
+        ring(0x7dff9a, 0.15, 0.8, 420)
+        const cross = { colors: [0x8dff9a, 0xe9ffd0], speed: 0.45, up: 1.1, gravity: -0.3, size: 0.26, life: 900, height: 0.4, shape: 'plus' as const }
+        burst({ ...cross, count: 3 })
+        // Les signes montent surtout des gardiens soignés : ceux qui sont à portée du mage blanc.
+        const healer = event.guardian === undefined ? undefined : state.guardians[event.guardian]
+        const reach = healer ? GUARDIANS[healer.kind].healRadius : 0
+        state.guardians.forEach((g, i) => {
+          if (!healer || i === event.guardian || g.hp <= 0 || Math.hypot(g.x - healer.x, g.y - healer.y) > reach) return
+          burst({ ...cross, count: 6 }, { x: toWorld(g.x), z: toWorld(g.y) })
+        })
+        return
+      }
+      case 'alert':
+        flare(0xffe14d, 0.6, 200, at, 1.2)
+        return
+      case 'arrow':
+      case 'bolt':
+        flare(glow, event.kind === 'bolt' ? 0.8 : 0.5, 140)
         return
       case 'whirlwind':
         shake(0.06)
-        burst({ count: 26, colors: [0xffffff, 0xbcd4ff], speed: 4.5, up: 0.6, gravity: 1, size: 0.09, life: 380, height: 0.45 })
+        if (!reduced) this.skills.whirl(toWorld(skillRadius(state, 'sweep')))
+        ring(glow, 0.3, toWorld(skillRadius(state, 'sweep')), 320)
+        burst({ count: 16, colors: [0xffffff, glow], speed: 5, up: 0.5, gravity: 0, size: 0.11, life: 320, height: 0.45, shape: 'spark' })
+        return
+      case 'guard':
+        // Le bouclier montre la protection : il reste même avec les animations réduites.
+        this.skills.guard((skillTicks(state, 'guard') / TICK_RATE) * 1000)
+        flare(glow, 1, 180)
+        ring(glow, 0.2, 0.75, 260)
+        return
+      case 'barrier':
+        flare(COLORS.barrier, 1.4, 240)
+        ring(COLORS.barrier, 0.2, 1.1, 380)
+        burst({ count: 14, colors: [COLORS.barrier, 0xffffff], speed: 1.2, up: 2.4, gravity: 0.5, size: 0.09, life: 550, height: 0.2, shape: 'spark' })
         return
       case 'charge':
       case 'roll':
-        burst({ count: 14, colors: [0xb8a98c, 0x8d8270], speed: 1.4, up: 1.2, gravity: 3, size: 0.14, height: 0.12 })
+        if (!reduced) this.dashMs = DASH_MS
+        burst({ count: 8, colors: [0xb8a98c, 0x8d8270], speed: 1.3, up: 0.6, gravity: 0, size: 0.32, life: 500, height: 0.12, shape: 'smoke' })
         return
-      case 'volley':
-        // Une seule flèche, lâchée vers le ciel au bout de la charge.
-        burst({ count: 1, colors: [COLORS.heroArrow], speed: 0, up: 9, gravity: 0, size: 0.16, life: 450, height: 0.9, wait: VOLLEY_RELEASE_MS })
-        burst({ count: 6, colors: [COLORS.heroArrow, 0xffffff], speed: 1.2, up: 2, gravity: 1, size: 0.05, life: 300, height: 0.9, wait: VOLLEY_RELEASE_MS })
+      case 'volley': {
+        // La flèche part vers le ciel au bout de la charge, puis les impacts retombent tout autour.
+        const radius = toWorld(skillRadius(state, 'volley'))
+        if (!reduced) this.skills.shootSky(here, VOLLEY_RELEASE_MS)
+        flare(glow, 1, 200, here, 0.9, VOLLEY_RELEASE_MS)
+        ring(glow, 0.4, radius, 520, VOLLEY_RELEASE_MS + 260)
+        for (let i = 0; !reduced && i < 26; i++) {
+          const angle = this.random() * Math.PI * 2
+          const far = Math.sqrt(this.random()) * radius
+          const x = here.x + Math.cos(angle) * far
+          const z = here.z + Math.sin(angle) * far
+          const wait = VOLLEY_RELEASE_MS + 250 + this.random() * 260
+          this.particles.spawn({ shape: 'spark', color: glow, x, y: 2.4, z, vy: -11, size: 0.14, life: 215, wait })
+          this.particles.spawn({ shape: 'glow', color: glow, x, y: 0.12, z, size: 0.35, life: 220, wait: wait + 210 })
+        }
         return
-      case 'disarm':
-        burst({ count: 20, colors: [COLORS.trap.disarmed, 0x9fc4e0], speed: 3.5, up: 1, gravity: 1, size: 0.1, life: 500 })
+      }
+      case 'disarm': {
+        const radius = toWorld(skillRadius(state, 'disarm'))
+        ring(0x7fd8ff, 0.3, radius, 520)
+        ring(0x7fd8ff, 0.2, radius * 0.66, 520, 90)
+        for (const trap of state.traps) {
+          if (trap.disabledTicks <= 0) continue
+          burst({ count: 6, colors: [0x7fd8ff, 0xffffff], speed: 0.9, up: 2, gravity: 0, size: 0.09, life: 450, height: 0.2, shape: 'spark' }, { x: trap.x + 0.5, z: trap.y + 0.5 })
+        }
         return
+      }
       case 'blink': {
-        const puff = { count: 16, colors: [COLORS.heroBolt, 0xffffff], speed: 1.8, up: 1.8, gravity: 1, size: 0.11 }
-        burst(puff, { x: toWorld(hero.fxX), z: toWorld(hero.fxY) })
-        burst(puff, here)
+        const from = { x: toWorld(hero.fxX), z: toWorld(hero.fxY) }
+        const arrive = BLINK_VANISH_SECONDS * 1000
+        if (!reduced) {
+          this.skills.beam(from, glow)
+          this.skills.beam(here, glow, arrive)
+        }
+        const puff = { count: 12, colors: [glow, 0xffffff], speed: 1.8, up: 1.8, gravity: 1, size: 0.11, life: 420, height: 0.4, shape: 'spark' as const }
+        burst(puff, from)
+        burst({ ...puff, wait: arrive }, here)
+        ring(glow, 0.7, 0.1, 260, 0, from)
+        ring(glow, 0.1, 0.9, 320, arrive, here)
         return
       }
       case 'fireball': {
         // La boule met un moment à arriver : ses éclats attendent avec elle.
         const distance = Math.hypot(hero.fxX - hero.fxFromX, hero.fxY - hero.fxFromY)
         const wait = (distance / SHOT_SPEED.fireball / TICK_RATE) * 1000
-        burst(
-          { count: 30, colors: [COLORS.fireball, 0xffd23c, 0xff4a1a], speed: 3.8, up: 3, size: 0.17, life: 600, wait, height: 0.4 },
-          { x: hero.fxX / UNIT, z: hero.fxY / UNIT },
-        )
+        const target = { x: hero.fxX / UNIT, z: hero.fxY / UNIT }
+        const radius = toWorld(skillRadius(state, 'fireball'))
+        flare(0xffa23c, radius * 1.6, 260, target, 0.45, wait)
+        ring(0xffa23c, 0.3, radius, 420, wait, target)
+        burst({ count: 24, colors: EMBER, speed: 3.8, up: 3, size: 0.13, life: 600, wait, height: 0.4, shape: 'spark' }, target)
+        burst({ count: 10, colors: [SMOKE], speed: 1.2, up: 1.4, gravity: -0.6, size: 0.45, life: 900, wait, height: 0.4, shape: 'smoke' }, target)
         return
       }
       case 'victory': {
         flash('255, 210, 60', 0.6)
         const treasure = { x: this.refs.room.treasure.x + 0.5, z: this.refs.room.treasure.y + 0.5 }
+        flare(0xffd23c, 2.4, 500, treasure, 0.6)
+        ring(0xffd23c, 0.3, 2.2, 700, 0, treasure)
         for (let wave = 0; wave < 4; wave++) {
-          burst({ count: 18, colors: [COLORS.treasure, 0xffe27a, 0xe0a010], speed: 2, up: 5.5, size: 0.14, life: 1500, wait: wave * 180, height: 0.5, shape: 'coin' }, treasure)
+          burst({ count: 16, colors: [COLORS.treasure, 0xffe27a, 0xe0a010], speed: 2, up: 5.5, size: 0.14, life: 1500, wait: wave * 180, height: 0.5, shape: 'coin' }, treasure)
+          burst({ count: 4, colors: [0xffe27a], speed: 1, up: 3, gravity: 1, size: 0.3, life: 700, wait: wave * 180, height: 0.6, shape: 'glow' }, treasure)
         }
         return
       }
@@ -343,7 +448,9 @@ export class RaidEffects {
         shake(0.22)
         this.container.classList.add('raid-lost')
         this.fallAge = reduced ? FALL_MS : 0
-        burst({ count: 24, colors: [COLORS.hero[state.heroId], 0xd63a30], speed: 2.4, up: 3.5, size: 0.15, life: 900, height: 0.4 })
+        ring(0xff2f22, 1.6, 0.2, 600)
+        burst({ count: 18, colors: [glow, 0xd63a30], speed: 2.4, up: 3.5, size: 0.15, life: 900, height: 0.4 })
+        burst({ count: 10, colors: [0x2a1614, SMOKE], speed: 0.8, up: 1, gravity: -0.4, size: 0.5, life: 1400, height: 0.2, shape: 'smoke' })
         return
     }
   }
@@ -397,6 +504,29 @@ export class RaidEffects {
     if (this.particles.count >= this.particles.max - TRAIL_RESERVE) return
     const spread = () => (this.random() - 0.5) * size * 0.4
     this.particles.spawn({ shape, color, x: at.x + spread(), y: at.y + spread(), z: at.z + spread(), vy: shape === 'smoke' ? 0.5 : 0, size, life })
+  }
+
+  private updateDash(delta: number): void {
+    if (this.dashMs <= 0 || delta === 0) return
+    this.dashMs -= delta
+    const { x, z } = this.refs.hero.position
+    this.trail({ x, y: 0.18, z }, 0x9c9282, 0.3, 420, 'smoke')
+    this.trail({ x, y: 0.45, z }, 0xffffff, 0.3, 180)
+  }
+
+  private updateImpacts(): void {
+    const { shot, fireball, projectiles } = this.refs
+    for (const projectile of [shot.arrow, shot.bolt, fireball, ...projectiles]) {
+      const last = this.flying.get(projectile)
+      if (projectile.visible) {
+        const { x, y, z } = projectile.position
+        this.flying.set(projectile, { x, y, z, color: projectile.material.color.getHex() })
+      } else if (last) {
+        this.flying.delete(projectile)
+        if (this.options.reducedMotion()) continue
+        this.burst({ x: last.x, z: last.z }, { count: 6, colors: [last.color, 0xffffff], speed: 2.6, up: 1.8, size: 0.09, life: 260, height: last.y, shape: 'spark' })
+      }
+    }
   }
 
   // Écrasement au coup reçu et bascule à la mort : pour le cylindre de secours, le héros animé a ses propres clips.
@@ -475,4 +605,19 @@ export class RaidEffects {
     }
     this.texts.length = kept
   }
+}
+
+// Valeurs de la compétence jouée, lues dans la simulation : les effets ont la portée réelle.
+function skillRadius(state: RaidState, type: 'sweep' | 'volley' | 'disarm' | 'fireball'): number {
+  for (const skill of HEROES[state.heroId].skills) {
+    const effect = skill.effect
+    if (effect.type !== type) continue
+    return effect.type === 'volley' ? effect.range : effect.radius
+  }
+  return UNIT
+}
+
+function skillTicks(state: RaidState, type: 'guard'): number {
+  for (const skill of HEROES[state.heroId].skills) if (skill.effect.type === type) return skill.effect.ticks
+  return TICK_RATE
 }

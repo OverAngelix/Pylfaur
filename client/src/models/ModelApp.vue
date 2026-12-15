@@ -5,6 +5,7 @@ import { HERO_INFO } from '../hero-info.ts'
 import { GROUPS, MODELS, OBJECTS, STYLES, findModel, isCharacter } from './model-catalog.ts'
 import type { ModelEntry } from './model-catalog.ts'
 import { parseModelPath } from './model-route.ts'
+import EffectsApp from './EffectsApp.vue'
 import { ModelViewer, renderThumbnails } from './model-viewer.ts'
 import type { ModelInfo, ViewName } from './model-viewer.ts'
 
@@ -143,6 +144,7 @@ onBeforeUnmount(() => {
   <main v-if="route.page === 'list'" class="models-list">
     <header>
       <h1>Modèles</h1>
+      <a href="/model/effets" data-action="effects" @click.prevent="navigate('/model/effets')">Voir les effets</a>
       <a href="/">Retour au jeu</a>
     </header>
     <section v-for="style in STYLES" :key="style.id" class="models-style">
@@ -160,6 +162,8 @@ onBeforeUnmount(() => {
       </template>
     </section>
   </main>
+
+  <EffectsApp v-else-if="route.page === 'effects'" @back="navigate('/model')" />
 
   <main v-else class="models-viewer" :style="{ background }">
     <template v-if="entry">

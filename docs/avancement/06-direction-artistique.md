@@ -138,9 +138,12 @@ Choix de l'utilisateur : éclats anguleux et lueurs nettes, dans l'esprit béton
 
 ### 5b · Impacts, compétences et page des effets
 
-- [ ] Coups, barricades, explosion de mine ; une forme propre à chaque compétence ; soin, victoire, défaite
-- [ ] Page `/model/effets` : un bouton par effet
-- [ ] Tests ; vues dans Chrome sans écran ; essai par l'utilisateur
+- [x] Coups (lueur et étincelles), barricades (éclats et poussière), mine (souffle, onde, fumée), pièges (étincelles des pointes et de la lame, flammes, gouttes de toile)
+- [x] Une forme propre à chaque compétence : lames du tourbillon, bouclier de la garde, traînée de la charge et de la roulade, flèche vers le ciel puis pluie d'impacts, onde du désamorçage, déchirures de l'éclair, dôme de la barrière ; les projectiles éclatent à l'arrivée
+- [x] Gardiens : départ des tirs et des coups, « + » montant des gardiens soignés ; victoire (pièces et halo) et défaite
+- [x] Page `/model/effets` : un bouton par effet, chacun jouant un petit raid avec la vraie simulation
+- [x] Tests ; chaque effet vu dans Chrome sans écran
+- [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
 
 ## Lot 6 · Interface médiévale futuriste
 
