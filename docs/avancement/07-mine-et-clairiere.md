@@ -57,6 +57,23 @@ Donner une raison de revenir entre deux raids sans clic ni mini-jeu : des mineur
 
 Le rythme du joueur assidu reste proche de la cible d'avant l'Atelier ; les seuils des tests ont été desserrés de peu (niveau 3 : 2,2 jours au plus, niveau 5 : 4,5).
 
-### 4g-2 · Atelier en carte 2D
+### 4g-2 · Atelier en carte 2D (plan validé)
 
-- [ ] À planifier après validation du tableau d'économie de 4g-1
+Décisions de l'utilisateur : carte en **canevas 2D** (pas de second rendu WebGL) ; **la grille varie d'un compte à l'autre** (graine tirée du compte, plus la profondeur : point d'entrée, forme du creusage, veines de minerai) ; résumé « depuis ta dernière visite » en 4g-2b ; **sons de l'Atelier** en 4g-2b ; découpage en 4g-2a puis 4g-2b, validation entre les deux.
+
+Principes : le client dessine l'état exact du serveur (il rejoue `advanceMine` et `advanceWood` du paquet `sim` avec l'heure du serveur) ; un mineur met 15 minutes réelles par case, donc le pic tourne en boucle avec une barre de progression et le mineur marche seulement quand une case s'ouvre ; la variation de la grille est décorative (chaque case rapporte autant) ; animations réduites = image fixe ; le rendu se libère au démontage et se met en pause onglet caché.
+
+#### 4g-2a · Mine et socle
+
+- [x] `sim` : `mineLayout(seed, profondeur)` (entrée, ordre de creusage de proche en proche, veines), `mineSeedOf(compte)`, durées restantes (`mineRemainingMs`, `stockFullMs`)
+- [x] Serveur : la vue de l'Atelier ajoute `nowMs`, `woodAtMs`, `mine.atMs` et `mine.seed`
+- [x] Client : `scene/workshop-map.ts` (disposition portrait et paysage, état dérivé du temps, mineurs et leurs cibles) et classe canevas ; mine dessinée, mineurs animés, transition de descente ; compteurs en direct, « grille finie dans… » ; profil rafraîchi chaque minute sur l'écran
+- [x] Tests (ordre de creusage, disposition, état dérivé, dessin sur faux contexte, cycle de vie) ; `tests/client/fake-canvas.ts` partagé
+- [x] Vérifié au rendu réel avec Chrome sans interface (mine en cours, grille finie, grille plus profonde) ; à essayer en vrai sur ordinateur et téléphone
+
+#### 4g-2b · Clairière, entrepôt et finitions
+
+- [ ] Clairière animée (arbres, bûcherons) ; entrepôt avec jauges, agrandissement par appui ; panneau d'actions par zone
+- [ ] Résumé « depuis ta dernière visite »
+- [ ] Sons de l'Atelier (synthétiseur de `engine/tools/sounds/`) : embauche, descente, agrandissement
+- [ ] Animations réduites, essai sur mobile, `CLAUDE.md` et suivi à jour
