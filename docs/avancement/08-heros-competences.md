@@ -95,9 +95,16 @@ Règle : **les trois compétences d'un emplacement répondent au même besoin de
 | --- | --- | --- | --- |
 | **Épéiste** · casser et tenir | **Frapper** : Tourbillon · Séisme (onde qui étourdit) · Frappe fatale (un gros coup d'épée) | **Tenir** : Garde · Second souffle (soin) · Soif de sang (les coups donnés rendent de la vie) | **Engager** : Charge · Fureur (attaque plus rapide et plus forte, sur une durée) · Territoire divin (invoque un petit allié temporaire) |
 | **Archer** · voir, tirer, piéger | **Se déplacer** : Roulade · Repli (grosse flèche puis recul) · Camouflage | **Tirer** : Salve · Flèche entravante (les 5 prochaines flèches immobilisent) · Colère de foudre (flèche à travers la salle, très long temps de recharge) | **Pièges et poisons** : Désamorçage · Piège de chasseur (3 pièges posés dans la pièce, jusqu'à 6) · Flèche de poison (X flèches sur X gardiens proches, dégâts sur la durée) |
-| **Mage** · feu, givre, foudre | **Frapper** : Boule de feu · Nova de givre (ralentit) · Chaîne d'éclair (rebondit sur X gardiens selon la distance) | **Manœuvrer** : Éclair (X cases devant lui, X grandit) · Faille (attire les gardiens à moins de 4,5 cases pendant 2 s, combo avec la Boule de feu) · Emprise (contrôle un gardien de la pièce, 10 s au début) | **Se protéger** : Barrière · Sanctuaire (zone qui soigne et ralentit) · Brise-temps (fige les gardiens X secondes, ils peuvent subir des dégâts) |
+| **Mage** · feu, givre, foudre | **Frapper** : Boule de feu · Nova de givre (ralentit) · Chaîne d'éclair (rebondit sur X gardiens selon la distance) | **Manœuvrer** : Flash (téléportation de X cases devant lui, X grandit) · Faille (attire les gardiens à moins de 4,5 cases pendant 2 s, combo avec la Boule de feu) · Emprise (contrôle un gardien de la pièce, 10 s au début) | **Se protéger** : Barrière · Sanctuaire (zone qui soigne et ralentit) · Brise-temps (fige les gardiens X secondes, ils peuvent subir des dégâts) |
 
-À confirmer : « Pas d'ombre » n'est plus une compétence ; je l'ai gardé comme nœud notable d'Éclair (« tu traverses les murs »).
+Le téléport du mage s'appelle **Flash** (ancien « Éclair », renommé pour ne plus ressembler à la Chaîne d'éclair) ; « traverser les murs » est un nœud notable (« Flash spectral »).
+
+### Dégâts et points
+
+- **Repères :** points de vie des gardiens mage noir 3, soldat 4, prêtre 4, archer 4,5, bouclier 12, chef 18 ; coup de base du héros = 1 (l'épéiste en donne 2,5 par seconde). Règle retenue : une compétence de dégâts doit **tuer un petit gardien en un coup** et entamer sérieusement le bouclier ou le chef. Valeurs revues dans la maquette : Tourbillon 3 (2 aujourd'hui), Séisme 2, Frappe fatale 12, Salve 2 (1), Repli 5, Colère de foudre 10, Piège de chasseur 5 par piège, Boule de feu 5 (3), Nova de givre 2, Chaîne d'éclair 4 puis 3 puis 2. Les trois compétences de base montent donc aussi : à régler avec `npm run balance` à l'étape de chaque héros.
+- **Clés de voûte :** chaque compétence en a deux (un grand avantage payé par un inconvénient, qui change souvent sa nature : le Séisme devient une onde en ligne, la Boule de feu fait exploser les gardiens qui brûlent, le Désamorçage fait frapper les pièges…).
+- **Points :** la maquette compte **3 points par niveau** (150 au niveau 50) pour un arbre complet de 321 points (121 nœuds). À 2 points par niveau, un joueur au niveau 50 n'aurait que 31 % de l'arbre. À valider avant de changer `POINTS_PER_LEVEL`.
+- **Bonus généraux :** les soins du mage n'avaient pas de sens (seul le Sanctuaire soigne) ; remplacés par des bonus de durée des statuts (ralentissement, brûlure, étourdissement).
 
 ### Mécaniques à ajouter dans la simulation
 
