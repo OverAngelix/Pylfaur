@@ -1,10 +1,12 @@
-import { BoxGeometry, CylinderGeometry, DoubleSide, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
-import type { BufferGeometry, PerspectiveCamera } from 'three'
+import { DoubleSide, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
+import type { PerspectiveCamera } from 'three'
 import { HEROES, TICK_RATE, UNIT } from '@pylfaur/sim'
 import type { RaidState } from '@pylfaur/sim'
 import type { RaidEvent } from '../game/raid-events.ts'
 import type { SettingsStore } from '../settings.ts'
 import { GUARDIAN_STYLE } from './guardian-style.ts'
+import { MAX_PARTICLES, ParticleSystem } from './particles.ts'
+import type { Shape } from './particles.ts'
 import { CHEST_OPEN_MS } from './room-models.ts'
 import { COLORS, SHOT_SPEED, toWorld } from './room-scene.ts'
 import type { SceneRefs } from './room-scene.ts'
@@ -12,7 +14,10 @@ import type { SceneRefs } from './room-scene.ts'
 // Effets visuels d'un raid (éclats, secousse, chiffres de dégâts, flashs, petits écrasements). Du rendu seulement :
 // rien ici ne touche à la simulation, et le hasard n'y change aucun résultat.
 
-export const MAX_PARTICLES = 220
+export { MAX_PARTICLES }
+// Intervalle entre deux traces laissées par un projectile, en ms, et places gardées pour les effets d'impact.
+const TRAIL_MS = 22
+const TRAIL_RESERVE = 100
 // Arrêt sur image à l'impact, en millisecondes, et délai minimal avant le suivant.
 export const HIT_STOP = { 'enemy-hit': 25, 'wood-break': 40, hurt: 55, 'enemy-down': 80, explosion: 120 } as const
 export const HIT_STOP_REST_MS = 160
@@ -32,19 +37,6 @@ export function motionReduced(settings: SettingsStore): boolean {
   return settings.get().reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
 
-interface Particle {
-  mesh: Mesh<BufferGeometry, MeshBasicMaterial>
-  vx: number
-  vy: number
-  vz: number
-  gravity: number
-  size: number
-  age: number
-  life: number
-  // Attente avant d'apparaître, en ms.
-  wait: number
-}
-
 interface Burst {
   count: number
   colors: readonly number[]
@@ -56,7 +48,7 @@ interface Burst {
   life?: number
   wait?: number
   height?: number
-  coin?: boolean
+  shape?: Shape
 }
 
 interface FloatingText {
@@ -72,11 +64,9 @@ export interface RaidEffectsOptions {
 }
 
 export class RaidEffects {
-  private readonly particles: Particle[] = []
+  private readonly particles: ParticleSystem
+  private trailClock = 0
   private readonly texts: FloatingText[] = []
-  private readonly materials = new Map<number, MeshBasicMaterial>()
-  private readonly cube = new BoxGeometry(1, 1, 1)
-  private readonly coin = new CylinderGeometry(0.8, 0.8, 0.3, 12)
   private readonly slash: Mesh<RingGeometry, MeshBasicMaterial>
   private readonly shockwave: Mesh<RingGeometry, MeshBasicMaterial>
   private readonly layer = document.createElement('div')
@@ -100,6 +90,7 @@ export class RaidEffects {
     private readonly options: RaidEffectsOptions,
   ) {
     this.random = options.random ?? Math.random
+    this.particles = new ParticleSystem(refs.scene, this.random)
     this.layer.className = 'fx-layer'
     this.flash.className = 'fx-flash'
     this.layer.append(this.flash)
@@ -117,7 +108,7 @@ export class RaidEffects {
   }
 
   get activeParticles(): number {
-    return this.particles.length
+    return this.particles.count
   }
 
   get shakeOffset(): Readonly<{ x: number; z: number }> {
@@ -140,10 +131,10 @@ export class RaidEffects {
   // À appeler après `updateRoomScene`, qui remet les tailles à zéro : les écrasements s'ajoutent par-dessus.
   update(deltaMs: number, camera: PerspectiveCamera): void {
     const delta = Math.min(100, Math.max(0, deltaMs))
-    const seconds = delta / 1000
     this.sinceHitStop += delta
 
-    this.updateParticles(delta, seconds)
+    this.emitTrails(delta)
+    this.particles.update(delta, camera)
 
     this.trauma *= Math.exp(-delta / 110)
     if (this.trauma < 0.005) this.trauma = 0
@@ -189,8 +180,8 @@ export class RaidEffects {
   }
 
   reset(): void {
-    for (const p of this.particles) this.refs.scene.remove(p.mesh)
-    this.particles.length = 0
+    this.particles.clear()
+    this.trailClock = 0
     for (const text of this.texts) text.node.remove()
     this.texts.length = 0
     this.squashed.clear()
@@ -224,9 +215,7 @@ export class RaidEffects {
       mesh.geometry.dispose()
       mesh.material.dispose()
     }
-    for (const material of this.materials.values()) material.dispose()
-    this.cube.dispose()
-    this.coin.dispose()
+    this.particles.dispose()
   }
 
   private show(event: RaidEvent, state: RaidState, reduced: boolean): void {
@@ -345,7 +334,7 @@ export class RaidEffects {
         flash('255, 210, 60', 0.6)
         const treasure = { x: this.refs.room.treasure.x + 0.5, z: this.refs.room.treasure.y + 0.5 }
         for (let wave = 0; wave < 4; wave++) {
-          burst({ count: 18, colors: [COLORS.treasure, 0xffe27a, 0xe0a010], speed: 2, up: 5.5, size: 0.14, life: 1500, wait: wave * 180, height: 0.5, coin: true }, treasure)
+          burst({ count: 18, colors: [COLORS.treasure, 0xffe27a, 0xe0a010], speed: 2, up: 5.5, size: 0.14, life: 1500, wait: wave * 180, height: 0.5, shape: 'coin' }, treasure)
         }
         return
       }
@@ -363,73 +352,51 @@ export class RaidEffects {
     return this.refs.models ? [0x9a978f, 0x716e69, 0xc5df5c] : [COLORS.barricade, COLORS.barricadeDamaged, 0xb98a55]
   }
 
-  private material(color: number): MeshBasicMaterial {
-    let material = this.materials.get(color)
-    if (!material) {
-      material = new MeshBasicMaterial({ color })
-      this.materials.set(color, material)
-    }
-    return material
-  }
-
   private burst(at: { x: number; z: number }, spec: Burst): void {
-    const count = Math.min(spec.count, MAX_PARTICLES - this.particles.length)
-    for (let i = 0; i < count; i++) {
-      const mesh = new Mesh(spec.coin ? this.coin : (this.cube as BufferGeometry), this.material(spec.colors[i % spec.colors.length]!))
+    for (let i = 0; i < spec.count; i++) {
       const angle = this.random() * Math.PI * 2
       const speed = spec.speed * (0.4 + this.random() * 0.6)
-      const size = (spec.size ?? 0.13) * (0.7 + this.random() * 0.6)
-      mesh.position.set(at.x, spec.height ?? 0.3, at.z)
-      mesh.rotation.set(this.random() * 3, this.random() * 3, this.random() * 3)
-      mesh.scale.setScalar(size)
-      mesh.visible = !spec.wait
-      this.refs.scene.add(mesh)
-      this.particles.push({
-        mesh,
+      this.particles.spawn({
+        shape: spec.shape ?? 'shard',
+        color: spec.colors[i % spec.colors.length]!,
+        x: at.x,
+        y: spec.height ?? 0.3,
+        z: at.z,
         vx: Math.cos(angle) * speed,
         vy: spec.up * (0.5 + this.random() * 0.5),
         vz: Math.sin(angle) * speed,
         gravity: spec.gravity ?? 11,
-        size,
-        age: 0,
+        size: (spec.size ?? 0.13) * (0.7 + this.random() * 0.6),
         life: (spec.life ?? 500) * (0.7 + this.random() * 0.3),
-        wait: spec.wait ?? 0,
+        wait: spec.wait,
       })
     }
   }
 
-  private updateParticles(delta: number, seconds: number): void {
-    let kept = 0
-    for (const p of this.particles) {
-      if (p.wait > 0) {
-        p.wait -= delta
-        p.mesh.visible = p.wait <= 0
-        this.particles[kept++] = p
-        continue
+  // Traînées des projectiles en vol : lueurs derrière les flèches et les orbes, flammes et fumée derrière la boule de feu.
+  private emitTrails(delta: number): void {
+    if (this.options.reducedMotion()) return
+    this.trailClock += delta
+    for (let steps = 0; this.trailClock >= TRAIL_MS && steps < 3; steps++) {
+      this.trailClock -= TRAIL_MS
+      const { shot, fireball, projectiles } = this.refs
+      for (const projectile of [shot.arrow, shot.bolt, ...projectiles]) {
+        if (!projectile.visible) continue
+        const orb = projectile.userData.shape === 'orb'
+        this.trail(projectile.position, projectile.material.color.getHex(), orb ? 0.26 : 0.18, orb ? 220 : 170)
       }
-      p.age += delta
-      if (p.age >= p.life) {
-        this.refs.scene.remove(p.mesh)
-        continue
+      if (fireball.visible) {
+        this.trail(fireball.position, this.random() < 0.5 ? COLORS.fireball : 0xffd23c, 0.42, 260)
+        this.trail(fireball.position, 0x4a3a32, 0.2, 420, 'smoke')
       }
-      p.vy -= p.gravity * seconds
-      p.mesh.position.x += p.vx * seconds
-      p.mesh.position.y += p.vy * seconds
-      p.mesh.position.z += p.vz * seconds
-      // Rebond mou sur le sol.
-      if (p.mesh.position.y < p.size / 2 && p.vy < 0) {
-        p.mesh.position.y = p.size / 2
-        p.vy *= -0.35
-        p.vx *= 0.6
-        p.vz *= 0.6
-      }
-      p.mesh.rotation.x += seconds * 7
-      p.mesh.rotation.z += seconds * 5
-      // Plein pendant la première moitié de sa vie, puis il rétrécit.
-      p.mesh.scale.setScalar(p.size * Math.min(1, 2 * (1 - p.age / p.life)))
-      this.particles[kept++] = p
     }
-    this.particles.length = kept
+    this.trailClock = Math.min(this.trailClock, TRAIL_MS)
+  }
+
+  private trail(at: { x: number; y: number; z: number }, color: number, size: number, life: number, shape: Shape = 'glow'): void {
+    if (this.particles.count >= this.particles.max - TRAIL_RESERVE) return
+    const spread = () => (this.random() - 0.5) * size * 0.4
+    this.particles.spawn({ shape, color, x: at.x + spread(), y: at.y + spread(), z: at.z + spread(), vy: shape === 'smoke' ? 0.5 : 0, size, life })
   }
 
   // Écrasement au coup reçu et bascule à la mort : pour le cylindre de secours, le héros animé a ses propres clips.

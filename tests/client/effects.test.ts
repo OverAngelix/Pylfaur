@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { Mesh, PerspectiveCamera, RingGeometry } from 'three'
+import { InstancedMesh, Mesh, PerspectiveCamera, RingGeometry } from 'three'
 import { createRaid, parseRoom } from '@pylfaur/sim'
 import type { RaidEvent, RaidEventKind } from '../../client/src/game/raid-events.ts'
 import { RAID_EVENT_KINDS } from '../../client/src/game/raid-events.ts'
@@ -26,6 +26,9 @@ function setup(reduced = false) {
   camera.updateMatrixWorld(true)
   return { effects, refs, state, camera }
 }
+
+const pools = (s: ReturnType<typeof setup>) => s.refs.scene.children.filter((o): o is InstancedMesh => o instanceof InstancedMesh && o.name.startsWith('fx-'))
+const drawn = (s: ReturnType<typeof setup>) => pools(s).reduce((sum, mesh) => sum + mesh.count, 0)
 
 afterEach(() => {
   effects?.dispose()
@@ -125,13 +128,54 @@ describe('RaidEffects', () => {
     const s = setup()
     s.state.hero.fxX = s.state.hero.x + 4000
     s.state.hero.fxY = s.state.hero.y
-    const before = s.refs.scene.children.length
     s.effects.handle([event('fireball')], s.state)
-    const added = () => s.refs.scene.children.slice(before)
     s.effects.update(16, s.camera)
-    expect(added().every((m) => !m.visible)).toBe(true)
+    // En attente : comptées, mais pas encore dessinées.
+    expect(s.effects.activeParticles).toBeGreaterThan(0)
+    expect(drawn(s)).toBe(0)
     run(s, 420)
-    expect(added().some((m) => m.visible)).toBe(true)
+    expect(drawn(s)).toBeGreaterThan(0)
+  })
+
+  test('les particules sont dessinées en groupe : cinq formes, quel que soit leur nombre', () => {
+    const s = setup()
+    const before = s.refs.scene.children.length
+    s.effects.handle([event('explosion'), event('victory'), event('enemy-down', { guardian: 0 })], s.state)
+    run(s, 200)
+    expect(s.refs.scene.children.length).toBe(before)
+    expect(pools(s)).toHaveLength(5)
+    expect(drawn(s)).toBeGreaterThan(30)
+    expect(pools(s).find((m) => m.name === 'fx-coin')!.count).toBeGreaterThan(0)
+  })
+
+  test('les projectiles en vol laissent une traînée ; la boule de feu fume ; rien avec les animations réduites', () => {
+    const flying = (reduced: boolean) => {
+      const s = setup(reduced)
+      s.refs.fireball.visible = true
+      s.refs.shot.arrow.visible = true
+      run(s, 100)
+      return s
+    }
+    const s = flying(false)
+    expect(pools(s).find((m) => m.name === 'fx-glow')!.count).toBeGreaterThan(3)
+    expect(pools(s).find((m) => m.name === 'fx-smoke')!.count).toBeGreaterThan(0)
+    s.refs.fireball.visible = false
+    s.refs.shot.arrow.visible = false
+    run(s, 1500)
+    expect(s.effects.activeParticles).toBe(0)
+    s.effects.dispose()
+    expect(pools(s)).toHaveLength(0)
+    expect(flying(true).effects.activeParticles).toBe(0)
+  })
+
+  test('en pause, les particules restent où elles sont et aucune traînée ne s’ajoute', () => {
+    const s = setup()
+    s.refs.shot.bolt.visible = true
+    run(s, 100)
+    const before = s.effects.activeParticles
+    for (let i = 0; i < 10; i++) s.effects.update(0, s.camera)
+    expect(s.effects.activeParticles).toBe(before)
+    expect(drawn(s)).toBeGreaterThan(0)
   })
 
   test('arrêt sur image : aux gros impacts, pas deux fois de suite', () => {

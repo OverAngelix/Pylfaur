@@ -15,6 +15,8 @@ import { HeroView, blinkOrigin } from './hero-view.ts'
 import { buildModelRoom } from './room-models.ts'
 import type { ModelRoom } from './room-models.ts'
 import { TRAP_STYLE } from './trap-style.ts'
+import { createProjectile, disposeProjectile, styleProjectile } from './projectiles.ts'
+import type { Projectile, ProjectileShape } from './projectiles.ts'
 import { poseTrap } from './trap-views.ts'
 import type { TrapLook } from './trap-views.ts'
 
@@ -54,11 +56,12 @@ export const COLORS = {
   hpBack: 0x000000,
   hpFill: 0xe04a4a,
   alert: 0xffe14d,
-  // Projectiles : flèche d'un archer gardien, flèche du héros archer, trait du mage, boule de feu.
-  guardianArrow: 0xffb347,
-  guardianSpell: 0xb06bff,
-  heroArrow: 0xf2e8c4,
-  heroBolt: 0xd7a8ff,
+  // Projectiles, de la couleur de leur tireur : flèche d'un archer gardien (rouge, comme sa corde), sort du mage noir,
+  // flèche du héros archer, trait du mage, boule de feu.
+  guardianArrow: 0xff4a3a,
+  guardianSpell: 0xe070ff,
+  heroArrow: 0x7dffa8,
+  heroBolt: 0xc99bff,
   fireball: 0xff7a1a,
 }
 
@@ -114,10 +117,10 @@ export interface SceneRefs {
   scene: Scene
   guardians: GuardianView[]
   // Projectiles des gardiens : un maillage réutilisé par projectile en vol.
-  projectiles: Mesh[]
+  projectiles: Projectile[]
   // Tir de l'attaque du héros (flèche ou trait magique) et boule de feu en vol.
-  shot: { arrow: Mesh; bolt: Mesh }
-  fireball: Mesh
+  shot: { arrow: Projectile; bolt: Projectile }
+  fireball: Projectile
   // Placé à la position du héros : la caméra et les effets le suivent. Il porte le héros animé, ou le cylindre de
   // secours tant que son modèle manque.
   hero: Group
@@ -250,17 +253,17 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: M
     return { kind: g.kind, body, figure, barBack, barFill, alert }
   })
 
-  const projectile = (geometry: BufferGeometry, color: number): Mesh => {
-    const mesh = new Mesh(geometry, new MeshBasicMaterial({ color }))
+  const projectile = (shape: ProjectileShape, color: number, radius?: number): Projectile => {
+    const mesh = createProjectile(shape, color, radius)
     mesh.visible = false
     scene.add(mesh)
     return mesh
   }
   const shot = {
-    arrow: projectile(new BoxGeometry(0.6, 0.07, 0.07), COLORS.heroArrow),
-    bolt: projectile(new SphereGeometry(0.12, 12, 8), COLORS.heroBolt),
+    arrow: projectile('arrow', COLORS.heroArrow),
+    bolt: projectile('orb', COLORS.heroBolt),
   }
-  const fireball = projectile(new SphereGeometry(0.24, 14, 10), COLORS.fireball)
+  const fireball = projectile('orb', COLORS.fireball, 0.22)
 
   const hero = new Group()
   scene.add(hero)
@@ -414,6 +417,7 @@ function updateModelDecor(refs: SceneRefs, models: ModelRoom, state: RaidState):
 
 // Libère ce que la scène a envoyé à la carte graphique : les modèles, gardés en mémoire, serviront à la suivante.
 export function disposeRoomScene(refs: SceneRefs): void {
+  for (const projectile of [refs.shot.arrow, refs.shot.bolt, refs.fireball, ...refs.projectiles]) disposeProjectile(projectile)
   refs.heroView?.dispose()
   for (const view of refs.guardians) view.figure?.dispose()
   refs.scene.traverse((object) => {
@@ -525,7 +529,7 @@ function updateGuardians(refs: SceneRefs, state: RaidState, alpha: number, secon
 
   // Projectiles des gardiens : on garde un maillage par projectile en vol et on cache les autres.
   while (refs.projectiles.length < state.projectiles.length) {
-    const mesh = new Mesh(new BoxGeometry(0.4, 0.08, 0.08), new MeshBasicMaterial({ color: COLORS.guardianArrow }))
+    const mesh = createProjectile('arrow', COLORS.guardianArrow)
     refs.scene.add(mesh)
     refs.projectiles.push(mesh)
   }
@@ -535,7 +539,8 @@ function updateGuardians(refs: SceneRefs, state: RaidState, alpha: number, secon
     if (!p) return
     mesh.position.set(toWorld(p.x), 0.5, toWorld(p.y))
     mesh.rotation.y = -Math.atan2(p.vy, p.vx)
-    // Une flèche est orange, un sort de mage noir violet.
-    ;(mesh.material as MeshBasicMaterial).color.setHex(p.affinity === 'magic' ? COLORS.guardianSpell : COLORS.guardianArrow)
+    // Flèche d'un archer, ou orbe du mage noir.
+    const magic = p.affinity === 'magic'
+    styleProjectile(mesh, magic ? 'orb' : 'arrow', magic ? COLORS.guardianSpell : COLORS.guardianArrow)
   })
 }

@@ -124,6 +124,24 @@ Demandé par l'utilisateur : voir et placer les éléments en 3D, les pièges et
 - [x] Essai par l'utilisateur : validé
 - [ ] Fluidité mesurée sur un vrai téléphone
 
+## Lot 5 · Effets visuels (plan validé)
+
+Choix de l'utilisateur : éclats anguleux et lueurs nettes, dans l'esprit béton futuriste ; chaque effet à la couleur de celui qui le lance ; une page `/model/effets` pour les voir un par un. Tout est fabriqué par le code, aucun fichier à télécharger.
+
+### 5a · Socle de particules et projectiles (à valider)
+
+- [x] Système de particules commun, une forme par famille dessinée en groupe (éclat, étincelle, halo, fumée, pièce) : cinq appels de dessin au plus au lieu d'un par particule
+- [x] Flèches (héros et gardien archer) à pointe lumineuse et empennage, orbes à halo (mage, mage noir), boule de feu avec flammes et fumée ; couleur du tireur
+- [x] Traînées des projectiles (aucune avec « Animations réduites » ni en pause)
+- [x] Tests ; vues dans Chrome sans écran
+- [ ] Essai par l'utilisateur
+
+### 5b · Impacts, compétences et page des effets
+
+- [ ] Coups, barricades, explosion de mine ; une forme propre à chaque compétence ; soin, victoire, défaite
+- [ ] Page `/model/effets` : un bouton par effet
+- [ ] Tests ; vues dans Chrome sans écran ; essai par l'utilisateur
+
 ## Lot 6 · Interface médiévale futuriste
 
 Demandée par l'utilisateur : revoir toute la DA du jeu, en commençant par le menu. Un premier essai (thème clair repeint en sombre) a été refusé ; parmi trois maquettes (citadelle de nuit, bastion d'aube héraldique, table de guerre holographique), choix de la **citadelle de nuit**, sans l'anneau autour de la lune, avec plus d'éléments futuristes et des boutons bien contrastés (fonds pleins, pas de texte posé sur le décor).
@@ -190,4 +208,3 @@ Plan validé par l'utilisateur avec les options recommandées : jauge de vie ver
 
 ## Lots suivants (plan à valider)
 
-- [ ] 5 · Effets visuels, dans le code du jeu
