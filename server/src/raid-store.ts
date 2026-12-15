@@ -11,8 +11,7 @@ import {
   checkRaidAllowed,
   isHeroId,
   lootOf,
-  materialsLoot,
-  regenerateMaterials,
+  raidLoot,
   regenerateTreasure,
   runRaid,
   settleRaid,
@@ -23,6 +22,7 @@ import {
 import type { CastlePlan, HeroId, RaidRefusal, RaidResult, Replay, Room } from '@pylfaur/sim'
 import type { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'
+import { WorkshopStore } from './workshop-store.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -105,9 +105,9 @@ export interface Settlement {
   // Valeurs de l'attaquant après le raid.
   attackerTrophies: number
   gold: number
-  // Matériaux gagnés par ce raid et total de l'attaquant après le raid.
-  materials: number
-  materialsTotal: number
+  // Bois et pierre gagnés par ce raid.
+  wood: number
+  stone: number
   shielded: boolean
 }
 
@@ -131,8 +131,6 @@ interface AccountState {
   gold: number
   trophies: number
   level: number
-  materials: number
-  materialsSince: (nowMs: number) => number
 }
 
 function sameResult(a: RaidResult, b: RaidResult): boolean {
@@ -155,11 +153,15 @@ function stillReplays(plan: CastlePlan, replay: Replay, recorded: RaidResult): b
 // (replay rejoué avec cette graine, butin, trophées, bouclier) dans une seule transaction.
 // Tout est synchrone : deux raids ne peuvent pas se régler en même temps sur la même base.
 export class RaidStore {
+  private readonly workshop: WorkshopStore
+
   constructor(
     private readonly db: DatabaseSync,
     private readonly castles: CastleStore,
     private readonly now: () => Date = () => new Date(),
-  ) {}
+  ) {
+    this.workshop = new WorkshopStore(db, now)
+  }
 
   start(attackerId: string, castleId: string): StartOutcome {
     const castle = this.castles.get(castleId)
@@ -295,12 +297,9 @@ export class RaidStore {
         .run(settled.treasure, new Date(regenerated.atMs).toISOString(), settled.shield ? 1 : 0, new Date(shieldUntilMs(nowMs)).toISOString(), row.castle_id)
       this.db.prepare('UPDATE accounts SET gold = gold + ?, trophies = ? WHERE id = ?').run(settled.loot, settled.attackerTrophies, row.attacker_id)
       this.db.prepare('UPDATE accounts SET trophies = ? WHERE id = ?').run(settled.defenderTrophies, row.defender_id)
-      // Un raid gagné rapporte aussi des matériaux : le stock de l'attaquant est mis à jour avec son revenu passif d'abord.
-      const stock = regenerateMaterials(attacker.materials, attacker.materialsSince(nowMs), nowMs, attacker.level)
-      const materials = won ? materialsLoot(defender.level) : 0
-      this.db
-        .prepare('UPDATE accounts SET materials = ?, materials_at = ? WHERE id = ?')
-        .run(stock.amount + materials, new Date(stock.atMs).toISOString(), row.attacker_id)
+      // Un raid gagné rapporte aussi un peu de bois et de pierre, qui rejoignent l'entrepôt de l'attaquant (production réglée d'abord).
+      const loot = won ? raidLoot(defender.level) : { wood: 0, stone: 0 }
+      if (won) this.workshop.adjust(row.attacker_id, loot.wood, loot.stone)
       this.db
         .prepare(
           `UPDATE raids SET status = 'finished', finished_at = ?, outcome = ?, ticks = ?, hp = ?, hash = ?,
@@ -317,8 +316,8 @@ export class RaidStore {
           attackerDelta: settled.attackerDelta,
           attackerTrophies: settled.attackerTrophies,
           gold: attacker.gold + settled.loot,
-          materials,
-          materialsTotal: stock.amount + materials,
+          wood: loot.wood,
+          stone: loot.stone,
           shielded: settled.shield,
         },
       }
@@ -480,16 +479,10 @@ export class RaidStore {
   }
 
   private trophiesAndGold(accountId: string): AccountState {
-    const row = this.db.prepare('SELECT gold, trophies, level, materials, materials_at FROM accounts WHERE id = ?').get(accountId) as
-      | { gold: number; trophies: number; level: number; materials: number; materials_at: string }
+    const row = this.db.prepare('SELECT gold, trophies, level FROM accounts WHERE id = ?').get(accountId) as
+      | { gold: number; trophies: number; level: number }
       | undefined
     if (!row) throw new Error(`compte ${accountId} introuvable`)
-    return {
-      gold: row.gold,
-      trophies: row.trophies,
-      level: row.level,
-      materials: row.materials,
-      materialsSince: (nowMs) => (Number.isNaN(Date.parse(row.materials_at)) ? nowMs : Date.parse(row.materials_at)),
-    }
+    return { gold: row.gold, trophies: row.trophies, level: row.level }
   }
 }

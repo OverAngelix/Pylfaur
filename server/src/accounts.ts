@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { DEFAULT_HERO, START_TROPHIES, isHeroId, nextUpgrade, regenerateMaterials, regenerateTreasure, treasureCapOf } from '@pylfaur/sim'
+import { DEFAULT_HERO, START_TROPHIES, isHeroId, nextUpgrade, regenerateTreasure, treasureCapOf } from '@pylfaur/sim'
 import type { HeroId } from '@pylfaur/sim'
 import { inTransaction } from './db.ts'
 import { LOCK_MINUTES, MAX_LOGIN_FAILURES, SESSION_DAYS } from './limits.ts'
+import { WorkshopStore } from './workshop-store.ts'
 
 export interface Account {
   id: string
@@ -20,21 +21,20 @@ export interface Progress {
   gold: number
   trophies: number
   level: number
-  materials: number
+  wood: number
+  stone: number
 }
 
 interface ProgressRow {
   gold: number
   trophies: number
   level: number
-  materials: number
-  materials_at: string
 }
 
 export type UpgradeOutcome =
   | { ok: true; level: number }
   | { ok: false; reason: 'max-level' }
-  | { ok: false; reason: 'not-enough-gold' | 'not-enough-materials'; needed: number }
+  | { ok: false; reason: 'not-enough-gold' | 'not-enough-wood' | 'not-enough-stone'; needed: number }
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
@@ -43,21 +43,27 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 
 // Comptes, sessions et blocage des connexions. L'horloge est injectée pour que les tests n'attendent jamais en vrai.
 export class AccountStore {
+  // L'Atelier du compte (mine, clairière, entrepôt) : les routes s'en servent directement.
+  readonly workshop: WorkshopStore
+
   constructor(
     private readonly db: DatabaseSync,
     private readonly now: () => Date = () => new Date(),
-  ) {}
+  ) {
+    this.workshop = new WorkshopStore(db, now)
+  }
 
   create(username: string, passwordHash: string): Account {
     const id = randomBytes(9).toString('base64url')
     try {
       this.db
-        .prepare('INSERT INTO accounts (id, username, password_hash, created_at, trophies, materials_at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(id, username, passwordHash, this.now().toISOString(), START_TROPHIES, this.now().toISOString())
+        .prepare('INSERT INTO accounts (id, username, password_hash, created_at, trophies) VALUES (?, ?, ?, ?, ?)')
+        .run(id, username, passwordHash, this.now().toISOString(), START_TROPHIES)
     } catch (error) {
       if (error instanceof Error && /UNIQUE constraint failed: accounts\.username/.test(error.message)) throw new UsernameTakenError()
       throw error
     }
+    this.workshop.ensure(id)
     return { id, username }
   }
 
@@ -66,10 +72,10 @@ export class AccountStore {
     return row ? { id: row.id, username: row.username, passwordHash: row.password_hash } : null
   }
 
-  // Or, trophées, niveau du château et matériaux (revenu passif compris, calculé à la lecture ; rien n'est écrit).
+  // Or, trophées, niveau du château, bois et pierre (production de l'Atelier comprise, calculée à la lecture ; rien n'est écrit).
   profile(accountId: string): Progress | null {
-    const row = this.db.prepare('SELECT gold, trophies, level, materials, materials_at FROM accounts WHERE id = ?').get(accountId) as ProgressRow | undefined
-    return row ? this.progressOf(row) : null
+    const row = this.db.prepare('SELECT gold, trophies, level FROM accounts WHERE id = ?').get(accountId) as ProgressRow | undefined
+    return row ? this.progressOf(accountId, row) : null
   }
 
   levelOf(accountId: string): number {
@@ -77,18 +83,19 @@ export class AccountStore {
     return row?.level ?? 1
   }
 
-  // Monte le château d'un niveau : or et matériaux débités, trésor remis à jour avec l'ancien plafond avant que le nouveau s'applique.
+  // Monte le château d'un niveau : or, bois et pierre débités, trésor remis à jour avec l'ancien plafond avant que le nouveau s'applique.
   // Une seule transaction : deux appels en même temps ne montent qu'une fois (le second voit le nouveau niveau et ses prix).
   upgrade(accountId: string): UpgradeOutcome {
     return inTransaction(this.db, () => {
-      const row = this.db.prepare('SELECT gold, trophies, level, materials, materials_at FROM accounts WHERE id = ?').get(accountId) as ProgressRow | undefined
+      const row = this.db.prepare('SELECT gold, trophies, level FROM accounts WHERE id = ?').get(accountId) as ProgressRow | undefined
       if (!row) throw new Error(`compte ${accountId} introuvable`)
       const next = nextUpgrade(row.level)
       if (!next) return { ok: false, reason: 'max-level' }
       const nowMs = this.now().getTime()
-      const materials = regenerateMaterials(row.materials, this.sinceMs(row, nowMs), nowMs, row.level)
+      const stock = this.workshop.stock(accountId)
       if (row.gold < next.gold) return { ok: false, reason: 'not-enough-gold', needed: next.gold }
-      if (materials.amount < next.materials) return { ok: false, reason: 'not-enough-materials', needed: next.materials }
+      if (stock.wood < next.wood) return { ok: false, reason: 'not-enough-wood', needed: next.wood }
+      if (stock.stone < next.stone) return { ok: false, reason: 'not-enough-stone', needed: next.stone }
 
       const castle = this.db.prepare('SELECT id, treasure, treasure_at FROM castles WHERE owner_id = ?').get(accountId) as
         | { id: string; treasure: number; treasure_at: string }
@@ -97,22 +104,15 @@ export class AccountStore {
         const treasure = regenerateTreasure(castle.treasure, Date.parse(castle.treasure_at), nowMs, treasureCapOf(row.level))
         this.db.prepare('UPDATE castles SET treasure = ?, treasure_at = ? WHERE id = ?').run(treasure.amount, new Date(treasure.atMs).toISOString(), castle.id)
       }
-      this.db
-        .prepare('UPDATE accounts SET gold = gold - ?, level = ?, materials = ?, materials_at = ? WHERE id = ?')
-        .run(next.gold, next.level, materials.amount - next.materials, new Date(materials.atMs).toISOString(), accountId)
+      this.workshop.adjust(accountId, -next.wood, -next.stone)
+      this.db.prepare('UPDATE accounts SET gold = gold - ?, level = ? WHERE id = ?').run(next.gold, next.level, accountId)
       return { ok: true, level: next.level }
     })
   }
 
-  private sinceMs(row: ProgressRow, nowMs: number): number {
-    const since = Date.parse(row.materials_at)
-    return Number.isNaN(since) ? nowMs : since
-  }
-
-  private progressOf(row: ProgressRow): Progress {
-    const nowMs = this.now().getTime()
-    const materials = regenerateMaterials(row.materials, this.sinceMs(row, nowMs), nowMs, row.level).amount
-    return { gold: row.gold, trophies: row.trophies, level: row.level, materials }
+  private progressOf(accountId: string, row: ProgressRow): Progress {
+    const stock = this.workshop.stock(accountId)
+    return { gold: row.gold, trophies: row.trophies, level: row.level, wood: stock.wood, stone: stock.stone }
   }
 
   // Héros choisi par le joueur ; l'épéiste si la valeur enregistrée n'est plus connue.

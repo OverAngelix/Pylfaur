@@ -1,11 +1,12 @@
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyReply } from 'fastify'
 import {
-  InvalidReplayError, assertValidReplay, isHeroId, levelDef, limitsForLevel, materialsCapOf, newContentAt, nextUpgrade, republishWaitMs, runRaid,
+  InvalidReplayError, assertValidReplay, isHeroId, levelDef, limitsForLevel, newContentAt, nextUpgrade, republishWaitMs, runRaid,
   treasureCapOf, unlockedChars, validateCastle,
 } from '@pylfaur/sim'
 import type { AccountStore } from './accounts.ts'
 import { accountOf, requireAccount } from './auth.ts'
 import type { CastleStore } from './castle-store.ts'
+import type { WorkshopOutcome, WorkshopRefusal } from './workshop-store.ts'
 import type { RaidStore } from './raid-store.ts'
 import { BODY_LIMIT } from './limits.ts'
 
@@ -94,7 +95,7 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
     return { tutorialSeen: true }
   })
 
-  // Profil du joueur : bourse, matériaux, trophées, niveau (avec ce qu'il permet et ce que le suivant apporte) et état de son château.
+  // Profil du joueur : bourse, bois et pierre, Atelier, trophées, niveau (avec ce qu'il permet et ce que le suivant apporte) et état de son château.
   const profileBody = (account: { id: string; username: string }) => {
     const profile = accounts.profile(account.id)
     const level = profile?.level ?? 1
@@ -102,14 +103,16 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
     const economy = castle ? store.economyOf(castle.id) : null
     const def = levelDef(level)
     const next = nextUpgrade(level)
+    const workshop = accounts.workshop.view(account.id, level)
     return {
       username: account.username,
       newRaids: raids.unreadCount(account.id),
       hero: accounts.hero(account.id),
       tutorialSeen: accounts.tutorialSeen(account.id),
       gold: profile?.gold ?? 0,
-      materials: profile?.materials ?? 0,
-      materialsCap: materialsCapOf(level),
+      wood: workshop.wood,
+      stone: workshop.stone,
+      workshop,
       trophies: profile?.trophies ?? 0,
       level,
       // Ce que permet le niveau actuel : de quoi limiter l'éditeur.
@@ -137,10 +140,44 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
       const error = {
         'max-level': 'Ton château est déjà au niveau maximum.',
         'not-enough-gold': `Pas assez d’or : il en faut ${'needed' in outcome ? outcome.needed : 0}.`,
-        'not-enough-materials': `Pas assez de matériaux : il en faut ${'needed' in outcome ? outcome.needed : 0}.`,
+        'not-enough-wood': `Pas assez de bois : il en faut ${'needed' in outcome ? outcome.needed : 0}.`,
+        'not-enough-stone': `Pas assez de pierre : il en faut ${'needed' in outcome ? outcome.needed : 0}.`,
       }[outcome.reason]
       return reply.code(409).send({ error, code: outcome.reason, ...('needed' in outcome ? { needed: outcome.needed } : {}) })
     }
     return profileBody(account)
+  })
+
+  // Atelier : embaucher, descendre d'une grille, agrandir l'entrepôt. Chaque refus est expliqué (409) ; le profil à jour répond au succès.
+  const refusals: Record<WorkshopRefusal, (needed?: number) => string> = {
+    'not-enough-gold': (needed) => `Pas assez d’or : il en faut ${needed ?? 0}.`,
+    'max-workers': () => 'Tu as déjà autant de travailleurs que ton niveau de château le permet.',
+    'mine-not-finished': () => 'La grille en cours n’est pas finie : les mineurs creusent encore.',
+    'max-depth': () => 'Les mineurs ont atteint le fond de la mine.',
+    'max-warehouse': () => 'Ton entrepôt est déjà au niveau maximum.',
+  }
+  const answer = (outcome: WorkshopOutcome, account: { id: string; username: string }, reply: FastifyReply) => {
+    if (outcome.ok) return profileBody(account)
+    return reply.code(409).send({ error: refusals[outcome.reason](outcome.needed), code: outcome.reason, ...(outcome.needed === undefined ? {} : { needed: outcome.needed }) })
+  }
+
+  app.post('/api/workshop/hire', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    const kind = (request.body as { kind?: unknown } | null)?.kind
+    if (kind !== 'miner' && kind !== 'lumberjack') return reply.code(400).send({ error: 'Il faut choisir un mineur ou un bûcheron.' })
+    return answer(accounts.workshop.hire(account.id, kind, accounts.levelOf(account.id)), account, reply)
+  })
+
+  app.post('/api/workshop/descend', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    return answer(accounts.workshop.descend(account.id), account, reply)
+  })
+
+  app.post('/api/workshop/warehouse', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    return answer(accounts.workshop.upgradeWarehouse(account.id), account, reply)
   })
 }

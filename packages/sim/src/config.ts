@@ -41,9 +41,7 @@ export const LOOT_PERCENT = 20
 // Plafond du butin, en pourcentage du plafond du trésor du château pillé (200 au niveau 1).
 export const LOOT_MAX_PERCENT_OF_CAP = 20
 export const LOOT_MAX = (TREASURE_CAP * LOOT_MAX_PERCENT_OF_CAP) / 100
-// Matériaux (étape 4f) : revenu passif du château par heure et plafond, selon son niveau ; butin d'un raid gagné : base + niveau du château pillé.
-export const MATERIALS_PER_HOUR_PER_LEVEL = 2
-export const MATERIALS_CAP_PER_LEVEL = 50
+// Matériaux : ils viennent surtout de l'Atelier (workshop.ts, étape 4g) ; butin d'un raid gagné, réparti en bois et pierre : base + niveau du château pillé.
 export const MATERIALS_LOOT_BASE = 5
 // Bouclier après un pillage réussi : 10 min pendant les tests (8 h prévues pour la bêta).
 export const SHIELD_MINUTES = 10

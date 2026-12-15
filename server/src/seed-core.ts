@@ -62,14 +62,15 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
     }
     keptHash = accounts.findByUsername(OWNER_USERNAME)?.passwordHash ?? null
     inTransaction(db, () => {
-      for (const table of ['raids', 'sessions', 'login_failures', 'castles', 'accounts']) db.exec(`DELETE FROM ${table}`)
+      for (const table of ['raids', 'sessions', 'login_failures', 'castles', 'workshops', 'accounts']) db.exec(`DELETE FROM ${table}`)
     })
     report.ownerPasswordKept = keptHash !== null
     const owner = accounts.create(OWNER_USERNAME, keptHash ?? (await hashPassword(options.password)))
     // Trop fortifié pour le robot : pas de preuve, à toi de le battre quand tu le republieras.
     const { cost, replay } = proofFor(OWNER_PLAN, OWNER_USERNAME, OWNER_STATE.level, true)
-    // Niveau, or et matériaux d'abord : le château neuf a le trésor plein de son niveau.
-    db.prepare('UPDATE accounts SET level = ?, gold = ?, materials = ? WHERE id = ?').run(OWNER_STATE.level, OWNER_STATE.gold, OWNER_STATE.materials, owner.id)
+    // Niveau, or, bois et pierre d'abord : le château neuf a le trésor plein de son niveau.
+    db.prepare('UPDATE accounts SET level = ?, gold = ? WHERE id = ?').run(OWNER_STATE.level, OWNER_STATE.gold, owner.id)
+    accounts.workshop.adjust(owner.id, OWNER_STATE.wood, OWNER_STATE.stone)
     castles.publish(owner.id, OWNER_PLAN, cost, replay)
     report.created.push(OWNER_USERNAME)
   }

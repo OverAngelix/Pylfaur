@@ -279,7 +279,7 @@ describe('bourse et trophées', () => {
     expect(token).toBeTruthy()
     const row = db.prepare("SELECT id FROM accounts WHERE username = 'zoe'").get() as { id: string }
     const { AccountStore } = await import('../../server/src/accounts.ts')
-    expect(new AccountStore(db).profile(row.id)).toEqual({ gold: 0, trophies: 100, level: 1, materials: 0 })
+    expect(new AccountStore(db).profile(row.id)).toEqual({ gold: 0, trophies: 100, level: 1, wood: 0, stone: 0 })
     expect(new AccountStore(db).profile('inconnu')).toBeNull()
     await local.close()
   })

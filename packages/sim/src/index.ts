@@ -19,10 +19,16 @@ export type {
   Affinity, AttackDef, GuardianDef, GuardianKind, GuardianRole, HeroDef, HeroId, SkillDef, SkillEffect, TrapBehavior, TrapDef, TrapKind,
 } from './content.ts'
 export {
-  checkRaidAllowed, lootOf, materialsCapOf, materialsLoot, regenerateMaterials, regenerateTreasure, republishWaitMs, settleRaid, shieldUntilMs,
+  checkRaidAllowed, lootOf, regenerateTreasure, republishWaitMs, settleRaid, shieldUntilMs,
 } from './economy.ts'
 export { CASTLE_LEVELS, CONTENT_UNLOCKS, MAX_LEVEL, canUpgrade, isValidLevel, levelDef, limitsForLevel, newContentAt, nextUpgrade, treasureCapOf, unlockedChars } from './levels.ts'
 export type { LevelDef } from './levels.ts'
+export {
+  LUMBERJACK_WOOD_PER_HOUR, MAX_WAREHOUSE, MINER_CELLS_PER_HOUR, MINE_FIRST_SIDE, MINE_MAX_DEPTH, MINE_MAX_SIDE, START_WORKERS, WAREHOUSE_LEVELS, WORKER_KINDS,
+  advanceMine, advanceWood, descend, descentCost, maxWorkers, mineCells, mineSide, mineStatus, raidLoot, stonePerCell, stonePerHour, warehouseCap, warehouseLevelFor,
+  warehouseUpgradePrice, woodPerHour, workerPrice,
+} from './workshop.ts'
+export type { MineState, MineStatus, WorkerKind } from './workshop.ts'
 export { simulateProgression } from './progression.ts'
 export type { LevelReached, ProgressionOptions } from './progression.ts'
 export type { RaidAttempt, RaidPermission, RaidRefusal, Settlement, SettlementInput, Treasure } from './economy.ts'

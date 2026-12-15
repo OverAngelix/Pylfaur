@@ -164,7 +164,7 @@ describe('GET /api/profile', () => {
 
   test('nouveau compte sans château : 0 or, 100 trophées, pas de château', async () => {
     await player(ALICE, { publish: false })
-    expect(json(await profile(ALICE))).toMatchObject({ username: ALICE, hero: 'sword', gold: 0, trophies: 100, level: 1, materials: 0, castle: null })
+    expect(json(await profile(ALICE))).toMatchObject({ username: ALICE, hero: 'sword', gold: 0, trophies: 100, level: 1, wood: 0, stone: 0, castle: null })
   })
 
   test('avec un château publié : trésor plein et pas de bouclier', async () => {

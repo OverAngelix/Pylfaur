@@ -202,9 +202,10 @@ describe('seedDatabase', () => {
       if (!fresh) throw new Error('OverAngelix aurait dû être recréé')
       expect(fresh.passwordHash).toBe(ownerHash)
       expect(db.prepare('SELECT COUNT(*) AS n FROM castles WHERE owner_id = ?').get(fresh.id)).toEqual({ n: 1 })
-      expect(db.prepare('SELECT trophies, gold, level, materials FROM accounts WHERE id = ?').get(fresh.id)).toEqual({
-        trophies: 100, gold: OWNER_STATE.gold, level: OWNER_STATE.level, materials: OWNER_STATE.materials,
+      expect(db.prepare('SELECT trophies, gold, level FROM accounts WHERE id = ?').get(fresh.id)).toEqual({
+        trophies: 100, gold: OWNER_STATE.gold, level: OWNER_STATE.level,
       })
+      expect(db.prepare('SELECT wood, stone FROM workshops WHERE account_id = ?').get(fresh.id)).toEqual({ wood: OWNER_STATE.wood, stone: OWNER_STATE.stone })
       // Le château neuf a le trésor plein de son niveau (6 000 au niveau 5).
       expect(db.prepare('SELECT treasure FROM castles WHERE owner_id = ?').get(fresh.id)).toEqual({ treasure: treasureCapOf(OWNER_STATE.level) })
       expect(count(db, 'accounts')).toBe(TESTERS.length + 1)

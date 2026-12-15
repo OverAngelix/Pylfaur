@@ -110,6 +110,28 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     name: 'add-tutorial-seen',
     sql: 'ALTER TABLE accounts ADD COLUMN tutorial_seen INTEGER NOT NULL DEFAULT 0;',
   },
+  {
+    // L'Atelier (étape 4g) : mineurs, bûcherons, entrepôt, grille de la mine en cours et stocks de bois et de pierre, avec l'instant jusqu'auquel
+    // la production est comptée. Les matériaux d'avant se répartissent en 40 % de bois et 60 % de pierre ; les anciennes colonnes
+    // `materials` et `materials_at` des comptes ne servent plus.
+    name: 'add-workshop',
+    sql: `CREATE TABLE workshops (
+     account_id  TEXT PRIMARY KEY REFERENCES accounts (id),
+     miners      INTEGER NOT NULL DEFAULT 1,
+     lumberjacks INTEGER NOT NULL DEFAULT 1,
+     warehouse   INTEGER NOT NULL DEFAULT 1,
+     depth       INTEGER NOT NULL DEFAULT 1,
+     dug         INTEGER NOT NULL DEFAULT 0,
+     stone       INTEGER NOT NULL DEFAULT 0,
+     mine_at     TEXT NOT NULL,
+     wood        INTEGER NOT NULL DEFAULT 0,
+     wood_at     TEXT NOT NULL
+   );
+   INSERT INTO workshops (account_id, wood, stone, mine_at, wood_at)
+     SELECT id, materials * 4 / 10, materials - materials * 4 / 10,
+       strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     FROM accounts;`,
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).

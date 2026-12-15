@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CASTLE_LEVELS, MAX_LEVEL, MAX_RAIDS_PER_WINDOW, RAID_MAX_SECONDS, RAID_MAX_TICKS, TICK_RATE, simulateProgression } from '@pylfaur/sim'
+import { CASTLE_LEVELS, MAX_LEVEL, MAX_RAIDS_PER_WINDOW, RAID_MAX_SECONDS, RAID_MAX_TICKS, TICK_RATE, simulateProgression, warehouseLevelFor } from '@pylfaur/sim'
 
 const run = (raidsPerDay: number, winRate = 0.7, treasureFill = 0.6) => simulateProgression({ raidsPerDay, winRate, treasureFill, maxDays: 730 })
 const days = (reached: ReturnType<typeof run>, level: number): number => (reached.find((r) => r.level === level)?.hours ?? Infinity) / 24
@@ -45,7 +45,7 @@ describe('simulation de progression', () => {
   })
 
   test('une amélioration coûte bien son prix : en y mettant juste ce qu’il faut, un niveau tombe à l’heure près', () => {
-    // 15 raids par jour gagnés à 100 % sur trésors pleins : le niveau 2 (600 or, 20 matériaux) vient en moins d’une demi-journée.
+    // 15 raids par jour gagnés à 100 % sur trésors pleins : le niveau 2 (600 or, 40 bois, 70 pierre) vient en moins d’une demi-journée.
     expect(days(run(MAX_RAIDS_PER_WINDOW, 1, 1), 2)).toBeLessThan(0.5)
   })
 })
@@ -53,10 +53,10 @@ describe('simulation de progression', () => {
 describe('rythme visé (rythme assidu, 15 raids par jour, 70 % de victoires)', () => {
   const assidu = run(MAX_RAIDS_PER_WINDOW)
 
-  test('niveau 3 en 1 jour environ, niveau 5 en 3 jours environ', () => {
-    expect(days(assidu, 3)).toBeLessThanOrEqual(1.5)
+  test('niveau 3 en 2 jours environ, niveau 5 en 4 jours environ', () => {
+    expect(days(assidu, 3)).toBeLessThanOrEqual(2.2)
     expect(days(assidu, 5)).toBeGreaterThanOrEqual(2)
-    expect(days(assidu, 5)).toBeLessThanOrEqual(4)
+    expect(days(assidu, 5)).toBeLessThanOrEqual(4.5)
   })
 
   test('niveau 8 en deux semaines environ, niveau 10 en un mois environ', () => {
@@ -66,11 +66,12 @@ describe('rythme visé (rythme assidu, 15 raids par jour, 70 % de victoires)', (
     expect(days(assidu, 10)).toBeLessThanOrEqual(35)
   })
 
-  test('les prix croissent plus vite que le plafond de matériaux : un joueur ne reste pas bloqué par les matériaux', () => {
-    // Le revenu passif plafonne à 50 par niveau : un prix en matériaux au-delà reste atteignable par le butin des raids, mais doit rester raisonnable.
+  test('chaque prix en bois et en pierre tient dans un entrepôt qui existe, et reste modeste devant lui', () => {
     for (let level = 2; level <= MAX_LEVEL; level++) {
-      const price = CASTLE_LEVELS[level - 1]!.upgrade!.materials
-      expect(price, `niveau ${level}`).toBeLessThanOrEqual(50 * (level - 1) * 1.2 + 20)
+      const { wood, stone } = CASTLE_LEVELS[level - 1]!.upgrade!
+      const warehouse = warehouseLevelFor(Math.max(wood, stone))
+      expect(warehouse, `niveau ${level}`).not.toBeNull()
+      expect(warehouse!, `niveau ${level}`).toBeLessThanOrEqual(5)
     }
   })
 })

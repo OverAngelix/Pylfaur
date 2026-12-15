@@ -1,9 +1,6 @@
 import {
   LOOT_MAX_PERCENT_OF_CAP,
   LOOT_PERCENT,
-  MATERIALS_CAP_PER_LEVEL,
-  MATERIALS_LOOT_BASE,
-  MATERIALS_PER_HOUR_PER_LEVEL,
   MAX_RAIDS_PER_CASTLE_PER_WINDOW,
   MAX_RAIDS_PER_WINDOW,
   REPUBLISH_COOLDOWN_MINUTES,
@@ -21,7 +18,7 @@ import {
 const MINUTE_MS = 60_000
 const HOUR_MS = 3_600_000
 
-function assertCount(name: string, value: number): void {
+export function assertCount(name: string, value: number): void {
   if (!Number.isSafeInteger(value) || value < 0) throw new RangeError(`${name} doit être un entier positif ou nul : ${value}`)
 }
 
@@ -33,7 +30,7 @@ export interface Treasure {
 
 // Revenu passif calculé à la lecture. Seules les unités entières sont comptées : la fraction d'heure restante
 // reste « en cours », si bien que lire souvent ou rarement donne le même résultat.
-function regenerate(amount: number, sinceMs: number, nowMs: number, cap: number, perHour: number): Treasure {
+export function regenerate(amount: number, sinceMs: number, nowMs: number, cap: number, perHour: number): Treasure {
   assertCount('amount', amount)
   assertCount('sinceMs', sinceMs)
   assertCount('nowMs', nowMs)
@@ -56,21 +53,6 @@ export function lootOf(treasure: number, cap: number = TREASURE_CAP): number {
   assertCount('treasure', treasure)
   assertCount('cap', cap)
   return Math.min(Math.floor((treasure * LOOT_PERCENT) / 100), Math.floor((cap * LOOT_MAX_PERCENT_OF_CAP) / 100), treasure)
-}
-
-// Matériaux : le château en produit chaque heure selon son niveau, jusqu'à un plafond ; un raid gagné en rapporte en plus.
-export function materialsCapOf(level: number): number {
-  assertCount('level', level)
-  return MATERIALS_CAP_PER_LEVEL * level
-}
-
-export function regenerateMaterials(amount: number, sinceMs: number, nowMs: number, level: number): Treasure {
-  return regenerate(amount, sinceMs, nowMs, materialsCapOf(level), MATERIALS_PER_HOUR_PER_LEVEL * level)
-}
-
-export function materialsLoot(defenderLevel: number): number {
-  assertCount('defenderLevel', defenderLevel)
-  return MATERIALS_LOOT_BASE + defenderLevel
 }
 
 export interface SettlementInput {

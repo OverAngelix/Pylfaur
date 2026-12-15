@@ -10,10 +10,7 @@ import {
   checkRaidAllowed,
   createRng,
   lootOf,
-  materialsCapOf,
-  materialsLoot,
   nextInt,
-  regenerateMaterials,
   regenerateTreasure,
   republishWaitMs,
   settleRaid,
@@ -280,38 +277,5 @@ describe('plafond du trésor selon le niveau', () => {
     expect(settleRaid({ ...base, treasureCap: 6000 }).loot).toBe(1200)
     expect(settleRaid({ ...base, treasureCap: 6000 }).treasure).toBe(4800)
     expect(settleRaid({ ...base, treasureCap: 6000, won: false }).loot).toBe(0)
-  })
-})
-
-describe('matériaux', () => {
-  test('revenu de 2 par heure et par niveau, plafond de 50 par niveau', () => {
-    expect(regenerateMaterials(0, T0, T0 + HOUR, 1).amount).toBe(2)
-    expect(regenerateMaterials(0, T0, T0 + HOUR, 5).amount).toBe(10)
-    expect(regenerateMaterials(0, T0, T0 + 3 * HOUR, 3).amount).toBe(18)
-    expect(materialsCapOf(1)).toBe(50)
-    expect(materialsCapOf(10)).toBe(500)
-  })
-
-  test('jamais au-delà du plafond, et un stock au-dessus du plafond (butin) n’est pas rogné', () => {
-    expect(regenerateMaterials(40, T0, T0 + 100 * HOUR, 1)).toEqual({ amount: 50, atMs: T0 + 100 * HOUR })
-    expect(regenerateMaterials(80, T0, T0 + 100 * HOUR, 1)).toEqual({ amount: 80, atMs: T0 + 100 * HOUR })
-  })
-
-  test('la fraction d’heure reste en cours : lire souvent ou rarement donne le même total', () => {
-    let state = { amount: 0, atMs: T0 }
-    for (let now = T0 + 7 * MINUTE; now <= T0 + 5 * HOUR; now += 7 * MINUTE) state = regenerateMaterials(state.amount, state.atMs, now, 2)
-    expect(state.amount).toBe(regenerateMaterials(0, T0, T0 + Math.floor((5 * HOUR) / (7 * MINUTE)) * 7 * MINUTE, 2).amount)
-  })
-
-  test('temps qui recule ou niveau sans revenu : rien ne change', () => {
-    expect(regenerateMaterials(10, T0, T0 - HOUR, 3)).toEqual({ amount: 10, atMs: T0 })
-    expect(regenerateMaterials(10, T0, T0 + HOUR, 0)).toEqual({ amount: 10, atMs: T0 + HOUR })
-    expect(() => regenerateMaterials(-1, T0, T0, 1)).toThrow(RangeError)
-  })
-
-  test('butin d’un raid gagné : 5 plus le niveau du château pillé', () => {
-    expect(materialsLoot(1)).toBe(6)
-    expect(materialsLoot(10)).toBe(15)
-    expect(() => materialsLoot(-1)).toThrow(RangeError)
   })
 })

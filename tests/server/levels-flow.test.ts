@@ -27,7 +27,17 @@ const setAccount = (who: string, fields: Record<string, number>) => {
   const sets = Object.keys(fields).map((k) => `${k} = ?`).join(', ')
   db.prepare(`UPDATE accounts SET ${sets} WHERE username = ?`).run(...Object.values(fields), who)
 }
-const row = (who: string) => db.prepare('SELECT gold, level, materials, materials_at FROM accounts WHERE username = ?').get(who) as { gold: number; level: number; materials: number; materials_at: string }
+const row = (who: string) => db.prepare('SELECT gold, level FROM accounts WHERE username = ?').get(who) as { gold: number; level: number }
+// L'Atelier d'un compte : sa ligne se crée à la première lecture (ici, tout de suite), puis on pose les valeurs voulues.
+const setShop = (who: string, fields: Record<string, number>) => {
+  const id = (db.prepare('SELECT id FROM accounts WHERE username = ?').get(who) as { id: string }).id
+  const at = new Date(clock).toISOString()
+  db.prepare('INSERT OR IGNORE INTO workshops (account_id, mine_at, wood_at) VALUES (?, ?, ?)').run(id, at, at)
+  const sets = Object.keys(fields).map((k) => `${k} = ?`).join(', ')
+  db.prepare(`UPDATE workshops SET ${sets} WHERE account_id = ?`).run(...Object.values(fields), id)
+}
+const shop = (who: string) =>
+  db.prepare('SELECT w.wood, w.stone FROM workshops w JOIN accounts a ON a.id = w.account_id WHERE a.username = ?').get(who) as { wood: number; stone: number }
 
 async function publish(who: string, plan: CastlePlan = emptyModularCastle()) {
   const v = validateCastle(plan)
@@ -38,11 +48,11 @@ async function publish(who: string, plan: CastlePlan = emptyModularCastle()) {
 describe('profil et niveau', () => {
   test('un nouveau compte : niveau 1, ce qu’il permet et ce que le niveau 2 apporte', async () => {
     const p = await profile(ALICE)
-    expect(p).toMatchObject({ level: 1, gold: 0, materials: 0, materialsCap: 50, trophies: 100, castle: null })
+    expect(p).toMatchObject({ level: 1, gold: 0, wood: 0, stone: 0, trophies: 100, castle: null })
     expect(p.limits).toMatchObject({ rooms: 6, budget: 250, treasureCap: 1000 })
     expect(p.limits.unlocked).toEqual(['1', '2', 'B', 'F', 'G', '^'])
     expect(p.next).toEqual({
-      level: 2, gold: 600, materials: 20, rooms: 6, budget: 290, treasureCap: 1000,
+      level: 2, gold: 600, wood: 40, stone: 70, rooms: 6, budget: 290, treasureCap: 1000,
       newContent: [{ kind: 'mine', name: 'Mine' }, { kind: 'priest', name: 'Mage blanc' }],
     })
   })
@@ -52,52 +62,65 @@ describe('profil et niveau', () => {
     const p = await profile(ALICE)
     expect(p.next).toBeNull()
     expect(p.limits).toMatchObject({ rooms: 16, budget: 800, treasureCap: 15000 })
-    expect(p.materialsCap).toBe(500)
+    expect(p.workshop).toMatchObject({ maxMiners: 12, maxLumberjacks: 11 })
   })
 
-  test('les matériaux se gagnent à l’heure (2 par niveau), jusqu’au plafond, sans rien écrire', async () => {
-    expect((await profile(ALICE)).materials).toBe(0)
+  test('l’Atelier produit seul : 6 bois et 4 cases de mine (2 pierres chacune) par heure, sans rien écrire à la lecture', async () => {
+    expect(await profile(ALICE)).toMatchObject({ wood: 0, stone: 0 })
     clock += 5 * HOUR
-    expect((await profile(ALICE)).materials).toBe(10)
-    expect(row(ALICE).materials).toBe(0)
+    const p = await profile(ALICE)
+    expect(p).toMatchObject({ wood: 30, stone: 40 })
+    expect(p.workshop.mine).toMatchObject({ depth: 1, cells: 36, dug: 20, stonePerCell: 2, status: 'digging', descentCost: 100 })
+    expect(shop(ALICE)).toEqual({ wood: 0, stone: 0 })
+  })
+
+  test('l’entrepôt limite les gains hors ligne, et la grille finie attend la descente', async () => {
     clock += 100 * HOUR
-    expect((await profile(ALICE)).materials).toBe(50)
-    setAccount(BOB, { level: 3 })
-    clock += HOUR
-    expect((await profile(BOB)).materials).toBe(150) // 6 par heure au niveau 3, plafonné à 150
+    const p = await profile(ALICE)
+    expect(p.wood).toBe(400)
+    expect(p.stone).toBe(72)
+    expect(p.workshop.mine.status).toBe('finished')
+    expect(p.workshop.warehouse).toMatchObject({ level: 1, cap: 400, nextCap: 800, price: 300 })
   })
 })
 
 describe('améliorer le château', () => {
-  test('refusé sans assez d’or, puis sans assez de matériaux, avec le montant nécessaire', async () => {
+  test('refusé sans assez d’or, puis sans assez de bois, puis de pierre, avec le montant nécessaire', async () => {
     let res = await call(ALICE, 'POST', '/api/castle/upgrade')
     expect(res.statusCode).toBe(409)
     expect(json(res)).toMatchObject({ code: 'not-enough-gold', needed: 600 })
     expect(json(res).error).toContain('600')
     setAccount(ALICE, { gold: 600 })
     res = await call(ALICE, 'POST', '/api/castle/upgrade')
-    expect(json(res)).toMatchObject({ code: 'not-enough-materials', needed: 20 })
+    expect(json(res)).toMatchObject({ code: 'not-enough-wood', needed: 40 })
+    setShop(ALICE, { wood: 40 })
+    res = await call(ALICE, 'POST', '/api/castle/upgrade')
+    expect(json(res)).toMatchObject({ code: 'not-enough-stone', needed: 70 })
     expect(row(ALICE)).toMatchObject({ level: 1, gold: 600 })
   })
 
-  test('réussi : or et matériaux débités, niveau 2, profil renvoyé avec les prix du niveau 3', async () => {
-    setAccount(ALICE, { gold: 700, materials: 25 })
+  test('réussi : or, bois et pierre débités, niveau 2, profil renvoyé avec les prix du niveau 3', async () => {
+    setAccount(ALICE, { gold: 700 })
+    setShop(ALICE, { wood: 45, stone: 75 })
     const res = await call(ALICE, 'POST', '/api/castle/upgrade')
     expect(res.statusCode).toBe(200)
-    expect(json(res)).toMatchObject({ level: 2, gold: 100, materials: 5, materialsCap: 100 })
-    expect(json(res).next).toMatchObject({ level: 3, gold: 1000, materials: 40, rooms: 8, budget: 340, treasureCap: 3000 })
-    expect(row(ALICE)).toMatchObject({ level: 2, gold: 100, materials: 5 })
+    expect(json(res)).toMatchObject({ level: 2, gold: 100, wood: 5, stone: 5 })
+    expect(json(res).next).toMatchObject({ level: 3, gold: 1000, wood: 90, stone: 130, rooms: 8, budget: 340, treasureCap: 3000 })
+    expect(row(ALICE)).toMatchObject({ level: 2, gold: 100 })
+    expect(shop(ALICE)).toEqual({ wood: 5, stone: 5 })
   })
 
-  test('les matériaux du revenu passif comptent dans le prix', async () => {
+  test('ce que l’Atelier a produit depuis la dernière visite compte dans le prix', async () => {
     setAccount(ALICE, { gold: 600 })
-    clock += 10 * HOUR // 20 matériaux au niveau 1
+    await profile(ALICE)
+    clock += 10 * HOUR // 60 bois et la première grille entière (72 pierres)
     expect((await call(ALICE, 'POST', '/api/castle/upgrade')).statusCode).toBe(200)
-    expect(row(ALICE)).toMatchObject({ level: 2, gold: 0, materials: 0 })
+    expect(row(ALICE)).toMatchObject({ level: 2, gold: 0 })
+    expect(shop(ALICE)).toEqual({ wood: 20, stone: 2 })
   })
 
   test('au niveau maximum : 409', async () => {
-    setAccount(ALICE, { level: 10, gold: 999_999, materials: 9999 })
+    setAccount(ALICE, { level: 10, gold: 999_999 })
     const res = await call(ALICE, 'POST', '/api/castle/upgrade')
     expect(res.statusCode).toBe(409)
     expect(json(res).code).toBe('max-level')
@@ -105,22 +128,29 @@ describe('améliorer le château', () => {
   })
 
   test('deux demandes en même temps ne montent qu’une fois', async () => {
-    setAccount(ALICE, { gold: 600, materials: 20 })
+    setAccount(ALICE, { gold: 600 })
+    setShop(ALICE, { wood: 40, stone: 70 })
     const answers = await Promise.all([call(ALICE, 'POST', '/api/castle/upgrade'), call(ALICE, 'POST', '/api/castle/upgrade')])
     expect(answers.map((a) => a.statusCode).sort()).toEqual([200, 409])
-    expect(row(ALICE)).toMatchObject({ level: 2, gold: 0, materials: 0 })
+    expect(row(ALICE)).toMatchObject({ level: 2, gold: 0 })
+    expect(shop(ALICE)).toEqual({ wood: 0, stone: 0 })
   })
 
   test('on peut enchaîner les niveaux tant qu’on a de quoi payer ; la table est suivie à la lettre', async () => {
-    const total = CASTLE_LEVELS.slice(1).reduce((sum, l) => ({ gold: sum.gold + l.upgrade!.gold, materials: sum.materials + l.upgrade!.materials }), { gold: 0, materials: 0 })
-    setAccount(ALICE, { gold: total.gold, materials: total.materials })
-    // Le plafond passif ne rogne pas un stock plus grand : les matériaux restent entiers.
+    const total = CASTLE_LEVELS.slice(1).reduce(
+      (sum, l) => ({ gold: sum.gold + l.upgrade!.gold, wood: sum.wood + l.upgrade!.wood, stone: sum.stone + l.upgrade!.stone }),
+      { gold: 0, wood: 0, stone: 0 },
+    )
+    setAccount(ALICE, { gold: total.gold })
+    // Un stock plus grand que l'entrepôt n'est pas rogné : bois et pierre restent entiers.
+    setShop(ALICE, { wood: total.wood, stone: total.stone })
     for (let level = 2; level <= 10; level++) {
       const res = await call(ALICE, 'POST', '/api/castle/upgrade')
       expect(res.statusCode, `niveau ${level}`).toBe(200)
       expect(json(res).level).toBe(level)
     }
-    expect(row(ALICE)).toMatchObject({ level: 10, gold: 0, materials: 0 })
+    expect(row(ALICE)).toMatchObject({ level: 10, gold: 0 })
+    expect(shop(ALICE)).toEqual({ wood: 0, stone: 0 })
   })
 
   test('exige un compte (401)', async () => {
@@ -128,7 +158,8 @@ describe('améliorer le château', () => {
   })
 
   test('le trésor est mis à jour avec l’ancien plafond avant que le nouveau s’applique (pas de revenu rétroactif)', async () => {
-    setAccount(ALICE, { level: 2, gold: 1000, materials: 40 })
+    setAccount(ALICE, { level: 2, gold: 1000 })
+    setShop(ALICE, { wood: 90, stone: 130 })
     expect((await publish(ALICE)).statusCode).toBe(201)
     expect((await profile(ALICE)).castle).toMatchObject({ treasure: 1000, treasureCap: 1000 })
     clock += 100 * HOUR // le trésor est resté plein tout ce temps
@@ -205,7 +236,7 @@ describe('publication selon le niveau', () => {
   })
 })
 
-describe('raids, butin et matériaux', () => {
+describe('raids, butin et bois ou pierre', () => {
   async function raid(attacker: string, castleId: string) {
     const started = json(await call(attacker, 'POST', '/api/raids/start', { castleId }))
     const bot = playBot(roomOf(started.plan), started.seed)
@@ -213,29 +244,32 @@ describe('raids, butin et matériaux', () => {
   }
   const castleIdOf = async (who: string) => (json(await call(who, 'GET', '/api/castles/mine')) as { id: string }).id
 
-  test('piller un château de niveau 3 : butin jusqu’à 20 % de son plafond, matériaux 5 + niveau', async () => {
+  test('piller un château de niveau 3 : butin jusqu’à 20 % de son plafond, 5 + niveau en bois et pierre', async () => {
     setAccount(BOB, { level: 3 })
     expect((await publish(BOB)).statusCode).toBe(201)
     const done = await raid(ALICE, await castleIdOf(BOB))
     expect(done.match).toBe(true)
-    expect(done.settlement).toMatchObject({ loot: 600, materials: 8, materialsTotal: 8, gold: 600 })
-    expect(row(ALICE)).toMatchObject({ gold: 600, materials: 8 })
+    expect(done.settlement).toMatchObject({ loot: 600, wood: 4, stone: 4, gold: 600 })
+    expect(row(ALICE)).toMatchObject({ gold: 600 })
+    expect(shop(ALICE)).toEqual({ wood: 4, stone: 4 })
     expect((await profile(BOB)).castle).toMatchObject({ treasure: 2400, treasureCap: 3000 })
   })
 
-  test('un raid perdu ne rapporte pas de matériaux', async () => {
+  test('un raid perdu ne rapporte ni bois ni pierre', async () => {
     expect((await publish(BOB)).statusCode).toBe(201)
     const started = json(await call(ALICE, 'POST', '/api/raids/start', { castleId: await castleIdOf(BOB) }))
     const done = json(await call(ALICE, 'POST', `/api/raids/${started.raidId}/finish`, { replay: { version: 2, hero: started.hero, seed: started.seed, inputs: [] } }))
     expect(done.settlement.loot).toBe(0)
-    expect(done.settlement.materials).toBe(0)
+    expect(done.settlement).toMatchObject({ wood: 0, stone: 0 })
   })
 
-  test('les matériaux déjà gagnés par le revenu passif s’ajoutent au butin', async () => {
+  test('ce que l’Atelier a déjà produit s’ajoute au butin', async () => {
     expect((await publish(BOB)).statusCode).toBe(201)
-    clock += 10 * HOUR // 20 matériaux au niveau 1
+    await profile(ALICE)
+    clock += 10 * HOUR // 60 bois et la première grille entière (72 pierres)
     const done = await raid(ALICE, await castleIdOf(BOB))
-    expect(done.settlement).toMatchObject({ materials: 6, materialsTotal: 26 })
+    expect(done.settlement).toMatchObject({ wood: 3, stone: 3 })
+    expect(shop(ALICE)).toEqual({ wood: 63, stone: 75 })
   })
 
   test('la liste des adversaires affiche leur niveau et classe par niveau proche du mien', async () => {

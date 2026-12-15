@@ -4,7 +4,7 @@ import type { GuardianKind, TrapKind } from './content.ts'
 import type { CastleLimits } from './castle.ts'
 
 // Niveaux de château (étape 4f) : tout est une donnée, réglable ici. Le niveau décide du nombre de salles, du budget de défense,
-// du plafond du trésor et de ce qu'on a le droit de poser ; l'améliorer coûte de l'or et des matériaux.
+// du plafond du trésor et de ce qu'on a le droit de poser ; l'améliorer coûte de l'or, du bois et de la pierre (l'Atelier les produit, workshop.ts).
 export const MAX_LEVEL = 10
 
 export interface LevelDef {
@@ -16,20 +16,20 @@ export interface LevelDef {
   // Plafond du trésor du château.
   treasureCap: number
   // Prix pour atteindre ce niveau depuis le précédent ; absent au niveau 1.
-  upgrade?: { gold: number; materials: number }
+  upgrade?: { gold: number; wood: number; stone: number }
 }
 
 export const CASTLE_LEVELS: readonly LevelDef[] = [
   { level: 1, rooms: 6, budget: 250, treasureCap: 1000 },
-  { level: 2, rooms: 6, budget: 290, treasureCap: 1000, upgrade: { gold: 600, materials: 20 } },
-  { level: 3, rooms: 8, budget: 340, treasureCap: 3000, upgrade: { gold: 1000, materials: 40 } },
-  { level: 4, rooms: 8, budget: 390, treasureCap: 3000, upgrade: { gold: 3500, materials: 70 } },
-  { level: 5, rooms: 10, budget: 450, treasureCap: 6000, upgrade: { gold: 3800, materials: 110 } },
-  { level: 6, rooms: 10, budget: 510, treasureCap: 6000, upgrade: { gold: 15000, materials: 160 } },
-  { level: 7, rooms: 12, budget: 580, treasureCap: 10000, upgrade: { gold: 22500, materials: 220 } },
-  { level: 8, rooms: 12, budget: 650, treasureCap: 10000, upgrade: { gold: 75000, materials: 300 } },
-  { level: 9, rooms: 14, budget: 720, treasureCap: 15000, upgrade: { gold: 88000, materials: 380 } },
-  { level: 10, rooms: 16, budget: 800, treasureCap: 15000, upgrade: { gold: 170000, materials: 440 } },
+  { level: 2, rooms: 6, budget: 290, treasureCap: 1000, upgrade: { gold: 600, wood: 40, stone: 70 } },
+  { level: 3, rooms: 8, budget: 340, treasureCap: 3000, upgrade: { gold: 1000, wood: 90, stone: 130 } },
+  { level: 4, rooms: 8, budget: 390, treasureCap: 3000, upgrade: { gold: 3500, wood: 150, stone: 240 } },
+  { level: 5, rooms: 10, budget: 450, treasureCap: 6000, upgrade: { gold: 3800, wood: 240, stone: 370 } },
+  { level: 6, rooms: 10, budget: 510, treasureCap: 6000, upgrade: { gold: 15000, wood: 360, stone: 540 } },
+  { level: 7, rooms: 12, budget: 580, treasureCap: 10000, upgrade: { gold: 22500, wood: 490, stone: 740 } },
+  { level: 8, rooms: 12, budget: 650, treasureCap: 10000, upgrade: { gold: 75000, wood: 670, stone: 1010 } },
+  { level: 9, rooms: 14, budget: 720, treasureCap: 15000, upgrade: { gold: 88000, wood: 850, stone: 1270 } },
+  { level: 10, rooms: 16, budget: 800, treasureCap: 15000, upgrade: { gold: 170000, wood: 980, stone: 1470 } },
 ]
 
 export function isValidLevel(value: unknown): value is number {
@@ -92,12 +92,12 @@ export function limitsForLevel(level: number): CastleLimits {
 }
 
 // Prix pour passer au niveau suivant, ou null au niveau maximum.
-export function nextUpgrade(level: number): { level: number; gold: number; materials: number } | null {
+export function nextUpgrade(level: number): { level: number; gold: number; wood: number; stone: number } | null {
   const next = CASTLE_LEVELS[level]
   return next?.upgrade ? { level: next.level, ...next.upgrade } : null
 }
 
-export function canUpgrade(level: number, gold: number, materials: number): boolean {
+export function canUpgrade(level: number, gold: number, wood: number, stone: number): boolean {
   const next = nextUpgrade(level)
-  return next !== null && gold >= next.gold && materials >= next.materials
+  return next !== null && gold >= next.gold && wood >= next.wood && stone >= next.stone
 }

@@ -40,15 +40,16 @@ describe('table des niveaux', () => {
     for (let i = 1; i < budgets.length; i++) expect(budgets[i]!, `niveau ${i + 1}`).toBeGreaterThan(budgets[i - 1]!)
     expect(CASTLE_LEVELS[0]!.upgrade).toBeUndefined()
     const prices = CASTLE_LEVELS.slice(1).map((l) => l.upgrade!)
-    expect(prices.every((p) => Number.isInteger(p.gold) && p.gold > 0 && Number.isInteger(p.materials) && p.materials > 0)).toBe(true)
+    expect(prices.every((p) => Number.isInteger(p.gold) && p.gold > 0 && Number.isInteger(p.wood) && p.wood > 0 && Number.isInteger(p.stone) && p.stone > 0)).toBe(true)
     for (let i = 1; i < prices.length; i++) {
       expect(prices[i]!.gold).toBeGreaterThan(prices[i - 1]!.gold)
-      expect(prices[i]!.materials).toBeGreaterThan(prices[i - 1]!.materials)
+      expect(prices[i]!.wood).toBeGreaterThan(prices[i - 1]!.wood)
+      expect(prices[i]!.stone).toBeGreaterThan(prices[i - 1]!.stone)
     }
   })
 
   test('prix du niveau suivant, et rien au niveau maximum', () => {
-    expect(nextUpgrade(1)).toEqual({ level: 2, gold: 600, materials: 20 })
+    expect(nextUpgrade(1)).toEqual({ level: 2, gold: 600, wood: 40, stone: 70 })
     expect(nextUpgrade(9)).toEqual({ level: 10, ...CASTLE_LEVELS[9]!.upgrade })
     expect(nextUpgrade(10)).toBeNull()
   })

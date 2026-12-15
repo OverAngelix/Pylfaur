@@ -32,7 +32,7 @@ describe('base de données', () => {
     // base telle qu'elle était avant les comptes : seule la première migration appliquée
     raw.exec(`CREATE TABLE castles (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, cost INTEGER NOT NULL, proof TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE INDEX castles_updated_at ON castles (updated_at DESC); PRAGMA user_version = 1`)
     raw.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('a', 'anonyme-1234567890abcd', '{}', 0, '{}', 't', 't')").run()
-    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts', 'add-economy', 'create-raids', 'add-raid-hero', 'add-account-hero', 'add-levels', 'add-replays', 'add-tutorial-seen'] })
+    expect(migrate(raw)).toMatchObject({ from: 1, applied: ['create-accounts', 'add-economy', 'create-raids', 'add-raid-hero', 'add-account-hero', 'add-levels', 'add-replays', 'add-tutorial-seen', 'add-workshop'] })
     expect(raw.prepare('SELECT COUNT(*) AS n FROM castles').get()).toEqual({ n: 0 })
     raw.close()
   })
@@ -43,6 +43,24 @@ describe('base de données', () => {
     expect(accountColumns).toEqual(expect.arrayContaining(['gold', 'trophies']))
     db.prepare("INSERT INTO accounts (id, username, password_hash, created_at) VALUES ('x', 'xavier', 'h', 't')").run()
     expect(db.prepare("SELECT gold, trophies FROM accounts WHERE id = 'x'").get()).toEqual({ gold: 0, trophies: 0 })
+    db.close()
+  })
+
+  test('la migration de l’Atelier répartit les anciens matériaux en 40 % de bois et 60 % de pierre', () => {
+    const db = openDatabase(':memory:')
+    db.prepare("INSERT INTO accounts (id, username, password_hash, created_at, materials) VALUES ('a', 'alice', 'h', 't', 50), ('b', 'bob', 'h', 't', 7), ('c', 'carol', 'h', 't', 0)").run()
+    // Revient avant la migration de l'Atelier, puis la rejoue sur ces comptes.
+    db.exec('DROP TABLE workshops; PRAGMA user_version = 9')
+    expect(migrate(db)).toEqual({ from: 9, to: SCHEMA_VERSION, applied: ['add-workshop'] })
+    const rows = db.prepare('SELECT account_id, wood, stone, miners, lumberjacks, warehouse, depth, dug FROM workshops ORDER BY account_id').all()
+    expect(rows).toEqual([
+      { account_id: 'a', wood: 20, stone: 30, miners: 1, lumberjacks: 1, warehouse: 1, depth: 1, dug: 0 },
+      { account_id: 'b', wood: 2, stone: 5, miners: 1, lumberjacks: 1, warehouse: 1, depth: 1, dug: 0 },
+      { account_id: 'c', wood: 0, stone: 0, miners: 1, lumberjacks: 1, warehouse: 1, depth: 1, dug: 0 },
+    ])
+    const at = db.prepare("SELECT mine_at, wood_at FROM workshops WHERE account_id = 'a'").get() as { mine_at: string; wood_at: string }
+    expect(Number.isNaN(Date.parse(at.mine_at))).toBe(false)
+    expect(Number.isNaN(Date.parse(at.wood_at))).toBe(false)
     db.close()
   })
 
