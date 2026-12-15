@@ -18,8 +18,8 @@ Chantier ajouté à la demande de l'utilisateur, hors feuille de route du GDD. P
 
 | # | Étape | Statut |
 |---|-------|--------|
-| 1 | Socle : le « build » (choix des 3 emplacements + talents) fait partie du raid et du replay, enregistré par compte, vérifié par le serveur ; le jeu reste identique | À valider |
-| 2 | Expérience : ennemis tués comptés par la simulation, expérience donnée par le serveur, niveau avec plafond selon le château, trois barres sur « Mon héros », expérience dans le verdict | À faire |
+| 1 | Socle : le « build » (choix des 3 emplacements + talents) fait partie du raid et du replay, enregistré par compte, vérifié par le serveur ; le jeu reste identique | Terminé (validé) |
+| 2 | Expérience : ennemis tués comptés par la simulation, expérience donnée par le serveur, niveau avec plafond selon le château, trois barres sur « Mon héros », expérience dans le verdict | À valider |
 | 3 | Arbre de talents (écran en sphérier) avec bonus et améliorations des 3 compétences de base, points, achat, remise à zéro payante | À faire |
 | 4 | Archer : catalogue à valider, puis 6 compétences (données, son, effet, icône, animation) et leurs nœuds | À faire |
 | 5 | Épéiste, comme l'étape 4 | À faire |
@@ -44,3 +44,16 @@ Ce qui a été fait, en deux mots :
 - Replay version 3 : `build` n'est écrit que s'il n'est pas celui de base ; les versions 1 et 2 ne peuvent pas en porter un (refusé) et se rejouent avec le build de base.
 - Serveur : `hero_builds` (build par compte et par héros ; une ligne devenue invalide redonne le build de base, un raid n'est jamais bloqué), `raids.build` (build fixé au lancement, annoncé au client), refus `build-mismatch` si le replay en annonce un autre. Le niveau du héros vaut 1 jusqu'à l'étape 2 : au plus 2 points, et aucune route n'écrit encore de build.
 - Remise à zéro (`seed:reset`) : efface aussi `feedback` et `hero_builds` (ils auraient laissé des lignes orphelines).
+
+## Étape 2 · Expérience
+
+Choix faits (à relire) : la courbe est `40 + 12 × niveau` d'expérience pour passer au niveau suivant (52 pour le niveau 2, 628 pour le 50, environ **16 660 au total** pour le niveau 50 : un raid gagné sur un gros château rapporte autour de 70 ; compter des semaines pour un héros) ; **« si on termine » = gagner** (atteindre le trésor) ; une victoire en moins de 10 secondes rapporte les 30 de la victoire mais pas les 10 de base. Les ennemis : soldat 2, archer 3, mage blanc 3, bouclier 4, mage noir 5, chef 10 (à régler avec les vrais chiffres de jeu).
+
+- [x] `packages/sim/src/experience.ts` : gain d'un raid (`raidExperience`), ennemis vaincus (`raidKills`), niveaux (`levelFromXp`, `xpForLevel`), plafond 5 × château (`heroLevelCap`), barre (`heroProgress`)
+- [x] `runRaidReport` : le rejeu donne aussi les ennemis vaincus par type (`runRaid` inchangé)
+- [x] Serveur : migration `add-hero-xp` (expérience par compte et par héros, expérience gagnée par raid) ; `HeroStore` (expérience, niveau, builds ; renommé depuis `HeroBuildStore`) ; l'expérience est calculée **par le rejeu du serveur**, jamais par le client, donnée même en perdant, pas pour un raid abandonné ou expiré, une seule fois par raid
+- [x] Le niveau du héros (plafonné par le château) fixe les points permis à un build ; l'expérience au-delà du plafond est gardée
+- [x] `GET /api/profile` : `heroes` (niveau, barre, plafond, « retenu par le château » pour chacun) ; le règlement du raid renvoie `xp` (gagnée, total, niveau avant et après)
+- [x] Client : trois barres d'expérience sur « Mon héros » (avec le message quand le château retient le héros), expérience et montée de niveau dans le verdict du raid
+- [x] `seed:reset` : le compte de l'utilisateur a de l'expérience (épéiste ~niveau 13, archer ~niveau 7, mage niveau 1) pour voir des niveaux différents
+- [x] Tests : formules aux bornes, rejeu avec ennemis vaincus, serveur (gain, perte, abandon, plafond, doublon, profil), client (barres, verdict, profil)
