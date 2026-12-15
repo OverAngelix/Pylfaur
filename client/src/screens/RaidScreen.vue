@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import type { HeroId, RaidResult, Replay, Room } from '@pylfaur/sim'
+import type { HeroBuild, HeroId, RaidResult, Replay, Room } from '@pylfaur/sim'
 import type { VerifyResponse } from '../api.ts'
 import { RaidGame } from '../game/raid-game.ts'
 import type { RaidAction } from '../game/raid-game.ts'
@@ -14,6 +14,7 @@ import Icon from '../ui/Icon.vue'
 const props = withDefaults(defineProps<{
   room: Room
   hero?: HeroId
+  build?: HeroBuild
   seed: () => number
   exitLabel: string
   replayable?: boolean
@@ -33,6 +34,7 @@ onMounted(() => {
     game = new RaidGame(container.value, {
       room: props.room,
       hero: props.hero,
+      build: props.build,
       settings: getSettings(),
       seed: props.seed,
       verify: props.verify,

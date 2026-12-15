@@ -3,7 +3,7 @@ import {
   MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RingGeometry, Scene, SphereGeometry, Sprite, SpriteMaterial,
 } from 'three'
 import type { Object3D } from 'three'
-import { GUARDIANS, HEROES, TRAPS, UNIT, bladeCenter } from '@pylfaur/sim'
+import { GUARDIANS, TRAPS, UNIT, bladeCenter } from '@pylfaur/sim'
 import type { GuardianKind, HeroId, RaidState, Room, Trap } from '@pylfaur/sim'
 import { GAME_MOOD, guardianModelId } from './game-models.ts'
 import type { ModelSet } from './game-models.ts'
@@ -311,7 +311,7 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
   refs.hero.position.x = toWorld(origin ? origin.x : prev.x + (hero.x - prev.x) * alpha)
   refs.hero.position.z = toWorld(origin ? origin.y : prev.y + (hero.y - prev.y) * alpha)
 
-  const def = HEROES[state.heroId]
+  const def = state.def
   if (refs.heroBody) {
     const attacking = hero.attackCooldown > def.attack.cooldown - 4
     const guarded = hero.invulnTicks > 0 && hero.invulnFromSkill
@@ -455,7 +455,7 @@ function updateShots(refs: SceneRefs, state: RaidState, alpha: number): void {
     mesh.rotation.y = attackShot.angle
   }
 
-  const skill = hero.fxSkill > 0 ? HEROES[state.heroId].skills[hero.fxSkill - 1] : undefined
+  const skill = hero.fxSkill > 0 ? state.def.skills[hero.fxSkill - 1] : undefined
   const ball =
     skill?.effect.type === 'fireball' && hero.fxTick >= 0
       ? flight(hero.fxFromX, hero.fxFromY, hero.fxX, hero.fxY, state.tick - hero.fxTick + alpha, SHOT_SPEED.fireball)
@@ -468,7 +468,7 @@ function updateShots(refs: SceneRefs, state: RaidState, alpha: number): void {
 // portée ou au premier mur.
 function missedShot(refs: SceneRefs, state: RaidState): SceneRefs['missedShot'] {
   const { hero } = state
-  const def = HEROES[state.heroId].attack
+  const def = state.def.attack
   if (hero.attackCooldown <= 0 || state.status !== 'running') return null
   const start = state.tick - 1 - (def.cooldown - hero.attackCooldown)
   if (hero.shotTick === start) return null

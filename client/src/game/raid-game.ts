@@ -1,6 +1,6 @@
 import { WebGLRenderer } from 'three'
 import { DEFAULT_HERO, TICK_RATE } from '@pylfaur/sim'
-import type { HeroId, RaidInput, RaidResult, Replay, Room } from '@pylfaur/sim'
+import type { HeroBuild, HeroId, RaidInput, RaidResult, Replay, Room } from '@pylfaur/sim'
 import { ApiError } from '../api.ts'
 import type { Settlement } from '../api.ts'
 import { RaidAudio, browserVibrate } from '../audio/raid-audio.ts'
@@ -32,6 +32,8 @@ export interface RaidGameOptions {
   room: Room
   // Héros joué (celui du serveur pour un raid sur un château) ; l'épéiste par défaut.
   hero?: HeroId
+  // Compétences choisies et talents du héros (ceux du serveur pour un raid sur un château) ; ceux de base par défaut.
+  build?: HeroBuild
   settings: SettingsStore
   // Sortie sonore ; par défaut celle de l'application.
   sounds?: SoundOutput
@@ -110,7 +112,7 @@ export class RaidGame {
     this.fps = new FpsCounter(container)
     this.skills = new SkillBar(container, options.hero ?? DEFAULT_HERO)
     this.touch = new TouchControls(container)
-    this.session = new RaidSession(options.room, options.seed(), options.hero)
+    this.session = new RaidSession(options.room, options.seed(), options.hero, options.build)
     this.audio = new RaidAudio({ sounds: options.sounds ?? getSoundPlayer(), settings: options.settings, vibrate: browserVibrate() })
 
     this.fps.setVisible(options.settings.get().showFps)
@@ -154,7 +156,7 @@ export class RaidGame {
   }
 
   private startNewRaid(): void {
-    this.session = new RaidSession(this.options.room, this.options.seed(), this.options.hero)
+    this.session = new RaidSession(this.options.room, this.options.seed(), this.options.hero, this.options.build)
     this.started = false
     this.verdictShown = false
     this.freezeMs = 0

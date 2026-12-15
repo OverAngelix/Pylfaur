@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { CASTLE_VERSION, DEFAULT_HERO, MODULAR_CASTLE_VERSION, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
-import type { CastlePlan, HeroId, Room } from '@pylfaur/sim'
+import type { CastlePlan, HeroBuild, HeroId, Room } from '@pylfaur/sim'
 import { ApiError } from './api.ts'
 import { getSoundPlayer } from './audio/sound-player.ts'
 import { checkSession, logout } from './auth-api.ts'
@@ -76,7 +76,7 @@ const journalTab = ref<'received' | 'sent'>('received')
 const replayBusy = ref(false)
 // Raid terminé qu'on regarde depuis le journal.
 const watching = ref<{ raid: RaidReplay; room: Room } | null>(null)
-const target = ref<{ raidId: string; seed: number; hero: HeroId; room: Room } | null>(null)
+const target = ref<{ raidId: string; seed: number; hero: HeroId; build: HeroBuild; room: Room } | null>(null)
 
 // Le château en cours d'édition vit ici, au-dessus des écrans : on le retrouve en revenant d'un test.
 const editor = new CastleEditor()
@@ -499,7 +499,7 @@ async function raidCastle(id: string): Promise<void> {
       listError.value = 'Ce château est illisible.'
       return
     }
-    target.value = { raidId: raid.raidId, seed: raid.seed, hero: raid.hero, room: validation.room }
+    target.value = { raidId: raid.raidId, seed: raid.seed, hero: raid.hero, build: raid.build, room: validation.room }
     screen.value = 'raid-other'
   } catch (error) {
     listError.value = errorText(error)
@@ -599,6 +599,7 @@ async function raidCastle(id: string): Promise<void> {
     :key="`raid-${target.raidId}`"
     :room="target.room"
     :hero="target.hero"
+    :build="target.build"
     :seed="() => target!.seed"
     :replayable="false"
     exit-label="Retour à la liste"

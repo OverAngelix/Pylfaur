@@ -1,4 +1,4 @@
-import { HEROES, SKILL_COUNT, TICK_RATE } from '@pylfaur/sim'
+import { SKILL_COUNT, TICK_RATE } from '@pylfaur/sim'
 import type { HeroId, RaidState } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import { iconSvg } from './icon-dom.ts'
@@ -68,7 +68,7 @@ export class SkillBar {
   }
 
   update(state: RaidState): void {
-    const def = HEROES[this.hero]
+    const def = state.def
     for (let i = 0; i < SKILL_COUNT; i++) {
       const remaining = state.hero.skillCooldowns[i] ?? 0
       const button = this.buttons[i]

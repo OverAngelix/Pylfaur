@@ -1,4 +1,4 @@
-import { HEROES, RAID_MAX_TICKS, TICK_RATE } from '@pylfaur/sim'
+import { RAID_MAX_TICKS, TICK_RATE } from '@pylfaur/sim'
 import type { RaidState, RaidStatus } from '@pylfaur/sim'
 import type { Settlement } from '../api.ts'
 import { signed } from '../format.ts'
@@ -121,7 +121,7 @@ export class Hud {
 
   update(state: RaidState): void {
     const hp = state.hero.hp
-    const max = HEROES[state.heroId].maxHp
+    const max = state.def.maxHp
     this.hpFill.style.width = `${(hp / max) * 100}%`
     this.hpText.textContent = `${hp} / ${max}`
     this.hp.dataset.low = String(hp / max < LOW_HP_RATIO)
@@ -145,7 +145,7 @@ export class Hud {
     for (const node of [this.card, this.title, this.emblem]) node.dataset.status = status
     this.emblem.replaceChildren(iconSvg(VERDICT_ICON[status]))
     const seconds = (state.tick / TICK_RATE).toFixed(1).replace('.', ',')
-    this.stats.replaceChildren(this.stat('hourglass', `Durée : ${seconds} s`), this.stat('heart', `${state.hero.hp} / ${HEROES[state.heroId].maxHp} PV`))
+    this.stats.replaceChildren(this.stat('hourglass', `Durée : ${seconds} s`), this.stat('heart', `${state.hero.hp} / ${state.def.maxHp} PV`))
     // Pas de message de vérification tant qu'on n'en a pas : celui d'un raid précédent ne doit pas rester.
     this.verificationBox.text.textContent = ''
     delete this.verification.dataset.kind

@@ -1,6 +1,6 @@
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
 import type { PerspectiveCamera } from 'three'
-import { GUARDIANS, HEROES, TICK_RATE, UNIT } from '@pylfaur/sim'
+import { GUARDIANS, TICK_RATE, UNIT } from '@pylfaur/sim'
 import type { RaidState } from '@pylfaur/sim'
 import type { RaidEvent } from '../game/raid-events.ts'
 import type { SettingsStore } from '../settings.ts'
@@ -255,7 +255,7 @@ export class RaidEffects {
     switch (event.kind) {
       case 'swing': {
         if (reduced) return
-        const radius = toWorld(HEROES[state.heroId].attack.range)
+        const radius = toWorld(state.def.attack.range)
         this.slash.scale.setScalar(radius)
         this.slashFrom = -Math.atan2(hero.faceY, hero.faceX)
         this.slashAge = 0
@@ -609,7 +609,7 @@ export class RaidEffects {
 
 // Valeurs de la compétence jouée, lues dans la simulation : les effets ont la portée réelle.
 function skillRadius(state: RaidState, type: 'sweep' | 'volley' | 'disarm' | 'fireball'): number {
-  for (const skill of HEROES[state.heroId].skills) {
+  for (const skill of state.def.skills) {
     const effect = skill.effect
     if (effect.type !== type) continue
     return effect.type === 'volley' ? effect.range : effect.radius
@@ -618,6 +618,6 @@ function skillRadius(state: RaidState, type: 'sweep' | 'volley' | 'disarm' | 'fi
 }
 
 function skillTicks(state: RaidState, type: 'guard'): number {
-  for (const skill of HEROES[state.heroId].skills) if (skill.effect.type === type) return skill.effect.ticks
+  for (const skill of state.def.skills) if (skill.effect.type === type) return skill.effect.ticks
   return TICK_RATE
 }

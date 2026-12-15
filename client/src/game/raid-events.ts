@@ -1,4 +1,4 @@
-import { GUARDIANS, HERO_AFFINITY, HEROES, RAID_MAX_SECONDS, TICK_RATE, TRAPS, UNIT, isTrapActive, matchup } from '@pylfaur/sim'
+import { GUARDIANS, HERO_AFFINITY, RAID_MAX_SECONDS, TICK_RATE, TRAPS, UNIT, isTrapActive, matchup } from '@pylfaur/sim'
 import type { GuardianDef, RaidState, Trap, TrapKind } from '@pylfaur/sim'
 
 // Ce qui vient de se passer dans un raid, déduit de deux états successifs : la simulation n'émet rien.
@@ -96,7 +96,7 @@ export function raidEvents(before: RaidSnapshot, state: RaidState): RaidEvent[] 
   if (state.tick === before.tick) return []
   const events: RaidEvent[] = []
   const hero = state.hero
-  const def = HEROES[state.heroId]
+  const def = state.def
   const played = state.tick - 1
 
   // La mêlée frappe même dans le vide ; à distance, sans cible, il ne se passe rien.

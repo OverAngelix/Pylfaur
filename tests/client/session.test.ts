@@ -37,7 +37,7 @@ describe('RaidSession', () => {
     for (let i = 0; i < 10; i++) session.tick(RIGHT)
     session.tick({ ...RIGHT, attack: true })
     expect(session.replay()).toEqual({
-      version: 2,
+      version: 3,
       hero: 'sword',
       seed: 1,
       inputs: [
@@ -62,5 +62,22 @@ describe('RaidSession', () => {
     const before = JSON.stringify([session.state, session.replay()])
     session.tick({ mx: -127, my: 0, attack: true })
     expect(JSON.stringify([session.state, session.replay()])).toBe(before)
+  })
+
+  test('avec un build : le héros en profite, et le replay l’annonce pour que le serveur rejoue la même partie', () => {
+    const build = { slots: [0, 0, 0] as [number, number, number], talents: ['hp1', 'spd1'] }
+    const script = scriptedWin(7)
+    const session = new RaidSession(demoRoom(), script.seed, 'sword', build)
+    expect(session.state.hero.hp).toBe(132)
+    playScript(session, script)
+    expect(session.replay().build).toEqual(build)
+    expect(session.claimedResult()).toEqual(runRaid(demoRoom(), session.replay()))
+  })
+
+  test('sans build, ou avec celui de base, le replay ne l’annonce pas : il reste identique à celui d’avant', () => {
+    for (const session of [new RaidSession(demoRoom(), 1), new RaidSession(demoRoom(), 1, 'sword', { slots: [0, 0, 0], talents: [] })]) {
+      session.tick(RIGHT)
+      expect('build' in session.replay()).toBe(false)
+    }
   })
 })

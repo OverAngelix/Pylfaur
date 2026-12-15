@@ -1,5 +1,5 @@
-import { isHeroId } from '@pylfaur/sim'
-import type { CastlePlan, HeroId, RaidResult, Replay } from '@pylfaur/sim'
+import { DEFAULT_BUILD, checkBuildShape, isHeroId } from '@pylfaur/sim'
+import type { CastlePlan, HeroBuild, HeroId, RaidResult, Replay } from '@pylfaur/sim'
 import { ApiError, callApi } from './api.ts'
 import type { VerifyResponse } from './api.ts'
 import { bearer } from './auth-api.ts'
@@ -13,6 +13,8 @@ export interface StartedRaid {
   seed: number
   // Héros du raid, fixé par le serveur.
   hero: HeroId
+  // Compétences et talents du héros pour ce raid, fixés par le serveur ; ceux de base si le serveur n'en annonce pas.
+  build: HeroBuild
   castleId: string
   plan: CastlePlan
   expiresAt: string
@@ -39,7 +41,9 @@ export async function startRaid(token: string, castleId: string, fetchImpl: Fetc
   ) {
     throw unexpected(status)
   }
-  return { raidId: raid.raidId, seed: raid.seed, hero: raid.hero, castleId: raid.castleId, plan: raid.plan, expiresAt: raid.expiresAt }
+  const build = raid.build === undefined ? DEFAULT_BUILD : raid.build
+  if (!checkBuildShape(raid.hero, build).ok) throw unexpected(status)
+  return { raidId: raid.raidId, seed: raid.seed, hero: raid.hero, build, castleId: raid.castleId, plan: raid.plan, expiresAt: raid.expiresAt }
 }
 
 // Termine le raid : le serveur le rejoue avec sa graine, puis règle butin et trophées.

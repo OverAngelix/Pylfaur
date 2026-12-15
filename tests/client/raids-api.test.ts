@@ -10,7 +10,7 @@ function fakeFetch(status: number, body: unknown, capture?: { url?: string; init
   }) as typeof fetch
 }
 
-const started = { raidId: 'AbCdEfGhIjKl', seed: 123456, hero: 'sword', castleId: 'CastleId', plan: emptyCastle(), expiresAt: '2026-06-01T12:05:00.000Z' }
+const started = { raidId: 'AbCdEfGhIjKl', seed: 123456, hero: 'sword', build: { slots: [0, 0, 0], talents: [] }, castleId: 'CastleId', plan: emptyCastle(), expiresAt: '2026-06-01T12:05:00.000Z' }
 const replay = { version: 2, hero: 'sword' as const, seed: 123456, inputs: [] }
 const claimed = { status: 'timeout' as const, ticks: 1800, hp: 100, hash: 42 }
 
@@ -35,6 +35,22 @@ describe('startRaid', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error.message).toBe(message)
     expect(error.status).toBe(status)
+  })
+
+  test('le build du héros fixé par le serveur est lu ; un serveur d’avant les builds donne celui de base', async () => {
+    const boosted = { slots: [0, 0, 0], talents: ['hp1'] }
+    expect((await startRaid('tok', 'x', fakeFetch(201, { ...started, build: boosted }))).build).toEqual(boosted)
+    const { build: _omitted, ...old } = started
+    expect((await startRaid('tok', 'x', fakeFetch(201, old))).build).toEqual({ slots: [0, 0, 0], talents: [] })
+  })
+
+  test.each([
+    ['talent inconnu', { slots: [0, 0, 0], talents: ['nope'] }],
+    ['compétence inexistante', { slots: [4, 0, 0], talents: [] }],
+    ['pas un build', 'build'],
+    ['nul', null],
+  ])('un build invalide est refusé (réponse inattendue) : %s', async (_name, build) => {
+    expect((await startRaid('tok', 'x', fakeFetch(201, { ...started, build })).catch((e) => e)).message).toContain('inattendue')
   })
 
   test('un héros inconnu est refusé (réponse inattendue)', async () => {

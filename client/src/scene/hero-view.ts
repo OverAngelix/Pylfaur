@@ -109,7 +109,7 @@ export function currentAction(state: RaidState, alpha = 0): ActiveAction | null 
     const age = since(hero.fxTick)
     if (age >= 0 && age < totalSeconds(timings[clip])) return { clip, start: hero.fxTick, age }
   }
-  const cooldown = HEROES[state.heroId].attack.cooldown
+  const cooldown = state.def.attack.cooldown
   if (hero.attackCooldown > 0) {
     const start = state.tick - 1 - (cooldown - hero.attackCooldown)
     return { clip: 'attack', start, age: since(start) }
@@ -144,7 +144,7 @@ export function heroClip(state: RaidState, moving: boolean): HeroClip {
 // Éclair en cours, avant la disparition : la mage est encore dessinée à son point de départ.
 export function blinkOrigin(state: RaidState, alpha = 0): { x: number; y: number } | null {
   const action = currentAction(state, alpha)
-  if (!action || HEROES[state.heroId].skills[Number(action.clip.slice(5)) - 1]?.effect.type !== 'blink') return null
+  if (!action || state.def.skills[Number(action.clip.slice(5)) - 1]?.effect.type !== 'blink') return null
   // La simulation note le point de départ de l'éclair comme point de l'effet.
   return action.age < BLINK_VANISH_SECONDS ? { x: state.hero.fxX, y: state.hero.fxY } : null
 }
@@ -160,7 +160,7 @@ export function heroFacing(state: RaidState, alpha = 0): number | null {
   if (action?.clip === 'attack' && hero.shotTick === action.start && state.heroId !== 'sword') {
     return facingAngle(hero.shotToX - hero.shotFromX, hero.shotToY - hero.shotFromY)
   }
-  const skill = action && action.clip !== 'attack' && action.clip !== 'hurt' ? HEROES[state.heroId].skills[Number(action.clip.slice(5)) - 1] : undefined
+  const skill = action && action.clip !== 'attack' && action.clip !== 'hurt' ? state.def.skills[Number(action.clip.slice(5)) - 1] : undefined
   if (skill?.effect.type === 'fireball') return facingAngle(hero.fxX - hero.fxFromX, hero.fxY - hero.fxFromY)
   return hero.faceX !== 0 || hero.faceY !== 0 ? facingAngle(hero.faceX, hero.faceY) : null
 }
