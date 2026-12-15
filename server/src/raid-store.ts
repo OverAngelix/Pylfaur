@@ -14,9 +14,11 @@ import {
   isDefaultBuild,
   isHeroId,
   lootOf,
+  raidExperience,
   raidLoot,
   regenerateTreasure,
   runRaid,
+  runRaidReport,
   settleRaid,
   shieldUntilMs,
   treasureCapOf,
@@ -25,7 +27,7 @@ import {
 import type { CastlePlan, HeroBuild, HeroId, RaidRefusal, RaidResult, Replay, Room } from '@pylfaur/sim'
 import type { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'
-import { HeroBuildStore } from './hero-build-store.ts'
+import { HeroStore } from './hero-store.ts'
 import { WorkshopStore } from './workshop-store.ts'
 
 const MINUTE = 60_000
@@ -115,6 +117,8 @@ export interface Settlement {
   wood: number
   stone: number
   shielded: boolean
+  // Expérience du héros joué : gagnée par ce raid, niveau avant et après (plafonné par le château), total.
+  xp: { hero: HeroId; gained: number; total: number; levelBefore: number; level: number }
 }
 
 export type FinishOutcome =
@@ -161,7 +165,7 @@ function stillReplays(plan: CastlePlan, replay: Replay, recorded: RaidResult): b
 // Tout est synchrone : deux raids ne peuvent pas se régler en même temps sur la même base.
 export class RaidStore {
   private readonly workshop: WorkshopStore
-  private readonly heroBuilds: HeroBuildStore
+  private readonly heroes: HeroStore
 
   constructor(
     private readonly db: DatabaseSync,
@@ -169,7 +173,7 @@ export class RaidStore {
     private readonly now: () => Date = () => new Date(),
   ) {
     this.workshop = new WorkshopStore(db, now)
-    this.heroBuilds = new HeroBuildStore(db)
+    this.heroes = new HeroStore(db)
   }
 
   start(attackerId: string, castleId: string): StartOutcome {
@@ -203,7 +207,7 @@ export class RaidStore {
       // Le héros du raid est celui que le joueur a choisi dans son menu, fixé ici pour toute la durée du raid.
       const chosen = this.db.prepare('SELECT hero FROM accounts WHERE id = ?').get(attackerId) as { hero: string } | undefined
       const hero: HeroId = chosen && isHeroId(chosen.hero) ? chosen.hero : DEFAULT_HERO
-      const build = this.heroBuilds.get(attackerId, hero)
+      const build = this.heroes.get(attackerId, hero)
       const id = randomBytes(9).toString('base64url')
       const seed = randomBytes(4).readUInt32BE()
       const startedAt = new Date(nowMs).toISOString()
@@ -284,7 +288,7 @@ export class RaidStore {
 
       const validation = validateCastle(JSON.parse(row.plan), PLAYABLE_LIMITS)
       if (!validation.ok) throw new Error(`plan du raid ${row.id} illisible`)
-      const result = runRaid(validation.room as Room, replay)
+      const { result, kills } = runRaidReport(validation.room as Room, replay)
       const won = result.status === 'won'
       const nowMs = this.now().getTime()
       const now = new Date(nowMs).toISOString()
@@ -311,12 +315,17 @@ export class RaidStore {
       // Un raid gagné rapporte aussi un peu de bois et de pierre, qui rejoignent l'entrepôt de l'attaquant (production réglée d'abord).
       const loot = won ? raidLoot(defender.level) : { wood: 0, stone: 0 }
       if (won) this.workshop.adjust(row.attacker_id, loot.wood, loot.stone)
+      // Expérience du héros : gagnée même en perdant, jamais retirée ; le niveau est celui que permet le château de l'attaquant.
+      const gained = raidExperience({ status: result.status, ticks: result.ticks, kills })
+      const levelBefore = this.heroes.level(row.attacker_id, row.hero)
+      this.heroes.addXp(row.attacker_id, row.hero, gained)
+      const level = this.heroes.level(row.attacker_id, row.hero)
       this.db
         .prepare(
           `UPDATE raids SET status = 'finished', finished_at = ?, outcome = ?, ticks = ?, hp = ?, hash = ?,
-             loot = ?, attacker_delta = ?, defender_delta = ?, replay = ? WHERE id = ?`,
+             loot = ?, attacker_delta = ?, defender_delta = ?, replay = ?, xp = ? WHERE id = ?`,
         )
-        .run(now, result.status, result.ticks, result.hp, result.hash, settled.loot, settled.attackerDelta, settled.defenderDelta, JSON.stringify(replay), row.id)
+        .run(now, result.status, result.ticks, result.hp, result.hash, settled.loot, settled.attackerDelta, settled.defenderDelta, JSON.stringify(replay), gained, row.id)
 
       return {
         ok: true,
@@ -330,6 +339,7 @@ export class RaidStore {
           wood: loot.wood,
           stone: loot.stone,
           shielded: settled.shield,
+          xp: { hero: row.hero, gained, total: this.heroes.xp(row.attacker_id, row.hero), levelBefore, level },
         },
       }
     })

@@ -131,7 +131,12 @@ describe('publier puis piller, deux identités', () => {
     if (!room.ok) throw new Error('invalide')
     const session = botRaid(room, raid.seed)
     const answer = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl)
-    expect(answer.settlement).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, wood: 3, stone: 3, shielded: true })
+    const { xp, ...settled } = answer.settlement!
+    expect(settled).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, wood: 3, stone: 3, shielded: true })
+    // Victoire : 30, plus 10 si le raid a duré plus de 10 secondes ; l'expérience va à l'épéiste, qui reste au niveau 1.
+    expect([xp?.hero, xp?.levelBefore, xp?.level]).toEqual(['sword', 1, 1])
+    expect(xp?.gained).toBeGreaterThanOrEqual(30)
+    expect(xp?.total).toBe(xp?.gained)
 
     // Le journal : Alice lit le pillage subi, Bob le raid qu'il a lancé, avec le texte que verra le joueur.
     const subis = await fetchReceivedRaids(ALICE, fetchImpl)

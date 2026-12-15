@@ -161,6 +161,17 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    );
    ALTER TABLE raids ADD COLUMN build TEXT;`,
   },
+  {
+    // Expérience de chaque héros d'un compte (jamais perdue, même au-delà du plafond du château) et expérience gagnée par chaque raid.
+    name: 'add-hero-xp',
+    sql: `CREATE TABLE hero_xp (
+     account_id TEXT NOT NULL REFERENCES accounts (id),
+     hero       TEXT NOT NULL,
+     xp         INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (account_id, hero)
+   );
+   ALTER TABLE raids ADD COLUMN xp INTEGER NOT NULL DEFAULT 0;`,
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).

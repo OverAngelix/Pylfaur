@@ -3,13 +3,13 @@ import { DEFAULT_BUILD, HERO_IDS, HEROES, runRaid } from '@pylfaur/sim'
 import type { CastlePlan, HeroBuild, RaidInput } from '@pylfaur/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
-import { HeroBuildStore } from '../../server/src/hero-build-store.ts'
+import { HeroStore } from '../../server/src/hero-store.ts'
 import { ALICE, BOB, bearer, castleWithObstacles, diagonalProof, registerAccount, roomOf } from './castle-helpers.ts'
 import { playLikeClient } from './client-play.ts'
 
 let db: ReturnType<typeof openDatabase>
 let app: ReturnType<typeof buildApp>
-let store: HeroBuildStore
+let store: HeroStore
 const clock = Date.UTC(2026, 5, 1, 12, 0, 0)
 const tokens: Record<string, string> = {}
 const json = (res: { json: () => unknown }) => res.json() as Record<string, any>
@@ -20,7 +20,7 @@ const idOf = (name: string) => (db.prepare('SELECT id FROM accounts WHERE userna
 beforeEach(async () => {
   db = openDatabase(':memory:')
   app = buildApp({ db, now: () => new Date(clock) })
-  store = new HeroBuildStore(db)
+  store = new HeroStore(db)
   for (const name of [ALICE, BOB]) tokens[name] = await registerAccount(app, name)
 })
 afterEach(() => app.close())
@@ -34,7 +34,7 @@ async function publishAlice(): Promise<string> {
   return json(res).id
 }
 
-describe('HeroBuildStore', () => {
+describe('HeroStore : builds', () => {
   test('sans ligne : le build de base, pour chaque héros', () => {
     for (const hero of HERO_IDS) expect(store.get(idOf(BOB), hero)).toEqual(DEFAULT_BUILD)
   })

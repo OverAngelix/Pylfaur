@@ -4,6 +4,7 @@ import { DEFAULT_HERO, START_TROPHIES, isHeroId, nextUpgrade, regenerateTreasure
 import type { HeroId } from '@pylfaur/sim'
 import { inTransaction } from './db.ts'
 import { LOCK_MINUTES, MAX_LOGIN_FAILURES, SESSION_DAYS } from './limits.ts'
+import { HeroStore } from './hero-store.ts'
 import { WorkshopStore } from './workshop-store.ts'
 
 export interface Account {
@@ -45,12 +46,15 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 export class AccountStore {
   // L'Atelier du compte (mine, clairière, entrepôt) : les routes s'en servent directement.
   readonly workshop: WorkshopStore
+  // Expérience et builds des héros du compte.
+  readonly heroes: HeroStore
 
   constructor(
     private readonly db: DatabaseSync,
     private readonly now: () => Date = () => new Date(),
   ) {
     this.workshop = new WorkshopStore(db, now)
+    this.heroes = new HeroStore(db)
   }
 
   create(username: string, passwordHash: string): Account {

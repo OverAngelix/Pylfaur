@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import {
-  InvalidReplayError, assertValidReplay, isHeroId, levelDef, limitsForLevel, newContentAt, nextUpgrade, republishWaitMs, runRaid,
+  HERO_IDS, InvalidReplayError, assertValidReplay, isHeroId, levelDef, limitsForLevel, newContentAt, nextUpgrade, republishWaitMs, runRaid,
   treasureCapOf, unlockedChars, validateCastle,
 } from '@pylfaur/sim'
 import type { AccountStore } from './accounts.ts'
@@ -117,6 +117,8 @@ export function registerCastleRoutes(
       username: account.username,
       newRaids: raids.unreadCount(account.id),
       hero: accounts.hero(account.id),
+      // Niveau, barre d'expérience et plafond du château de chacun des trois héros.
+      heroes: Object.fromEntries(HERO_IDS.map((id) => [id, accounts.heroes.progress(account.id, id)])),
       tutorialSeen: accounts.tutorialSeen(account.id),
       ...adminProfile(account),
       gold: profile?.gold ?? 0,

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { HERO_IDS, REPLAY_VERSION, limitsForLevel, playBot, playStyled, treasureCapOf, validateCastle } from '@pylfaur/sim'
-import type { BotRaid, CastlePlan, Replay, Room } from '@pylfaur/sim'
+import type { BotRaid, CastlePlan, HeroId, Replay, Room } from '@pylfaur/sim'
 import { AccountStore } from './accounts.ts'
 import { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'
@@ -62,7 +62,7 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
     }
     keptHash = accounts.findByUsername(OWNER_USERNAME)?.passwordHash ?? null
     inTransaction(db, () => {
-      for (const table of ['raids', 'sessions', 'login_failures', 'castles', 'workshops', 'feedback', 'hero_builds', 'accounts']) db.exec(`DELETE FROM ${table}`)
+      for (const table of ['raids', 'sessions', 'login_failures', 'castles', 'workshops', 'feedback', 'hero_builds', 'hero_xp', 'accounts']) db.exec(`DELETE FROM ${table}`)
     })
     report.ownerPasswordKept = keptHash !== null
     const owner = accounts.create(OWNER_USERNAME, keptHash ?? (await hashPassword(options.password)))
@@ -71,6 +71,7 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
     // Niveau, or, bois et pierre d'abord : le château neuf a le trésor plein de son niveau.
     db.prepare('UPDATE accounts SET level = ?, gold = ? WHERE id = ?').run(OWNER_STATE.level, OWNER_STATE.gold, owner.id)
     accounts.workshop.adjust(owner.id, OWNER_STATE.wood, OWNER_STATE.stone)
+    for (const [hero, xp] of Object.entries(OWNER_STATE.heroXp)) accounts.heroes.addXp(owner.id, hero as HeroId, xp)
     castles.publish(owner.id, OWNER_PLAN, cost, replay)
     report.created.push(OWNER_USERNAME)
   }
