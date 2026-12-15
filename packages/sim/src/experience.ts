@@ -9,10 +9,13 @@ import type { RaidState, RaidStatus } from './types.ts'
 // plafond est gardée, et le héros rattrape ses niveaux quand le château monte.
 
 // --- Gain d'un raid ----------------------------------------------------------------------------------------------------------
-export const RAID_XP_BASE = 10
-// Le bonus de base demande de rester au moins 10 secondes dans le raid : mourir tout de suite ne rapporte rien.
+// Une victoire rapporte 30. Une défaite (mort ou temps écoulé) rapporte 10 si le joueur est resté au moins 10 secondes : mourir tout de
+// suite ne rapporte rien. Un raid abandonné ou jamais terminé (navigateur fermé) ne rapporte rien : il n'arrive pas jusqu'ici.
+export const RAID_XP_LOSS = 10
 export const RAID_XP_MIN_TICKS = 10 * TICK_RATE
 export const RAID_XP_WIN = 30
+// Réglage provisoire pour monter plus vite le temps d'équilibrer les niveaux : multiplie tout le gain d'un raid (1 = les valeurs ci-dessus).
+export const XP_BOOST = 3
 
 // Par ennemi vaincu, selon sa dangerosité.
 export const KILL_XP: Record<GuardianKind, number> = { soldier: 2, bowman: 3, priest: 3, shield: 4, darkmage: 5, chief: 10 }
@@ -35,10 +38,9 @@ export interface RaidOutcome {
 }
 
 export function raidExperience(outcome: RaidOutcome): number {
-  const base = outcome.ticks >= RAID_XP_MIN_TICKS ? RAID_XP_BASE : 0
-  const win = outcome.status === 'won' ? RAID_XP_WIN : 0
+  const outcomeXp = outcome.status === 'won' ? RAID_XP_WIN : outcome.ticks >= RAID_XP_MIN_TICKS ? RAID_XP_LOSS : 0
   const kills = GUARDIAN_KINDS.reduce((sum, kind) => sum + KILL_XP[kind] * outcome.kills[kind], 0)
-  return base + win + kills
+  return (outcomeXp + kills) * XP_BOOST
 }
 
 // --- Niveaux -----------------------------------------------------------------------------------------------------------------

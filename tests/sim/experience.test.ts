@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  GUARDIAN_KINDS, GUARDIANS, KILL_XP, MAX_HERO_LEVEL, RAID_XP_BASE, RAID_XP_MIN_TICKS, RAID_XP_WIN, REPLAY_VERSION, TICK_RATE, emptyKills, heroLevel, heroLevelCap,
+  GUARDIAN_KINDS, GUARDIANS, KILL_XP, MAX_HERO_LEVEL, RAID_XP_LOSS, RAID_XP_MIN_TICKS, RAID_XP_WIN, REPLAY_VERSION, TICK_RATE, XP_BOOST, emptyKills, heroLevel, heroLevelCap,
   heroProgress, levelFromXp, raidExperience, raidKills, runRaid, runRaidReport, xpForLevel, xpToNext,
 } from '@pylfaur/sim'
 import type { GuardianKind, KillCount, Replay } from '@pylfaur/sim'
@@ -9,22 +9,30 @@ import { newRaid, room } from './helpers.ts'
 const kills = (over: Partial<KillCount> = {}): KillCount => ({ ...emptyKills(), ...over })
 
 describe('expérience d’un raid', () => {
-  test('10 de base à partir de 10 secondes passées dans le raid, +30 si on gagne, + par ennemi vaincu', () => {
-    expect([RAID_XP_BASE, RAID_XP_WIN, RAID_XP_MIN_TICKS]).toEqual([10, 30, 10 * TICK_RATE])
-    expect(raidExperience({ status: 'timeout', ticks: 4500, kills: kills() })).toBe(10)
-    expect(raidExperience({ status: 'won', ticks: 600, kills: kills() })).toBe(40)
-    expect(raidExperience({ status: 'won', ticks: 600, kills: kills({ soldier: 2, chief: 1 }) })).toBe(10 + 30 + 4 + 10)
+  // Valeurs avant le réglage provisoire XP_BOOST, qui multiplie tout.
+  const xp = (outcome: Parameters<typeof raidExperience>[0]) => raidExperience(outcome) / XP_BOOST
+
+  test('victoire : 30, sans les 10 de la défaite ; + par ennemi vaincu', () => {
+    expect([RAID_XP_LOSS, RAID_XP_WIN, RAID_XP_MIN_TICKS]).toEqual([10, 30, 10 * TICK_RATE])
+    expect(xp({ status: 'won', ticks: 600, kills: kills() })).toBe(30)
+    expect(xp({ status: 'won', ticks: 600, kills: kills({ soldier: 2, chief: 1 }) })).toBe(30 + 4 + 10)
+    // Gagner en moins de 10 secondes rapporte autant : la durée n'entre pas dans une victoire.
+    expect(xp({ status: 'won', ticks: 100, kills: kills() })).toBe(30)
   })
 
-  test('même en perdant, on gagne : un raid mort après 10 secondes rapporte la base et les ennemis vaincus', () => {
-    expect(raidExperience({ status: 'dead', ticks: RAID_XP_MIN_TICKS, kills: kills({ bowman: 1 }) })).toBe(10 + 3)
+  test('défaite (mort ou temps écoulé) : 10 si le joueur est resté au moins 10 secondes, les ennemis vaincus en plus', () => {
+    expect(xp({ status: 'timeout', ticks: 4500, kills: kills() })).toBe(10)
+    expect(xp({ status: 'dead', ticks: RAID_XP_MIN_TICKS, kills: kills({ bowman: 1 }) })).toBe(10 + 3)
   })
 
-  test('mourir avant 10 secondes ne donne pas la base : rien tant qu’aucun ennemi n’est tombé', () => {
-    expect(raidExperience({ status: 'dead', ticks: RAID_XP_MIN_TICKS - 1, kills: kills() })).toBe(0)
-    expect(raidExperience({ status: 'dead', ticks: 20, kills: kills({ soldier: 1 }) })).toBe(2)
-    // Une victoire en moins de 10 secondes garde son bonus de victoire.
-    expect(raidExperience({ status: 'won', ticks: 100, kills: kills() })).toBe(30)
+  test('mourir avant 10 secondes ne donne pas les 10 : rien tant qu’aucun ennemi n’est tombé', () => {
+    expect(xp({ status: 'dead', ticks: RAID_XP_MIN_TICKS - 1, kills: kills() })).toBe(0)
+    expect(xp({ status: 'dead', ticks: 20, kills: kills({ soldier: 1 }) })).toBe(2)
+  })
+
+  test('le réglage provisoire multiplie tout le gain, et vaut 1 le jour où on l’enlève', () => {
+    expect(XP_BOOST).toBeGreaterThanOrEqual(1)
+    expect(raidExperience({ status: 'won', ticks: 600, kills: kills({ soldier: 1 }) })).toBe((30 + 2) * XP_BOOST)
   })
 
   test('un ennemi vaut d’autant plus qu’il est dangereux, du simple soldat au chef', () => {

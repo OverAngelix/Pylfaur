@@ -34,7 +34,7 @@ export type { LevelReached, ProgressionOptions } from './progression.ts'
 export type { RaidAttempt, RaidPermission, RaidRefusal, Settlement, SettlementInput, Treasure } from './economy.ts'
 export { damageGuardian } from './guardians.ts'
 export {
-  KILL_XP, LEVELS_PER_CASTLE_LEVEL, RAID_XP_BASE, RAID_XP_MIN_TICKS, RAID_XP_WIN, emptyKills, heroLevel, heroLevelCap, heroProgress, levelFromXp, raidExperience,
+  KILL_XP, LEVELS_PER_CASTLE_LEVEL, RAID_XP_LOSS, RAID_XP_MIN_TICKS, RAID_XP_WIN, XP_BOOST, emptyKills, heroLevel, heroLevelCap, heroProgress, levelFromXp, raidExperience,
   raidKills, xpForLevel, xpToNext,
 } from './experience.ts'
 export type { HeroProgress, KillCount, RaidOutcome } from './experience.ts'

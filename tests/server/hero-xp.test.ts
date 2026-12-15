@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { FREE_CASTLE_VERSION, HERO_IDS, KILL_XP, RAID_XP_BASE, RAID_XP_WIN, REPLAY_VERSION, heroLevelCap, playBot, raidExperience, runRaidReport, validateCastle } from '@pylfaur/sim'
+import { FREE_CASTLE_VERSION, HERO_IDS, KILL_XP, RAID_XP_LOSS, RAID_XP_WIN, REPLAY_VERSION, XP_BOOST, heroLevelCap, playBot, raidExperience, runRaidReport, validateCastle } from '@pylfaur/sim'
 import type { CastlePlan, HeroBuild, HeroId, RaidInput } from '@pylfaur/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -14,8 +14,8 @@ const clock = Date.UTC(2026, 5, 1, 12, 0, 0)
 const tokens: Record<string, string> = {}
 const json = (res: { json: () => unknown }) => res.json() as Record<string, any>
 const go = (): RaidInput => ({ mx: 127, my: 127, attack: false })
-// Reste 10 secondes sur place avant de partir : la victoire passe alors la barre des 10 secondes (la base de 10 est due).
-const slowGo = (tick: number): RaidInput => (tick < 300 ? { mx: 0, my: 0, attack: false } : go())
+const WIN = RAID_XP_WIN * XP_BOOST
+const LOSS = RAID_XP_LOSS * XP_BOOST
 const idOf = (name: string) => (db.prepare('SELECT id FROM accounts WHERE username = ?').get(name) as { id: string }).id
 const setCastleLevel = (name: string, level: number) => db.prepare('UPDATE accounts SET level = ? WHERE username = ?').run(level, name)
 
@@ -94,28 +94,27 @@ describe('GET /api/profile : les trois héros', () => {
 })
 
 describe('l’expérience d’un raid', () => {
-  test('une victoire : 10 + 30 ; le serveur la range sur le héros joué, sur le raid, et la renvoie avec les niveaux', async () => {
+  test('une victoire : 30 (sans les 10 de la défaite) ; le serveur la range sur le héros joué, sur le raid, et la renvoie avec les niveaux', async () => {
     const castle = await publish()
     await setHero(BOB, 'archer')
     const started = await start(castle)
-    const played = playLikeClient(roomOf(started.plan), started.seed, slowGo, 'archer')
+    const played = playLikeClient(roomOf(started.plan), started.seed, go, 'archer')
     expect(played.claimed.status).toBe('won')
     const done = json(await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: played.replay, claimed: played.claimed }))
-    expect(RAID_XP_BASE + RAID_XP_WIN).toBe(40)
-    expect(done.settlement.xp).toEqual({ hero: 'archer', gained: 40, total: 40, levelBefore: 1, level: 1 })
-    expect(heroes.xp(idOf(BOB), 'archer')).toBe(40)
+    expect(done.settlement.xp).toEqual({ hero: 'archer', gained: WIN, total: WIN, levelBefore: 1, level: 2 })
+    expect(heroes.xp(idOf(BOB), 'archer')).toBe(WIN)
     expect(heroes.xp(idOf(BOB), 'sword')).toBe(0)
-    expect(db.prepare('SELECT xp FROM raids WHERE id = ?').get(started.raidId)).toEqual({ xp: 40 })
+    expect(db.prepare('SELECT xp FROM raids WHERE id = ?').get(started.raidId)).toEqual({ xp: WIN })
   })
 
-  test('même en perdant : un raid qui dure plus de 10 secondes rapporte la base', async () => {
+  test('en perdant : un raid terminé après plus de 10 secondes rapporte 10', async () => {
     const castle = await publish()
     const started = await start(castle)
     const idle = { version: REPLAY_VERSION, hero: 'sword', seed: started.seed, inputs: [] }
     const done = json(await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: idle }))
     expect(done.result.status).toBe('timeout')
-    expect(done.settlement.xp.gained).toBe(RAID_XP_BASE)
-    expect(heroes.xp(idOf(BOB), 'sword')).toBe(10)
+    expect(done.settlement.xp.gained).toBe(LOSS)
+    expect(heroes.xp(idOf(BOB), 'sword')).toBe(LOSS)
   })
 
   test('mourir avant 10 secondes sans rien vaincre ne rapporte rien', async () => {
@@ -140,7 +139,7 @@ describe('l’expérience d’un raid', () => {
     expect(Object.values(report.kills).reduce((a, b) => a + b, 0)).toBeGreaterThan(0)
     const done = json(await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: bot.replay, claimed: { ...bot.result, hp: 1 } }))
     expect(done.settlement.xp.gained).toBe(raidExperience({ status: report.result.status, ticks: report.result.ticks, kills: report.kills }))
-    // Les ennemis vaincus s'ajoutent à la base et au bonus de victoire.
+    // Les ennemis vaincus s'ajoutent au gain de la victoire ou de la défaite.
     const withoutKills = raidExperience({ status: report.result.status, ticks: report.result.ticks, kills: { ...report.kills, soldier: 0, bowman: 0, priest: 0 } })
     expect(done.settlement.xp.gained).toBeGreaterThanOrEqual(withoutKills + KILL_XP.soldier)
   })
@@ -157,29 +156,29 @@ describe('l’expérience d’un raid', () => {
     const castle = await publish()
     heroes.addXp(idOf(BOB), 'sword', 20)
     const started = await start(castle)
-    const played = playLikeClient(roomOf(started.plan), started.seed, slowGo, 'sword')
+    const played = playLikeClient(roomOf(started.plan), started.seed, go, 'sword')
     const done = json(await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: played.replay }))
-    expect(done.settlement.xp).toMatchObject({ gained: 40, total: 60, levelBefore: 1, level: 2 })
+    expect(done.settlement.xp).toMatchObject({ gained: WIN, total: 20 + WIN, levelBefore: 1, level: 2 })
   })
 
   test('plafonné par le château : l’expérience monte, le niveau reste', async () => {
     const castle = await publish()
     heroes.addXp(idOf(BOB), 'sword', 280) // niveau 5 pile, le plafond du château de niveau 1
     const started = await start(castle)
-    const played = playLikeClient(roomOf(started.plan), started.seed, slowGo, 'sword')
+    const played = playLikeClient(roomOf(started.plan), started.seed, go, 'sword')
     const done = json(await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: played.replay }))
-    expect(done.settlement.xp).toMatchObject({ gained: 40, total: 320, levelBefore: 5, level: 5 })
+    expect(done.settlement.xp).toMatchObject({ gained: WIN, total: 280 + WIN, levelBefore: 5, level: 5 })
     expect(json(await call(BOB, 'GET', '/api/profile')).heroes.sword).toMatchObject({ level: 5, blocked: false })
   })
 
   test('terminer deux fois le même raid ne donne pas deux fois l’expérience', async () => {
     const castle = await publish()
     const started = await start(castle)
-    const played = playLikeClient(roomOf(started.plan), started.seed, slowGo, 'sword')
+    const played = playLikeClient(roomOf(started.plan), started.seed, go, 'sword')
     await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: played.replay })
     const again = await call(BOB, 'POST', `/api/raids/${started.raidId}/finish`, { replay: played.replay })
     expect(again.statusCode).toBe(409)
-    expect(heroes.xp(idOf(BOB), 'sword')).toBe(40)
+    expect(heroes.xp(idOf(BOB), 'sword')).toBe(WIN)
   })
 })
 

@@ -133,8 +133,8 @@ describe('publier puis piller, deux identités', () => {
     const answer = await finishRaid(BOB, raid.raidId, session.replay(), session.claimedResult()!, fetchImpl)
     const { xp, ...settled } = answer.settlement!
     expect(settled).toEqual({ loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, wood: 3, stone: 3, shielded: true })
-    // Victoire : 30, plus 10 si le raid a duré plus de 10 secondes ; l'expérience va à l'épéiste, qui reste au niveau 1.
-    expect([xp?.hero, xp?.levelBefore, xp?.level]).toEqual(['sword', 1, 1])
+    // Victoire : 30 (multipliés par le réglage provisoire), plus les ennemis vaincus ; l'expérience va à l'épéiste.
+    expect([xp?.hero, xp?.levelBefore]).toEqual(['sword', 1])
     expect(xp?.gained).toBeGreaterThanOrEqual(30)
     expect(xp?.total).toBe(xp?.gained)
 
