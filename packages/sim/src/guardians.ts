@@ -26,6 +26,8 @@ export function createGuardians(room: Room): Guardian[] {
     slowTicks: 0,
     poisonTicks: 0,
     poisonTenths: 0,
+    burnTicks: 0,
+    burnTenths: 0,
     hitTick: -1,
     actTick: -1,
   }))

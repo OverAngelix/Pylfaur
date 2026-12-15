@@ -24,7 +24,13 @@ export function poisonGuardian(g: Guardian, ticks: number, tenths: number): void
   g.poisonTenths = Math.max(g.poisonTenths, tenths)
 }
 
-export const hasStatus = (g: Guardian): boolean => g.stunTicks > 0 || g.rootTicks > 0 || g.slowTicks > 0 || g.poisonTicks > 0
+// Brûlure : comme le poison, un minuteur à part ; poison et brûlure frappent chacun à leur tour, et leurs dégâts s'ajoutent.
+export function burnGuardian(g: Guardian, ticks: number, tenths: number): void {
+  g.burnTicks = Math.max(g.burnTicks, ticks)
+  g.burnTenths = Math.max(g.burnTenths, tenths)
+}
+
+export const hasStatus = (g: Guardian): boolean => g.stunTicks > 0 || g.rootTicks > 0 || g.slowTicks > 0 || g.poisonTicks > 0 || g.burnTicks > 0
 
 // Décompte d'un tick, et coup de poison à chaque seconde écoulée. Le poison ignore le triangle : c'est un mal qui ronge, pas un coup.
 export function tickStatuses(state: RaidState, g: Guardian): void {
@@ -39,5 +45,14 @@ export function tickStatuses(state: RaidState, g: Guardian): void {
       g.hitTick = state.tick
     }
     if (g.poisonTicks === 0) g.poisonTenths = 0
+  }
+  if (g.burnTicks > 0) {
+    g.burnTicks--
+    if (g.burnTicks % POISON_PERIOD === 0) {
+      g.hp = Math.max(0, g.hp - g.burnTenths)
+      g.alerted = true
+      g.hitTick = state.tick
+    }
+    if (g.burnTicks === 0) g.burnTenths = 0
   }
 }

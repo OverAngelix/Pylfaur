@@ -33,7 +33,7 @@ export { simulateProgression } from './progression.ts'
 export type { LevelReached, ProgressionOptions } from './progression.ts'
 export type { RaidAttempt, RaidPermission, RaidRefusal, Settlement, SettlementInput, Treasure } from './economy.ts'
 export { damageGuardian, hurtHero } from './guardians.ts'
-export { POISON_PERIOD, hasStatus, poisonGuardian, rootGuardian, slowGuardian, stunGuardian } from './statuses.ts'
+export { POISON_PERIOD, burnGuardian, hasStatus, poisonGuardian, rootGuardian, slowGuardian, stunGuardian } from './statuses.ts'
 export { MAX_ZONES, healHero, spawnZone } from './zones.ts'
 export type { ZoneSpec } from './zones.ts'
 export {

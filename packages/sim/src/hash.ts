@@ -54,6 +54,8 @@ export function hashState(state: RaidState): number {
         push(g.slowTicks)
         push(g.poisonTicks)
         push(g.poisonTenths)
+        push(g.burnTicks)
+        push(g.burnTenths)
       }
     }
     push(state.projectiles.length)

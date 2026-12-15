@@ -103,12 +103,15 @@ export interface Guardian {
   alerted: boolean
   cooldown: number
   // Statuts, en ticks restants (0 = aucun) : étourdi (ne fait rien), immobilisé (ne bouge plus mais attaque encore), ralenti (de moitié),
-  // empoisonné (`poisonTenths` dixièmes de dégâts par seconde). Ils ne comptent dans l'empreinte que quand l'un d'eux est actif.
+  // empoisonné et brûlé (`poisonTenths`, `burnTenths` dixièmes de dégâts par seconde). Des statuts différents se cumulent, chacun a son minuteur ;
+  // le même statut posé deux fois se renouvelle. Ils ne comptent dans l'empreinte que quand l'un d'eux est actif.
   stunTicks: number
   rootTicks: number
   slowTicks: number
   poisonTicks: number
   poisonTenths: number
+  burnTicks: number
+  burnTenths: number
   // Derniers coup reçu et coup donné (rendu seulement, hors empreinte).
   hitTick: number
   actTick: number

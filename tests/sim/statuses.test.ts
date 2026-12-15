@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { GUARDIANS, POISON_PERIOD, TICK_RATE, UNIT, damageGuardian, hasStatus, hashState, poisonGuardian, rootGuardian, slowGuardian, stunGuardian } from '@pylfaur/sim'
+import { GUARDIANS, POISON_PERIOD, burnGuardian, TICK_RATE, UNIT, damageGuardian, hasStatus, hashState, poisonGuardian, rootGuardian, slowGuardian, stunGuardian } from '@pylfaur/sim'
 import type { GuardianKind, HeroId } from '@pylfaur/sim'
 import { IDLE, newRaid, runTicks } from './helpers.ts'
 
@@ -20,7 +20,7 @@ function faceToFace(kind: GuardianKind, hero: HeroId = 'sword') {
 describe('statuts de gardien : poser', () => {
   test('un gardien neuf n’a aucun statut', () => {
     const { g } = faceToFace('soldier')
-    expect([g.stunTicks, g.rootTicks, g.slowTicks, g.poisonTicks, g.poisonTenths]).toEqual([0, 0, 0, 0, 0])
+    expect([g.stunTicks, g.rootTicks, g.slowTicks, g.poisonTicks, g.poisonTenths, g.burnTicks, g.burnTenths]).toEqual([0, 0, 0, 0, 0, 0, 0])
     expect(hasStatus(g)).toBe(false)
   })
 
@@ -209,6 +209,39 @@ describe('empoisonné : de la vie perdue chaque seconde', () => {
     poisonGuardian(g, 60, 10)
     runTicks(room, state, IDLE, 70)
     expect(g.hp).toBe(0)
+  })
+})
+
+describe('brûlé, et des statuts qui se cumulent', () => {
+  test('la brûlure ronge chaque seconde comme le poison, et se renouvelle sans se doubler', () => {
+    const { room, state, g } = faceToFace('chief')
+    rootGuardian(g, 400)
+    burnGuardian(g, POISON_PERIOD * 2, 10)
+    burnGuardian(g, POISON_PERIOD * 2, 10)
+    const hp = g.hp
+    runTicks(room, state, IDLE, TICK_RATE * 2)
+    expect(hp - g.hp).toBe(20)
+    expect([g.burnTicks, g.burnTenths]).toEqual([0, 0])
+  })
+
+  test('poison, brûlure, ralentissement et étourdissement se cumulent : chacun a son minuteur et ses dégâts s’ajoutent', () => {
+    const { room, state, g } = faceToFace('chief')
+    rootGuardian(g, 400)
+    poisonGuardian(g, POISON_PERIOD * 3, 10)
+    burnGuardian(g, POISON_PERIOD * 2, 20)
+    slowGuardian(g, 45)
+    stunGuardian(g, 10)
+    const hp = g.hp
+    runTicks(room, state, IDLE, TICK_RATE)
+    // Une seconde : un coup de poison et un coup de brûlure.
+    expect(hp - g.hp).toBe(30)
+    expect([g.stunTicks, g.slowTicks, g.poisonTicks, g.burnTicks]).toEqual([0, 15, 60, 30])
+    runTicks(room, state, IDLE, TICK_RATE)
+    expect(hp - g.hp).toBe(60)
+    runTicks(room, state, IDLE, TICK_RATE)
+    // La brûlure est finie : il ne reste que le poison.
+    expect(hp - g.hp).toBe(70)
+    expect([g.stunTicks, g.slowTicks, g.poisonTicks, g.burnTicks]).toEqual([0, 0, 0, 0])
   })
 })
 
