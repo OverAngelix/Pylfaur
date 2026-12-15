@@ -62,7 +62,7 @@ export class EditorScene {
   readonly rails: { h: InstancedMesh; v: InstancedMesh }
   // Les cases que brûle un brasier, au-delà de la sienne, murs compris (un voile rouge et le contour de l'ensemble), en vue de dessus comme en 3D.
   readonly fireZone: { fill: InstancedMesh; edge: InstancedMesh }
-  // Vue 3D : une plaque colorée et son liseré sous chaque gardien (violet) et sous le héros (sa couleur).
+  // Vue 3D : une plaque colorée et son liseré sous chaque piège (rouge), gardien (violet), héros (sa couleur) et sous le trésor (or).
   readonly standMarks: { fill: InstancedMesh; edge: InstancedMesh }
   // Emplacements de salle encore vides : une plaque un peu plus claire que le fond et son cadre, pour qu'on voie où bâtir.
   readonly emptySlots: { fill: InstancedMesh; frame: InstancedMesh }
@@ -385,6 +385,7 @@ export class EditorScene {
           placed.push({ kind: guardian, x: cx, z: cz })
           stands.push({ x, y, hex: new Color(TOKEN_TONE.guardian).getHex() })
         } else if (trap) {
+          stands.push({ x, y, hex: new Color(TOKEN_TONE.trap).getHex() })
           if (trap === 'fire') {
             const { area } = TRAPS.fire
             for (let dy = -area; dy <= area; dy++) {

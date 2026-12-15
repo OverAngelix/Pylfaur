@@ -177,13 +177,13 @@ describe('scène de l’éditeur en vue 3D', () => {
   })
   const rows = ['#########', '#S.1^.4T#', '#.F.5.B.#', '#########']
 
-  test('en 3D, une plaque colorée et son liseré sous chaque gardien et sous le héros, grossis', () => {
+  test('en 3D, une plaque colorée et son liseré sous chaque piège, gardien, le héros et le trésor ; gardiens et héros grossis', () => {
     const scene = new EditorScene(9, 4, models)
     scene.setMode('tilt')
     scene.sync(rows)
-    // 3 gardiens (1, 4, 5), le départ et le trésor : cinq plaques, un liseré de quatre côtés chacune.
-    expect(scene.standMarks.fill.count).toBe(5)
-    expect(scene.standMarks.edge.count).toBe(20)
+    // 2 pièges (^, F), 3 gardiens (1, 4, 5), le départ et le trésor : sept plaques, un liseré de quatre côtés chacune.
+    expect(scene.standMarks.fill.count).toBe(7)
+    expect(scene.standMarks.edge.count).toBe(28)
     scene.animate(0.1)
     const figure = scene.scene.children.find((child) => child.scale.x === PLACED_SCALE)
     expect(figure).toBeDefined()
