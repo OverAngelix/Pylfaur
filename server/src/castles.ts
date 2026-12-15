@@ -10,7 +10,16 @@ import type { WorkshopOutcome, WorkshopRefusal } from './workshop-store.ts'
 import type { RaidStore } from './raid-store.ts'
 import { BODY_LIMIT } from './limits.ts'
 
-export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, accounts: AccountStore, raids: RaidStore): void {
+// Ce que le profil dit du rôle admin : rien du tout pour un joueur simple (`isAdmin` faux), la pastille des retours à traiter pour l'admin.
+export type AdminProfile = (account: { username: string }) => { isAdmin: boolean; pendingFeedback?: number }
+
+export function registerCastleRoutes(
+  app: FastifyInstance,
+  store: CastleStore,
+  accounts: AccountStore,
+  raids: RaidStore,
+  adminProfile: AdminProfile = () => ({ isAdmin: false }),
+): void {
   // Publication : le plan doit être valide ET le propriétaire doit avoir réussi son propre château.
   // La preuve est rejouée ici, sur le plan reçu : une victoire obtenue sur un autre plan ne vaut rien.
   app.post('/api/castles', { bodyLimit: BODY_LIMIT }, async (request, reply) => {
@@ -109,6 +118,7 @@ export function registerCastleRoutes(app: FastifyInstance, store: CastleStore, a
       newRaids: raids.unreadCount(account.id),
       hero: accounts.hero(account.id),
       tutorialSeen: accounts.tutorialSeen(account.id),
+      ...adminProfile(account),
       gold: profile?.gold ?? 0,
       wood: workshop.wood,
       stone: workshop.stone,

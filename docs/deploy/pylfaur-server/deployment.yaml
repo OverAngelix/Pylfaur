@@ -33,6 +33,10 @@ spec:
           imagePullPolicy: Always
           ports:
             - containerPort: 3100
+          env:
+            # Pseudos des administrateurs (page des retours des joueurs), séparés par des virgules. La vraie valeur vit sur le VPS.
+            - name: ADMIN_USERNAMES
+              value: "<PSEUDO_ADMIN>"
           volumeMounts:
             - name: db
               mountPath: /app/db

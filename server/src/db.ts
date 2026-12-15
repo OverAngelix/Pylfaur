@@ -132,6 +132,22 @@ const MIGRATIONS: { name: string; sql: string }[] = [
        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
      FROM accounts;`,
   },
+  {
+    // Retours des joueurs (étape 5h) : bug, idée, équilibrage ou autre, avec le contexte technique que le joueur a accepté de joindre.
+    name: 'add-feedback',
+    sql: `CREATE TABLE feedback (
+     id         TEXT PRIMARY KEY,
+     account_id TEXT NOT NULL REFERENCES accounts (id),
+     category   TEXT NOT NULL CHECK (category IN ('bug', 'idea', 'balance', 'other')),
+     message    TEXT NOT NULL,
+     context    TEXT,
+     status     TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'validated')),
+     created_at TEXT NOT NULL,
+     handled_at TEXT
+   );
+   CREATE INDEX feedback_status_created ON feedback (status, created_at);
+   CREATE INDEX feedback_account_created ON feedback (account_id, created_at);`,
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).
