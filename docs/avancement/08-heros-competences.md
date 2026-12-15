@@ -21,7 +21,7 @@ Chantier ajouté à la demande de l'utilisateur, hors feuille de route du GDD. P
 | 1 | Socle : le « build » (choix des 3 emplacements + talents) fait partie du raid et du replay, enregistré par compte, vérifié par le serveur ; le jeu reste identique | Terminé (validé) |
 | 2 | Expérience : ennemis tués comptés par la simulation, expérience donnée par le serveur, niveau avec plafond selon le château, trois barres sur « Mon héros », expérience dans le verdict | Terminé (validé) |
 | 3 | Arbre de talents (écran en sphérier) avec bonus et améliorations des 3 compétences de base, points, achat, remise à zéro payante | En cours (3a et 3b faites, 3c finitions) |
-| 4 | Archer : catalogue à valider, puis 6 compétences (données, son, effet, icône, animation) et leurs nœuds | À faire |
+| 4 | Archer : moteur d'arbre commun puis 6 compétences (données, son, effet, icône, animation) et leurs nœuds, voir [09-archer.md](09-archer.md) | En cours (4a faite, à valider) |
 | 5 | Épéiste, comme l'étape 4 | À faire |
 | 6 | Mage, comme l'étape 4 | À faire |
 | 7 | Équilibrage global (`npm run balance` avec des builds typiques au niveau 5 × niveau du château) et tutoriel | À faire |

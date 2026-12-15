@@ -374,9 +374,9 @@ function addWeb(g) {
     }
     return true
   }
-  const ok = g.nodes.filter((n) => n.kind !== 'hub' && n.kind !== 'base' && n.kind !== 'key')
+  const ok = g.nodes.filter((n) => n.kind !== 'hub' && n.kind !== 'base' && n.kind !== 'key' && n.kind !== 'skill')
   const cands = []
-  for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) { const d = Math.hypot(ok[i].x - ok[j].x, ok[i].y - ok[j].y); if (d < 74) cands.push([d, ok[i], ok[j]]) }
+  for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) { const d = Math.hypot(ok[i].x - ok[j].x, ok[i].y - ok[j].y); if (d < 190) cands.push([d, ok[i], ok[j]]) }
   cands.sort((p, q) => p[0] - q[0])
   const used = new Set()
   for (const [, a, b] of cands) {
