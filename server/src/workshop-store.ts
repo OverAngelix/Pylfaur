@@ -9,7 +9,6 @@ import {
   descentCost,
   maxWorkers,
   mineCells,
-  mineSeedOf,
   mineStatus,
   stonePerCell,
   stonePerHour,
@@ -48,8 +47,7 @@ export interface WorkshopView {
   maxLumberjacks: number
   lumberjackPrice: number | null
   warehouse: { level: number; cap: number; nextCap: number | null; price: number | null }
-  // `seed` : graine de la forme de la grille de ce compte (décor seulement, voir `mineLayout`).
-  mine: { depth: number; cells: number; dug: number; stonePerCell: number; status: MineStatus; descentCost: number | null; atMs: number; seed: number }
+  mine: { depth: number; cells: number; dug: number; stonePerCell: number; status: MineStatus; descentCost: number | null; atMs: number }
   woodPerHour: number
   stonePerHour: number
 }
@@ -152,7 +150,6 @@ export class WorkshopStore {
         status: mineStatus(mine, cap),
         descentCost: descentCost(mine.depth),
         atMs: mine.atMs,
-        seed: mineSeedOf(accountId),
       },
       woodPerHour: woodPerHour(row.lumberjacks),
       stonePerHour: stonePerHour(row.miners, mine.depth),

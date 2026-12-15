@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { mineSeedOf } from '@pylfaur/sim'
 import { AccountStore } from '../../server/src/accounts.ts'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -44,15 +43,13 @@ describe('l’Atelier d’un nouveau compte', () => {
     })
   })
 
-  test('la vue donne l’heure du serveur, les instants comptés et la graine de la grille', async () => {
+  test('la vue donne l’heure du serveur et les instants comptés', async () => {
     clock += 5 * HOUR + 7 * 60_000 // 7 minutes de trop : la fraction de case en cours reste « en cours »
     const w = (await profile(ALICE)).workshop
     expect(w.nowMs).toBe(clock)
-    expect(w.mine.seed).toBe(mineSeedOf((db.prepare('SELECT id FROM accounts WHERE username = ?').get(ALICE) as { id: string }).id))
     expect(w.mine.dug).toBe(20)
     expect(w.mine.atMs).toBe(Date.UTC(2026, 5, 1, 12) + 5 * HOUR) // les 7 minutes ne sont pas comptées (une case : 15 min)
     expect(w.woodAtMs).toBe(Date.UTC(2026, 5, 1, 12) + 5 * HOUR) // ni pour le bois (une pièce : 10 min)
-    expect((await profile(BOB)).workshop.mine.seed).not.toBe(w.mine.seed)
   })
 
   test('la ligne de l’Atelier existe dès la création du compte, la production part de là', () => {
