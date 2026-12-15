@@ -39,6 +39,18 @@ export type SkillEffect =
   | { type: 'blink'; distance: number }
   | { type: 'disarm'; radius: number; ticks: number }
   | { type: 'barrier'; absorb: number; ticks: number }
+  // Tire sur la cible la plus proche à portée, puis recule à l'opposé d'elle : `speed` unités par tick pendant `ticks` ticks.
+  | { type: 'backshot'; range: number; damage: number; speed: number; ticks: number }
+  // Pendant `ticks` ticks, les gardiens qui n'ont pas encore vu le héros ne le voient pas.
+  | { type: 'camouflage'; ticks: number }
+  // Les `count` prochaines flèches du héros immobilisent leur cible `root` ticks.
+  | { type: 'bind'; count: number; root: number }
+  // Une flèche en ligne droite devant le héros, jusqu'au premier obstacle ou à `range` : `damage` à chaque gardien touché, `radius` de demi-largeur.
+  | { type: 'thunder'; range: number; radius: number; damage: number }
+  // Pose `count` pièges sur des cases libres de la pièce du héros ; chacun dure `ticks` ticks, inflige `damage` au premier gardien qui passe et le ralentit `slow` ticks.
+  | { type: 'huntertrap'; count: number; ticks: number; damage: number; slow: number; radius: number }
+  // `count` flèches sur les gardiens les plus proches, à portée et en vue : `tenths` dixièmes de vie perdus par seconde pendant `ticks` ticks.
+  | { type: 'poison'; count: number; range: number; ticks: number; tenths: number }
 
 export interface SkillDef {
   id: string
@@ -90,7 +102,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     damagePercent: 0,
     skills: [
       { id: 'roll', cooldown: seconds(6), effect: { type: 'dash', speed: 500, ticks: 4, invuln: seconds(0.5) }, fxRadius: 0.8 * UNIT },
-      { id: 'volley', cooldown: seconds(9), effect: { type: 'volley', range: 5 * UNIT, damage: 1, root: seconds(0.5) }, fxRadius: 5 * UNIT },
+            { id: 'volley', cooldown: seconds(9), effect: { type: 'volley', range: 5 * UNIT, damage: 1, root: seconds(0.5) }, fxRadius: 5 * UNIT },
       { id: 'disarm', cooldown: seconds(14), effect: { type: 'disarm', radius: 3 * UNIT, ticks: seconds(3) }, fxRadius: 3 * UNIT },
     ],
   },
@@ -108,6 +120,29 @@ export const HEROES: Record<HeroId, HeroDef> = {
       { id: 'barrier', cooldown: seconds(15), effect: { type: 'barrier', absorb: 30, ticks: seconds(5) }, fxRadius: 0.8 * UNIT },
     ],
   },
+}
+
+// Les compétences à débloquer de chaque emplacement, après celle de base : le rang dans cette liste (plus 1) est l'option de l'emplacement.
+// Elles arrivent classe par classe ; les nœuds de l'arbre qui les débloquent (`unlock`) restent scellés tant qu'elles n'existent pas.
+export type SlotExtras = readonly [readonly SkillDef[], readonly SkillDef[], readonly SkillDef[]]
+
+export const HERO_EXTRA_SKILLS: Record<HeroId, SlotExtras> = {
+  sword: [[], [], []],
+  archer: [
+    [
+      { id: 'retreat', cooldown: seconds(8), effect: { type: 'backshot', range: 4 * UNIT, damage: 5, speed: 500, ticks: 6 }, fxRadius: 0.8 * UNIT },
+      { id: 'camouflage', cooldown: seconds(14), effect: { type: 'camouflage', ticks: seconds(4) }, fxRadius: 0.8 * UNIT },
+    ],
+    [
+      { id: 'bind', cooldown: seconds(12), effect: { type: 'bind', count: 5, root: seconds(1) }, fxRadius: 0.8 * UNIT },
+      { id: 'thunder', cooldown: seconds(30), effect: { type: 'thunder', range: 24 * UNIT, radius: 500, damage: 10 }, fxRadius: UNIT },
+    ],
+    [
+      { id: 'huntertrap', cooldown: seconds(14), effect: { type: 'huntertrap', count: 3, ticks: seconds(10), damage: 5, slow: seconds(3), radius: 600 }, fxRadius: 0.8 * UNIT },
+      { id: 'poison', cooldown: seconds(10), effect: { type: 'poison', count: 3, range: 5 * UNIT, ticks: seconds(4), tenths: 10 }, fxRadius: UNIT },
+    ],
+  ],
+  mage: [[], [], []],
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

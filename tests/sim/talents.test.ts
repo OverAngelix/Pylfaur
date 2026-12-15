@@ -144,7 +144,7 @@ describe('nœuds scellés', () => {
   test('une compétence qui n’existe pas encore est scellée, et les nœuds de sa grappe aussi', () => {
     expect(isSealed('sword', talentNode('sword', 'quake')!)).toBe(true)
     expect(isSealed('sword', talentNode('sword', 'quake.cd')!)).toBe(true)
-    expect(isSealed('archer', talentNode('archer', 'retreat.p1')!)).toBe(true)
+    expect(isSealed('mage', talentNode('mage', 'frostnova.p1')!)).toBe(true)
   })
 
   test('un effet qui n’a pas de sens pour la compétence scelle aussi son nœud', () => {

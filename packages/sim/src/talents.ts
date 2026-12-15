@@ -40,7 +40,7 @@ export type TalentTag = 'cd' | 'dmg' | 'rad' | 'dur' | 'hp' | 'spd' | 'heal' | '
 // portée (de son attaque et de ses compétences à distance).
 export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range'
 // Ce qu'un nœud change dans la compétence équipée. Les distances et rayons sont en unités (1 000 = 1 case), les durées en ticks.
-export type SkillParam = 'cooldown' | 'damage' | 'radius' | 'range' | 'distance' | 'duration' | 'invuln' | 'root' | 'absorb'
+export type SkillParam = 'cooldown' | 'damage' | 'radius' | 'range' | 'distance' | 'duration' | 'invuln' | 'root' | 'absorb' | 'count'
 
 export type TalentMod =
   | { type: 'hero'; stat: HeroStat; percent: number }
@@ -147,14 +147,16 @@ function skillById(hero: HeroId, id: string): SkillDef | undefined {
 export function skillModApplies(effect: SkillEffect, mod: { param: SkillParam }): boolean {
   switch (mod.param) {
     case 'cooldown': return true
-    case 'damage': return effect.type === 'sweep' || effect.type === 'volley' || effect.type === 'fireball'
-    case 'radius': return effect.type === 'sweep' || effect.type === 'fireball' || effect.type === 'disarm'
-    case 'range': return effect.type === 'volley' || effect.type === 'fireball'
-    case 'distance': return effect.type === 'blink' || effect.type === 'dash'
-    case 'duration': return effect.type === 'guard' || effect.type === 'disarm' || effect.type === 'barrier'
+    case 'damage':
+      return ['sweep', 'volley', 'fireball', 'backshot', 'thunder', 'huntertrap', 'poison'].includes(effect.type)
+    case 'radius': return effect.type === 'sweep' || effect.type === 'fireball' || effect.type === 'disarm' || effect.type === 'thunder'
+    case 'range': return effect.type === 'volley' || effect.type === 'fireball' || effect.type === 'backshot' || effect.type === 'poison'
+    case 'distance': return effect.type === 'blink' || effect.type === 'dash' || effect.type === 'backshot'
+    case 'duration': return ['guard', 'disarm', 'barrier', 'camouflage', 'huntertrap', 'poison'].includes(effect.type)
     case 'invuln': return effect.type === 'dash' && effect.invuln > 0
-    case 'root': return effect.type === 'volley'
+    case 'root': return effect.type === 'volley' || effect.type === 'bind'
     case 'absorb': return effect.type === 'barrier'
+    case 'count': return effect.type === 'bind' || effect.type === 'huntertrap' || effect.type === 'poison'
   }
 }
 
@@ -192,13 +194,14 @@ function applySkillMod(skill: SkillDef, mod: { param: SkillParam; percent?: numb
     case 'range': numbers.range = change(numbers.range as number, mod); break
     case 'distance':
       // Un bond va plus loin en durant plus longtemps, sans courir plus vite : la vitesse par tick reste celle de la compétence.
-      if (effect.type === 'dash') effect.ticks = mod.percent !== undefined ? scaleSkill(effect.ticks, mod.percent) : Math.max(1, effect.ticks + Math.ceil((mod.add ?? 0) / effect.speed))
+      if (effect.type === 'dash' || effect.type === 'backshot') effect.ticks = mod.percent !== undefined ? scaleSkill(effect.ticks, mod.percent) : Math.max(1, effect.ticks + Math.ceil((mod.add ?? 0) / effect.speed))
       else numbers.distance = change(numbers.distance as number, mod)
       break
     case 'duration': numbers.ticks = change(numbers.ticks as number, mod); break
     case 'invuln': numbers.invuln = change(numbers.invuln as number, mod); break
     case 'root': numbers.root = change(numbers.root as number, mod); break
     case 'absorb': numbers.absorb = change(numbers.absorb as number, mod); break
+    case 'count': numbers.count = change(numbers.count as number, mod); break
   }
   return { ...skill, cooldown, effect, ...(damagePercent !== 0 ? { damagePercent } : {}) }
 }

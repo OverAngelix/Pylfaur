@@ -58,6 +58,11 @@ export interface Hero {
   // Reste des bonus de dégâts sur les gardiens (en centièmes de dixième) : un +6 % ne rajoute rien à un coup de 10 dixièmes, mais le reste
   // s'accumule d'un coup à l'autre et finit par donner un dixième de plus. Absent de l'empreinte tant qu'il est nul.
   damageCarry: number
+  // Camouflage : ticks restants pendant lesquels les gardiens qui n'ont pas vu le héros ne le voient pas. Absent de l'empreinte tant qu'il est nul.
+  camoTicks: number
+  // Flèches entravantes : combien de ses prochaines flèches immobilisent leur cible, et pendant combien de ticks.
+  bindArrows: number
+  bindRoot: number
   // Barrière d'énergie : dégâts qu'elle peut encore absorber, et ticks avant qu'elle disparaisse.
   barrier: number
   barrierTicks: number

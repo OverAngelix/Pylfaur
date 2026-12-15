@@ -176,6 +176,8 @@ function chase(room: Room, state: RaidState, g: Guardian, def: GuardianDef, fiel
 }
 
 function sees(room: Room, state: RaidState, g: Guardian): boolean {
+  // Camouflé, le héros n'est vu de personne : seuls les gardiens déjà alertés le poursuivent encore.
+  if (state.hero.camoTicks > 0) return false
   return distanceSquared(g.x, g.y, state.hero.x, state.hero.y) <= GUARDIAN_VISION * GUARDIAN_VISION && hasSight(room, g.x, g.y, state.hero.x, state.hero.y)
 }
 

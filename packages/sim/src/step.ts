@@ -1,15 +1,17 @@
 import { BARRICADE_HP, INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT, TRAP_INVULN_TICKS } from './config.ts'
-import { BLADE_HALF, BLADE_REACH, DEFAULT_HERO, GLUE_SLOWDOWN, HEROES, TRAPS } from './content.ts'
+import { BLADE_HALF, BLADE_REACH, DEFAULT_HERO, GLUE_SLOWDOWN, GUARDIANS, HEROES, TRAPS } from './content.ts'
 import { DEFAULT_BUILD, applyBuild } from './talents.ts'
 import type { HeroBuild } from './talents.ts'
 import type { HeroDef, HeroId, SkillDef } from './content.ts'
 import { isqrt, UNIT } from './fixed.ts'
-import { ejectFromGates, isTrapActive, isWall, moveBody, overlapsTile } from './collision.ts'
+import { ejectFromGates, hasSight, isSolid, isTrapActive, isWall, moveBody, overlapsTile } from './collision.ts'
 import {
   anyGuardianAround, blockedBySolidGuardian, createGuardians, damageGuardian, damageGuardiansAround, hurtHero, nearestGuardian, updateGuardians,
 } from './guardians.ts'
 import { createRng, nextInt } from './rng.ts'
-import { updateZones } from './zones.ts'
+import { poisonGuardian, rootGuardian } from './statuses.ts'
+import { spawnZone, updateZones } from './zones.ts'
+import { ROOM_H, ROOM_W } from './rooms.ts'
 import type { Barricade, RaidInput, RaidState, Room, Trap } from './types.ts'
 
 export { isTrapActive }
@@ -56,6 +58,9 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       rootTicks: 0,
       charging: false,
       damageCarry: 0,
+      camoTicks: 0,
+      bindArrows: 0,
+      bindRoot: 0,
       barrier: 0,
       barrierTicks: 0,
       fxSkill: 0,
@@ -206,12 +211,20 @@ function performAttack(room: Room, state: RaidState, def: HeroDef): void {
   const barricade = guardian ? null : nearestBarricade(state, attack.range)
   const c = guardian ? { x: guardian.x, y: guardian.y } : barricade ? center(barricade) : null
   if (!c) return
+  // Un tir sort : le camouflage se brise.
+  state.hero.camoTicks = 0
   // La cible est touchée, et avec elle ce qui est à moins de `splash` autour d'elle.
   if (attack.splash > 0) {
     damageBarricadesAround(state, c.x, c.y, attack.splash, attack.damage)
     damageGuardiansAround(room, state, c.x, c.y, attack.splash, attack.damage, false)
-  } else if (guardian) damageGuardian(state, guardian, attack.damage)
-  else if (barricade) damageBarricade(barricade, attack.damage)
+  } else if (guardian) {
+    damageGuardian(state, guardian, attack.damage)
+    // Une flèche entravante : la cible est clouée sur place.
+    if (state.hero.bindArrows > 0) {
+      rootGuardian(guardian, state.hero.bindRoot)
+      state.hero.bindArrows--
+    }
+  } else if (barricade) damageBarricade(barricade, attack.damage)
   hero.shotTick = state.tick
   hero.shotFromX = hero.x
   hero.shotFromY = hero.y
@@ -237,6 +250,40 @@ function blink(room: Room, state: RaidState, distance: number): boolean {
   return hero.x !== startX || hero.y !== startY
 }
 
+// Cases libres de la pièce où se trouve le héros : une pièce fait ROOM_W × ROOM_H cases, entourée d'un mur d'une case. On évite le départ, le
+// trésor, les pièges, les barricades et les pièges déjà posés par le héros.
+function freeTilesOfHeroRoom(room: Room, state: RaidState): { x: number; y: number }[] {
+  const col = Math.floor((Math.floor(state.hero.x / UNIT) - 1) / (ROOM_W + 1))
+  const row = Math.floor((Math.floor(state.hero.y / UNIT) - 1) / (ROOM_H + 1))
+  const x0 = 1 + col * (ROOM_W + 1)
+  const y0 = 1 + row * (ROOM_H + 1)
+  const tiles: { x: number; y: number }[] = []
+  for (let y = y0; y < y0 + ROOM_H; y++) {
+    for (let x = x0; x < x0 + ROOM_W; x++) {
+      if (isSolid(room, state, x, y)) continue
+      if ((x === room.treasure.x && y === room.treasure.y) || (x === room.start.x && y === room.start.y)) continue
+      if (state.traps.some((t) => t.x === x && t.y === y)) continue
+      if (state.zones.some((z) => z.trap && Math.floor(z.x / UNIT) === x && Math.floor(z.y / UNIT) === y)) continue
+      tiles.push({ x, y })
+    }
+  }
+  return tiles
+}
+
+// La flèche de la colère de foudre : droit devant le héros par pas de 250 unités, jusqu'à `range` ou au premier obstacle plein.
+function thunderReach(room: Room, state: RaidState, range: number, fx: number, fy: number, len: number): number {
+  const hero = state.hero
+  let reach = 0
+  while (reach < range) {
+    const next = reach + 250
+    const x = hero.x + Math.trunc((fx * next) / len)
+    const y = hero.y + Math.trunc((fy * next) / len)
+    if (isSolid(room, state, Math.floor(x / UNIT), Math.floor(y / UNIT))) break
+    reach = next
+  }
+  return reach
+}
+
 // Déclenche une compétence ; renvoie le point d'effet (pour l'éclat dessiné), ou null si elle n'avait rien à faire
 // (pas de cible) : elle ne se recharge alors pas.
 function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number; y: number } | null {
@@ -257,6 +304,7 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       if (!target) return null
       hero.rootTicks = effect.root
       hero.charging = true
+      hero.camoTicks = 0
       return here
     }
     case 'fireball': {
@@ -301,6 +349,96 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       hero.barrier = effect.absorb
       hero.barrierTicks = effect.ticks
       return here
+    case 'backshot': {
+      const guardian = nearestGuardian(room, state, effect.range)
+      const barricade = guardian ? null : nearestBarricade(state, effect.range)
+      const target = guardian ? { x: guardian.x, y: guardian.y } : barricade ? center(barricade) : null
+      if (!target) return null
+      if (guardian) damageGuardian(state, guardian, effect.damage, skill.damagePercent)
+      else if (barricade) damageBarricade(barricade, effect.damage)
+      hero.shotTick = state.tick
+      hero.shotFromX = hero.x
+      hero.shotFromY = hero.y
+      hero.shotToX = target.x
+      hero.shotToY = target.y
+      // Puis il recule, à l'opposé de la cible (droit derrière lui s'il est dessus).
+      let dx = hero.x - target.x
+      let dy = hero.y - target.y
+      if (dx === 0 && dy === 0) {
+        dx = -hero.faceX
+        dy = -hero.faceY
+      }
+      const len = isqrt(dx * dx + dy * dy)
+      hero.dashTicks = effect.ticks
+      hero.dashX = Math.trunc((dx * effect.speed) / len)
+      hero.dashY = Math.trunc((dy * effect.speed) / len)
+      hero.camoTicks = 0
+      return here
+    }
+    case 'camouflage':
+      hero.camoTicks = effect.ticks
+      return here
+    case 'bind':
+      hero.bindArrows = effect.count
+      hero.bindRoot = effect.root
+      return here
+    case 'thunder': {
+      const fx = hero.faceX
+      const fy = hero.faceY
+      const len = isqrt(fx * fx + fy * fy)
+      const reach = thunderReach(room, state, effect.range, fx, fy, len)
+      let hit = false
+      for (const g of state.guardians) {
+        if (g.hp <= 0) continue
+        const half = GUARDIANS[g.kind].half
+        const rx = g.x - hero.x
+        const ry = g.y - hero.y
+        const along = Math.trunc((rx * fx + ry * fy) / len)
+        const across = Math.abs(Math.trunc((rx * fy - ry * fx) / len))
+        if (along < 0 || along > reach + half || across > effect.radius + half) continue
+        damageGuardian(state, g, effect.damage, skill.damagePercent)
+        hit = true
+      }
+      if (!hit) return null
+      hero.camoTicks = 0
+      return { x: hero.x + Math.trunc((fx * reach) / len), y: hero.y + Math.trunc((fy * reach) / len) }
+    }
+    case 'huntertrap': {
+      const free = freeTilesOfHeroRoom(room, state)
+      if (free.length === 0) return null
+      const count = Math.min(effect.count, free.length)
+      for (let i = 0; i < count; i++) {
+        const tile = free.splice(nextInt(state.rng, free.length), 1)[0] as { x: number; y: number }
+        spawnZone(state, {
+          x: tile.x * UNIT + UNIT / 2, y: tile.y * UNIT + UNIT / 2, radius: effect.radius, ticks: effect.ticks,
+          trap: true, damage: effect.damage, damagePercent: skill.damagePercent ?? 0, slow: effect.slow,
+        })
+      }
+      return here
+    }
+    case 'poison': {
+      const targets = state.guardians
+        .map((g, index) => ({ g, index, d: distanceSquared(g.x, g.y, hero.x, hero.y) }))
+        .filter(({ g, d }) => g.hp > 0 && d <= effect.range * effect.range && hasSight(room, hero.x, hero.y, g.x, g.y))
+        .sort((a, b) => a.d - b.d || a.index - b.index)
+        .slice(0, effect.count)
+      if (targets.length === 0) return null
+      const percent = state.def.damagePercent + (skill.damagePercent ?? 0)
+      const tenths = percent === 0 ? effect.tenths : Math.max(1, Math.trunc((effect.tenths * (100 + percent)) / 100))
+      for (const { g } of targets) {
+        poisonGuardian(g, effect.ticks, tenths)
+        g.alerted = true
+        g.hitTick = state.tick
+      }
+      const first = targets[0]!.g
+      hero.shotTick = state.tick
+      hero.shotFromX = hero.x
+      hero.shotFromY = hero.y
+      hero.shotToX = first.x
+      hero.shotToY = first.y
+      hero.camoTicks = 0
+      return here
+    }
   }
 }
 
@@ -326,6 +464,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   for (let i = 0; i < hero.skillCooldowns.length; i++) if ((hero.skillCooldowns[i] as number) > 0) (hero.skillCooldowns[i] as number)--
   for (const trap of state.traps) if (trap.disabledTicks > 0) trap.disabledTicks--
   if (hero.barrierTicks > 0 && --hero.barrierTicks === 0) hero.barrier = 0
+  if (hero.camoTicks > 0) hero.camoTicks--
   if (hero.rootTicks > 0 && --hero.rootTicks === 0 && hero.charging) releaseVolley(room, state, def)
 
   if (input.mx !== 0 || input.my !== 0) {

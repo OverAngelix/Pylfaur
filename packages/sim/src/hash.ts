@@ -28,7 +28,8 @@ export function hashState(state: RaidState): number {
   for (const t of state.traps) push(t.phase)
   // Les compétences ne comptent dans l'empreinte que quand elles sont en jeu : un raid sans compétence garde la sienne.
   const skillsActive =
-    hero.skillCooldowns.some((c) => c > 0) || hero.dashTicks > 0 || hero.barrier > 0 || hero.barrierTicks > 0 || state.traps.some((t) => t.disabledTicks > 0 || t.spent)
+    hero.skillCooldowns.some((c) => c > 0) || hero.dashTicks > 0 || hero.barrier > 0 || hero.barrierTicks > 0 || hero.camoTicks > 0 || hero.bindArrows > 0 ||
+    state.traps.some((t) => t.disabledTicks > 0 || t.spent)
   if (skillsActive) {
     for (const c of hero.skillCooldowns) push(c)
     push(hero.dashTicks)
@@ -37,6 +38,12 @@ export function hashState(state: RaidState): number {
     for (const t of state.traps) {
       push(t.disabledTicks)
       push(t.spent ? 1 : 0)
+    }
+    // Camouflage et flèches entravantes : seulement en cours, pour que les raids d'avant gardent leur empreinte.
+    if (hero.camoTicks > 0 || hero.bindArrows > 0) {
+      push(hero.camoTicks)
+      push(hero.bindArrows)
+      push(hero.bindRoot)
     }
   }
   // Gardiens et projectiles : seulement s'il y en a, pour que les châteaux sans gardien gardent leur empreinte.

@@ -1,5 +1,5 @@
 import { SKILL_COUNT } from './config.ts'
-import { HEROES, HERO_IDS } from './content.ts'
+import { HEROES, HERO_EXTRA_SKILLS, HERO_IDS } from './content.ts'
 import type { HeroId, SkillDef } from './content.ts'
 
 // Les compétences d'un héros tiennent dans 3 emplacements fixes (boutons et touches 1, 2, 3) ; chaque emplacement peut porter plusieurs
@@ -15,7 +15,8 @@ export type SlotSkills = readonly [readonly SkillDef[], readonly SkillDef[], rea
 
 function baseSkills(hero: HeroId): SlotSkills {
   const [a, b, c] = HEROES[hero].skills
-  return [[a], [b], [c]]
+  const [x, y, z] = HERO_EXTRA_SKILLS[hero]
+  return [[a, ...x], [b, ...y], [c, ...z]]
 }
 
 // Chaque compétence actuelle reste à son emplacement : l'entrée `skill` d'un ancien replay désigne toujours la même compétence.
