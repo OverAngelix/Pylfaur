@@ -2,9 +2,11 @@ import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { HERO_IDS, HEROES } from '@pylfaur/sim'
 import HeroScreen from '../../client/src/screens/HeroScreen.vue'
+import { HERO_PROGRESS } from './profile-fixture.ts'
 import { HERO_INFO } from '../../client/src/hero-info.ts'
 
-const show = (props: { hero: 'sword' | 'archer' | 'mage'; busy?: boolean; error?: string }) => mount(HeroScreen, { props })
+const show = (props: { hero: 'sword' | 'archer' | 'mage'; busy?: boolean; error?: string; progress?: typeof HERO_PROGRESS }) =>
+  mount(HeroScreen, { props: { progress: HERO_PROGRESS, ...props } })
 
 describe('HeroScreen', () => {
   test('une carte par classe avec nom, rôle, points de vie, vitesse et compétences', () => {
@@ -91,5 +93,49 @@ describe('HeroScreen : portraits', () => {
     const card = show({ hero: 'mage' }).get('[data-hero="mage"].hero-card')
     expect(card.get('.hero-name').text()).toBe('Mage')
     expect(card.get('.hero-role').text()).toBe('Polyvalent, dégâts de zone')
+  })
+})
+
+describe('HeroScreen : expérience', () => {
+  const progress = {
+    sword: { xp: 80, level: 2, cap: 5, xpInLevel: 28, xpForNext: 64, blocked: false },
+    archer: { xp: 500, level: 5, cap: 5, xpInLevel: 100, xpForNext: 100, blocked: true },
+    mage: { xp: 20000, level: 50, cap: 50, xpInLevel: 0, xpForNext: 0, blocked: false },
+  } as const
+  const card = (id: 'sword' | 'archer' | 'mage') => show({ hero: 'sword', progress }).get(`[data-hero="${id}"].hero-card`)
+
+  test('chaque héros a sa barre : niveau, avancée dans le niveau, expérience restante', () => {
+    expect(card('sword').get('[data-test="level"]').text()).toBe('Niveau 2')
+    expect(card('sword').get('[data-test="xp-text"]').text()).toBe('28 / 64 XP')
+    const bar = card('sword').get('[role="progressbar"]')
+    expect([bar.attributes('aria-valuenow'), bar.attributes('aria-valuemax')]).toEqual(['28', '64'])
+    expect(card('sword').get('.hero-xp-bar i').attributes('style')).toContain('width: 44%')
+  })
+
+  test('un compte neuf : niveau 1, barre vide', () => {
+    const wrapper = show({ hero: 'sword' })
+    for (const id of HERO_IDS) {
+      const c = wrapper.get(`[data-hero="${id}"].hero-card`)
+      expect(c.get('[data-test="level"]').text()).toBe('Niveau 1')
+      expect(c.get('.hero-xp-bar i').attributes('style')).toContain('width: 0%')
+    }
+  })
+
+  test('retenu par le château : barre pleine, et le dit avec le niveau du plafond', () => {
+    expect(card('archer').get('.hero-xp-bar i').attributes('style')).toContain('width: 100%')
+    expect(card('archer').get('[data-test="held"]').text()).toContain('Niveau maximal du château (5)')
+    expect(card('archer').get('[data-test="xp"]').attributes('data-blocked')).toBe('true')
+    expect(card('sword').find('[data-test="held"]').exists()).toBe(false)
+  })
+
+  test('niveau 50 : « Niveau maximum », pas de message de plafond', () => {
+    expect(card('mage').get('[data-test="xp-text"]').text()).toBe('Niveau maximum')
+    expect(card('mage').find('[data-test="held"]').exists()).toBe(false)
+  })
+
+  test('au plafond sans expérience en trop : le message est là aussi', () => {
+    const atCap = { ...progress, sword: { xp: 290, level: 5, cap: 5, xpInLevel: 10, xpForNext: 100, blocked: false } }
+    const wrapper = show({ hero: 'sword', progress: atCap })
+    expect(wrapper.find('[data-hero="sword"].hero-card [data-test="held"]').exists()).toBe(true)
   })
 })

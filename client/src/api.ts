@@ -1,4 +1,4 @@
-import type { RaidResult } from '@pylfaur/sim'
+import type { HeroId, RaidResult } from '@pylfaur/sim'
 
 // Ce que le serveur a réglé à la fin d'un raid sur un château.
 export interface Settlement {
@@ -10,6 +10,8 @@ export interface Settlement {
   wood: number
   stone: number
   shielded: boolean
+  // Expérience du héros joué : gagnée par ce raid, total, et niveau avant et après (plafonné par le château).
+  xp?: { hero: HeroId; gained: number; total: number; levelBefore: number; level: number }
 }
 
 export interface VerifyResponse {

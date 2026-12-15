@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { HERO_IDS, HEROES } from '@pylfaur/sim'
-import type { HeroId } from '@pylfaur/sim'
+import { HERO_IDS, HEROES, MAX_HERO_LEVEL } from '@pylfaur/sim'
+import type { HeroId, HeroProgress } from '@pylfaur/sim'
 import { HERO_INFO, cooldownSeconds, speedInTiles } from '../hero-info.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 
 // `hero` : héros actuellement choisi. Choisir un autre l'enregistre tout de suite (le parent s'en charge).
-defineProps<{ hero: HeroId; busy?: boolean; error?: string }>()
+defineProps<{ hero: HeroId; progress: Record<HeroId, HeroProgress>; busy?: boolean; error?: string }>()
 defineEmits<{ select: [hero: HeroId]; back: [] }>()
+
+// La barre d'expérience d'un héros : avancée dans son niveau, et pourquoi il ne monte plus quand le château le retient.
+const percent = (p: HeroProgress): number => (p.xpForNext > 0 ? Math.round((p.xpInLevel / p.xpForNext) * 100) : 100)
+const barText = (p: HeroProgress): string => (p.level >= MAX_HERO_LEVEL ? 'Niveau maximum' : `${p.xpInLevel} / ${p.xpForNext} XP`)
+const held = (p: HeroProgress): boolean => p.level >= p.cap && p.cap < MAX_HERO_LEVEL
 </script>
 
 <template>
@@ -44,6 +49,23 @@ defineEmits<{ select: [hero: HeroId]; back: [] }>()
             <span class="hero-stats">
               <span class="chip chip-hp"><Icon name="heart" />{{ HEROES[id].maxHp }} PV</span>
               <span class="chip chip-speed"><Icon name="bolt" />{{ speedInTiles(id) }} cases/s</span>
+            </span>
+            <span class="hero-xp" :data-blocked="progress[id].blocked" data-test="xp">
+              <span class="hero-level" data-test="level">Niveau {{ progress[id].level }}</span>
+              <span
+                class="hero-xp-bar"
+                role="progressbar"
+                :aria-label="`Expérience de ${HERO_INFO[id].name}`"
+                :aria-valuenow="progress[id].xpInLevel"
+                aria-valuemin="0"
+                :aria-valuemax="progress[id].xpForNext"
+              >
+                <i :style="{ width: `${percent(progress[id])}%` }"></i>
+              </span>
+              <span class="hero-xp-text" data-test="xp-text">{{ barText(progress[id]) }}</span>
+            </span>
+            <span v-if="held(progress[id])" class="hero-xp-note" data-test="held">
+              Niveau maximal du château ({{ progress[id].cap }}) : améliore-le à l’Atelier pour continuer à monter.
             </span>
           </span>
           <span class="hero-body">

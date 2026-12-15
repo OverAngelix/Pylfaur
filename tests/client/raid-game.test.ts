@@ -80,7 +80,7 @@ describe('RaidGame : héros', () => {
 describe('RaidGame : effets', () => {
   type Internals = { freezeMs: number; showSettlement: (s: unknown) => void; countLoot: (ms: number) => void }
   const internals = (g: Game) => g as unknown as Internals
-  const settlement = { loot: 200, wood: 3, stone: 3, attackerDelta: 25, attackerTrophies: 125 }
+  const settlement = { loot: 200, wood: 3, stone: 3, attackerDelta: 25, attackerTrophies: 125, xp: { hero: 'sword' as const, gained: 0, total: 0, levelBefore: 1, level: 1 } }
   const shown = () => text('.verdict-settlement-text')
 
   test('pendant un arrêt sur image, la simulation attend, puis reprend', () => {

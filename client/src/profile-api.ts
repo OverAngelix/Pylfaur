@@ -1,5 +1,5 @@
-import { isHeroId, isValidLevel } from '@pylfaur/sim'
-import type { HeroId } from '@pylfaur/sim'
+import { HERO_IDS, isHeroId, isValidLevel } from '@pylfaur/sim'
+import type { HeroId, HeroProgress } from '@pylfaur/sim'
 import { ApiError, callApi } from './api.ts'
 import { bearer } from './auth-api.ts'
 
@@ -47,6 +47,8 @@ export interface Profile {
   wood: number
   stone: number
   workshop: WorkshopInfo
+  // Niveau, barre d'expérience et plafond (selon le château) de chacun des trois héros.
+  heroes: Record<HeroId, HeroProgress>
   trophies: number
   // Compte administrateur (page des retours des joueurs) et nombre de retours à traiter ; absents pour un joueur simple.
   isAdmin?: boolean
@@ -58,6 +60,20 @@ export interface Profile {
 }
 
 const unexpected = (status?: number) => new ApiError('Réponse inattendue du serveur', status)
+
+function parseHeroes(raw: unknown, status?: number): Record<HeroId, HeroProgress> {
+  const heroes = {} as Record<HeroId, HeroProgress>
+  for (const id of HERO_IDS) {
+    const h = ((raw ?? {}) as Record<string, Partial<HeroProgress> | undefined>)[id]
+    if (
+      !h || !isCount(h.xp) || !isCount(h.level) || !isCount(h.cap) || !isCount(h.xpInLevel) || !isCount(h.xpForNext) || typeof h.blocked !== 'boolean'
+    ) {
+      throw unexpected(status)
+    }
+    heroes[id] = { xp: h.xp, level: h.level, cap: h.cap, xpInLevel: h.xpInLevel, xpForNext: h.xpForNext, blocked: h.blocked }
+  }
+  return heroes
+}
 
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isPrice = (v: unknown): v is number | null => v === null || isCount(v)
@@ -91,7 +107,7 @@ export function parseProfile(body: unknown, status?: number): Profile {
     throw unexpected(status)
   }
   // Champ absent (serveur d'avant) : on n'impose pas le tutoriel.
-  const base = { username: p.username, hero: p.hero, tutorialSeen: p.tutorialSeen !== false, newRaids: p.newRaids, gold: p.gold, wood: p.wood, stone: p.stone, workshop: parseWorkshop(p.workshop, status), trophies: p.trophies, level: p.level }
+  const base = { username: p.username, hero: p.hero, tutorialSeen: p.tutorialSeen !== false, newRaids: p.newRaids, gold: p.gold, wood: p.wood, stone: p.stone, workshop: parseWorkshop(p.workshop, status), heroes: parseHeroes(p.heroes, status), trophies: p.trophies, level: p.level }
   const admin = p.isAdmin === true ? { isAdmin: true, pendingFeedback: typeof p.pendingFeedback === 'number' ? p.pendingFeedback : 0 } : {}
   const c = p.castle
   if (c === null || c === undefined) return { ...base, ...admin, castle: null }

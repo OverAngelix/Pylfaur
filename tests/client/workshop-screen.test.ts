@@ -4,7 +4,7 @@ import { nextTick } from 'vue'
 import { CASTLE_LEVELS } from '@pylfaur/sim'
 import type { Profile } from '../../client/src/profile-api.ts'
 import WorkshopScreen from '../../client/src/screens/WorkshopScreen.vue'
-import { WORKSHOP, WORKSHOP_NOW } from './profile-fixture.ts'
+import { HERO_PROGRESS, WORKSHOP, WORKSHOP_NOW } from './profile-fixture.ts'
 
 beforeEach(() => {
   localStorage.clear()
@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 const profile = (extra: Partial<Profile> = {}): Profile => ({
-  username: 'Alice', hero: 'sword', gold: 20000, wood: 600, stone: 600, workshop: { ...WORKSHOP, warehouse: { level: 2, cap: 800, nextCap: 1400, price: 800 } }, trophies: 100, level: 5, newRaids: 0, tutorialSeen: true, castle: null, ...extra,
+  username: 'Alice', hero: 'sword', gold: 20000, wood: 600, stone: 600, workshop: { ...WORKSHOP, warehouse: { level: 2, cap: 800, nextCap: 1400, price: 800 } }, heroes: HERO_PROGRESS, trophies: 100, level: 5, newRaids: 0, tutorialSeen: true, castle: null, ...extra,
 })
 const show = (p: Profile, props: { busy?: boolean; error?: string; done?: string } = {}) => mount(WorkshopScreen, { props: { profile: p, ...props } })
 const text = (wrapper: ReturnType<typeof show>, selector: string) => wrapper.get(selector).text().replace(/\s+/g, ' ')

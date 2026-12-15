@@ -57,6 +57,22 @@ describe('settlementText', () => {
   test('trophées déjà à 0 : inchangés', () => {
     expect(settlementText(base)).toBe('Aucun butin · Trophées inchangés (0)')
   })
+
+  test('l’expérience gagnée s’affiche, même après un échec ; rien si elle est nulle', () => {
+    const xp = { hero: 'archer' as const, gained: 34, total: 90, levelBefore: 2, level: 2 }
+    expect(settlementText({ ...base, loot: 200, attackerDelta: 25, attackerTrophies: 125, xp })).toBe('Butin : +200 or · +34 XP · Trophées : +25 (125 au total)')
+    expect(settlementText({ ...base, attackerDelta: -10, attackerTrophies: 15, xp: { ...xp, gained: 10 } })).toBe('Aucun butin · +10 XP · Trophées : −10 (15 au total)')
+    expect(settlementText({ ...base, xp: { ...xp, gained: 0 } })).toBe('Aucun butin · Trophées inchangés (0)')
+  })
+
+  test('une montée de niveau est annoncée avec le nom du héros', () => {
+    const xp = { hero: 'sword' as const, gained: 40, total: 60, levelBefore: 1, level: 2 }
+    expect(settlementText({ ...base, xp })).toBe('Aucun butin · +40 XP · Épéiste niveau 2 ! · Trophées inchangés (0)')
+  })
+
+  test('un serveur qui n’annonce pas d’expérience : le verdict ne plante pas', () => {
+    expect(() => settlementText({ ...base })).not.toThrow()
+  })
 })
 
 describe('Hud (jsdom)', () => {

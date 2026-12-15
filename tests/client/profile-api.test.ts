@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '../../client/src/api.ts'
 import { descendMine, fetchProfile, hireWorker, markTutorialSeen, setHero, upgradeCastle, upgradeWarehouse } from '../../client/src/profile-api.ts'
-import { WORKSHOP } from './profile-fixture.ts'
+import { HERO_PROGRESS, WORKSHOP } from './profile-fixture.ts'
 
-const base = { username: 'A', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, trophies: 100, level: 1, newRaids: 0 }
+const base = { username: 'A', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, heroes: HERO_PROGRESS, trophies: 100, level: 1, newRaids: 0 }
 
 function fakeFetch(status: number, body: unknown, capture?: { url?: string; init?: RequestInit }): typeof fetch {
   return (async (url: string, init?: RequestInit) => {
@@ -16,7 +16,7 @@ describe('fetchProfile', () => {
   test('lit or, trophées et état du château avec le jeton', async () => {
     const capture: { url?: string; init?: RequestInit } = {}
     const answer = {
-      username: 'Alice', hero: 'sword', gold: 200, wood: 12, stone: 9, workshop: WORKSHOP, trophies: 125, level: 2, newRaids: 3, tutorialSeen: false,
+      username: 'Alice', hero: 'sword', gold: 200, wood: 12, stone: 9, workshop: WORKSHOP, heroes: HERO_PROGRESS, trophies: 125, level: 2, newRaids: 3, tutorialSeen: false,
       castle: { id: 'AbCdEfGh', treasure: 800, treasureCap: 1000, shieldUntil: '2026-12-08T12:10:00.000Z' },
     }
     expect(await fetchProfile('tok', fakeFetch(200, answer, capture))).toEqual(answer)
@@ -200,5 +200,26 @@ describe('rôle admin dans le profil', () => {
     const castle = { id: 'x', treasure: 5, treasureCap: 10, shieldUntil: null }
     const admin = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', isAdmin: true, pendingFeedback: 1, castle }))
     expect([admin.isAdmin, admin.castle?.id]).toEqual([true, 'x'])
+  })
+})
+
+describe('héros dans le profil', () => {
+  const progress = { xp: 80, level: 2, cap: 5, xpInLevel: 28, xpForNext: 64, blocked: false }
+  const heroes = { sword: progress, archer: { ...progress, xp: 0, level: 1 }, mage: { ...progress, blocked: true } }
+
+  test('niveau, barre et plafond des trois héros sont lus', async () => {
+    const profile = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', heroes, castle: null }))
+    expect(profile.heroes).toEqual(heroes)
+  })
+
+  test.each([
+    ['absents', undefined],
+    ['un héros manque', { sword: progress, archer: progress }],
+    ['une valeur manque', { ...heroes, mage: { ...progress, level: undefined } }],
+    ['un texte à la place d’un nombre', { ...heroes, sword: { ...progress, xp: '80' } }],
+    ['« blocked » pas un booléen', { ...heroes, sword: { ...progress, blocked: 1 } }],
+  ])('héros %s : réponse inattendue', async (_name, bad) => {
+    const error = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', heroes: bad, castle: null })).catch((e) => e)
+    expect(error.message).toContain('inattendue')
   })
 })

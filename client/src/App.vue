@@ -539,7 +539,7 @@ async function raidCastle(id: string): Promise<void> {
     @logout="signOut"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" :hero="chosenHero" @test="startTest" @back="screen = 'menu'" />
-  <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :busy="heroBusy" :error="heroError" @select="chooseHero" @back="screen = 'menu'" />
+  <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :progress="profile.heroes" :busy="heroBusy" :error="heroError" @select="chooseHero" @back="screen = 'menu'" />
   <WorkshopScreen
     v-else-if="screen === 'workshop' && profile"
     :profile="profile"

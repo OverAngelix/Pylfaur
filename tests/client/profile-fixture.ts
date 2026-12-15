@@ -1,3 +1,4 @@
+import type { HeroId, HeroProgress } from '@pylfaur/sim'
 import type { WorkshopInfo } from '../../client/src/profile-api.ts'
 
 // L'Atelier d'un compte neuf, tel que le serveur le renvoie (niveau 1) ; les tests changent ce dont ils ont besoin.
@@ -18,3 +19,7 @@ export const WORKSHOP: WorkshopInfo = {
   woodPerHour: 6,
   stonePerHour: 8,
 }
+
+// Les trois héros d'un compte neuf : niveau 1, aucune expérience, plafond du château de niveau 1.
+const fresh: HeroProgress = { xp: 0, level: 1, cap: 5, xpInLevel: 0, xpForNext: 52, blocked: false }
+export const HERO_PROGRESS: Record<HeroId, HeroProgress> = { sword: { ...fresh }, archer: { ...fresh }, mage: { ...fresh } }

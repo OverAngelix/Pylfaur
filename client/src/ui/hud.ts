@@ -1,5 +1,6 @@
 import { RAID_MAX_TICKS, TICK_RATE } from '@pylfaur/sim'
 import type { RaidState, RaidStatus } from '@pylfaur/sim'
+import { HERO_INFO } from '../hero-info.ts'
 import type { Settlement } from '../api.ts'
 import { signed } from '../format.ts'
 import { iconSvg } from './icon-dom.ts'
@@ -44,11 +45,13 @@ export function verificationText(v: Verification): string {
 
 // Butin et trophées réglés par le serveur, pour le verdict d'un raid sur un château.
 export function settlementText(s: Settlement): string {
+  const xp = s.xp && s.xp.gained > 0 ? ` · +${s.xp.gained} XP` : ''
+  const levelUp = s.xp && s.xp.level > s.xp.levelBefore ? ` · ${HERO_INFO[s.xp.hero].name} niveau ${s.xp.level} !` : ''
   const loot = s.loot > 0 ? `Butin : +${s.loot} or` : 'Aucun butin'
   const trophies = s.attackerDelta === 0 ? `Trophées inchangés (${s.attackerTrophies})` : `Trophées : ${signed(s.attackerDelta)} (${s.attackerTrophies} au total)`
   const wood = s.wood > 0 ? ` · +${s.wood} bois` : ''
   const stone = s.stone > 0 ? ` · +${s.stone} pierre` : ''
-  return `${loot}${wood}${stone} · ${trophies}`
+  return `${loot}${wood}${stone}${xp}${levelUp} · ${trophies}`
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
