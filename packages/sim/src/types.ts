@@ -102,9 +102,39 @@ export interface Guardian {
   // A vu le héros (ou été touché) : poursuit jusqu'à la mort.
   alerted: boolean
   cooldown: number
+  // Statuts, en ticks restants (0 = aucun) : étourdi (ne fait rien), immobilisé (ne bouge plus mais attaque encore), ralenti (de moitié),
+  // empoisonné (`poisonTenths` dixièmes de dégâts par seconde). Ils ne comptent dans l'empreinte que quand l'un d'eux est actif.
+  stunTicks: number
+  rootTicks: number
+  slowTicks: number
+  poisonTicks: number
+  poisonTenths: number
   // Derniers coup reçu et coup donné (rendu seulement, hors empreinte).
   hitTick: number
   actTick: number
+}
+
+// Zone posée au sol par une compétence : un disque qui agit sur les gardiens dedans (et sur le héros pour le soin) tant qu'il dure.
+export interface Zone {
+  x: number
+  y: number
+  radius: number
+  // Ticks restants avant qu'elle disparaisse.
+  ticks: number
+  // Une zone agit toutes les `period` ticks (la première fois tout de suite) ; `timer` est le compte à rebours jusqu'à la prochaine fois.
+  period: number
+  timer: number
+  // À chaque fois : dégâts en points aux gardiens dedans (comme un coup du héros, bonus compris), ticks de statut donnés, soin du héros s'il est dedans.
+  damage: number
+  damagePercent: number
+  slow: number
+  root: number
+  stun: number
+  heal: number
+  // Attraction : unités par tick vers le centre, à chaque tick.
+  pull: number
+  // Piège : agit une seule fois, au premier gardien qui entre, puis disparaît.
+  trap: boolean
 }
 
 // Projectile d'un gardien archer : avance en ligne droite jusqu'à toucher le héros, un mur ou la fin de sa course.
@@ -132,4 +162,5 @@ export interface RaidState {
   traps: Trap[]
   guardians: Guardian[]
   projectiles: Projectile[]
+  zones: Zone[]
 }

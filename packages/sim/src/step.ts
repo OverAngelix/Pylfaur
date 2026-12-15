@@ -9,6 +9,7 @@ import {
   anyGuardianAround, blockedBySolidGuardian, createGuardians, damageGuardian, damageGuardiansAround, hurtHero, nearestGuardian, updateGuardians,
 } from './guardians.ts'
 import { createRng, nextInt } from './rng.ts'
+import { updateZones } from './zones.ts'
 import type { Barricade, RaidInput, RaidState, Room, Trap } from './types.ts'
 
 export { isTrapActive }
@@ -83,6 +84,7 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
     })),
     guardians: createGuardians(room),
     projectiles: [],
+    zones: [],
   }
 }
 
@@ -376,6 +378,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
 
   if (hero.invulnTicks > 0) hero.invulnTicks--
 
+  updateZones(room, state)
   updateGuardians(room, state)
 
   // Une mine explose au contact même si le héros est invulnérable : elle est alors gaspillée.

@@ -3,6 +3,7 @@ import {
   DAMAGE_TENTHS, GUARDIANS, GUARDIAN_VISION, HERO_AFFINITY, PROJECTILE_HALF, PROJECTILE_SPEED, PROJECTILE_TICKS, matchup, scaleDamage,
 } from './content.ts'
 import type { GuardianDef } from './content.ts'
+import { tickStatuses } from './statuses.ts'
 import { boxesOverlap, ejectFromGates, hasSight, isSolid, moveBody, pathClear } from './collision.ts'
 import { isqrt, UNIT } from './fixed.ts'
 import type { Guardian, RaidState, Room } from './types.ts'
@@ -20,6 +21,11 @@ export function createGuardians(room: Room): Guardian[] {
     hp: GUARDIANS[g.kind].hp,
     alerted: false,
     cooldown: 0,
+    stunTicks: 0,
+    rootTicks: 0,
+    slowTicks: 0,
+    poisonTicks: 0,
+    poisonTenths: 0,
     hitTick: -1,
     actTick: -1,
   }))
@@ -129,8 +135,9 @@ function approach(room: Room, state: RaidState, g: Guardian, def: GuardianDef, t
   const dx = tx - g.x
   const dy = ty - g.y
   const len = isqrt(dx * dx + dy * dy)
-  if (len === 0) return
-  const move = Math.min(def.speed, len)
+  // Un gardien immobilisé ne bouge plus ; un gardien ralenti avance deux fois moins vite.
+  if (len === 0 || g.rootTicks > 0) return
+  const move = Math.min(g.slowTicks > 0 ? Math.max(1, Math.trunc(def.speed / 2)) : def.speed, len)
   const before = { x: g.x, y: g.y }
   moveBody(room, state, g, def.half, 'x', Math.trunc((dx * move) / len))
   moveBody(room, state, g, def.half, 'y', Math.trunc((dy * move) / len))
@@ -182,6 +189,8 @@ export function updateGuardians(room: Room, state: RaidState): void {
     const def = GUARDIANS[g.kind]
     if (g.cooldown > 0) g.cooldown--
     ejectFromGates(room, state, g, def.half)
+    // Étourdi : il ne voit rien, ne bouge pas, n'attaque pas, ne soigne pas.
+    if (g.stunTicks > 0) continue
     if (!g.alerted) {
       if (!sees(room, state, g)) continue
       g.alerted = true
@@ -233,6 +242,9 @@ export function updateGuardians(room: Room, state: RaidState): void {
     g.cooldown = def.cooldown
     g.actTick = state.tick
   }
+
+  // Les statuts se décomptent en fin de tick : un statut de N ticks pèse sur N ticks de gardien.
+  for (const g of state.guardians) if (g.hp > 0) tickStatuses(state, g)
 
   const heroHalf = state.def.half
   state.projectiles = state.projectiles.filter((p) => {

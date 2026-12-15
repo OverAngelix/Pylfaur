@@ -1,3 +1,4 @@
+import { hasStatus } from './statuses.ts'
 import type { RaidState, RaidStatus } from './types.ts'
 
 const STATUS_CODE: Record<RaidStatus, number> = { running: 0, won: 1, dead: 2, timeout: 3 }
@@ -46,12 +47,29 @@ export function hashState(state: RaidState): number {
       push(g.hp)
       push(g.alerted ? 1 : 0)
       push(g.cooldown)
+      // Seulement tant qu'un statut est actif : les raids sans statut gardent leur empreinte.
+      if (hasStatus(g)) {
+        push(g.stunTicks)
+        push(g.rootTicks)
+        push(g.slowTicks)
+        push(g.poisonTicks)
+        push(g.poisonTenths)
+      }
     }
     push(state.projectiles.length)
     for (const p of state.projectiles) {
       push(p.x)
       push(p.y)
       push(p.ticks)
+    }
+  }
+  if (state.zones.length > 0) {
+    push(state.zones.length)
+    for (const z of state.zones) {
+      push(z.x)
+      push(z.y)
+      push(z.ticks)
+      push(z.timer)
     }
   }
   return h >>> 0
