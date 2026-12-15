@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { DEFAULT_BUILD, canonicalBuild, heroLevel, heroProgress, validateBuild } from '@pylfaur/sim'
-import type { HeroBuild, HeroId, HeroProgress } from '@pylfaur/sim'
+import { DEFAULT_BUILD, buyTalent, canonicalBuild, heroLevel, heroProgress, isDefaultBuild, pointsOfLevel, respecCost, spentPoints, validateBuild } from '@pylfaur/sim'
+import type { BuyRefusal, HeroBuild, HeroId, HeroProgress } from '@pylfaur/sim'
+import { inTransaction } from './db.ts'
 
 // Ce qui fait un héros pour un compte : son expérience, et son build (compétences choisies à chaque emplacement, talents achetés).
 // Un build absent, ou qui ne passe plus la validation (arbre retouché depuis), donne le build de base : un raid n'est jamais bloqué.
@@ -63,4 +64,59 @@ export class HeroStore {
       .run(accountId, hero, JSON.stringify(slots), JSON.stringify(talents))
     return { ok: true }
   }
+
+  // Tout ce que le profil dit d'un héros : niveau et barre d'expérience, build, points et prix de la remise à zéro de l'arbre.
+  state(accountId: string, hero: HeroId): HeroState {
+    const progress = this.progress(accountId, hero)
+    const build = this.get(accountId, hero)
+    return {
+      ...progress,
+      build,
+      points: { total: pointsOfLevel(progress.level), spent: spentPoints(hero, build) },
+      respecCost: respecCost(hero, build),
+    }
+  }
+
+  // Achète un nœud de l'arbre : permis s'il touche un nœud acquis et qu'il reste assez de points (les règles sont celles de la simulation).
+  buy(accountId: string, hero: HeroId, id: string): { ok: true } | { ok: false; reason: BuyRefusal } {
+    return inTransaction(this.db, () => {
+      const bought = buyTalent(hero, this.get(accountId, hero), this.level(accountId, hero), id)
+      if (!bought.ok) return bought
+      const saved = this.set(accountId, hero, bought.build)
+      if (!saved.ok) throw new Error(`achat permis par l'arbre mais refusé à l'enregistrement : ${saved.error}`)
+      return { ok: true }
+    })
+  }
+
+  // Choisit la compétence de chaque emplacement parmi celles qu'on a débloquées.
+  setSlots(accountId: string, hero: HeroId, slots: unknown): { ok: true } | { ok: false; error: string } {
+    return inTransaction(this.db, () => this.set(accountId, hero, { slots, talents: this.get(accountId, hero).talents } as HeroBuild))
+  }
+
+  // Remet l'arbre à zéro contre de l'or : tous les points sont rendus, les compétences de base se rééquipent.
+  reset(accountId: string, hero: HeroId): { ok: true; cost: number } | { ok: false; reason: 'nothing-to-reset' | 'not-enough-gold'; needed?: number } {
+    return inTransaction(this.db, () => {
+      const build = this.get(accountId, hero)
+      const cost = respecCost(hero, build)
+      if (isDefaultBuild(build)) {
+        // Une ligne devenue invalide (arbre retouché) n'a rien à rendre non plus, mais on la nettoie.
+        this.db.prepare('DELETE FROM hero_builds WHERE account_id = ? AND hero = ?').run(accountId, hero)
+        return { ok: false, reason: 'nothing-to-reset' }
+      }
+      const row = this.db.prepare('SELECT gold FROM accounts WHERE id = ?').get(accountId) as { gold: number } | undefined
+      if (!row) throw new Error(`compte ${accountId} introuvable`)
+      if (row.gold < cost) return { ok: false, reason: 'not-enough-gold', needed: cost }
+      this.db.prepare('UPDATE accounts SET gold = gold - ? WHERE id = ?').run(cost, accountId)
+      this.db.prepare('DELETE FROM hero_builds WHERE account_id = ? AND hero = ?').run(accountId, hero)
+      return { ok: true, cost }
+    })
+  }
+}
+
+export interface HeroState extends HeroProgress {
+  build: HeroBuild
+  // Points gagnés (2 par niveau) et dépensés dans l'arbre.
+  points: { total: number; spent: number }
+  // Or à payer pour remettre l'arbre à zéro (0 : rien à rendre).
+  respecCost: number
 }

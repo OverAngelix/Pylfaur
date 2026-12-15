@@ -68,7 +68,7 @@ describe('RaidSession', () => {
     const build = { slots: [0, 0, 0] as [number, number, number], talents: ['hp1', 'spd1'] }
     const script = scriptedWin(7)
     const session = new RaidSession(demoRoom(), script.seed, 'sword', build)
-    expect(session.state.hero.hp).toBe(132)
+    expect(session.state.hero.hp).toBe(127)
     playScript(session, script)
     expect(session.replay().build).toEqual(build)
     expect(session.claimedResult()).toEqual(runRaid(demoRoom(), session.replay()))

@@ -86,7 +86,7 @@ describe('GET /api/profile : les trois héros', () => {
     heroes.addXp(idOf(BOB), 'mage', 300)
     const p = json(await call(BOB, 'GET', '/api/profile'))
     expect(Object.keys(p.heroes).sort()).toEqual([...HERO_IDS].sort())
-    expect(p.heroes.sword).toEqual({ xp: 0, level: 1, cap: 5, xpInLevel: 0, xpForNext: 52, blocked: false })
+    expect(p.heroes.sword).toMatchObject({ xp: 0, level: 1, cap: 5, xpInLevel: 0, xpForNext: 52, blocked: false })
     expect(p.heroes.mage).toMatchObject({ xp: 300, level: 5, cap: 5, blocked: false })
     setCastleLevel(BOB, 10)
     expect(json(await call(BOB, 'GET', '/api/profile')).heroes.mage).toMatchObject({ level: 5, cap: heroLevelCap(10), blocked: false })

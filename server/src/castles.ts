@@ -6,6 +6,7 @@ import {
 import type { AccountStore } from './accounts.ts'
 import { accountOf, requireAccount } from './auth.ts'
 import type { CastleStore } from './castle-store.ts'
+import { registerHeroRoutes } from './heroes.ts'
 import type { WorkshopOutcome, WorkshopRefusal } from './workshop-store.ts'
 import type { RaidStore } from './raid-store.ts'
 import { BODY_LIMIT } from './limits.ts'
@@ -118,7 +119,7 @@ export function registerCastleRoutes(
       newRaids: raids.unreadCount(account.id),
       hero: accounts.hero(account.id),
       // Niveau, barre d'expérience et plafond du château de chacun des trois héros.
-      heroes: Object.fromEntries(HERO_IDS.map((id) => [id, accounts.heroes.progress(account.id, id)])),
+      heroes: Object.fromEntries(HERO_IDS.map((id) => [id, accounts.heroes.state(account.id, id)])),
       tutorialSeen: accounts.tutorialSeen(account.id),
       ...adminProfile(account),
       gold: profile?.gold ?? 0,
@@ -159,6 +160,8 @@ export function registerCastleRoutes(
     }
     return profileBody(account)
   })
+
+  registerHeroRoutes(app, accounts, profileBody)
 
   // Atelier : embaucher, descendre d'une grille, agrandir l'entrepôt. Chaque refus est expliqué (409) ; le profil à jour répond au succès.
   const refusals: Record<WorkshopRefusal, (needed?: number) => string> = {
