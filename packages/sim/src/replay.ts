@@ -2,6 +2,8 @@ import { INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT } from './config.ts'
 import { DEFAULT_HERO, isHeroId } from './content.ts'
 import type { HeroId } from './content.ts'
 import { hashState } from './hash.ts'
+import { raidKills } from './experience.ts'
+import type { KillCount } from './experience.ts'
 import { IDLE_INPUT, createRaid, normalizeInput, step } from './step.ts'
 import { DEFAULT_BUILD, checkBuildShape } from './talents.ts'
 import type { HeroBuild } from './talents.ts'
@@ -106,18 +108,26 @@ export function createReplayPlayer(room: Room, replay: Replay): ReplayPlayer {
   }
 }
 
-// Rejoue un raid entier : c'est ce que fait le serveur pour valider un résultat.
-export function runRaid(room: Room, replay: Replay): RaidResult {
+// Rejoue un raid entier et dit aussi combien d'ennemis de chaque type le héros a vaincus (de quoi calculer l'expérience).
+export function runRaidReport(room: Room, replay: Replay): { result: RaidResult; kills: KillCount } {
   const player = createReplayPlayer(room, replay)
   const { state } = player
   while (state.status === 'running') player.step()
 
   return {
-    status: state.status as RaidResult['status'],
-    ticks: state.tick,
-    hp: state.hero.hp,
-    hash: hashState(state),
+    result: {
+      status: state.status as RaidResult['status'],
+      ticks: state.tick,
+      hp: state.hero.hp,
+      hash: hashState(state),
+    },
+    kills: raidKills(state),
   }
+}
+
+// Rejoue un raid entier : c'est ce que fait le serveur pour valider un résultat.
+export function runRaid(room: Room, replay: Replay): RaidResult {
+  return runRaidReport(room, replay).result
 }
 
 // Enregistre les entrées pendant une partie en ne gardant que les changements.
