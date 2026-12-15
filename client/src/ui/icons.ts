@@ -101,6 +101,7 @@ export const ICONS = {
   fit: { stroke: ['M3.500 9V3.500H9', 'M20.500 9V3.500H15', 'M3.500 15v5.500H9', 'M20.500 15v5.500H15'], fill: [dia(12, 12, 3.4)] },
   trash: { fill: ['M5.500 8.500h13L17 21.500H7zM9 11l.500 8H11v-8zM13 11v8h1.500l.500-8z'], stroke: ['M3.500 5.500h17', 'M9 5.500v-3h6v3'] },
   chevron: { stroke: ['M5 8.500l7 7 7-7'] },
+  chat: { fill: ['M3 4h18v13h-8l-5 4v-4H3zM7 8v2h10V8zM7 11.500v2h7v-2z'] },
   sparkle: { fill: ['M12 1.500l2.500 8 8 2.500-8 2.500-2.500 8-2.500-8-8-2.500 8-2.500z'] },
   // Compétences des héros.
   whirl: { stroke: ['M5 13.500v-4L9.500 5H17', 'M14 2l3.500 3L14 8', 'M19 10.500v4L14.500 19H7', 'M10 22l-3.500-3L10 16'] },

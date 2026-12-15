@@ -181,3 +181,24 @@ describe('actions de l’Atelier', () => {
     expect(refused.status).toBe(409)
   })
 })
+
+describe('rôle admin dans le profil', () => {
+  test('un joueur simple n’a ni isAdmin ni pastille', async () => {
+    const profile = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', isAdmin: false, castle: null }))
+    expect('isAdmin' in profile).toBe(false)
+    expect('pendingFeedback' in profile).toBe(false)
+  })
+
+  test('l’admin a isAdmin et le nombre de retours à traiter (0 si le serveur ne le dit pas)', async () => {
+    const admin = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', isAdmin: true, pendingFeedback: 4, castle: null }))
+    expect([admin.isAdmin, admin.pendingFeedback]).toEqual([true, 4])
+    const bare = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', isAdmin: true, castle: null }))
+    expect(bare.pendingFeedback).toBe(0)
+  })
+
+  test('avec un château aussi', async () => {
+    const castle = { id: 'x', treasure: 5, treasureCap: 10, shieldUntil: null }
+    const admin = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', isAdmin: true, pendingFeedback: 1, castle }))
+    expect([admin.isAdmin, admin.castle?.id]).toEqual([true, 'x'])
+  })
+})

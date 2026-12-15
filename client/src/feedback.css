@@ -1,0 +1,71 @@
+/* Formulaire de retour : une plaque par-dessus le menu, plein écran sur téléphone. */
+.feedback {
+  position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; box-sizing: border-box; overflow-y: auto;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); background: rgba(3, 4, 9, 0.82); backdrop-filter: blur(5px);
+}
+.feedback-card { display: flex; flex-direction: column; gap: 12px; width: min(520px, 100%); max-height: 100%; overflow-y: auto; padding: 16px 20px 18px; font-family: var(--font-display); color: var(--ink); }
+.feedback-title { display: flex; align-items: center; gap: 10px; margin: 0; font: 800 24px var(--font-title); letter-spacing: 0.03em; color: #fff; }
+.feedback-title .icon { width: 26px; height: 26px; color: var(--red); filter: drop-shadow(0 0 6px var(--red)); }
+.feedback-categories { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.feedback-category {
+  min-height: 48px; padding: 6px 4px; border: 0; background: linear-gradient(#3b3436, #232022); box-shadow: inset 0 0 0 1px #5b5254; color: var(--ink-soft);
+  font: 700 14px var(--font-display); cursor: pointer; touch-action: manipulation; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.feedback-category.active { color: #fff; background: linear-gradient(#ff5a43, #b81e13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.feedback-field { display: flex; flex-direction: column; gap: 4px; }
+.feedback-label { font: 700 13px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+.feedback-text {
+  box-sizing: border-box; width: 100%; min-height: 140px; padding: 10px 12px; resize: vertical; border: 0; background: #0d0b0e; color: #fff;
+  box-shadow: inset 0 0 0 1px #5b5254; font: 500 16px/1.45 var(--font-display);
+}
+.feedback-text:focus { outline: none; box-shadow: inset 0 0 0 2px var(--red); }
+.feedback-count { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.feedback-hint { color: var(--amber); }
+.feedback-attach { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.feedback-attach input { width: 22px; height: 22px; accent-color: var(--red); }
+.feedback-preview { margin: 0; padding: 8px 12px; list-style: none; font-size: 13px; font-weight: 500; color: var(--ink-soft); background: rgba(0, 0, 0, 0.32); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 3px 0 0 var(--red); }
+.feedback-note { margin: 0; font-size: 13px; font-weight: 500; color: var(--ink-soft); line-height: 1.45; }
+.feedback-actions { display: flex; gap: 10px; }
+.feedback-actions .btn { flex: 1; min-height: 48px; }
+
+@media (max-width: 480px) {
+  .feedback { align-items: stretch; }
+  .feedback-card { width: 100%; padding: 12px 14px 14px; }
+  .feedback-text { min-height: 110px; }
+}
+@media (max-height: 520px) {
+  .feedback-text { min-height: 70px; }
+}
+
+/* Page admin : une carte par retour, les actions en bas de carte. */
+.admin-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 8px; padding: 0 5px; background: var(--red); color: #fff; font: 800 12px var(--font-display); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.admin-categories { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-category { min-height: 40px; padding: 4px 14px; border: 0; background: linear-gradient(#3b3436, #232022); box-shadow: inset 0 0 0 1px #5b5254; color: var(--ink-soft); font: 700 14px var(--font-display); cursor: pointer; touch-action: manipulation; }
+.admin-category.active { color: #fff; box-shadow: inset 0 0 0 2px var(--red); }
+.admin-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.admin-item { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.admin-item[data-status='validated'] { opacity: 0.8; }
+.admin-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.admin-pill { --tone: var(--ink-soft); padding: 3px 10px; font: 800 12px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: #0a090c; background: var(--tone); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.admin-pill[data-category='bug'] { --tone: #ff6a55; }
+.admin-pill[data-category='idea'] { --tone: var(--amber); }
+.admin-pill[data-category='balance'] { --tone: var(--cyan); }
+.admin-author { color: #fff; font-weight: 700; }
+.admin-done { display: inline-flex; align-items: center; gap: 4px; color: var(--green); font-size: 13px; font-weight: 700; }
+.admin-done .icon { width: 16px; height: 16px; }
+.admin-time { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--ink-faint); }
+.admin-message { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.admin-context { font-size: 13px; color: var(--ink-soft); }
+.admin-context summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+.admin-context ul { margin: 4px 0 0; padding: 8px 12px; list-style: none; background: rgba(0, 0, 0, 0.32); box-shadow: inset 3px 0 0 var(--red); }
+.admin-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.admin-actions .btn { min-height: 44px; }
+.admin-undo { position: fixed; left: 0; right: 0; bottom: var(--safe-bottom); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.admin-undo-bar { display: flex; align-items: center; gap: 14px; margin: 0; padding: 8px 12px 8px 16px; background: #1c191b; box-shadow: inset 0 0 0 1px var(--red), 0 6px 20px rgba(0, 0, 0, 0.6); font-weight: 700; color: #fff; pointer-events: auto; }
+
+@media (min-width: 960px) {
+  .list-screen.admin-screen > * { width: min(900px, 100%); }
+}
+@media (max-width: 480px) {
+  .admin-actions .btn { flex: 1; }
+}

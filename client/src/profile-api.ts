@@ -48,6 +48,9 @@ export interface Profile {
   stone: number
   workshop: WorkshopInfo
   trophies: number
+  // Compte administrateur (page des retours des joueurs) et nombre de retours à traiter ; absents pour un joueur simple.
+  isAdmin?: boolean
+  pendingFeedback?: number
   // Niveau du château (1 à 10) : ce qu'il permet se lit dans le sim (`limitsForLevel`, `nextUpgrade`).
   level: number
   // Mon château publié : trésor, plafond du trésor et fin du bouclier (une date passée = plus protégé).
@@ -89,12 +92,13 @@ export function parseProfile(body: unknown, status?: number): Profile {
   }
   // Champ absent (serveur d'avant) : on n'impose pas le tutoriel.
   const base = { username: p.username, hero: p.hero, tutorialSeen: p.tutorialSeen !== false, newRaids: p.newRaids, gold: p.gold, wood: p.wood, stone: p.stone, workshop: parseWorkshop(p.workshop, status), trophies: p.trophies, level: p.level }
+  const admin = p.isAdmin === true ? { isAdmin: true, pendingFeedback: typeof p.pendingFeedback === 'number' ? p.pendingFeedback : 0 } : {}
   const c = p.castle
-  if (c === null || c === undefined) return { ...base, castle: null }
+  if (c === null || c === undefined) return { ...base, ...admin, castle: null }
   if (typeof c.id !== 'string' || typeof c.treasure !== 'number' || typeof c.treasureCap !== 'number' || (c.shieldUntil !== null && typeof c.shieldUntil !== 'string')) {
     throw unexpected(status)
   }
-  return { ...base, castle: { id: c.id, treasure: c.treasure, treasureCap: c.treasureCap, shieldUntil: c.shieldUntil } }
+  return { ...base, ...admin, castle: { id: c.id, treasure: c.treasure, treasureCap: c.treasureCap, shieldUntil: c.shieldUntil } }
 }
 
 export async function fetchProfile(token: string, fetchImpl: FetchFn = defaultFetch): Promise<Profile> {

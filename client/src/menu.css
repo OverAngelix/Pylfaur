@@ -52,6 +52,7 @@
 .menu-button[data-tone='amber'] { --tone: var(--amber); }
 .menu-button[data-tone='cyan'] { --tone: var(--cyan); }
 .menu-button[data-tone='violet'] { --tone: var(--violet); }
+.menu-button[data-tone='red'] { --tone: var(--red); }
 .menu-button-icon {
   display: grid; place-items: center; width: 40px; height: 40px; color: var(--tone); font-size: 22px;
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);

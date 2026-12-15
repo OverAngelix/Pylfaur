@@ -264,3 +264,39 @@ describe('MenuScreen : aide', () => {
     expect(wrapper.emitted('help')).toHaveLength(1)
   })
 })
+
+describe('MenuScreen : retours des joueurs', () => {
+  const profile = (extra: Partial<Profile> = {}): Profile => ({ username: 'Alice', hero: 'sword', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null, ...extra })
+  const menu = (p: Profile | null, username = 'Alice') => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, username, profile: p } })
+
+  test('chaque joueur connecté a le bouton « Donner mon avis », qui ouvre le formulaire', async () => {
+    const wrapper = menu(profile())
+    await wrapper.get('[data-action="feedback"]').trigger('click')
+    expect(wrapper.emitted('feedback')).toHaveLength(1)
+    expect(menu(profile(), '').find('[data-action="feedback"]').exists()).toBe(false)
+  })
+
+  test('un joueur simple ne voit pas le bouton de la page admin', () => {
+    expect(menu(profile()).find('[data-action="admin"]').exists()).toBe(false)
+    expect(menu(profile({ isAdmin: false })).find('[data-action="admin"]').exists()).toBe(false)
+    expect(menu(null).find('[data-action="admin"]').exists()).toBe(false)
+  })
+
+  test('l’admin voit le bouton avec le nombre de retours à traiter', async () => {
+    const wrapper = menu(profile({ isAdmin: true, pendingFeedback: 3 }))
+    const button = wrapper.get('[data-action="admin"]')
+    expect(button.text()).toContain('Retours des joueurs')
+    expect(button.text()).toContain('3 retours à traiter.')
+    expect(button.get('[data-test="admin-badge"]').text()).toBe('3')
+    await button.trigger('click')
+    expect(wrapper.emitted('admin')).toHaveLength(1)
+  })
+
+  test('un seul retour, rien à traiter, beaucoup à traiter', () => {
+    expect(menu(profile({ isAdmin: true, pendingFeedback: 1 })).get('[data-action="admin"]').text()).toContain('Un retour à traiter.')
+    const none = menu(profile({ isAdmin: true, pendingFeedback: 0 })).get('[data-action="admin"]')
+    expect(none.text()).toContain('Rien à traiter.')
+    expect(none.find('[data-test="admin-badge"]').exists()).toBe(false)
+    expect(menu(profile({ isAdmin: true, pendingFeedback: 42 })).get('[data-test="admin-badge"]').text()).toBe('9+')
+  })
+})

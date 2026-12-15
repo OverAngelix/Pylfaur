@@ -9,6 +9,9 @@ import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts
 import type { CastleSummary } from './castles-api.ts'
 import { fetchReceivedRaids, fetchSentRaids } from './journal-api.ts'
 import type { ReceivedRaid, SentRaid } from './journal-api.ts'
+import { deleteFeedback, fetchFeedback, sendFeedback, validateFeedback } from './feedback-api.ts'
+import type { FeedbackCategory, FeedbackItem, FeedbackStatus } from './feedback-api.ts'
+import type { FeedbackContext } from './feedback-context.ts'
 import { descendMine, fetchProfile, hireWorker, markTutorialSeen, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
@@ -24,8 +27,10 @@ import { applyMotionSetting, useSettings } from './use-settings.ts'
 import { modelsReady } from './scene/game-models.ts'
 import { loadHero } from './scene/hero-models.ts'
 import BackdropLayer from './components/BackdropLayer.vue'
+import FeedbackModal from './components/FeedbackModal.vue'
 import TutorialModal from './components/TutorialModal.vue'
 import SplashScreen from './components/SplashScreen.vue'
+import AdminScreen from './screens/AdminScreen.vue'
 import AuthScreen from './screens/AuthScreen.vue'
 import HeroScreen from './screens/HeroScreen.vue'
 import JournalScreen from './screens/JournalScreen.vue'
@@ -37,7 +42,7 @@ import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 import ReplayScreen from './screens/ReplayScreen.vue'
 
-type Screen = 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'replay' | 'hero' | 'settings' | 'workshop'
+type Screen = 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'replay' | 'hero' | 'settings' | 'workshop' | 'admin'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
@@ -175,6 +180,8 @@ function resetPlayerState(): void {
   profile.value = null
   tutorialOpen.value = false
   tutorialClosed = false
+  feedbackOpen.value = false
+  adminItems.value = null
   editor.load(emptyModularCastle())
   editorLoaded = false
   notice.value = undefined
@@ -345,6 +352,97 @@ const hire = (kind: 'miner' | 'lumberjack') =>
 const descend = () => workshopAction((token) => descendMine(token), (updated) => `Les mineurs descendent à la profondeur ${updated.workshop.mine.depth}.`, 'descend')
 const growWarehouse = () => workshopAction((token) => upgradeWarehouse(token), (updated) => `Entrepôt agrandi : ${updated.workshop.warehouse.cap} de chaque ressource.`, 'warehouse')
 
+// Retours des joueurs : le formulaire (tous les comptes) et la page de l'administrateur.
+const feedbackOpen = ref(false)
+const feedbackBusy = ref(false)
+const feedbackError = ref<string | undefined>(undefined)
+const feedbackDone = ref(false)
+
+function openFeedback(): void {
+  feedbackError.value = undefined
+  feedbackDone.value = false
+  feedbackOpen.value = true
+}
+
+async function submitFeedback(feedback: { category: FeedbackCategory; message: string; context: FeedbackContext | null }): Promise<void> {
+  if (feedbackBusy.value) return
+  feedbackBusy.value = true
+  feedbackError.value = undefined
+  try {
+    await withToken((token) => sendFeedback(token, feedback))
+    feedbackDone.value = true
+    getSoundPlayer().play('publish')
+  } catch (error) {
+    getSoundPlayer().play('error')
+    feedbackError.value = errorText(error)
+  } finally {
+    feedbackBusy.value = false
+  }
+}
+
+const adminItems = ref<FeedbackItem[] | null>(null)
+const adminTotal = ref(0)
+const adminPending = ref(0)
+const adminError = ref<string | undefined>(undefined)
+const adminBusy = ref(false)
+let adminFilter: { status?: FeedbackStatus; category?: FeedbackCategory } = { status: 'new' }
+
+// Le serveur est seul juge des droits : s'il refuse (403), l'écran se ferme et le menu relit le profil.
+async function adminCall<T>(call: (token: string) => Promise<T>): Promise<T | undefined> {
+  try {
+    return await withToken(call)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) {
+      screen.value = 'menu'
+      return undefined
+    }
+    adminError.value = errorText(error)
+    return undefined
+  }
+}
+
+async function loadAdmin(): Promise<void> {
+  adminError.value = undefined
+  const page = await adminCall((token) => fetchFeedback(token, adminFilter))
+  if (!page) {
+    adminItems.value ??= []
+    return
+  }
+  adminItems.value = page.items
+  adminTotal.value = page.total
+  adminPending.value = page.pending
+  if (profile.value?.isAdmin) profile.value = { ...profile.value, pendingFeedback: page.pending }
+}
+
+async function openAdmin(): Promise<void> {
+  screen.value = 'admin'
+  adminItems.value = null
+  adminFilter = { status: 'new' }
+  await loadAdmin()
+}
+
+function filterAdmin(filter: { status?: FeedbackStatus; category?: FeedbackCategory }): void {
+  adminFilter = filter
+  adminItems.value = null
+  void loadAdmin()
+}
+
+async function validateOne(id: string): Promise<void> {
+  adminBusy.value = true
+  try {
+    await adminCall((token) => validateFeedback(token, id))
+    await loadAdmin()
+  } finally {
+    adminBusy.value = false
+  }
+}
+
+async function deleteOne(id: string): Promise<void> {
+  await adminCall((token) => deleteFeedback(token, id))
+  // L'écran a pu être quitté pendant le délai d'annulation : rien à relire alors.
+  if (screen.value === 'admin') await loadAdmin()
+}
+
 async function openJournal(): Promise<void> {
   screen.value = 'journal'
   received.value = null
@@ -436,6 +534,8 @@ async function raidCastle(id: string): Promise<void> {
     @hero="openHero"
     @settings="screen = 'settings'"
     @help="tutorialOpen = true"
+    @feedback="openFeedback"
+    @admin="openAdmin"
     @logout="signOut"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" :hero="chosenHero" @test="startTest" @back="screen = 'menu'" />
@@ -451,6 +551,19 @@ async function raidCastle(id: string): Promise<void> {
     @descend="descend"
     @warehouse="growWarehouse"
     @back="screen = 'menu'"
+  />
+  <AdminScreen
+    v-else-if="screen === 'admin'"
+    :items="adminItems"
+    :total="adminTotal"
+    :pending="adminPending"
+    :error="adminError"
+    :busy="adminBusy"
+    @back="screen = 'menu'"
+    @refresh="filterAdmin(adminFilter)"
+    @filter="filterAdmin"
+    @validate="validateOne"
+    @delete="deleteOne"
   />
   <SettingsScreen v-else-if="screen === 'settings'" :settings="settings" @change="updateSettings" @back="screen = 'menu'" />
   <JournalScreen
@@ -504,6 +617,17 @@ async function raidCastle(id: string): Promise<void> {
   />
   </Transition>
   <TutorialModal v-if="tutorialOpen && session" @close="closeTutorial" />
+  <FeedbackModal
+    v-if="feedbackOpen && session"
+    :screen="screen"
+    :level="profile?.level"
+    :hero="profile?.hero"
+    :busy="feedbackBusy"
+    :error="feedbackError"
+    :done="feedbackDone"
+    @close="feedbackOpen = false"
+    @submit="submitFeedback"
+  />
   <Transition name="splash">
     <SplashScreen v-if="!bootFinished" :progress="bootProgress" :label="bootLabel" />
   </Transition>

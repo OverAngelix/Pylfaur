@@ -8,7 +8,7 @@ import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 
 const props = defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }>()
-defineEmits<{ edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; help: []; logout: [] }>()
+defineEmits<{ edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; help: []; feedback: []; admin: []; logout: [] }>()
 
 const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const satisfies Record<string, IconName>
 
@@ -34,6 +34,7 @@ const workshopText = computed(() => {
 })
 
 const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : null))
+const pending = computed(() => props.profile?.pendingFeedback ?? 0)
 </script>
 
 <template>
@@ -58,6 +59,9 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
       <div class="menu-tools">
         <button type="button" class="menu-help btn btn-small btn-ghost" data-action="help" title="Comment jouer" aria-label="Comment jouer" @click="$emit('help')">
           <Icon name="help" />
+        </button>
+        <button v-if="username" type="button" class="menu-feedback btn btn-small btn-ghost" data-action="feedback" title="Donner mon avis" aria-label="Donner mon avis" @click="$emit('feedback')">
+          <Icon name="chat" />
         </button>
         <button type="button" class="menu-settings btn btn-small btn-ghost" data-action="settings" title="Réglages" aria-label="Réglages" @click="$emit('settings')">
           <Icon name="gear" />
@@ -116,6 +120,15 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
           </span>
           <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
           <span v-if="newRaids > 0" class="menu-badge" aria-hidden="true">{{ newRaids > 9 ? '9+' : newRaids }}</span>
+        </button>
+        <button v-if="profile?.isAdmin" type="button" class="menu-button" data-action="admin" data-tone="red" @click="$emit('admin')">
+          <span class="menu-button-icon"><Icon name="chat" /></span>
+          <span class="menu-button-text">
+            <span class="menu-button-label">Retours des joueurs</span>
+            <span class="menu-button-desc">{{ pending > 0 ? (pending === 1 ? 'Un retour à traiter.' : `${pending} retours à traiter.`) : 'Rien à traiter.' }}</span>
+          </span>
+          <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
+          <span v-if="pending > 0" class="menu-badge" data-test="admin-badge" aria-hidden="true">{{ pending > 9 ? '9+' : pending }}</span>
         </button>
       </nav>
 
