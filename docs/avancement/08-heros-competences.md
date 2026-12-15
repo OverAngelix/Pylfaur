@@ -19,8 +19,8 @@ Chantier ajouté à la demande de l'utilisateur, hors feuille de route du GDD. P
 | # | Étape | Statut |
 |---|-------|--------|
 | 1 | Socle : le « build » (choix des 3 emplacements + talents) fait partie du raid et du replay, enregistré par compte, vérifié par le serveur ; le jeu reste identique | Terminé (validé) |
-| 2 | Expérience : ennemis tués comptés par la simulation, expérience donnée par le serveur, niveau avec plafond selon le château, trois barres sur « Mon héros », expérience dans le verdict | À valider |
-| 3 | Arbre de talents (écran en sphérier) avec bonus et améliorations des 3 compétences de base, points, achat, remise à zéro payante | À faire |
+| 2 | Expérience : ennemis tués comptés par la simulation, expérience donnée par le serveur, niveau avec plafond selon le château, trois barres sur « Mon héros », expérience dans le verdict | Terminé (validé) |
+| 3 | Arbre de talents (écran en sphérier) avec bonus et améliorations des 3 compétences de base, points, achat, remise à zéro payante | En cours (3a faite, 3b l'écran, 3c finitions) |
 | 4 | Archer : catalogue à valider, puis 6 compétences (données, son, effet, icône, animation) et leurs nœuds | À faire |
 | 5 | Épéiste, comme l'étape 4 | À faire |
 | 6 | Mage, comme l'étape 4 | À faire |
@@ -57,3 +57,24 @@ Choix faits (à relire) : la courbe est `40 + 12 × niveau` d'expérience pour p
 - [x] Client : trois barres d'expérience sur « Mon héros » (avec le message quand le château retient le héros), expérience et montée de niveau dans le verdict du raid
 - [x] `seed:reset` : le compte de l'utilisateur a de l'expérience (épéiste ~niveau 13, archer ~niveau 7, mage niveau 1) pour voir des niveaux différents
 - [x] Tests : formules aux bornes, rejeu avec ennemis vaincus, serveur (gain, perte, abandon, plafond, doublon, profil), client (barres, verdict, profil)
+
+## Étape 3 · Arbre de talents
+
+Plan validé par l'utilisateur ; maquette à ouvrir : [maquettes/arbre-de-talents.html](../maquettes/arbre-de-talents.html). Découpage : **3a** simulation et serveur (aucun changement visible), **3b** l'écran, **3c** finitions (pastille sur « Mon héros » dans le menu, sons, essai sur téléphone, étiquettes de la maquette).
+
+Règles retenues :
+- **Sphérier :** on part du moyeu et des 3 compétences de base ; un nœud s'achète s'il touche un nœud déjà acquis. Les chemins tracés sont le build ; le serveur vérifie que tout nœud acheté est relié au moyeu (plus de prérequis écrits à la main). On peut entrer dans un bras par un anneau de bonus et inversement.
+- **Arbre de chaque héros (même forme)** : 3 bras (un par emplacement) avec chacun 4 paliers de recharge (−5 %), 4 paliers de puissance (+12 % : dégâts, portée ou durée selon la compétence), reliés par des barreaux, et 2 compétences à débloquer (4 points, au milieu et au bout du bras) ; 3 anneaux de bonus : vie 8 × +6 %, dégâts sur les gardiens 8 × +6 %, vitesse 4 × +4 %. **44 bonus + 6 compétences** par héros : 112 points pour tout prendre, pour 100 au niveau 50 : on choisit toujours. Valeurs à régler à l'équilibrage.
+- **Compétences scellées :** les 6 nœuds de compétence existent mais ne s'achètent pas tant que la compétence n'existe pas (étapes 4 à 6) : ils s'ouvrent tout seuls quand elle est ajoutée au catalogue.
+- **Remise à zéro** : 100 or par compétence débloquée en plus des 3 de base (100 au minimum), tous les points rendus, rien à payer s'il n'y a rien à rendre.
+- Bonus de dégâts : un reste est gardé d'un coup à l'autre (`hero.damageCarry`), sinon +6 % ne ferait rien sur un coup d'un point ; absent de l'empreinte tant qu'il est nul (les anciens raids gardent la leur).
+- Les bonus de portée d'un bond s'arrondissent vers le haut (sinon +12 % sur 4 ou 6 ticks ne change jamais rien) : un bond de 6 ticks passe à 7, 8, 9, 11 aux quatre paliers (à regarder à l'équilibrage, le dernier palier est fort).
+
+### 3a · Simulation et serveur
+
+- [x] `talents.ts` : l'arbre devient un graphe (`TALENTS`, `TALENT_EDGES`, racines `hub`, `s1`, `s2`, `s3`), `talentStatus`, `buyTalent`, validation par chemins reliés au moyeu, compétences scellées, `respecCost`, 50 nœuds par héros
+- [x] Serveur : `POST /api/heroes/:hero/talents` (acheter), `PUT /api/heroes/:hero/slots` (équiper), `POST /api/heroes/:hero/reset` (remise à zéro payante, refusée s'il n'y a rien à rendre ou pas assez d'or) ; chacune répond par le profil à jour
+- [x] Le profil donne pour chaque héros son build, ses points (gagnés et dépensés) et le prix de la remise à zéro
+- [x] Tests : graphe (connexe, liens dans les deux sens, 44 + 6), achat et refus, validation, compétence débloquée, remise à zéro, concurrence, plafond du château
+- [ ] 3b · écran
+- [ ] 3c · finitions
