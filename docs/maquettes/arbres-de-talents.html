@@ -388,7 +388,7 @@ function addWeb(g) {
 // Disposition en rayons : chaque nœud reçoit un secteur d'angle proportionnel au nombre de feuilles qu'il porte.
 function layout(hub) {
   const weight = (n) => (n.W = n.children.length ? n.children.reduce((s, c) => s + weight(c), 0) : n.w || 1)
-  const rad = (d) => (d === 0 ? 0 : 128 + (d - 1) * 66)
+  const rad = (d) => (d === 0 ? 0 : 190 + (d - 1) * 76)
   let maxR = 0
   const place = (n, a0, a1, d) => {
     const a = ((a0 + a1) / 2) * Math.PI / 180

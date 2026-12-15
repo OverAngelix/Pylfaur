@@ -55,8 +55,8 @@ const star = (r: number): string =>
   }).join('L')}Z`
 // Forme selon la nature : octogone (bonus, bases, moyeu), hexagone (notables, compétences), étoile (clés de voûte).
 const shape = (kind: Kind, r: number): string => (kind === 'notable' || kind === 'skill' ? hexagon(r) : kind === 'key' ? star(r) : octagon(r))
-const RINGS = [200, 440, 680, 920, 1160].map(octagon)
-const SPOKES = Array.from({ length: 12 }, (_, i) => ({ x: Math.cos((i * 30 * Math.PI) / 180) * 1200, y: Math.sin((i * 30 * Math.PI) / 180) * 1200 }))
+const RINGS = [260, 540, 820, 1100, 1380].map(octagon)
+const SPOKES = Array.from({ length: 12 }, (_, i) => ({ x: Math.cos((i * 30 * Math.PI) / 180) * 1500, y: Math.sin((i * 30 * Math.PI) / 180) * 1500 }))
 
 // Un chemin est allumé quand ses deux bouts sont acquis ; pointillé quand il mène à un nœud qu'on peut acheter.
 function linkClass(a: string, b: string): string {
@@ -128,7 +128,7 @@ function measure(): void {
   size = { width: stage.value?.clientWidth || 800, height: stage.value?.clientHeight || 660 }
 }
 // On ouvre sur le centre de l'arbre (le reste se découvre en se déplaçant) ; « Tout voir » montre l'arbre entier.
-const FOCUS_RADIUS = 520
+const FOCUS_RADIUS = 620
 function recenter(all = false): void {
   measure()
   view.value = fitView(size.width, size.height, all ? layout.value.radius : Math.min(FOCUS_RADIUS, layout.value.radius))

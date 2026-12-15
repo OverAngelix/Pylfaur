@@ -14,7 +14,8 @@ export interface Point {
 export const ARM_RANGE: readonly (readonly [number, number])[] = [[-150, -30], [-30, 90], [90, 210]]
 const ROOTS = ['s1', 's2', 's3'] as const
 
-const radius = (depth: number): number => (depth === 0 ? 0 : 128 + (depth - 1) * 66)
+// Les compétences de base sont loin du moyeu (elles sont grosses), puis chaque niveau de profondeur ajoute un pas.
+const radius = (depth: number): number => (depth === 0 ? 0 : 190 + (depth - 1) * 76)
 
 // Poids d'une feuille : les clés de voûte et la fin des chaînes de bonus généraux prennent un peu plus de place.
 const leafWeight = (node: TalentNode): number => (node.kind === 'key' ? 1.6 : node.kind === 'notable' && node.skill === 'gen' ? 2.2 : 1)
