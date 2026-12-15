@@ -14,7 +14,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | En cours | [05-beta-fermee.md](05-beta-fermee.md) |
 | 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
 | transverse | Direction artistique et modèles 3D | — | En cours (héros validés ; interface « citadelle » : menu, connexion et décor faits, à valider ; gardiens ensuite) | [06-direction-artistique.md](06-direction-artistique.md) |
-| transverse | 4g · La mine et la clairière (bois, pierre, mineurs, bûcherons) | Une grille de mine prend des heures ; l'or reste le nerf de la guerre | À valider (4g-1 règles et API, 4g-2a mine en carte 2D, 4g-2b clairière, entrepôt, résumé de visite et sons : faits) | [07-mine-et-clairiere.md](07-mine-et-clairiere.md) |
+| transverse | 4g · La mine et la clairière (bois, pierre, mineurs, bûcherons) | Une grille de mine prend des heures ; l'or reste le nerf de la guerre | À valider (4g-1 règles et API ; 4g-2 : cartes animées essayées puis retirées, il reste compteurs en direct, entrepôt, résumé de visite, sons et deux colonnes sur PC) | [07-mine-et-clairiere.md](07-mine-et-clairiere.md) |
 | bonus | Déploiement sur le VPS | Le jeu répond en HTTPS sur son domaine | À valider (en ligne, à essayer) | [bonus-deploiement.md](bonus-deploiement.md) |
 | bonus | Renommage en Pylfaur | Comptes et châteaux retrouvés sur la nouvelle adresse | Terminé | [bonus-renommage.md](bonus-renommage.md) |
 

@@ -57,26 +57,16 @@ Donner une raison de revenir entre deux raids sans clic ni mini-jeu : des mineur
 
 Le rythme du joueur assidu reste proche de la cible d'avant l'Atelier ; les seuils des tests ont été desserrés de peu (niveau 3 : 2,2 jours au plus, niveau 5 : 4,5).
 
-### 4g-2 · Atelier en carte 2D (plan validé)
+### 4g-2 · Atelier en carte 2D (abandonnée en cours de route)
 
-Décisions de l'utilisateur : carte en **canevas 2D** (pas de second rendu WebGL) ; **la grille varie d'un compte à l'autre** (graine tirée du compte, plus la profondeur : point d'entrée, forme du creusage, veines de minerai) ; résumé « depuis ta dernière visite » en 4g-2b ; **sons de l'Atelier** en 4g-2b ; découpage en 4g-2a puis 4g-2b, validation entre les deux.
+Plan validé, fait en deux sous-étapes (4g-2a : mine en carte 2D avec mineurs animés, grille propre à chaque compte ; 4g-2b : clairière animée, entrepôt à jauges, onglets, résumé de visite, sons). **Après essai, l'utilisateur a jugé les animations de la mine et de la clairière « pas ouf » : elles ont été retirées** (cartes canevas, onglets, grille propre à chaque compte, graine du compte dans l'API ; code visible dans l'historique git, commits `✨ client : Carte 2D de la mine…` et `✨ client : Clairière animée…`).
 
-Principes : le client dessine l'état exact du serveur (il rejoue `advanceMine` et `advanceWood` du paquet `sim` avec l'heure du serveur) ; un mineur met 15 minutes réelles par case, donc le pic tourne en boucle avec une barre de progression et le mineur marche seulement quand une case s'ouvre ; la variation de la grille est décorative (chaque case rapporte autant) ; animations réduites = image fixe ; le rendu se libère au démontage et se met en pause onglet caché.
+Gardé de 4g-2 :
+- [x] Compteurs de bois et de pierre en direct (`workshop-live.ts`) : le client rejoue la production avec le code de `packages/sim`, horloge recalée sur celle du serveur ; le profil est relu chaque minute sur l'écran
+- [x] Durées annoncées : « Grille finie dans… », « Entrepôt plein de bois dans… » (`mineRemainingMs`, `stockFullMs`)
+- [x] Entrepôt : deux jauges (bois, pierre) avec sa taille, et l'agrandissement
+- [x] Résumé « Depuis ta dernière visite » (`workshop-visit.ts`)
+- [x] Sons de l'Atelier : `hire`, `descend`, `warehouse`
+- [x] Mise en page : deux colonnes sur ordinateur (Atelier à gauche, château et amélioration à droite), une colonne sur téléphone
 
-#### 4g-2a · Mine et socle
-
-- [x] `sim` : `mineLayout(seed, profondeur)` (entrée, ordre de creusage de proche en proche, veines), `mineSeedOf(compte)`, durées restantes (`mineRemainingMs`, `stockFullMs`)
-- [x] Serveur : la vue de l'Atelier ajoute `nowMs`, `woodAtMs`, `mine.atMs` et `mine.seed`
-- [x] Client : `scene/workshop-map.ts` (disposition portrait et paysage, état dérivé du temps, mineurs et leurs cibles) et classe canevas ; mine dessinée, mineurs animés, transition de descente ; compteurs en direct, « grille finie dans… » ; profil rafraîchi chaque minute sur l'écran
-- [x] Tests (ordre de creusage, disposition, état dérivé, dessin sur faux contexte, cycle de vie) ; `tests/client/fake-canvas.ts` partagé
-- [x] Vérifié au rendu réel avec Chrome sans interface (mine en cours, grille finie, grille plus profonde) ; à essayer en vrai sur ordinateur et téléphone
-
-#### 4g-2b · Clairière, entrepôt et finitions
-
-- [x] Clairière animée : `scene/clearing-map.ts` (douze arbres placés selon la graine du compte, bûcherons qui marchent, coupent, abattent ; les souches repoussent) ; décor qui ne dépend que de l'heure et du nombre de bûcherons, le bois affiché reste le vrai
-- [x] Boucle d'animation partagée avec la mine (`scene/map-loop.ts`)
-- [x] Écran de l'Atelier en trois onglets (Mine, Clairière, Entrepôt) : un seul lieu et une seule carte à la fois, avec ses actions ; entrepôt avec deux jauges (bois, pierre) et l'agrandissement
-- [x] Résumé « Depuis ta dernière visite » (`workshop-visit.ts`) : les stocks vus sont retenus dans le navigateur en quittant l'écran ; annoncé au retour après 10 minutes au moins, seulement les gains
-- [x] Sons de l'Atelier fabriqués par le synthétiseur : `hire`, `descend`, `warehouse` (voir [sons.md](../sons.md))
-- [x] Animations réduites (image fixe), cycle de vie (rendu libéré au changement d'onglet et de page), tests, vérification au rendu réel de la clairière avec Chrome sans interface
-- [ ] À essayer en vrai sur ordinateur et téléphone (touches, taille des canevas en portrait)
+- [ ] À essayer en vrai sur ordinateur et téléphone
