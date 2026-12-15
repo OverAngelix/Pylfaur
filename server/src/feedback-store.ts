@@ -9,10 +9,9 @@ export type FeedbackStatus = 'new' | 'validated'
 
 export const isFeedbackCategory = (value: unknown): value is FeedbackCategory => FEEDBACK_CATEGORIES.includes(value as FeedbackCategory)
 
-// Ce qui sert à reproduire un bug, rien de plus : écran, type d'entrée, taille de l'écran, version du client, niveau et héros.
+// Ce qui sert à reproduire un bug, rien de plus : type d'entrée, taille de l'écran, version du client, niveau et héros.
 // Tout autre champ envoyé est ignoré, et chaque valeur est bornée.
 export interface FeedbackContext {
-  screen?: string
   input?: 'touch' | 'mouse'
   width?: number
   height?: number
@@ -29,8 +28,6 @@ export function cleanContext(raw: unknown): FeedbackContext | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
   const r = raw as Record<string, unknown>
   const context: FeedbackContext = {}
-  const screen = text(r.screen, 30)
-  if (screen) context.screen = screen
   if (r.input === 'touch' || r.input === 'mouse') context.input = r.input
   const width = count(r.width, 20_000)
   if (width !== undefined) context.width = width

@@ -31,7 +31,7 @@ const list = async (query = '') => json(await call(ADMIN, 'GET', `/api/admin/fee
 
 describe('POST /api/feedback', () => {
   test('un retour est enregistré avec sa catégorie, son message et son contexte', async () => {
-    const res = await send(ALICE, '  Le bouton Descendre ne répond pas.  ', { context: { screen: 'workshop', input: 'touch', width: 390, height: 844, version: '0.1.0', level: 3, hero: 'mage' } })
+    const res = await send(ALICE, '  Le bouton Descendre ne répond pas.  ', { context: { input: 'touch', width: 390, height: 844, version: '0.1.0', level: 3, hero: 'mage' } })
     expect(res.statusCode).toBe(201)
     expect(typeof json(res).id).toBe('string')
     const { items } = await list()
@@ -39,7 +39,7 @@ describe('POST /api/feedback', () => {
     expect(items[0]).toMatchObject({
       username: ALICE, category: 'bug', message: 'Le bouton Descendre ne répond pas.', status: 'new', handledAt: null,
       createdAt: new Date(clock).toISOString(),
-      context: { screen: 'workshop', input: 'touch', width: 390, height: 844, version: '0.1.0', level: 3, hero: 'mage' },
+      context: { input: 'touch', width: 390, height: 844, version: '0.1.0', level: 3, hero: 'mage' },
     })
   })
 
@@ -50,10 +50,10 @@ describe('POST /api/feedback', () => {
 
   test('le contexte ne garde que ce qui sert à reproduire un bug, et borne chaque valeur', async () => {
     await send(ALICE, 'Message assez long pour passer.', {
-      context: { screen: 'x'.repeat(500), input: 'stylus', width: 1e9, height: -4, email: 'a@b.fr', password: 'secret', level: 'dix', hero: 'archer' },
+      context: { screen: 'menu', version: 'v'.repeat(500), input: 'stylus', width: 1e9, height: -4, email: 'a@b.fr', password: 'secret', level: 'dix', hero: 'archer' },
     })
     const { context } = (await list()).items[0]
-    expect(context).toEqual({ screen: 'x'.repeat(30), width: 20000, hero: 'archer' })
+    expect(context).toEqual({ version: 'v'.repeat(30), width: 20000, hero: 'archer' }) // l'écran, lui, n'est plus gardé
   })
 
   test('cleanContext : tout ce qui n’est pas un objet donne rien', () => {
