@@ -54,6 +54,7 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       dashY: 0,
       rootTicks: 0,
       charging: false,
+      damageCarry: 0,
       barrier: 0,
       barrierTicks: 0,
       fxSkill: 0,

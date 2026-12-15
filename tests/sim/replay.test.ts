@@ -198,7 +198,7 @@ describe('validation du replay (le serveur ne fait pas confiance au client)', ()
 })
 
 describe('replay version 3 : build du héros', () => {
-  const full: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'hp2', 'cd1'] }
+  const full: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'hp2', 's1cd1'] }
   const withBuild = (build: unknown, version: number = REPLAY_VERSION): Replay => ({ ...scriptedWin(1), version, build } as unknown as Replay)
 
   test('sans build, ou avec le build de base écrit en toutes lettres : exactement le même raid', () => {
@@ -210,13 +210,13 @@ describe('replay version 3 : build du héros', () => {
   test('un vrai build change le raid : ses points de vie en plus se voient dans le résultat', () => {
     const result = runRaid(room, withBuild(full))
     expect(result.status).toBe('won')
-    expect(result.hp).toBe(145)
+    expect(result.hp).toBe(134)
     expect(runRaid(room, withBuild(full))).toEqual(result)
   })
 
   test('replays croisés : une partie jouée avec un build, enregistrée puis rejouée, redonne la même empreinte', () => {
     const script = scriptedTrapRoute(4, 'mage')
-    const build: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'spd1', 'cd2'] }
+    const build: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'spd1', 's2cd1'] }
     const rec = createInputRecorder()
     const state = createRaid(room, script.seed, 'mage', build)
     let current: RaidInput = { mx: 0, my: 0, attack: false }
@@ -235,8 +235,8 @@ describe('replay version 3 : build du héros', () => {
 
   test('le lecteur du replay joue le build : le héros a ses points de vie', () => {
     const player = createReplayPlayer(room, withBuild(full))
-    expect(player.state.def.maxHp).toBe(145)
-    expect(player.state.hero.hp).toBe(145)
+    expect(player.state.def.maxHp).toBe(134)
+    expect(player.state.hero.hp).toBe(134)
   })
 
   test.each([

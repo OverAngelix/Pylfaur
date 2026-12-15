@@ -55,6 +55,9 @@ export interface Hero {
   rootTicks: number
   // Salve en charge : la flèche part, et touche, quand l'immobilisation prend fin.
   charging: boolean
+  // Reste des bonus de dégâts sur les gardiens (en centièmes de dixième) : un +6 % ne rajoute rien à un coup de 10 dixièmes, mais le reste
+  // s'accumule d'un coup à l'autre et finit par donner un dixième de plus. Absent de l'empreinte tant qu'il est nul.
+  damageCarry: number
   // Barrière d'énergie : dégâts qu'elle peut encore absorber, et ticks avant qu'elle disparaisse.
   barrier: number
   barrierTicks: number

@@ -48,7 +48,13 @@ export function blockedBySolidGuardian(state: RaidState, x: number, y: number, h
 // Les bonus de dégâts du héros et de la compétence (en pourcentage) s'ajoutent avant le triangle.
 export function damageGuardian(state: RaidState, g: Guardian, damage: number, skillPercent = 0): void {
   const advantage = matchup(HERO_AFFINITY[state.heroId], GUARDIANS[g.kind].affinity)
-  const tenths = Math.trunc((damage * DAMAGE_TENTHS * (100 + state.def.damagePercent + skillPercent)) / 100)
+  const percent = state.def.damagePercent + skillPercent
+  let tenths = damage * DAMAGE_TENTHS
+  if (percent > 0) {
+    const total = tenths * percent + state.hero.damageCarry
+    tenths += Math.trunc(total / 100)
+    state.hero.damageCarry = total % 100
+  }
   g.hp = Math.max(0, g.hp - scaleDamage(tenths, advantage))
   g.alerted = true
   g.hitTick = state.tick
