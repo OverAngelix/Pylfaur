@@ -187,6 +187,19 @@ export const RECIPES: Record<SoundId, readonly Layer[]> = {
     { wave: 'sine', freq: 73, dur: 1.2, gain: 0.55, attack: 0.02, curve: 1.6 },
     { wave: 'noise', dur: 0.12, gain: 0.35, lowpass: 2000, curve: 3 },
   ],
+  // Atelier
+  hire: [
+    // Un coup d'enclume, puis deux notes : un travailleur de plus au travail.
+    ...anvil(0), note(660, 0.13, 0.22, 0.4), note(880, 0.2, 0.2, 0.3),
+  ],
+  descend: [
+    // Un grondement de roche qui s'enfonce.
+    { wave: 'noise', dur: 0.85, gain: 1, attack: 0.1, curve: 1.4, lowpass: 700, lowpassTo: 120, highpass: 60, tremolo: 14 },
+    { wave: 'sine', freq: 95, to: 40, dur: 0.8, gain: 0.7, attack: 0.05, curve: 1.6 },
+  ],
+  warehouse: [
+    ...struck(260, 0, 0.4, 0.7), { wave: 'noise', dur: 0.06, gain: 0.5, lowpass: 1800, curve: 3 }, ...struck(390, 0.1, 0.3, 0.35),
+  ],
   error: [
     // Un fer sourd et faux.
     ...muffled(900, [

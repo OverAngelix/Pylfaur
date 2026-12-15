@@ -320,7 +320,7 @@ async function openWorkshop(): Promise<void> {
   await refreshProfile()
 }
 
-async function workshopAction(action: (token: string) => Promise<Profile>, done: (updated: Profile) => string, sound: 'upgrade'): Promise<void> {
+async function workshopAction(action: (token: string) => Promise<Profile>, done: (updated: Profile) => string, sound: 'upgrade' | 'hire' | 'descend' | 'warehouse'): Promise<void> {
   if (workshopBusy.value) return
   workshopBusy.value = true
   workshopError.value = undefined
@@ -341,9 +341,9 @@ async function workshopAction(action: (token: string) => Promise<Profile>, done:
 
 const upgrade = () => workshopAction((token) => upgradeCastle(token), (updated) => `Ton château passe au niveau ${updated.level} !`, 'upgrade')
 const hire = (kind: 'miner' | 'lumberjack') =>
-  workshopAction((token) => hireWorker(token, kind), () => (kind === 'miner' ? 'Un mineur de plus au travail.' : 'Un bûcheron de plus au travail.'), 'upgrade')
-const descend = () => workshopAction((token) => descendMine(token), (updated) => `Les mineurs descendent à la profondeur ${updated.workshop.mine.depth}.`, 'upgrade')
-const growWarehouse = () => workshopAction((token) => upgradeWarehouse(token), (updated) => `Entrepôt agrandi : ${updated.workshop.warehouse.cap} de chaque ressource.`, 'upgrade')
+  workshopAction((token) => hireWorker(token, kind), () => (kind === 'miner' ? 'Un mineur de plus au travail.' : 'Un bûcheron de plus au travail.'), 'hire')
+const descend = () => workshopAction((token) => descendMine(token), (updated) => `Les mineurs descendent à la profondeur ${updated.workshop.mine.depth}.`, 'descend')
+const growWarehouse = () => workshopAction((token) => upgradeWarehouse(token), (updated) => `Entrepôt agrandi : ${updated.workshop.warehouse.cap} de chaque ressource.`, 'warehouse')
 
 async function openJournal(): Promise<void> {
   screen.value = 'journal'

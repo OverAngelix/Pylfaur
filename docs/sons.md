@@ -22,7 +22,7 @@ npm run sounds -- --all           # régénère tout (écrase aussi les remplace
 
 Pour retoucher un son de départ : modifier sa recette dans `recipes.ts` (la musique : `music.ts`), puis le régénérer. Pour mettre une autre musique, choisir un morceau qui boucle bien : le jeu le répète sans fondu entre deux tours. Sa ligne est `MUSIC` dans `sound-manifest.ts`. Pour les écouter : ouvrir le dossier dans le Finder et appuyer sur Espace.
 
-## Les 43 sons et la musique
+## Les 46 sons et la musique
 
 | Fichier | Quand |
 |---|---|
@@ -42,6 +42,7 @@ Pour retoucher un son de départ : modifier sa recette dans `recipes.ts` (la mus
 | `raid` | Raid lancé : château choisi dans la liste, ou test de son château |
 | `place` `erase` | Éditeur : pose et effacement |
 | `upgrade` `publish` `error` | Amélioration du château, publication, refus |
+| `hire` `descend` `warehouse` | Atelier : un mineur ou un bûcheron embauché, la mine qui descend d'une grille, l'entrepôt agrandi |
 | `music-menu` | Musique en boucle des menus et de l'éditeur (45 s), coupée en raid et en replay : la citadelle la nuit, en ré mineur (nappe, tambours lents, cloche, cor) |
 
 Le son d'un bouton est choisi dans `client/src/audio/ui-sounds.ts` d'après ce qu'il est (table `BUTTON_SOUNDS`), sans rien à ajouter dans les écrans ; il n'y a aucun son au survol. Les sons d'interface sont en métal et en pierre.

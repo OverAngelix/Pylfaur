@@ -51,7 +51,7 @@ describe('sons d’interface', () => {
     const seconds = render(RECIPES[id]).length / SAMPLE_RATE
     expect(seconds).toBeGreaterThan(0.04)
     // Les grands moments (raid, gong) peuvent résonner ; les gestes répétés doivent s'éteindre vite.
-    expect(seconds).toBeLessThan(['raid', 'upgrade', 'publish'].includes(id) ? 1.6 : 0.45)
+    expect(seconds).toBeLessThan(['raid', 'upgrade', 'publish', 'descend'].includes(id) ? 1.6 : 0.45)
   })
 })
 
