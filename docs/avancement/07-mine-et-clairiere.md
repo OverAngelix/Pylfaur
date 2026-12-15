@@ -1,6 +1,6 @@
 # Étape 4g · La mine et la clairière (rétention hors raid)
 
-Chantier ajouté à la demande de l'utilisateur, hors feuille de route du GDD (qui prévoit déjà « matériaux : mines et ateliers du château »). Fait **en parallèle de la bêta fermée** (étape 5) : les testeurs l'essaient aussi. Plan validé par l'utilisateur.
+Chantier **terminé et validé par l'utilisateur**. Ajouté à sa demande, hors feuille de route du GDD (qui prévoit déjà « matériaux : mines et ateliers du château »). Fait **en parallèle de la bêta fermée** (étape 5) : les testeurs l'essaient aussi. Plan validé par l'utilisateur.
 
 ## Objectif
 
@@ -69,4 +69,4 @@ Gardé de 4g-2 :
 - [x] Sons de l'Atelier : `hire`, `descend`, `warehouse`
 - [x] Mise en page : deux colonnes sur ordinateur (Atelier à gauche, château et amélioration à droite), une colonne sur téléphone
 
-- [ ] À essayer en vrai sur ordinateur et téléphone
+- [x] Essayée en vrai par l'utilisateur et validée
