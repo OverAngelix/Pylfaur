@@ -62,7 +62,15 @@ export const ICONS = {
   // Éditeur de château : outils, pièges, gardiens et actions.
   room: { stroke: ['M7 4h13v13l-3 3H4V7z', 'M4 12h6', 'M14 12h6', 'M12 12v8'] },
   wall: { stroke: ['M3 20V4h4v3.500h3V4h4v3.500h3V4h4v16z', 'M3 11.500h18', 'M3 15.700h18', 'M9 11.500v4.200', 'M15 15.700V20'] },
-  barricade: { fill: ['M3.500 22V5.500L5.500 3l2 2.500V22z', 'M16.500 22V5.500l2-2.500 2 2.500V22z'], stroke: ['M7.500 9h9', 'M7.500 16.500h9', 'M7.500 9.500l9 6.500'] },
+  // Une barricade brisée en deux : la moitié droite a glissé vers le bas, les planches sont rompues en dents, des éclats volent.
+  barricade: {
+    fill: [
+      'M3.500 22V5.500L5.500 3l2 2.500V8H12l-1.500 1.500L12 11H7.500v4.500h3l1.500 1.500-1.500 2h-3V22z',
+      'M16.500 22V7.500L18.500 5l2 2.500V22zM16.500 10.500H14L13 12l1 1.500h2.500zM16.500 17.500H14l-1 1.500 1 1.500h2.500z',
+      dia(14.500, 4.500, 1.800),
+      dia(11.500, 14, 1.200),
+    ],
+  },
   chest: { fill: ['M3 10V8l3.500-4h11L21 8v2z', 'M3 11.500h18V20H3zM10.500 11.500V16l1.500 1.500 1.500-1.500v-4.500z'] },
   eraser: { fill: ['M3 15l4.500-4.500L14 17l-3 3.500H8z', 'M9 9l5.500-5.500L21 10l-5.500 5.500z'], stroke: ['M12.500 20.500H21'] },
   spikes: { fill: ['M2.500 19L6 7l3.500 12z', 'M8.500 19L12 4l3.500 15z', 'M14.500 19L18 7l3.500 12z', 'M2.500 19.500h19V22h-19z'] },

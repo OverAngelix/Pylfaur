@@ -158,8 +158,8 @@ describe('gardiens dans l’éditeur', () => {
       expect(new Vector3().setFromMatrixPosition(placed).y).toBe(0)
     }
     const images = editor.scene.children.filter((o) => (o as { material?: { map?: { image?: unknown } | null } }).material?.map)
-    // Un jeton par type de piège et de gardien (images partagées), plus celui du héros.
-    expect(images.length).toBe(TRAP_KINDS.length + GUARDIAN_KINDS.length)
+    // Un jeton par type de piège et de gardien (images partagées), celui de la barricade et les hachures des murs ajoutés.
+    expect(images.length).toBe(TRAP_KINDS.length + GUARDIAN_KINDS.length + 2)
     expect(editor.startMarker.visible).toBe(true)
     expect(editor.startMarker.children).toHaveLength(3)
     editor.dispose()

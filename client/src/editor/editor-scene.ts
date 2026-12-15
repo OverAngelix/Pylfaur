@@ -1,6 +1,6 @@
 import {
   AmbientLight, AnimationMixer, Box3, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, EdgesGeometry, Group, InstancedMesh, LineBasicMaterial,
-  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Scene,
+  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Scene,
 } from 'three'
 import type { Material, Object3D, Texture } from 'three'
 import { DEFAULT_HERO, GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAPS, TRAP_BY_CHAR, TRAP_KINDS, gridOf, roomLayout, roomSlotAt, slotOrigin } from '@pylfaur/sim'
@@ -11,7 +11,7 @@ import { GuardianFigure } from '../scene/guardian-view.ts'
 import { heroModel, instantiateHero, loadHero } from '../scene/hero-models.ts'
 import { HERO_SCALE } from '../scene/hero-view.ts'
 import { COLORS } from '../scene/room-scene.ts'
-import { TOKEN_BACK, TOKEN_BACK_TONE, TOKEN_TONE, iconTexture, tokenGeometries, tokenTexture } from '../scene/tokens.ts'
+import { TOKEN_BACK, TOKEN_BACK_TONE, TOKEN_TONE, hatchTexture, iconTexture, tokenGeometries, tokenTexture } from '../scene/tokens.ts'
 import type { TokenShape } from '../scene/tokens.ts'
 import { TRAP_STYLE } from '../scene/trap-style.ts'
 import { createTrapView, poseTrap } from '../scene/trap-views.ts'
@@ -53,8 +53,12 @@ export class EditorScene {
   // Un ensemble d'instances par type de gardien.
   readonly guardianMeshes: Record<GuardianKind, InstancedMesh>
   readonly barricades: InstancedMesh
-  // Murs ajoutés par le joueur (payants), d'une autre teinte que ceux des salles.
+  // Vue de dessus : le jeton ambre octogonal qui remplace la barricade (son modèle ne sert qu'en 3D).
+  readonly barricadeTokens: InstancedMesh
+  // Murs ajoutés par le joueur (payants) : les mêmes que ceux des salles, marqués de hachures.
   readonly extraWalls: InstancedMesh
+  // Hachures ambre posées sur le dessus de chaque mur ajouté.
+  readonly extraWallHatch: InstancedMesh
   // Cases de salle où l'on peut ajouter (vert) ou déposer (bleu) une salle : un plan au sol et un « + » par case.
   readonly ghostFloor: InstancedMesh
   readonly ghostPlus: InstancedMesh
@@ -132,7 +136,7 @@ export class EditorScene {
     // Le sol reste en aplats : ses teintes disent la salle, la salle désignée et le départ.
     this.floor = instanced(new BoxGeometry(1, 0.1, 1), 0xffffff)
     // Les murs payants gardent leur teinte à part.
-    this.extraWalls = instanced(new BoxGeometry(1, 0.8, 1), COLORS.extraWall)
+    this.extraWalls = models ? fromModel(bakeParts(models.wall.root).map(dimmed)) : instanced(new BoxGeometry(1, 1, 1), COLORS.wall)
     // Pièges et gardiens en jetons : vus de dessus, des modèles se liraient mal. Un fond, l'icône du panneau, un liseré, à la couleur
     // de leur famille. En 3D, tout le jeton se cache : le modèle suffit.
     const token = (icon: IconName, tone: string, shape: TokenShape, backing: number): InstancedMesh => {
@@ -155,6 +159,7 @@ export class EditorScene {
     this.trapModels = models
       ? (Object.fromEntries(TRAP_KINDS.map((kind) => [kind, fromModel(editorTrap(models, kind))])) as Record<TrapKind, InstancedMesh>)
       : null
+    this.barricadeTokens = token('barricade', TOKEN_TONE.build, 'oct', TOKEN_BACK_TONE.build)
     const rail = TRAP_STYLE['blade-h'].color
     this.rails = {
       h: instanced(new BoxGeometry(1, 0.02, 0.08).translate(0, 0.03, 0), rail, new MeshBasicMaterial({ color: rail })),
@@ -192,6 +197,8 @@ export class EditorScene {
     this.grid.frustumCulled = false
     this.scene.add(this.grid)
     this.disposables.push(gridGeometry, gridMaterial)
+    const hatch = new MeshBasicMaterial({ map: hatchTexture(TOKEN_TONE.build), transparent: true, opacity: 0.8, depthWrite: false })
+    this.extraWallHatch = zone(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.01, 0), hatch, max)
     this.barricades = models ? fromModel(bakeParts(models.barricade.root)) : instanced(new BoxGeometry(0.9, 0.8, 0.9), COLORS.barricade)
     this.ghostFloor = instanced(new BoxGeometry(ROOM_W - 0.4, 0.06, ROOM_H - 0.4), 0xffffff)
     this.ghostPlus = instanced(new BoxGeometry(1, 0.08, 1), 0xffffff)
@@ -286,8 +293,9 @@ export class EditorScene {
     this.treasureToken.visible = !tilt
     this.startMarker.children[0]!.visible = !tilt
     this.startMarker.children[1]!.visible = !tilt
-    if (this.trapModels) for (const mesh of Object.values(this.trapModels)) mesh.visible = tilt
-    for (const [leader, follower] of this.followers) if (this.trapModels && Object.values(this.trapModels).includes(leader)) follower.visible = tilt
+    const modelMeshes = [...Object.values(this.trapModels ?? {}), this.barricades]
+    for (const mesh of modelMeshes) mesh.visible = tilt
+    for (const [leader, follower] of this.followers) if (modelMeshes.includes(leader)) follower.visible = tilt
     for (const list of this.figures.values()) for (const figure of list) figure.anchor.visible = tilt && figure.anchor.visible
     if (tilt) this.showHero()
     if (this.hero) this.hero.root.visible = tilt
@@ -349,8 +357,7 @@ export class EditorScene {
     // Hauteur du dessus d'une case : un mur porte le voile du brasier à son sommet.
     const topAt = (x: number, y: number) => {
       if (rows[y]?.[x] !== '#') return 0
-      const info = layout?.[y]?.[x]
-      return (info && (info.kind === 'floor' || info.kind === 'door') ? 0.8 : this.wallHeight) * wallScale
+      return this.wallHeight * wallScale
     }
     this.startMarker.visible = false
     this.treasureMarker.visible = false
@@ -370,7 +377,8 @@ export class EditorScene {
         if (tile === '#') {
           // Un mur sur un sol ou une porte du modèle est un mur ajouté (payant).
           if (info && (info.kind === 'floor' || info.kind === 'door')) {
-            this.extraWalls.setMatrixAt(extraWalls++, matrix.makeScale(1, wallScale, 1).setPosition(cx, 0.4 * wallScale, cz))
+            this.extraWallHatch.setMatrixAt(extraWalls, matrix.makeTranslation(cx, this.wallHeight * wallScale, cz))
+            this.extraWalls.setMatrixAt(extraWalls++, matrix.makeScale(1, wallScale, 1).setPosition(cx, this.modelled ? 0 : 0.5 * wallScale, cz))
           } else this.walls.setMatrixAt(walls++, matrix.makeScale(1, wallScale, 1).setPosition(cx, this.modelled ? 0 : 0.5 * wallScale, cz))
           continue
         }
@@ -407,7 +415,11 @@ export class EditorScene {
             this.rails[axis].setMatrixAt(railCounts[axis]++, placed)
           }
         }
-        else if (tile === 'B') this.barricades.setMatrixAt(barricades++, matrix.makeTranslation(cx, this.modelled ? 0 : 0.4, cz))
+        else if (tile === 'B') {
+          this.barricadeTokens.setMatrixAt(barricades, matrix.makeTranslation(cx, 0, cz))
+          this.barricades.setMatrixAt(barricades++, matrix.makeTranslation(cx, this.modelled ? 0 : 0.4, cz))
+          stands.push({ x, y, hex: new Color(TOKEN_TONE.build).getHex() })
+        }
         else if (tile === 'S') {
           this.startMarker.position.set(cx, 0, cz)
           this.startMarker.visible = true
@@ -496,7 +508,7 @@ export class EditorScene {
     }
 
     const meshes: [InstancedMesh, number][] = [[this.ghostFloor, ghosts.length], [this.ghostPlus, plus],
-      [this.walls, walls], [this.floor, floor], [this.barricades, barricades], [this.extraWalls, extraWalls],
+      [this.walls, walls], [this.floor, floor], [this.barricades, barricades], [this.barricadeTokens, barricades], [this.extraWalls, extraWalls], [this.extraWallHatch, extraWalls],
       [this.rails.h, railCounts.h], [this.rails.v, railCounts.v], [this.fireZone.fill, burnt], [this.fireZone.edge, edges], [this.standMarks.fill, stood], [this.standMarks.edge, rims], [this.emptySlots.fill, empties], [this.emptySlots.frame, frames],
     ]
     for (const kind of TRAP_KINDS) meshes.push([this.trapMeshes[kind], trapCounts[kind]])
@@ -519,7 +531,7 @@ export class EditorScene {
   dispose(): void {
     for (const list of this.figures.values()) for (const figure of list) figure.dispose()
     this.hero?.mixer.stopAllAction()
-    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, this.fireZone.fill, this.fireZone.edge, this.standMarks.fill, this.standMarks.edge, this.emptySlots.fill, this.emptySlots.frame, ...Object.values(this.trapMeshes), ...Object.values(this.trapModels ?? {}), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
+    for (const mesh of [this.walls, this.floor, this.barricades, this.barricadeTokens, this.extraWalls, this.extraWallHatch, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, this.fireZone.fill, this.fireZone.edge, this.standMarks.fill, this.standMarks.edge, this.emptySlots.fill, this.emptySlots.frame, ...Object.values(this.trapMeshes), ...Object.values(this.trapModels ?? {}), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
     for (const item of this.disposables) item.dispose()
   }
 }

@@ -51,6 +51,7 @@ describe('EditorScene.sync', () => {
     expect(scene.walls.count).toBe(borderCells + 2)
     expect(scene.trapMeshes.spikes.count).toBe(1)
     expect(scene.barricades.count).toBe(2)
+    expect(scene.barricadeTokens.count).toBe(2)
     expect(scene.floor.count).toBe(total - borderCells - 2)
   })
 
@@ -123,7 +124,7 @@ describe('EditorScene : tous les pièges', () => {
     scene.dispose()
   })
 
-  test('les jetons des pièges sont rouges, ceux des gardiens violets, chacun avec son icône', () => {
+  test('les jetons des pièges sont rouges, ceux des gardiens violets, celui de la barricade ambre, chacun avec son icône', () => {
     const scene = new EditorScene(15, 9)
     const rings = new Map<number, number>()
     for (const o of scene.scene.children) {
@@ -132,7 +133,7 @@ describe('EditorScene : tous les pièges', () => {
       const hex = mesh.material!.color.getHex()
       rings.set(hex, (rings.get(hex) ?? 0) + 1)
     }
-    expect([...rings.entries()].sort()).toEqual([[0xb98fff, GUARDIAN_KINDS.length], [0xff3b2a, TRAP_KINDS.length]].sort())
+    expect([...rings.entries()].sort()).toEqual([[0xb98fff, GUARDIAN_KINDS.length], [0xff3b2a, TRAP_KINDS.length], [0xff9a3c, 1]].sort())
     scene.dispose()
   })
 
@@ -262,6 +263,10 @@ describe('EditorScene.sync : salles', () => {
     scene.sync(withCells([[3, 2, '#'], [4, 2, '#'], [8, 3, '#']]), plan.rooms as never)
     expect(scene.extraWalls.count).toBe(3) // deux sols et une porte fermée
     expect(scene.walls.count).toBe(fixed) // les murs fixes ne changent pas
+    // Des hachures sur le dessus de chaque mur ajouté, pas sur les murs des salles.
+    expect(scene.extraWallHatch.count).toBe(3)
+    scene.sync(plan.rows, plan.rooms as never)
+    expect(scene.extraWallHatch.count).toBe(0)
   })
 
   test('sans les salles (ancien plan), aucun mur ajouté', () => {

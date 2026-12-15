@@ -11,6 +11,8 @@ describe('étiquette au survol', () => {
     expect(cellLabel('T')).toBe('Trésor')
     expect(cellLabel('S')).toBe('Départ du héros')
     for (const tile of ['.', '#', null]) expect(cellLabel(tile)).toBeNull()
+    expect(cellLabel('#', true)).toBe('Mur ajouté')
+    expect(cellLabel('.', true)).toBeNull()
   })
 
   test('les noms des pièges et des gardiens sont tous différents', () => {
@@ -40,6 +42,12 @@ describe('forme des jetons', () => {
     expect(border.count).toBe(10)
     expect(Math.max(...xs)).toBeCloseTo(TOKEN_RADIUS + 0.06, 5)
     expect(Math.min(...xs)).toBeCloseTo(TOKEN_RADIUS, 5)
+  })
+
+  test('la barricade est un octogone : huit côtés au liseré', () => {
+    const border = tokenGeometries('oct').border.getAttribute('position')
+    expect(border.count).toBe(18)
+    expect(Math.max(...Array.from({ length: border.count }, (_, i) => Math.abs(border.getZ(i))))).toBeLessThanOrEqual(TOKEN_RADIUS + 0.06 + 1e-6)
   })
 
   test('le jeton tient dans sa case', () => {

@@ -181,15 +181,24 @@ describe('scène de l’éditeur en vue 3D', () => {
     const scene = new EditorScene(9, 4, models)
     scene.setMode('tilt')
     scene.sync(rows)
-    // 2 pièges (^, F), 3 gardiens (1, 4, 5), le départ et le trésor : sept plaques, un liseré de quatre côtés chacune.
-    expect(scene.standMarks.fill.count).toBe(7)
-    expect(scene.standMarks.edge.count).toBe(28)
+    // 2 pièges (^, F), 3 gardiens (1, 4, 5), la barricade, le départ et le trésor : huit plaques, un liseré de quatre côtés chacune.
+    expect(scene.standMarks.fill.count).toBe(8)
+    expect(scene.standMarks.edge.count).toBe(32)
     scene.animate(0.1)
     const figure = scene.scene.children.find((child) => child.scale.x === PLACED_SCALE)
     expect(figure).toBeDefined()
     scene.sync(['#########', '#.......#', '#.......#', '#########'])
     expect(scene.standMarks.fill.count).toBe(0)
     expect(scene.standMarks.edge.count).toBe(0)
+  })
+
+  test('la barricade : jeton ambre vu de dessus, modèle en 3D', () => {
+    const scene = new EditorScene(9, 4, models)
+    scene.sync(rows)
+    expect(scene.barricadeTokens.count).toBe(1)
+    expect([scene.barricades.visible, scene.barricadeTokens.visible]).toEqual([false, true])
+    scene.setMode('tilt')
+    expect([scene.barricades.visible, scene.barricadeTokens.visible]).toEqual([true, false])
   })
 
   test('le trésor : jeton doré carré vu de dessus, modèle du coffre en 3D', () => {
@@ -241,7 +250,8 @@ describe('scène de l’éditeur en vue 3D', () => {
     // Les disques et les anneaux d'un jeton : des géométries à plat, en plus du maillage principal.
     const circles = () => scene.scene.children.filter((o) => ['CircleGeometry', 'RingGeometry'].includes((o as { geometry?: { type: string } }).geometry?.type ?? '') && o.visible)
     const inTop = circles().length
-    expect(inTop).toBe((TRAP_KINDS.length + GUARDIAN_KINDS.length) * 3)
+    // Un jeton par piège, par gardien et pour la barricade : fond, image et liseré.
+    expect(inTop).toBe((TRAP_KINDS.length + GUARDIAN_KINDS.length + 1) * 3)
     scene.setMode('tilt')
     expect(circles()).toHaveLength(0)
     scene.sync(rows)

@@ -143,8 +143,14 @@ export class EditorCanvas {
     if (cell?.x === this.hoverCell?.x && cell?.y === this.hoverCell?.y) return
     this.hoverCell = cell
     this.scene.setHover(this.view.mode === 'tilt' ? cell : null)
-    this.showLabel(cell ? cellLabel(this.editor.tileAt(cell.x, cell.y)) : null, e.clientX - rect.left, e.clientY - rect.top)
+    this.showLabel(cell ? this.labelAt(cell.x, cell.y) : null, e.clientX - rect.left, e.clientY - rect.top)
     this.schedule()
+  }
+
+  private labelAt(x: number, y: number): string | null {
+    const tile = this.editor.tileAt(x, y)
+    const kind = tile === '#' ? this.editor.cellInfo(x, y)?.kind : null
+    return cellLabel(tile, kind === 'floor' || kind === 'door')
   }
 
   private showLabel(text: string | null, x: number, y: number): void {

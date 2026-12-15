@@ -29,7 +29,16 @@ export function iconUrl(name: IconName, color = '#f4efe6'): string {
 }
 
 // Une couleur par famille, celles du panneau : l'icône et le liseré du jeton la prennent.
-export const TOKEN_TONE = { trap: '#ff3b2a', guardian: '#b98fff', treasure: '#ffc83a' } as const
+export const TOKEN_TONE = { trap: '#ff3b2a', guardian: '#b98fff', treasure: '#ffc83a', build: '#ff9a3c' } as const
+
+// Hachures ambre en diagonale, qui se raccordent d'une case à l'autre : le marquage d'un mur ajouté par le joueur.
+export function hatchUrl(color: string): string {
+  const lines = ['M-4 4L4 -4', 'M0 16L16 0', 'M0 32L32 0', 'M16 32L32 16', 'M28 36L36 28'].map((d) => `<path d="${d}" stroke="${color}" stroke-width="4.500"/>`)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32">${lines.join('')}</svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+export const hatchTexture = (color: string): Texture => tokenTexture(`hatch:${color}`, hatchUrl(color))
 
 export const iconTexture = (name: IconName, color: string): Texture => tokenTexture(`icon:${name}:${color}`, iconUrl(name, color))
 
@@ -49,16 +58,16 @@ export function tokenTexture(id: string, url = tokenUrl(id)): Texture {
 export const TOKEN_RADIUS = 0.42
 export const TOKEN_BACK = 0x1c1d22
 // Fond sombre teinté par famille, pour qu'on la reconnaisse avant même d'avoir lu l'icône.
-export const TOKEN_BACK_TONE = { trap: 0x2e1210, guardian: 0x1f1538, treasure: 0x33270a } as const
+export const TOKEN_BACK_TONE = { trap: 0x2e1210, guardian: 0x1f1538, treasure: 0x33270a, build: 0x3a1f0a } as const
 
-// Un piège est un disque, un gardien un hexagone, le trésor un carré : la forme dit la famille même quand l'icône est petite.
-export type TokenShape = 'disc' | 'hex' | 'square'
+// Un piège est un disque, un gardien un hexagone, le trésor un carré, une barricade un octogone : la forme dit la famille même quand l'icône est petite.
+export type TokenShape = 'disc' | 'hex' | 'square' | 'oct'
 
 // Formes du jeton, couchées à plat au-dessus du sol : fond, image, liseré (dans cet ordre, l'un au-dessus de l'autre).
 export function tokenGeometries(shape: TokenShape = 'disc'): { back: BufferGeometry; image: BufferGeometry; border: BufferGeometry } {
-  const sides = shape === 'hex' ? 6 : 32
-  // L'hexagone se pose sur un côté plat, vers le haut de l'écran.
-  const turn = shape === 'hex' ? Math.PI / 6 : 0
+  const sides = shape === 'hex' ? 6 : shape === 'oct' ? 8 : 32
+  // Hexagone et octogone se posent sur un côté plat, vers le haut de l'écran.
+  const turn = shape === 'hex' ? Math.PI / 6 : shape === 'oct' ? Math.PI / 8 : 0
   const flat = (geometry: BufferGeometry, y: number) => geometry.rotateX(-Math.PI / 2).translate(0, y, 0)
   if (shape === 'square') {
     // Côté du carré = diamètre du disque ; le liseré est un anneau à quatre côtés (rayon = demi-côté × √2).
