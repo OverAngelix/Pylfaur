@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import type { Profile } from '../../client/src/profile-api.ts'
 import { MAX_LEVEL, nextUpgrade } from '@pylfaur/sim'
 import MenuScreen from '../../client/src/screens/MenuScreen.vue'
+import { WORKSHOP } from './profile-fixture.ts'
 
 const buttons = (props: { canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }) => mount(MenuScreen, { props })
 const labels = (wrapper: ReturnType<typeof buttons>) => wrapper.findAll('.menu-button').map((b) => b.get('.menu-button-label').text())
@@ -75,7 +76,7 @@ describe('MenuScreen', () => {
 
   describe('profil', () => {
     const now = new Date('2026-12-08T12:00:00.000Z')
-    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, materials: 42, materialsCap: 250, level: 5, trophies: 125, newRaids: 0, tutorialSeen: true }
+    const base = { username: 'Alice', hero: 'sword' as const, gold: 340, wood: 17, stone: 42, workshop: WORKSHOP, level: 5, trophies: 125, newRaids: 0, tutorialSeen: true }
     const show = (profile: Profile | null) => buttons({ canEdit: true, canRaidOthers: true, username: 'Alice', profile, now })
 
     test('trophées et or affichés', () => {
@@ -89,8 +90,10 @@ describe('MenuScreen', () => {
     test('niveau du château et matériaux affichés', () => {
       const wrapper = show({ ...base, castle: null })
       expect(wrapper.find('.menu-level').text()).toBe('Niv. 5')
-      expect(wrapper.find('.menu-materials').text()).toBe('42')
-      expect(wrapper.find('.menu-materials svg[data-icon="materials"]').exists()).toBe(true)
+      expect(wrapper.find('.menu-wood').text()).toBe('17')
+      expect(wrapper.find('.menu-wood svg[data-icon="wood"]').exists()).toBe(true)
+      expect(wrapper.find('.menu-stone').text()).toBe('42')
+      expect(wrapper.find('.menu-stone svg[data-icon="stone"]').exists()).toBe(true)
     })
 
     test('l’Atelier annonce le niveau, est grisé sans profil, et envoie son événement', async () => {
@@ -137,7 +140,7 @@ describe('MenuScreen', () => {
   })
 
   describe('Mon héros', () => {
-    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null })
+    const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null })
 
     test('la case affiche le héros choisi et ouvre l’écran de choix', async () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: profile('mage') })
@@ -164,7 +167,7 @@ describe('MenuScreen', () => {
 })
 
 describe('MenuScreen : nouveaux raids', () => {
-  const profile = (newRaids: number): Profile => ({ username: 'Alice', hero: 'sword', gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids, tutorialSeen: true, castle: null })
+  const profile = (newRaids: number): Profile => ({ username: 'Alice', hero: 'sword', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, level: 1, trophies: 100, newRaids, tutorialSeen: true, castle: null })
   const journal = (newRaids: number) => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, profile: profile(newRaids) } }).get('[data-action="journal"]')
 
   test('pas de pastille sans nouveau raid', () => {
@@ -183,34 +186,35 @@ describe('MenuScreen : nouveaux raids', () => {
 })
 
 describe('MenuScreen : amélioration possible', () => {
-  const profile = (level: number, gold: number, materials: number): Profile => ({ username: 'Alice', hero: 'sword', gold, materials, materialsCap: 500, level, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null })
+  const profile = (level: number, gold: number, wood: number, stone: number): Profile => ({ username: 'Alice', hero: 'sword', gold, wood, stone, workshop: WORKSHOP, level, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null })
   const workshop = (p: Profile) => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, profile: p } }).get('[data-action="workshop"]')
 
-  test('pastille et texte quand l’or et les matériaux suffisent', () => {
+  test('pastille et texte quand l’or, le bois et la pierre suffisent', () => {
     const next = nextUpgrade(5)!
-    const button = workshop(profile(5, next.gold, next.materials))
+    const button = workshop(profile(5, next.gold, next.wood, next.stone))
     expect(button.find('.menu-badge svg[data-icon="arrowUp"]').exists()).toBe(true)
     expect(button.text()).toContain('Ton château peut passer au niveau 6 !')
   })
 
   test.each([
-    ['or', 1, 0],
-    ['matériaux', 0, 1],
-  ])('pas de pastille s’il manque un peu de %s', (_, gold, materials) => {
+    ['or', 1, 0, 0],
+    ['bois', 0, 1, 0],
+    ['pierre', 0, 0, 1],
+  ])('pas de pastille s’il manque un peu de %s', (_, gold, wood, stone) => {
     const next = nextUpgrade(5)!
-    const button = workshop(profile(5, next.gold - gold, next.materials - materials))
+    const button = workshop(profile(5, next.gold - gold, next.wood - wood, next.stone - stone))
     expect(button.find('.menu-badge').exists()).toBe(false)
     expect(button.text()).toContain('Niveau 5 : améliore ton château.')
   })
 
   test('pas de pastille au niveau maximum', () => {
-    expect(workshop(profile(MAX_LEVEL, 1_000_000, 500)).find('.menu-badge').exists()).toBe(false)
+    expect(workshop(profile(MAX_LEVEL, 1_000_000, 5000, 5000)).find('.menu-badge').exists()).toBe(false)
   })
 })
 
 describe('MenuScreen : citadelle', () => {
   const profile = (shieldUntil: string | null, treasure = 250, treasureCap = 1000): Profile => ({
-    username: 'Alice', hero: 'sword', gold: 0, materials: 0, materialsCap: 50, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true,
+    username: 'Alice', hero: 'sword', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true,
     castle: { id: 'a', treasure, treasureCap, shieldUntil },
   })
   const show = (p: Profile) => mount(MenuScreen, { props: { canEdit: true, canRaidOthers: true, profile: p, now: new Date('2026-12-08T12:00:00.000Z') } })

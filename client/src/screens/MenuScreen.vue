@@ -27,7 +27,7 @@ const castleStatus = computed(() => {
 const newRaids = computed(() => props.profile?.newRaids ?? 0)
 const newRaidsText = computed(() => (newRaids.value === 1 ? 'Un nouveau raid contre ton château !' : `${newRaids.value} nouveaux raids contre ton château !`))
 
-const upgradable = computed(() => !!props.profile && canUpgrade(props.profile.level, props.profile.gold, props.profile.materials))
+const upgradable = computed(() => !!props.profile && canUpgrade(props.profile.level, props.profile.gold, props.profile.wood, props.profile.stone))
 const workshopText = computed(() => {
   if (!props.profile) return 'Améliore ton château.'
   return upgradable.value ? `Ton château peut passer au niveau ${props.profile.level + 1} !` : `Niveau ${props.profile.level} : améliore ton château.`
@@ -51,7 +51,8 @@ const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : nul
           <span class="menu-trophies chip chip-trophy" title="Tes trophées"><Icon name="trophy" />{{ profile.trophies }}</span>
           <span class="menu-level chip" title="Le niveau de ton château : plus de salles, plus de défense, plus de trésor"><Icon name="castle" />Niv. {{ profile.level }}</span>
           <span class="menu-gold chip chip-gold" title="Ta bourse : l’or volé aux autres châteaux, à toi seul"><Icon name="coin" />{{ profile.gold }} or</span>
-          <span class="menu-materials chip chip-materials" title="Matériaux : ton château en produit chaque heure, les raids gagnés en rapportent"><Icon name="materials" />{{ profile.materials }}</span>
+          <span class="menu-wood chip chip-wood" title="Bois : tes bûcherons en coupent, les raids gagnés en rapportent un peu"><Icon name="wood" />{{ profile.wood }}</span>
+          <span class="menu-stone chip chip-stone" title="Pierre : tes mineurs en creusent, les raids gagnés en rapportent un peu"><Icon name="stone" />{{ profile.stone }}</span>
         </p>
       </section>
       <div class="menu-tools">

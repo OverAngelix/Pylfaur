@@ -6,9 +6,9 @@ export interface Settlement {
   attackerDelta: number
   attackerTrophies: number
   gold: number
-  // Matériaux gagnés par ce raid et total après le raid.
-  materials: number
-  materialsTotal: number
+  // Bois et pierre gagnés par ce raid.
+  wood: number
+  stone: number
   shielded: boolean
 }
 

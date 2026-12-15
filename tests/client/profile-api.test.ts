@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '../../client/src/api.ts'
-import { fetchProfile, markTutorialSeen, setHero, upgradeCastle } from '../../client/src/profile-api.ts'
+import { descendMine, fetchProfile, hireWorker, markTutorialSeen, setHero, upgradeCastle, upgradeWarehouse } from '../../client/src/profile-api.ts'
+import { WORKSHOP } from './profile-fixture.ts'
 
-const base = { username: 'A', gold: 0, materials: 0, materialsCap: 50, trophies: 100, level: 1, newRaids: 0 }
+const base = { username: 'A', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, trophies: 100, level: 1, newRaids: 0 }
 
 function fakeFetch(status: number, body: unknown, capture?: { url?: string; init?: RequestInit }): typeof fetch {
   return (async (url: string, init?: RequestInit) => {
@@ -15,7 +16,7 @@ describe('fetchProfile', () => {
   test('lit or, trophées et état du château avec le jeton', async () => {
     const capture: { url?: string; init?: RequestInit } = {}
     const answer = {
-      username: 'Alice', hero: 'sword', gold: 200, materials: 12, materialsCap: 100, trophies: 125, level: 2, newRaids: 3, tutorialSeen: false,
+      username: 'Alice', hero: 'sword', gold: 200, wood: 12, stone: 9, workshop: WORKSHOP, trophies: 125, level: 2, newRaids: 3, tutorialSeen: false,
       castle: { id: 'AbCdEfGh', treasure: 800, treasureCap: 1000, shieldUntil: '2026-12-08T12:10:00.000Z' },
     }
     expect(await fetchProfile('tok', fakeFetch(200, answer, capture))).toEqual(answer)
@@ -67,12 +68,12 @@ describe('setHero', () => {
 
 describe('niveau et matériaux dans le profil', () => {
   test('lus avec le profil ; un niveau absent, hors table ou non entier est refusé', async () => {
-    const ok = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', level: 10, materials: 7, materialsCap: 500, castle: null }))
-    expect([ok.level, ok.materials, ok.materialsCap]).toEqual([10, 7, 500])
+    const ok = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', level: 10, wood: 7, stone: 3, castle: null }))
+    expect([ok.level, ok.wood, ok.stone]).toEqual([10, 7, 3])
     for (const level of [undefined, 0, 11, 2.5, '3']) {
       expect((await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', level, castle: null })).catch((e) => e)).message, String(level)).toContain('inattendue')
     }
-    expect((await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', materials: undefined, castle: null })).catch((e) => e)).message).toContain('inattendue')
+    expect((await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', wood: undefined, castle: null })).catch((e) => e)).message).toContain('inattendue')
     const noCap = { ...base, hero: 'sword', castle: { id: 'x', treasure: 5, shieldUntil: null } }
     expect((await fetchProfile('tok', fakeFetch(200, noCap)).catch((e) => e)).message).toContain('inattendue')
   })
@@ -81,9 +82,9 @@ describe('niveau et matériaux dans le profil', () => {
 describe('upgradeCastle', () => {
   test('envoie la demande avec le jeton et renvoie le profil à jour', async () => {
     const capture: { url?: string; init?: RequestInit } = {}
-    const answer = { ...base, hero: 'sword', level: 2, gold: 100, materials: 5, materialsCap: 100, castle: null }
+    const answer = { ...base, hero: 'sword', level: 2, gold: 100, wood: 5, stone: 5, castle: null }
     const profile = await upgradeCastle('tok', fakeFetch(200, answer, capture))
-    expect(profile).toMatchObject({ level: 2, gold: 100, materials: 5 })
+    expect(profile).toMatchObject({ level: 2, gold: 100, wood: 5, stone: 5 })
     expect(capture.url).toBe('/api/castle/upgrade')
     expect(capture.init?.method).toBe('POST')
     expect(capture.init?.headers).toEqual({ authorization: 'Bearer tok' })
@@ -114,5 +115,67 @@ describe('tutoriel', () => {
     await markTutorialSeen('tok', fakeFetch(200, { tutorialSeen: true }, capture))
     expect(capture.url).toBe('/api/profile/tutorial')
     expect(capture.init).toMatchObject({ method: 'PUT', headers: { authorization: 'Bearer tok' } })
+  })
+})
+
+describe('Atelier dans le profil', () => {
+  test('l’Atelier est lu tel que le serveur l’envoie', async () => {
+    const profile = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', castle: null }))
+    expect(profile.workshop).toEqual(WORKSHOP)
+  })
+
+  test('un Atelier absent ou mal formé est une réponse inattendue', async () => {
+    const broken = [
+      undefined,
+      { ...WORKSHOP, miners: 'un' },
+      { ...WORKSHOP, minerPrice: undefined },
+      { ...WORKSHOP, warehouse: undefined },
+      { ...WORKSHOP, warehouse: { ...WORKSHOP.warehouse, cap: 'beaucoup' } },
+      { ...WORKSHOP, mine: { ...WORKSHOP.mine, status: 'sleeping' } },
+    ]
+    for (const workshop of broken) {
+      const error = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', workshop, castle: null })).catch((e) => e)
+      expect(error.message).toContain('inattendue')
+    }
+  })
+
+  test('les prix absents (maximum atteint) sont permis', async () => {
+    const workshop = { ...WORKSHOP, minerPrice: null, lumberjackPrice: null, warehouse: { level: 10, cap: 13000, nextCap: null, price: null }, mine: { ...WORKSHOP.mine, descentCost: null } }
+    const profile = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', workshop, castle: null }))
+    expect(profile.workshop.minerPrice).toBeNull()
+    expect(profile.workshop.warehouse.price).toBeNull()
+  })
+})
+
+describe('actions de l’Atelier', () => {
+  const answer = { ...base, hero: 'sword', gold: 80, castle: null }
+
+  test('embaucher envoie le type de travailleur avec le jeton', async () => {
+    const capture: { url?: string; init?: RequestInit } = {}
+    const profile = await hireWorker('tok', 'lumberjack', fakeFetch(200, answer, capture))
+    expect(profile.gold).toBe(80)
+    expect(capture.url).toBe('/api/workshop/hire')
+    expect(capture.init?.method).toBe('POST')
+    expect(capture.init?.headers).toEqual({ 'content-type': 'application/json', authorization: 'Bearer tok' })
+    expect(JSON.parse(capture.init?.body as string)).toEqual({ kind: 'lumberjack' })
+  })
+
+  test.each([
+    ['descendre', descendMine, '/api/workshop/descend'],
+    ['agrandir l’entrepôt', upgradeWarehouse, '/api/workshop/warehouse'],
+  ])('%s : demande sans corps, profil à jour en réponse', async (_, action, url) => {
+    const capture: { url?: string; init?: RequestInit } = {}
+    expect((await action('tok', fakeFetch(200, answer, capture))).gold).toBe(80)
+    expect(capture.url).toBe(url)
+    expect(capture.init?.method).toBe('POST')
+    expect(capture.init?.headers).toEqual({ authorization: 'Bearer tok' })
+    expect(capture.init?.body).toBeUndefined()
+  })
+
+  test('un refus (409) garde le message du serveur', async () => {
+    const refused = await hireWorker('tok', 'miner', fakeFetch(409, { error: 'Pas assez d’or : il en faut 120.', code: 'not-enough-gold', needed: 120 })).catch((e) => e)
+    expect(refused).toBeInstanceOf(ApiError)
+    expect(refused.message).toBe('Pas assez d’or : il en faut 120.')
+    expect(refused.status).toBe(409)
   })
 })

@@ -9,7 +9,7 @@ import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts
 import type { CastleSummary } from './castles-api.ts'
 import { fetchReceivedRaids, fetchSentRaids } from './journal-api.ts'
 import type { ReceivedRaid, SentRaid } from './journal-api.ts'
-import { fetchProfile, markTutorialSeen, setHero, upgradeCastle } from './profile-api.ts'
+import { descendMine, fetchProfile, hireWorker, markTutorialSeen, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
 import { fetchReplay } from './replay-api.ts'
@@ -300,7 +300,8 @@ async function chooseHero(hero: HeroId): Promise<void> {
   }
 }
 
-// Atelier : monter le château d'un niveau. Le serveur débite l'or et les matériaux ; un refus s'affiche tel quel.
+// Atelier : monter le château d'un niveau, embaucher, descendre dans la mine, agrandir l'entrepôt. Le serveur débite l'or (et le bois et la pierre
+// de l'amélioration) ; un refus s'affiche tel quel.
 const workshopBusy = ref(false)
 const workshopError = ref<string | undefined>(undefined)
 const workshopDone = ref<string | undefined>(undefined)
@@ -313,16 +314,16 @@ async function openWorkshop(): Promise<void> {
   await refreshProfile()
 }
 
-async function upgrade(): Promise<void> {
+async function workshopAction(action: (token: string) => Promise<Profile>, done: (updated: Profile) => string, sound: 'upgrade'): Promise<void> {
   if (workshopBusy.value) return
   workshopBusy.value = true
   workshopError.value = undefined
   workshopDone.value = undefined
   try {
-    const updated = await withToken((token) => upgradeCastle(token))
+    const updated = await withToken(action)
     profile.value = updated
-    workshopDone.value = `Ton château passe au niveau ${updated.level} !`
-    getSoundPlayer().play('upgrade')
+    workshopDone.value = done(updated)
+    getSoundPlayer().play(sound)
   } catch (error) {
     getSoundPlayer().play('error')
     workshopError.value = errorText(error)
@@ -331,6 +332,12 @@ async function upgrade(): Promise<void> {
     workshopBusy.value = false
   }
 }
+
+const upgrade = () => workshopAction((token) => upgradeCastle(token), (updated) => `Ton château passe au niveau ${updated.level} !`, 'upgrade')
+const hire = (kind: 'miner' | 'lumberjack') =>
+  workshopAction((token) => hireWorker(token, kind), () => (kind === 'miner' ? 'Un mineur de plus au travail.' : 'Un bûcheron de plus au travail.'), 'upgrade')
+const descend = () => workshopAction((token) => descendMine(token), (updated) => `Les mineurs descendent à la profondeur ${updated.workshop.mine.depth}.`, 'upgrade')
+const growWarehouse = () => workshopAction((token) => upgradeWarehouse(token), (updated) => `Entrepôt agrandi : ${updated.workshop.warehouse.cap} de chaque ressource.`, 'upgrade')
 
 async function openJournal(): Promise<void> {
   screen.value = 'journal'
@@ -434,6 +441,9 @@ async function raidCastle(id: string): Promise<void> {
     :error="workshopError"
     :done="workshopDone"
     @upgrade="upgrade"
+    @hire="hire"
+    @descend="descend"
+    @warehouse="growWarehouse"
     @back="screen = 'menu'"
   />
   <SettingsScreen v-else-if="screen === 'settings'" :settings="settings" @change="updateSettings" @back="screen = 'menu'" />

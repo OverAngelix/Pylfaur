@@ -80,7 +80,7 @@ describe('RaidGame : héros', () => {
 describe('RaidGame : effets', () => {
   type Internals = { freezeMs: number; showSettlement: (s: unknown) => void; countLoot: (ms: number) => void }
   const internals = (g: Game) => g as unknown as Internals
-  const settlement = { loot: 200, materials: 6, attackerDelta: 25, attackerTrophies: 125 }
+  const settlement = { loot: 200, wood: 3, stone: 3, attackerDelta: 25, attackerTrophies: 125 }
   const shown = () => text('.verdict-settlement-text')
 
   test('pendant un arrêt sur image, la simulation attend, puis reprend', () => {
@@ -103,12 +103,12 @@ describe('RaidGame : effets', () => {
     internals(g).countLoot(LOOT_COUNT_DELAY_MS + LOOT_COUNT_MS / 2)
     expect(shown()).toContain('+100 or')
     internals(g).countLoot(1000)
-    expect(shown()).toBe('Butin : +200 or · +6 matériaux · Trophées : +25 (125 au total)')
+    expect(shown()).toBe('Butin : +200 or · +3 bois · +3 pierre · Trophées : +25 (125 au total)')
   })
 
   test('sans butin, le résultat s’affiche tout de suite', () => {
     const g = start()
-    internals(g).showSettlement({ ...settlement, loot: 0, materials: 0 })
+    internals(g).showSettlement({ ...settlement, loot: 0, wood: 0, stone: 0 })
     expect(shown()).toContain('Aucun butin')
   })
 })

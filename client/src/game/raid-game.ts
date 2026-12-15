@@ -190,7 +190,7 @@ export class RaidGame {
 
   private showSettlement(settlement: Settlement): void {
     if (settlement.loot > 0 && !motionReduced(this.options.settings)) this.counting = { settlement, elapsed: 0 }
-    this.hud.setSettlement(settlementText(this.counting ? { ...settlement, loot: 1, materials: 0 } : settlement))
+    this.hud.setSettlement(settlementText(this.counting ? { ...settlement, loot: 1, wood: 0, stone: 0 } : settlement))
   }
 
   private countLoot(delta: number): void {
@@ -199,7 +199,7 @@ export class RaidGame {
     const { settlement, elapsed } = this.counting
     const t = Math.max(0, Math.min(1, (elapsed - LOOT_COUNT_DELAY_MS) / LOOT_COUNT_MS))
     this.hud.setSettlement(
-      settlementText({ ...settlement, loot: Math.max(1, Math.round(settlement.loot * t)), materials: Math.round(settlement.materials * t) }),
+      settlementText({ ...settlement, loot: Math.max(1, Math.round(settlement.loot * t)), wood: Math.round(settlement.wood * t), stone: Math.round(settlement.stone * t) }),
     )
     if (t === 1) this.counting = null
   }
