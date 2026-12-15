@@ -19,8 +19,8 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 | | Contenu | Statut |
 |---|---|---|
 | 4a | Moteur d'arbre : nœuds en données, modificateurs, scellement automatique, 4 points par niveau, écran adapté | Terminé (validé) |
-| 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné) et zones au sol | Fait, à valider |
-| 4c | Les 6 compétences de l'archer et leurs nœuds numériques | À faire |
+| 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné, brûlé) et zones au sol | Terminé (validé) |
+| 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Fait, à valider |
 | 4d | Notables et clés de voûte de l'archer (comportements propres) | À faire |
 | 4e | Client et rendu : icônes, textes, barre de compétences par compétence équipée, effets, sons, statuts visibles, animations | À faire |
 | 4f | Équilibrage de l'archer (`npm run balance`) | À faire |
@@ -48,6 +48,19 @@ Moteur seulement : aucune compétence ne les pose encore (4c), les tests les pos
 - [x] `zones.ts` : un disque posé au sol (`spawnZone`, 16 au plus, la plus ancienne part la première) qui agit tout de suite puis toutes les `period` ticks : dégâts aux gardiens dedans (bonus du héros et de la compétence compris, triangle compris), ralentissement, immobilisation, étourdissement, soin du héros s'il est dedans (jamais au-delà de sa vie maximale) ; attraction vers le centre à chaque tick (sans traverser un mur ni entrer dans le héros) ; mode piège : agit une seule fois sur le premier gardien qui entre, puis disparaît.
 - [x] Dans l'empreinte seulement quand un statut ou une zone est actif : les raids d'avant gardent la leur (replays de référence inchangés)
 - [x] Tests : `tests/sim/statuses.test.ts` (19), `zones.test.ts` (16) : durée exacte, plus long gagne, chaque effet, empreinte et déterminisme ; 2 764 tests verts, type-check propre
-- [ ] Validation par l'utilisateur
+- [x] Validation par l'utilisateur ; à sa demande, **brûlé** ajouté (un minuteur à part, comme le poison) : des statuts différents se cumulent et leurs dégâts s'additionnent, le même statut posé deux fois se renouvelle sans se doubler
 
 Les statuts et les zones ne sont pas encore dessinés : teinte et icône sur le gardien, disque au sol, viennent en 4e.
+
+## 4c · Les six compétences de l'archer
+
+- [x] `content.ts` : six nouveaux effets (`backshot`, `camouflage`, `bind`, `thunder`, `huntertrap`, `poison`) et leurs compétences (`HERO_EXTRA_SKILLS`) : Repli, Camouflage, Flèche entravante, Colère de foudre, Piège de chasseur, Flèche de poison ; les emplacements de l'archer ont maintenant trois choix chacun
+- [x] **Repli** : 5 dégâts sur la cible la plus proche (gardien, sinon barricade), puis recul de 3 cases à l'opposé ; sans cible, il ne part pas et ne se recharge pas. **Camouflage** : 4 s où les gardiens qui n'ont pas vu le héros ne le voient pas (un gardien déjà alerté le poursuit encore) ; un tir, une salve, une foudre, un poison ou un repli le brise, pas une roulade. **Flèche entravante** : donne 5 flèches (relancer remet à 5) ; chaque flèche immobilise sa cible 1 s. **Colère de foudre** : flèche en ligne droite dans le sens du regard, qui **s'arrête au premier mur ou à la première barricade** : 10 dégâts à chaque gardien sur la ligne, recharge 30 s. **Piège de chasseur** : 3 pièges sur des cases libres de la pièce du héros (7 × 5 cases), tirées avec la graine du raid ; chacun inflige 5 dégâts et ralentit 3 s le premier gardien qui le touche, puis disparaît ; jamais sur le départ, le trésor, un piège ou une barricade. **Flèche de poison** : 3 flèches sur les 3 gardiens les plus proches, à portée et en vue : 1 dégât par seconde pendant 4 s.
+- [x] Nouveaux paramètres de nœuds : nombre (`count`) et largeur de la foudre ; les nœuds numériques des six compétences sont actifs (recharge, dégâts, portée, durée, distance de recul, nombre de flèches ou de pièges, durée d'immobilisation, largeur) ; le reste attend 4d
+- [x] **Arbre de l'archer retouché** : les deux compétences de chaque bras étaient accrochées derrière des nœuds scellés (Double roulade, Zone persistante, Pièges retournés) et donc inaccessibles. La première est maintenant accrochée au premier palier de puissance, la seconde au notable de recharge de puissance (`roll.nB`, `volley.nB`, `disarm.nB`) : profondeurs différentes, atteignables dès 4c. Liens de réseau recalculés pour l'archer. L'épéiste et le mage gardent l'accrochage de la maquette, à revoir à leur étape.
+- [x] Client : la barre de compétences montre la compétence équipée (nom et icône provisoire) ; textes de chaque compétence dans `hero-info.ts` (`skillInfo`)
+- [x] Tests : `tests/sim/archer-skills.test.ts` (41 : chaque compétence, ses bonus d'arbre, replays rejoués avec empreinte identique), arbre, barre de compétences, textes
+- [x] **Salve : pas de changement de valeur dans 4c.** J'avais prévu de la doubler sur les gardiens ; le robot archer battait alors à 60 % un donjon censé être très dur (35 % au plus). Ce réglage se fait avec `npm run balance` à l'étape 4f.
+- [ ] Validation par l'utilisateur
+
+Pas encore de rendu propre : les compétences utilisent l'éclat générique, le clip d'animation de leur emplacement et des icônes provisoires ; effets, sons, statuts visibles et nouveaux gestes viennent en 4e. Pour les essayer : `npm run seed:reset`, « Mon héros » → archer → arbre, débloquer une compétence (par exemple Repli : Recharge, Dégâts, puis Repli) et l'équiper, puis un raid.
