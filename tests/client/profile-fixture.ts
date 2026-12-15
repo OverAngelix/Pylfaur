@@ -14,7 +14,7 @@ export const WORKSHOP: WorkshopInfo = {
   maxLumberjacks: 2,
   lumberjackPrice: 100,
   warehouse: { level: 1, cap: 400, nextCap: 800, price: 300 },
-  mine: { depth: 1, cells: 36, dug: 10, stonePerCell: 2, status: 'digging', descentCost: 100, atMs: WORKSHOP_NOW, seed: 123456789 },
+  mine: { depth: 1, cells: 36, dug: 10, stonePerCell: 2, status: 'digging', descentCost: 100, atMs: WORKSHOP_NOW },
   woodPerHour: 6,
   stonePerHour: 8,
 }

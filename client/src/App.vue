@@ -446,7 +446,6 @@ async function raidCastle(id: string): Promise<void> {
     :busy="workshopBusy"
     :error="workshopError"
     :done="workshopDone"
-    :reduced-motion="settings.reduceMotion"
     @upgrade="upgrade"
     @hire="hire"
     @descend="descend"

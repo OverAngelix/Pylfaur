@@ -133,7 +133,6 @@ describe('Atelier dans le profil', () => {
       { ...WORKSHOP, warehouse: { ...WORKSHOP.warehouse, cap: 'beaucoup' } },
       { ...WORKSHOP, mine: { ...WORKSHOP.mine, status: 'sleeping' } },
       { ...WORKSHOP, nowMs: undefined },
-      { ...WORKSHOP, mine: { ...WORKSHOP.mine, seed: undefined } },
       { ...WORKSHOP, mine: { ...WORKSHOP.mine, atMs: 'hier' } },
     ]
     for (const workshop of broken) {

@@ -1,5 +1,5 @@
 /* Atelier : le niveau du château en dix crans, ce qu'il apporte et ce que coûte le suivant. */
-.workshop-stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.workshop-stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0; padding-left: 0; border-left: 0; }
 .themed .chip-short { background: linear-gradient(#3a1310, #26100e); box-shadow: inset 0 0 0 1px var(--red); }
 .workshop-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
 .workshop-title { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 20px var(--font-title); letter-spacing: 0.02em; color: #fff; }
@@ -27,14 +27,9 @@
 .workshop-done { color: var(--ink-soft); }
 .workshop-upgrade { align-self: stretch; }
 
-.workshop-map { position: relative; width: 100%; max-width: 520px; max-height: 62vh; aspect-ratio: 1 / 1.08; margin: 0 auto; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
-.workshop-map-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 .workshop-eta { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 600; color: var(--ink-soft); text-align: center; }
 .workshop-eta li:first-child { color: var(--amber); }
 
-.workshop-zones .auth-tabs { margin-bottom: 4px; }
-.workshop-zones .auth-tabs .icon { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
-.workshop-zone { display: flex; flex-direction: column; gap: 12px; }
 .workshop-gauges { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .workshop-gauges li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 10px; }
 .workshop-gauges .icon { width: 22px; height: 22px; color: var(--ink-soft); }
@@ -43,3 +38,18 @@
 .gauge-wood { background: linear-gradient(#f5b041, #a8691a); }
 .gauge-stone { background: linear-gradient(#c9d83c, #6f7d14); }
 .gauge-value { font: 700 14px var(--font-display); font-variant-numeric: tabular-nums; color: #fff; min-width: 7ch; text-align: right; }
+
+/* Sur ordinateur, l'écran s'étale : l'Atelier (mine, clairière, entrepôt) à gauche, le château et son amélioration à droite. */
+.workshop-columns, .workshop-column { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 960px) {
+  .list-screen.workshop-screen > * { width: min(1180px, 100%); }
+  .workshop-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+  .workshop-column { min-width: 0; }
+  .workshop-card { padding: 18px 22px; }
+  .workshop-facts { font-size: 16px; }
+}
+@media (min-width: 1500px) {
+  .list-screen.workshop-screen > * { width: min(1360px, 100%); }
+}
+
+.workshop-facts li > .btn { margin-left: auto; flex: none; }

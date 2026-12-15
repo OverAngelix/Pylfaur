@@ -20,7 +20,7 @@ export interface WorkshopInfo {
   lumberjackPrice: number | null
   warehouse: { level: number; cap: number; nextCap: number | null; price: number | null }
   // `status` : les mineurs creusent, la grille est finie (ils attendent qu'on paie la descente) ou l'entrepôt est plein.
-  // `atMs` : instant jusqu'auquel la mine est comptée ; `seed` : graine de la forme de la grille de ce compte.
+  // `atMs` : instant jusqu'auquel la mine est comptée.
   mine: {
     depth: number
     cells: number
@@ -29,7 +29,6 @@ export interface WorkshopInfo {
     status: 'digging' | 'finished' | 'full'
     descentCost: number | null
     atMs: number
-    seed: number
   }
   woodPerHour: number
   stonePerHour: number
@@ -67,7 +66,7 @@ function parseWorkshop(w: Partial<WorkshopInfo> | undefined, status?: number): W
     !w || !isCount(w.miners) || !isCount(w.maxMiners) || !isPrice(w.minerPrice) || !isCount(w.lumberjacks) || !isCount(w.maxLumberjacks) ||
     !isPrice(w.lumberjackPrice) || !isCount(w.woodPerHour) || !isCount(w.stonePerHour) || !wh || !isCount(wh.level) || !isCount(wh.cap) ||
     !isPrice(wh.nextCap) || !isPrice(wh.price) || !m || !isCount(m.depth) || !isCount(m.cells) || !isCount(m.dug) || !isCount(m.stonePerCell) ||
-    !isPrice(m.descentCost) || !isCount(m.atMs) || !isCount(m.seed) || !isCount(w.nowMs) || !isCount(w.woodAtMs) || (m.status !== 'digging' && m.status !== 'finished' && m.status !== 'full')
+    !isPrice(m.descentCost) || !isCount(m.atMs) || !isCount(w.nowMs) || !isCount(w.woodAtMs) || (m.status !== 'digging' && m.status !== 'finished' && m.status !== 'full')
   ) {
     throw unexpected(status)
   }
@@ -75,7 +74,7 @@ function parseWorkshop(w: Partial<WorkshopInfo> | undefined, status?: number): W
     nowMs: w.nowMs, woodAtMs: w.woodAtMs,
     miners: w.miners, maxMiners: w.maxMiners, minerPrice: w.minerPrice, lumberjacks: w.lumberjacks, maxLumberjacks: w.maxLumberjacks,
     lumberjackPrice: w.lumberjackPrice, warehouse: { level: wh.level, cap: wh.cap, nextCap: wh.nextCap, price: wh.price },
-    mine: { depth: m.depth, cells: m.cells, dug: m.dug, stonePerCell: m.stonePerCell, status: m.status, descentCost: m.descentCost, atMs: m.atMs, seed: m.seed },
+    mine: { depth: m.depth, cells: m.cells, dug: m.dug, stonePerCell: m.stonePerCell, status: m.status, descentCost: m.descentCost, atMs: m.atMs },
     woodPerHour: w.woodPerHour, stonePerHour: w.stonePerHour,
   }
 }
