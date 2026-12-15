@@ -84,4 +84,54 @@ Règles retenues :
   - « Mon héros » : bouton « Arbre de talents » par carte, avec la pastille « N points à dépenser » ; sons de l'achat, de l'équipement, de la remise à zéro et de l'erreur
   - Tests : disposition (positions, pas de chevauchement), vue, textes, écran (états, panneau, achat, équiper, remise à zéro, glissement, pincement, démontage), API du profil (build, points, routes d'achat)
   - Vérifié en rendu réel (Chrome sans interface) sur ordinateur et à 500 px de large ; pas encore essayé sur un vrai téléphone
+  - Au centre de l'arbre : la tête de la classe (`tokens/hero-<classe>.webp`, le jeton de l'éditeur)
 - [ ] 3c · finitions
+
+## Catalogue des compétences (proposition à valider)
+
+Chaque emplacement a un **rôle** et trois façons de le tenir : la compétence de base et deux spécialisations qui prennent des directions différentes. Un emplacement garde donc le même rôle quel que soit le choix, ce qui laisse les touches 1 à 3 lisibles. Les valeurs sont indicatives et seront réglées à l'équilibrage (30 ticks par seconde, 1 case = 1 `UNIT`).
+
+### Épéiste · « casser et tenir » (corps à corps)
+
+| Emplacement | Base | Spécialisation A | Spécialisation B |
+| --- | --- | --- | --- |
+| 1 · Frapper | **Tourbillon** : 2 dégâts autour de lui, 1,5 case, 5 s | **Séisme** : onde de choc de 2,5 cases, 1 dégât et gardiens **étourdis** 1,5 s, 9 s | **Fracasse-mur** : estoc de 1,5 case devant lui, détruit une barricade d'un coup, 5 dégâts à un gardien, 10 s |
+| 2 · Tenir | **Garde** : invulnérable 1,5 s, 12 s | **Riposte** : 3 s pendant lesquelles chaque coup reçu renvoie 2 dégâts en zone autour de lui, 14 s | **Second souffle** : rend 30 % de ses points de vie, 20 s |
+| 3 · Avancer | **Charge** : bond de 3 cases, 8 s | **Bélier** : bond de 4 cases qui inflige 2 dégâts aux barricades et gardiens traversés, 10 s | **Ruée** : 4 s à +50 % de vitesse et insensible à la toile, 12 s |
+
+Liens : le Séisme étourdit, donc le Fracasse-mur frappe plus fort sur un gardien étourdi ; le Bélier ouvre la route que le Fracasse-mur finit ; la Riposte peut soigner un peu à chaque coup renvoyé, ce qui rejoint le Second souffle.
+
+### Archer · « voir, tirer, piéger » (distance)
+
+| Emplacement | Base | Spécialisation A | Spécialisation B |
+| --- | --- | --- | --- |
+| 1 · Se déplacer | **Roulade** : bond de 2 cases, invulnérable 0,5 s, 6 s | **Repli** : recule de 3 cases à l'opposé du regard en tirant sur la cible la plus proche (1 dégât), 7 s | **Camouflage** : 4 s pendant lesquelles les gardiens qui ne t'ont pas encore vu ne te voient pas, 14 s |
+| 2 · Tirer | **Salve** : flèche chargée 0,5 s, touche toutes les barricades à 5 cases | **Flèche perçante** : tir en ligne droite sur 6 cases, 3 dégâts à tout ce qui est sur la ligne (gardiens et barricades), 8 s | **Flèche entravante** : touche le gardien le plus proche, 1 dégât et **étourdi** 2,5 s, 9 s |
+| 3 · Pièges | **Désamorçage** : coupe les pièges à 3 cases pendant 3 s | **Piège de chasseur** : pose un piège sous lui pendant 8 s ; un gardien qui passe dessus subit 3 dégâts et est ralenti, 10 s | **Retournement** : 4 s pendant lesquelles les pièges à 4 cases ne le blessent plus et frappent les gardiens qui s'y trouvent, 16 s |
+
+Liens : le Retournement est le Désamorçage qui passe à l'attaque (même zone, mais les pièges deviennent des armes) ; la Flèche entravante cloue un gardien sur un piège actif, qui frappe plus fort sur un gardien étourdi ; le Camouflage permet de poser le Piège de chasseur sans être vu (premier gardien piégé : dégâts doublés).
+
+### Mage · « feu, givre, foudre » (magie, zone)
+
+| Emplacement | Base | Spécialisation A | Spécialisation B |
+| --- | --- | --- | --- |
+| 1 · Frapper | **Boule de feu** : 3 dégâts en zone | **Nova de givre** : autour de lui, 2,5 cases, 1 dégât et gardiens **ralentis** de moitié 3 s, 10 s | **Brasier** : zone de feu posée à 3 cases devant lui, 4 s, 1 dégât toutes les 0,5 s aux gardiens dedans, 11 s |
+| 2 · Se déplacer | **Éclair** : téléportation de 4 cases | **Foudre en chaîne** : 3 cases, puis foudroie le gardien le plus proche à l'arrivée (2 dégâts), 8 s | **Faille** : 2 cases, et laisse une rune qui explose 1 s plus tard (2 dégâts en zone), 4 s |
+| 3 · Se protéger | **Barrière** : absorbe 30 dégâts, 5 s | **Reflet** : absorbe 15 et renvoie les projectiles des gardiens à leur tireur pendant 3 s, 15 s | **Sanctuaire** : zone de 2 cases pendant 5 s, il s'y soigne de 1 point toutes les 0,5 s et les gardiens y sont ralentis, 18 s |
+
+Liens : la Nova de givre ralentit, donc la Boule de feu frappe plus fort sur un gardien ralenti (choc thermique) ; le Brasier et la Faille ont le même geste (poser une zone) et s'enchaînent ; le Reflet répond aux gardiens archers et mages noirs que le mage craint le plus.
+
+### Mécaniques à ajouter dans la simulation (communes aux trois classes)
+
+1. **Statuts de gardien** : étourdi, ralenti, brûlé (minuteurs en ticks sur chaque gardien, dans l'empreinte). Sert Séisme, Flèche entravante, Nova de givre, Brasier, Sanctuaire.
+2. **Zone au sol** : un disque posé (centre, rayon, durée, effet : dégâts sur le temps, ralentissement, soin, pièges retournés, explosion différée). Sert Piège de chasseur, Retournement, Brasier, Faille, Sanctuaire.
+3. **Petits ajouts** : soin du héros (Second souffle), vitesse temporaire (Ruée), camouflage (vision des gardiens), riposte sur coup reçu, renvoi de projectile (il faudra donner un tireur aux projectiles), tir en ligne qui traverse.
+
+### Bonus de l'arbre pour les compétences à venir
+
+Constat sur l'existant : les améliorations de l'arbre sont attachées à **l'emplacement**, pas à la compétence. La recharge suit donc toute compétence équipée dans l'emplacement. La « puissance », elle, est fixée par héros et par emplacement (dégâts, portée ou durée) : sur une compétence d'un autre type, elle ne ferait rien.
+
+Proposition :
+- **Tronc commun du bras** (recharge, puissance) : chaque compétence déclare sa propre « puissance » (la valeur qui compte pour elle : dégâts, portée, durée, absorption, soin…) ; le bonus s'applique à elle, quelle que soit celle qu'on équipe.
+- **Satellites par compétence** : chaque nœud qui débloque une spécialisation ouvre sa petite branche de 3 nœuds, qui ne comptent que quand cette compétence est équipée (durée de l'étourdissement, rayon, nombre de pièges…), dont un **nœud de lien** qui touche le bras voisin (exemples ci-dessus). Les points posés dans une branche non équipée dorment : on peut les reprendre en remettant l'arbre à zéro.
+- L'arbre passe de 50 à environ 68 nœuds par héros.

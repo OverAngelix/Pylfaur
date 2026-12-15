@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TALENT_HUB, TALENT_ROOTS, talentNode, talentStatus } from '@pylfaur/sim'
 import type { HeroId, TalentNode, TalentStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
+import { tokenUrl } from '../scene/tokens.ts'
 import type { HeroState } from '../profile-api.ts'
 import { TREE_RADIUS, talentLayout, talentLinks } from '../talent-layout.ts'
 import type { Point } from '../talent-layout.ts'
@@ -229,7 +230,17 @@ watch(() => props.hero, () => (selected.value = null))
               <path :d="octagon(RADIUS[n.kind] + 7)" class="talent-select" />
               <path :d="octagon(RADIUS[n.kind])" class="talent-body" />
               <path v-if="n.kind !== 'hub'" :d="octagon(RADIUS[n.kind] * 0.62)" class="talent-inner" />
-              <g v-if="describe(hero, n.id)" :transform="`translate(${-RADIUS[n.kind] * 0.55} ${-RADIUS[n.kind] * 0.55})`">
+              <image
+                v-if="n.kind === 'hub'"
+                class="talent-emblem"
+                data-test="emblem"
+                :href="tokenUrl(`hero-${hero}`)"
+                :x="-RADIUS.hub * 0.86"
+                :y="-RADIUS.hub * 0.86"
+                :width="RADIUS.hub * 1.72"
+                :height="RADIUS.hub * 1.72"
+              />
+              <g v-else-if="describe(hero, n.id)" :transform="`translate(${-RADIUS[n.kind] * 0.55} ${-RADIUS[n.kind] * 0.55})`">
                 <Icon :name="describe(hero, n.id)!.icon" class="talent-icon" :width="RADIUS[n.kind] * 1.1" :height="RADIUS[n.kind] * 1.1" />
               </g>
               <text v-if="n.kind === 'base'" class="talent-label" :y="RADIUS[n.kind] + 17">{{ describe(hero, n.id)?.title }}</text>
