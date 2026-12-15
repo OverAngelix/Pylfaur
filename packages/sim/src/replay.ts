@@ -3,10 +3,13 @@ import { DEFAULT_HERO, isHeroId } from './content.ts'
 import type { HeroId } from './content.ts'
 import { hashState } from './hash.ts'
 import { IDLE_INPUT, createRaid, normalizeInput, step } from './step.ts'
+import { DEFAULT_BUILD, checkBuildShape } from './talents.ts'
+import type { HeroBuild } from './talents.ts'
 import type { RaidInput, RaidState, RaidStatus, Room } from './types.ts'
 
-// Version 2 : le héros est annoncé et chaque entrée peut porter une compétence. La version 1 (héros par défaut, sans compétence) reste lue.
-export const REPLAY_VERSION = 2
+// Version 3 : le build du héros (compétences choisies, talents) est annoncé s'il n'est pas celui de base. La version 2 annonce le héros et
+// peut porter une compétence par entrée ; la version 1 (héros par défaut, sans compétence) reste lue. Les deux jouent le build de base.
+export const REPLAY_VERSION = 3
 
 // Une entrée s'applique à partir de son tick, jusqu'au changement suivant.
 // Au tick 0, sans changement enregistré, le héros est au repos. `skill` n'est écrit que s'il n'est pas nul.
@@ -17,8 +20,10 @@ export interface InputChange extends RaidInput {
 export interface Replay {
   version: number
   seed: number
-  // Obligatoire en version 2 ; absent en version 1 (héros par défaut).
+  // Obligatoire à partir de la version 2 ; absent en version 1 (héros par défaut).
   hero?: HeroId
+  // Version 3 seulement ; absent = build de base.
+  build?: HeroBuild
   inputs: InputChange[]
 }
 
@@ -42,8 +47,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 // Le serveur reçoit des replays venus d'un client : on ne suppose rien, pas même la forme.
 export function assertValidReplay(value: unknown): asserts value is Replay {
   if (!isRecord(value)) return fail('replay absent ou invalide')
-  if (value.version !== 1 && value.version !== REPLAY_VERSION) fail(`version ${String(value.version)} non gérée`)
-  if (value.version === REPLAY_VERSION && !isHeroId(value.hero)) fail(`héros ${String(value.hero)} inconnu`)
+  if (value.version !== 1 && value.version !== 2 && value.version !== REPLAY_VERSION) fail(`version ${String(value.version)} non gérée`)
+  if (value.version !== 1 && !isHeroId(value.hero)) fail(`héros ${String(value.hero)} inconnu`)
+  if (value.build !== undefined) {
+    if (value.version !== REPLAY_VERSION) fail('build annoncé dans une version qui ne le connaît pas')
+    const check = checkBuildShape(value.hero as HeroId, value.build)
+    if (!check.ok) fail(check.error)
+  }
   const seed = value.seed
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed >= 2 ** 32) fail('graine invalide')
   const inputs = value.inputs
@@ -79,7 +89,7 @@ export interface ReplayPlayer {
 // Déroule un replay tick par tick : pour regarder un raid, et pour le valider (`runRaid`).
 export function createReplayPlayer(room: Room, replay: Replay): ReplayPlayer {
   assertValidReplay(replay)
-  const state = createRaid(room, replay.seed, replay.hero ?? DEFAULT_HERO)
+  const state = createRaid(room, replay.seed, replay.hero ?? DEFAULT_HERO, replay.build ?? DEFAULT_BUILD)
   let next = 0
   let current: RaidInput = IDLE_INPUT
 

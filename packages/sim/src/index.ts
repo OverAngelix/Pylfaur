@@ -32,6 +32,14 @@ export type { MineState, MineStatus, WorkerKind } from './workshop.ts'
 export { simulateProgression } from './progression.ts'
 export type { LevelReached, ProgressionOptions } from './progression.ts'
 export type { RaidAttempt, RaidPermission, RaidRefusal, Settlement, SettlementInput, Treasure } from './economy.ts'
+export { damageGuardian } from './guardians.ts'
+export { HERO_SKILLS, SLOTS, SLOT_COUNT, skillOptions } from './skills.ts'
+export type { SlotIndex, SlotSkills } from './skills.ts'
+export {
+  BONUS_COST, DEFAULT_BUILD, MAX_HERO_LEVEL, POINTS_PER_LEVEL, SKILL_COST, TALENTS, applyBuild, buildsEqual, canonicalBuild, checkBuildShape, isDefaultBuild,
+  pointsOfLevel, talentNode, upgradeApplies, validateBuild,
+} from './talents.ts'
+export type { BuildCheck, HeroBuild, SkillUpgrade, StatBonus, TalentEffect, TalentNode } from './talents.ts'
 export { UNIT, isqrt } from './fixed.ts'
 export { hashState } from './hash.ts'
 export { createRng, nextU32, nextInt } from './rng.ts'

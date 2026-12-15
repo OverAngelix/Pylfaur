@@ -1,5 +1,5 @@
 import { INPUT_AXIS_MAX } from './config.ts'
-import { GUARDIANS, HEROES } from './content.ts'
+import { GUARDIANS } from './content.ts'
 import type { HeroId, TrapKind } from './content.ts'
 import { hasSight } from './collision.ts'
 import { UNIT } from './fixed.ts'
@@ -66,7 +66,7 @@ function retreatCell(room: Room, state: RaidState, from: Guardian): readonly [nu
 
 function decideFight(room: Room, state: RaidState, field: readonly number[]): RaidInput {
   const hero = state.hero
-  const def = HEROES[state.heroId]
+  const def = state.def
   const tactics = TACTICS[state.heroId]
   const ready = (n: 1 | 2 | 3): boolean => hero.skillCooldowns[n - 1] === 0
   const alive = state.guardians.filter((g) => g.hp > 0)

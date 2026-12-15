@@ -1,4 +1,4 @@
-import type { Affinity, GuardianKind, HeroId, TrapKind } from './content.ts'
+import type { Affinity, GuardianKind, HeroDef, HeroId, TrapKind } from './content.ts'
 import type { Rng } from './rng.ts'
 
 export interface Cell {
@@ -119,6 +119,8 @@ export interface Projectile {
 export interface RaidState {
   // Classe jouée ; ses valeurs viennent de HEROES. Absent de l'empreinte : le replay l'annonce.
   heroId: HeroId
+  // Le héros tel qu'il joue ce raid (compétences choisies et améliorées, bonus de l'arbre de talents) : c'est lui, pas la table de base, que lit la simulation.
+  def: HeroDef
   tick: number
   status: RaidStatus
   rng: Rng

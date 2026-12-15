@@ -1,6 +1,6 @@
 import { TRAP_INVULN_TICKS } from './config.ts'
 import {
-  DAMAGE_TENTHS, GUARDIANS, GUARDIAN_VISION, HEROES, HERO_AFFINITY, PROJECTILE_HALF, PROJECTILE_SPEED, PROJECTILE_TICKS, matchup, scaleDamage,
+  DAMAGE_TENTHS, GUARDIANS, GUARDIAN_VISION, HERO_AFFINITY, PROJECTILE_HALF, PROJECTILE_SPEED, PROJECTILE_TICKS, matchup, scaleDamage,
 } from './content.ts'
 import type { GuardianDef } from './content.ts'
 import { boxesOverlap, ejectFromGates, hasSight, isSolid, moveBody, pathClear } from './collision.ts'
@@ -45,9 +45,11 @@ export function blockedBySolidGuardian(state: RaidState, x: number, y: number, h
 }
 
 // Coup du héros sur un gardien : `damage` en points (comme pour une barricade), converti en dixièmes puis modulé par le triangle.
-export function damageGuardian(state: RaidState, g: Guardian, damage: number): void {
+// Les bonus de dégâts du héros et de la compétence (en pourcentage) s'ajoutent avant le triangle.
+export function damageGuardian(state: RaidState, g: Guardian, damage: number, skillPercent = 0): void {
   const advantage = matchup(HERO_AFFINITY[state.heroId], GUARDIANS[g.kind].affinity)
-  g.hp = Math.max(0, g.hp - scaleDamage(damage * DAMAGE_TENTHS, advantage))
+  const tenths = Math.trunc((damage * DAMAGE_TENTHS * (100 + state.def.damagePercent + skillPercent)) / 100)
+  g.hp = Math.max(0, g.hp - scaleDamage(tenths, advantage))
   g.alerted = true
   g.hitTick = state.tick
 }
@@ -56,13 +58,14 @@ export function damageGuardian(state: RaidState, g: Guardian, damage: number): v
 // `only` : filtre supplémentaire sur la position du gardien (l'arc devant le héros pour la mêlée).
 export function damageGuardiansAround(
   room: Room, state: RaidState, x: number, y: number, radius: number, damage: number, sight: boolean, only?: (x: number, y: number) => boolean,
+  skillPercent = 0,
 ): boolean {
   let hit = false
   for (const g of state.guardians) {
     if (g.hp <= 0 || distanceSquared(g.x, g.y, x, y) > radius * radius) continue
     if (only && !only(g.x, g.y)) continue
     if (sight && !hasSight(room, state.hero.x, state.hero.y, g.x, g.y)) continue
-    damageGuardian(state, g, damage)
+    damageGuardian(state, g, damage, skillPercent)
     hit = true
   }
   return hit
@@ -124,7 +127,7 @@ function approach(room: Room, state: RaidState, g: Guardian, def: GuardianDef, t
   const before = { x: g.x, y: g.y }
   moveBody(room, state, g, def.half, 'x', Math.trunc((dx * move) / len))
   moveBody(room, state, g, def.half, 'y', Math.trunc((dy * move) / len))
-  if (boxesOverlap(g.x, g.y, def.half, state.hero.x, state.hero.y, HEROES[state.heroId].half)) {
+  if (boxesOverlap(g.x, g.y, def.half, state.hero.x, state.hero.y, state.def.half)) {
     g.x = before.x
     g.y = before.y
   }
@@ -224,7 +227,7 @@ export function updateGuardians(room: Room, state: RaidState): void {
     g.actTick = state.tick
   }
 
-  const heroHalf = HEROES[state.heroId].half
+  const heroHalf = state.def.half
   state.projectiles = state.projectiles.filter((p) => {
     p.x += p.vx
     p.y += p.vy

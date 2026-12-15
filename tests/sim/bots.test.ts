@@ -31,7 +31,7 @@ describe('robots par classe', () => {
         const a = playStyled(scenario(id), 3, hero, style)
         expect(playStyled(scenario(id), 3, hero, style), `${id} ${style}`).toEqual(a)
         expect(runRaid(scenario(id), a.replay), `${id} ${style}`).toEqual(a.result)
-        expect(a.replay).toMatchObject({ version: 2, hero, seed: 3 })
+        expect(a.replay).toMatchObject({ version: 3, hero, seed: 3 })
         expect(a.result.ticks).toBeLessThanOrEqual(RAID_MAX_TICKS)
       }
     }

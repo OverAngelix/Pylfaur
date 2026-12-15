@@ -1,5 +1,7 @@
 import { BARRICADE_HP, INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT, TRAP_INVULN_TICKS } from './config.ts'
 import { BLADE_HALF, BLADE_REACH, DEFAULT_HERO, GLUE_SLOWDOWN, HEROES, TRAPS } from './content.ts'
+import { DEFAULT_BUILD, applyBuild } from './talents.ts'
+import type { HeroBuild } from './talents.ts'
 import type { HeroDef, HeroId, SkillDef } from './content.ts'
 import { isqrt, UNIT } from './fixed.ts'
 import { ejectFromGates, isTrapActive, isWall, moveBody, overlapsTile } from './collision.ts'
@@ -29,17 +31,19 @@ export function normalizeInput(input: RaidInput): Required<RaidInput> {
   return { mx: clampAxis(input.mx), my: clampAxis(input.my), attack: input.attack === true, skill: clampSkill(input.skill) }
 }
 
-export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HERO): RaidState {
+export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HERO, build: HeroBuild = DEFAULT_BUILD): RaidState {
   const rng = createRng(seed)
+  const def = applyBuild(HEROES[heroId], build)
   return {
     heroId,
+    def,
     tick: 0,
     status: 'running',
     rng,
     hero: {
       x: room.start.x * UNIT + UNIT / 2,
       y: room.start.y * UNIT + UNIT / 2,
-      hp: HEROES[heroId].maxHp,
+      hp: def.maxHp,
       attackCooldown: 0,
       invulnTicks: 0,
       skillCooldowns: [0, 0, 0],
@@ -86,7 +90,7 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
 function moveAxis(room: Room, state: RaidState, axis: 'x' | 'y', delta: number): void {
   if (delta === 0) return
   const hero = state.hero
-  const half = HEROES[state.heroId].half
+  const half = state.def.half
   const before = hero[axis]
   moveBody(room, state, hero, half, axis, delta)
   if (blockedBySolidGuardian(state, hero.x, hero.y, half)) hero[axis] = before
@@ -239,7 +243,7 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
   switch (effect.type) {
     case 'sweep': {
       const barricades = damageBarricadesAround(state, hero.x, hero.y, effect.radius, effect.damage)
-      const guardians = damageGuardiansAround(room, state, hero.x, hero.y, effect.radius, effect.damage, true)
+      const guardians = damageGuardiansAround(room, state, hero.x, hero.y, effect.radius, effect.damage, true, undefined, skill.damagePercent)
       return barricades || guardians ? here : null
     }
     case 'volley': {
@@ -258,7 +262,7 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       const c = guardian ? { x: guardian.x, y: guardian.y } : barricade ? center(barricade) : null
       if (!c) return null
       const barricades = damageBarricadesAround(state, c.x, c.y, effect.radius, effect.damage)
-      const guardians = damageGuardiansAround(room, state, c.x, c.y, effect.radius, effect.damage, false)
+      const guardians = damageGuardiansAround(room, state, c.x, c.y, effect.radius, effect.damage, false, undefined, skill.damagePercent)
       return barricades || guardians ? c : null
     }
     case 'guard':
@@ -304,7 +308,7 @@ function releaseVolley(room: Room, state: RaidState, def: HeroDef): void {
   for (const skill of def.skills) {
     if (skill.effect.type !== 'volley') continue
     damageBarricadesAround(state, hero.x, hero.y, skill.effect.range, skill.effect.damage)
-    damageGuardiansAround(room, state, hero.x, hero.y, skill.effect.range, skill.effect.damage, true)
+    damageGuardiansAround(room, state, hero.x, hero.y, skill.effect.range, skill.effect.damage, true, undefined, skill.damagePercent)
   }
 }
 
@@ -314,7 +318,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   if (state.status !== 'running') return
   const input = normalizeInput(rawInput)
   const hero = state.hero
-  const def = HEROES[state.heroId]
+  const def = state.def
 
   for (let i = 0; i < hero.skillCooldowns.length; i++) if ((hero.skillCooldowns[i] as number) > 0) (hero.skillCooldowns[i] as number)--
   for (const trap of state.traps) if (trap.disabledTicks > 0) trap.disabledTicks--

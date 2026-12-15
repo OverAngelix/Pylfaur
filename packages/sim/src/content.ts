@@ -46,6 +46,8 @@ export interface SkillDef {
   effect: SkillEffect
   // Rayon de l'éclat dessiné au déclenchement (rendu seulement), en unités.
   fxRadius: number
+  // Bonus de dégâts de cette compétence sur les gardiens, en pourcentage (amélioration de l'arbre de talents) ; absent = 0.
+  damagePercent?: number
 }
 
 export interface HeroDef {
@@ -57,6 +59,8 @@ export interface HeroDef {
   half: number
   attack: AttackDef
   skills: readonly [SkillDef, SkillDef, SkillDef]
+  // Bonus de dégâts sur les gardiens, en pourcentage (arbre de talents). Les barricades n'ont que 2 points de vie : un pourcentage n'y changerait rien.
+  damagePercent: number
 }
 
 export const HEROES: Record<HeroId, HeroDef> = {
@@ -67,6 +71,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     speed: 115,
     half: HERO_HALF,
     attack: { range: ATTACK_RANGE, damage: 1, cooldown: ATTACK_COOLDOWN, targets: 'front', splash: 0 },
+    damagePercent: 0,
     skills: [
       { id: 'whirlwind', cooldown: seconds(5), effect: { type: 'sweep', radius: 1.5 * UNIT, damage: 2 }, fxRadius: 1.5 * UNIT },
       { id: 'guard', cooldown: seconds(12), effect: { type: 'guard', ticks: seconds(1.5) }, fxRadius: 0.8 * UNIT },
@@ -80,6 +85,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     speed: 150,
     half: HERO_HALF,
     attack: { range: 4 * UNIT, damage: 1, cooldown: 18, targets: 'nearest', splash: 0 },
+    damagePercent: 0,
     skills: [
       { id: 'roll', cooldown: seconds(6), effect: { type: 'dash', speed: 500, ticks: 4, invuln: seconds(0.5) }, fxRadius: 0.8 * UNIT },
       { id: 'volley', cooldown: seconds(9), effect: { type: 'volley', range: 5 * UNIT, damage: 1, root: seconds(0.5) }, fxRadius: 5 * UNIT },
@@ -93,6 +99,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     speed: HERO_SPEED,
     half: HERO_HALF,
     attack: { range: 3 * UNIT, damage: 1, cooldown: 24, targets: 'nearest', splash: UNIT },
+    damagePercent: 0,
     skills: [
       { id: 'fireball', cooldown: seconds(7), effect: { type: 'fireball', range: 5 * UNIT, radius: 2 * UNIT, damage: 3 }, fxRadius: 2 * UNIT },
       { id: 'blink', cooldown: seconds(10), effect: { type: 'blink', distance: 4 * UNIT }, fxRadius: 0.8 * UNIT },

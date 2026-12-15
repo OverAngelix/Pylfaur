@@ -40,7 +40,7 @@ describe('robot joueur', () => {
   })
 
   test('le replay annonce le héros joué', () => {
-    expect(playBot(demoRoom(), 1).replay).toMatchObject({ version: 2, hero: 'sword', seed: 1 })
+    expect(playBot(demoRoom(), 1).replay).toMatchObject({ version: 3, hero: 'sword', seed: 1 })
   })
 
   test('détruit une barricade qui bloque l’unique passage', () => {

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import {
   DEFAULT_HERO, InvalidReplayError, RAID_MAX_TICKS, REPLAY_VERSION, createInputRecorder, createRaid, demoRoom,
-  createReplayPlayer, hashState, runRaid, step, HERO_IDS,
+  createReplayPlayer, hashState, runRaid, step, HERO_IDS, DEFAULT_BUILD,
 } from '@pylfaur/sim'
-import type { InputChange, RaidInput, Replay } from '@pylfaur/sim'
+import type { HeroBuild, InputChange, RaidInput, Replay } from '@pylfaur/sim'
 import { scriptedTrapRoute, scriptedWin } from './scripts.ts'
 
 const room = demoRoom()
@@ -132,8 +132,8 @@ describe('replay version 2 : héros et compétence', () => {
     }
   })
 
-  test('la version courante est 2', () => {
-    expect(REPLAY_VERSION).toBe(2)
+  test('la version courante est 3', () => {
+    expect(REPLAY_VERSION).toBe(3)
   })
 
   test.each([[0], [1], [2], [3]])('compétence %i acceptée', (skill) => {
@@ -194,5 +194,70 @@ describe('validation du replay (le serveur ne fait pas confiance au client)', ()
     ['trop d’entrées', { version: 1, seed: 1, inputs: Array.from({ length: RAID_MAX_TICKS + 1 }, () => ok) }],
   ])('refuse : %s', (_name, bad) => {
     expect(() => runRaid(room, bad as unknown as Replay)).toThrow(InvalidReplayError)
+  })
+})
+
+describe('replay version 3 : build du héros', () => {
+  const full: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'hp2', 'cd1'] }
+  const withBuild = (build: unknown, version: number = REPLAY_VERSION): Replay => ({ ...scriptedWin(1), version, build } as unknown as Replay)
+
+  test('sans build, ou avec le build de base écrit en toutes lettres : exactement le même raid', () => {
+    const plain = runRaid(room, scriptedWin(1))
+    expect(runRaid(room, withBuild(DEFAULT_BUILD))).toEqual(plain)
+    expect(plain).toEqual({ status: 'won', ticks: 120, hp: 120, hash: 1191629283 })
+  })
+
+  test('un vrai build change le raid : ses points de vie en plus se voient dans le résultat', () => {
+    const result = runRaid(room, withBuild(full))
+    expect(result.status).toBe('won')
+    expect(result.hp).toBe(145)
+    expect(runRaid(room, withBuild(full))).toEqual(result)
+  })
+
+  test('replays croisés : une partie jouée avec un build, enregistrée puis rejouée, redonne la même empreinte', () => {
+    const script = scriptedTrapRoute(4, 'mage')
+    const build: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'spd1', 'cd2'] }
+    const rec = createInputRecorder()
+    const state = createRaid(room, script.seed, 'mage', build)
+    let current: RaidInput = { mx: 0, my: 0, attack: false }
+    while (state.status === 'running') {
+      const change = script.inputs.find((c) => c.tick === state.tick)
+      if (change) current = change
+      rec.record(state.tick, current)
+      step(room, state, current)
+    }
+    const replayed = runRaid(room, { version: REPLAY_VERSION, hero: 'mage', seed: script.seed, build, inputs: rec.changes() })
+    expect(replayed.hash).toBe(hashState(state))
+    expect(replayed.hp).toBe(state.hero.hp)
+    // Et sans le build, la même partie n'est pas la même (vitesse et points de vie autres).
+    expect(runRaid(room, { version: REPLAY_VERSION, hero: 'mage', seed: script.seed, inputs: rec.changes() }).hash).not.toBe(replayed.hash)
+  })
+
+  test('le lecteur du replay joue le build : le héros a ses points de vie', () => {
+    const player = createReplayPlayer(room, withBuild(full))
+    expect(player.state.def.maxHp).toBe(145)
+    expect(player.state.hero.hp).toBe(145)
+  })
+
+  test.each([
+    ['talent inconnu', { slots: [0, 0, 0], talents: ['nope'] }],
+    ['talent en double', { slots: [0, 0, 0], talents: ['hp1', 'hp1'] }],
+    ['compétence inexistante', { slots: [3, 0, 0], talents: [] }],
+    ['emplacements manquants', { talents: [] }],
+    ['pas un objet', 'build'],
+    ['nul', null],
+  ])('build invalide refusé : %s', (_name, build) => {
+    expect(() => runRaid(room, withBuild(build))).toThrow(InvalidReplayError)
+  })
+
+  test('les versions 1 et 2 ne connaissent pas le build : elles ne peuvent pas en porter un', () => {
+    expect(() => runRaid(room, withBuild(full, 2))).toThrow(InvalidReplayError)
+    expect(() => runRaid(room, { version: 1, seed: 1, inputs: [], build: full } as unknown as Replay)).toThrow(InvalidReplayError)
+  })
+
+  test('les versions 2 et 1 se rejouent toujours, avec le build de base', () => {
+    const v2 = runRaid(room, { ...scriptedWin(1), version: 2 })
+    expect(v2).toEqual(runRaid(room, scriptedWin(1)))
+    expect(runRaid(room, { version: 1, seed: 1, inputs: scriptedWin(1).inputs })).toEqual(v2)
   })
 })
