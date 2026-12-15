@@ -198,7 +198,7 @@ describe('validation du replay (le serveur ne fait pas confiance au client)', ()
 })
 
 describe('replay version 3 : build du héros', () => {
-  const full: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'hp2', 's1cd1'] }
+  const full: HeroBuild = { slots: [0, 0, 0], talents: ['g0R0', 'g0R1', 'whirlwind.cd'] }
   const withBuild = (build: unknown, version: number = REPLAY_VERSION): Replay => ({ ...scriptedWin(1), version, build } as unknown as Replay)
 
   test('sans build, ou avec le build de base écrit en toutes lettres : exactement le même raid', () => {
@@ -216,7 +216,7 @@ describe('replay version 3 : build du héros', () => {
 
   test('replays croisés : une partie jouée avec un build, enregistrée puis rejouée, redonne la même empreinte', () => {
     const script = scriptedTrapRoute(4, 'mage')
-    const build: HeroBuild = { slots: [0, 0, 0], talents: ['hp1', 'spd1', 's2cd1'] }
+    const build: HeroBuild = { slots: [0, 0, 0], talents: ['g1L0', 'g2L0', 'g0L0'] }
     const rec = createInputRecorder()
     const state = createRaid(room, script.seed, 'mage', build)
     let current: RaidInput = { mx: 0, my: 0, attack: false }
@@ -241,7 +241,7 @@ describe('replay version 3 : build du héros', () => {
 
   test.each([
     ['talent inconnu', { slots: [0, 0, 0], talents: ['nope'] }],
-    ['talent en double', { slots: [0, 0, 0], talents: ['hp1', 'hp1'] }],
+    ['talent en double', { slots: [0, 0, 0], talents: ['g0R0', 'g0R0'] }],
     ['compétence inexistante', { slots: [3, 0, 0], talents: [] }],
     ['emplacements manquants', { talents: [] }],
     ['pas un objet', 'build'],

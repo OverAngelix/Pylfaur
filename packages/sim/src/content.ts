@@ -61,6 +61,8 @@ export interface HeroDef {
   skills: readonly [SkillDef, SkillDef, SkillDef]
   // Bonus de dégâts sur les gardiens, en pourcentage (arbre de talents). Les barricades n'ont que 2 points de vie : un pourcentage n'y changerait rien.
   damagePercent: number
+  // Dégâts reçus, en pourcentage (arbre de talents) : négatif = le héros encaisse moins ; absent = 0.
+  damageTakenPercent?: number
 }
 
 export const HEROES: Record<HeroId, HeroDef> = {

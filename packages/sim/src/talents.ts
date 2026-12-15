@@ -2,18 +2,21 @@ import { HEROES } from './content.ts'
 import type { HeroDef, HeroId, SkillDef, SkillEffect } from './content.ts'
 import { HERO_SKILLS, SLOTS, SLOT_COUNT, skillOptions } from './skills.ts'
 import type { SlotIndex } from './skills.ts'
+import { ARCHER_TREE } from './trees/archer.ts'
+import { MAGE_TREE } from './trees/mage.ts'
+import { SWORD_TREE } from './trees/sword.ts'
 
-// L'arbre de talents : le seul moyen de faire progresser un héros. On y dépense des points (2 par niveau de héros) pour des bonus, des
+// L'arbre de talents : le seul moyen de faire progresser un héros. On y dépense des points (4 par niveau de héros) pour des bonus, des
 // améliorations de compétences et pour débloquer les autres compétences de chaque emplacement. C'est un graphe façon sphérier : on part du
 // moyeu et des trois compétences de base, et on achète un nœud quand il touche un nœud déjà acquis. Les chemins tracés sont le build.
 // Tout est en entiers : le « build » d'un raid (les choix d'emplacement et les talents achetés) donne un héros effectif (`applyBuild`)
-// que le client et le serveur calculent pareil.
+// que le client et le serveur calculent pareil. Les nœuds eux-mêmes sont des données (`trees/`).
 export const MAX_HERO_LEVEL = 50
-export const POINTS_PER_LEVEL = 2
-// Un bonus (caractéristique ou amélioration de compétence) coûte 2 points, une pièce maîtresse (bonus très fort, au bout d'une branche) 3, une
-// compétence débloquée 4.
+export const POINTS_PER_LEVEL = 4
+// Un petit bonus coûte 2 points, un notable 3, une clé de voûte (un grand avantage payé par un inconvénient) 4, une compétence débloquée 4.
 export const BONUS_COST = 2
 export const STRONG_COST = 3
+export const KEY_COST = 4
 export const SKILL_COST = 4
 // Remettre l'arbre à zéro coûte 100 or par compétence débloquée en plus des 3 de base, 100 au minimum.
 export const RESPEC_GOLD_PER_SKILL = 100
@@ -29,106 +32,73 @@ export interface HeroBuild {
 
 export const DEFAULT_BUILD: HeroBuild = { slots: [0, 0, 0], talents: [] }
 
-export type StatBonus = 'maxHp' | 'speed' | 'damage'
-export type SkillUpgrade = 'cooldown' | 'damage' | 'reach' | 'duration'
+export type TalentKind = 'small' | 'notable' | 'key' | 'skill'
+// Ce que le nœud touche, pour l'icône : recharge, dégâts, portée, durée, vie, vitesse, soin, effet particulier.
+export type TalentTag = 'cd' | 'dmg' | 'rad' | 'dur' | 'hp' | 'spd' | 'heal' | 'fx'
 
-export type TalentEffect =
-  | { type: 'stat'; stat: StatBonus; percent: number }
-  // Débloque la compétence `option` de l'emplacement `slot` : « scellé » tant que cette compétence n'existe pas.
-  | { type: 'skill'; slot: SlotIndex; option: number }
-  | { type: 'upgrade'; slot: SlotIndex; stat: SkillUpgrade; percent: number }
+// Caractéristiques du héros (en pourcentage) : vie maximale, vitesse, dégâts sur les gardiens, recharge de toutes ses compétences, dégâts reçus,
+// portée (de son attaque et de ses compétences à distance).
+export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range'
+// Ce qu'un nœud change dans la compétence équipée. Les distances et rayons sont en unités (1 000 = 1 case), les durées en ticks.
+export type SkillParam = 'cooldown' | 'damage' | 'radius' | 'range' | 'distance' | 'duration' | 'invuln' | 'root' | 'absorb'
 
-// Les six branches : un bras par emplacement de compétence (s1, s2, s3) et trois anneaux de bonus entre les bras.
-export type TalentBranch = 's1' | 's2' | 's3' | 'hp' | 'dmg' | 'spd'
+export type TalentMod =
+  | { type: 'hero'; stat: HeroStat; percent: number }
+  // Un pourcentage ou un ajout, pas les deux.
+  | { type: 'skill'; param: SkillParam; percent?: number; add?: number }
 
 export interface TalentNode {
   id: string
+  // Le nœud d'où l'on arrive dans l'arbre (un autre nœud ou une racine) ; sert aussi à la disposition de l'écran.
+  parent: string
+  name: string
+  kind: TalentKind
+  tag: TalentTag
+  // La compétence que le nœud améliore (elle doit être équipée pour que le bonus compte), ou `gen` pour un bonus général.
+  skill: string
+  // Bras de l'arbre : l'emplacement de compétence dont il part.
+  arm: SlotIndex
+  text: string
   cost: number
-  branch: TalentBranch
-  // Rang dans sa branche (1 = le plus près du moyeu) ; sert à la disposition de l'écran.
-  tier: number
-  effect: TalentEffect
+  // Débloque la compétence `option` de l'emplacement `slot` : « scellé » tant que cette compétence n'existe pas.
+  unlock?: { slot: SlotIndex; option: number }
+  // Vide : l'effet n'est pas encore dans la simulation, le nœud est scellé.
+  mods: readonly TalentMod[]
+}
+
+export interface NodeData extends Omit<TalentNode, 'cost' | 'mods'> {
+  mods?: readonly TalentMod[]
+}
+
+type Edge = readonly [string, string]
+
+export interface TreeData {
+  nodes: readonly NodeData[]
+  links: readonly Edge[]
 }
 
 // Nœuds toujours acquis, qui ne s'achètent pas : le moyeu et la compétence de base de chaque emplacement.
 export const TALENT_HUB = 'hub'
 export const TALENT_ROOTS: readonly string[] = [TALENT_HUB, 's1', 's2', 's3']
 
-const TIERS = 4
-const RING_TIERS = { hp: 8, dmg: 8, spd: 4 } as const
-// Valeurs de chaque palier, à régler à l'équilibrage. Le dernier palier de chaque branche est une pièce maîtresse : plus forte, à 3 points.
-const COOLDOWN_STEP = -5
-const POWER_STEP = 12
-const RING_STEP = { hp: 6, dmg: 6, spd: 4 } as const
-const COOLDOWN_STRONG = -15
-const POWER_STRONG = 30
-const RING_STRONG = { hp: 15, dmg: 15, spd: 10 } as const
-// Où s'ouvrent les deux autres compétences de chaque emplacement : après quel palier du bras. Une au début, une au milieu, une au bout, selon
-// l'emplacement : on ne les trouve pas toujours au même endroit.
-const UNLOCK_AT: readonly (readonly [number, number])[] = [[2, 4], [1, 3], [3, 4]]
-
-// Ce que chaque bras améliore en plus de la recharge : dégâts, portée ou durée selon la compétence de base de l'emplacement.
-const POWER: Record<HeroId, readonly [SkillUpgrade, SkillUpgrade, SkillUpgrade]> = {
-  sword: ['damage', 'duration', 'reach'],
-  archer: ['reach', 'damage', 'duration'],
-  mage: ['damage', 'reach', 'duration'],
-}
-
-type Edge = readonly [string, string]
+const COST: Record<TalentKind, number> = { small: BONUS_COST, notable: STRONG_COST, key: KEY_COST, skill: SKILL_COST }
 
 interface Tree {
   nodes: readonly TalentNode[]
   edges: readonly Edge[]
 }
 
-function buildTree(hero: HeroId): Tree {
-  const nodes: TalentNode[] = []
-  const edges: Edge[] = []
-  const node = (id: string, cost: number, branch: TalentBranch, tier: number, effect: TalentEffect): void => {
-    nodes.push({ id, cost, branch, tier, effect })
-  }
-
-  for (const slot of SLOTS) {
-    const key = `s${slot + 1}` as 's1' | 's2' | 's3'
-    edges.push([TALENT_HUB, key])
-    for (let tier = 1; tier <= TIERS; tier++) {
-      const strong = tier === TIERS
-      node(`${key}cd${tier}`, strong ? STRONG_COST : BONUS_COST, key, tier, { type: 'upgrade', slot, stat: 'cooldown', percent: strong ? COOLDOWN_STRONG : COOLDOWN_STEP })
-      node(`${key}pow${tier}`, strong ? STRONG_COST : BONUS_COST, key, tier, { type: 'upgrade', slot, stat: POWER[hero][slot], percent: strong ? POWER_STRONG : POWER_STEP })
-      edges.push([tier === 1 ? key : `${key}cd${tier - 1}`, `${key}cd${tier}`], [tier === 1 ? key : `${key}pow${tier - 1}`, `${key}pow${tier}`])
-      // Un barreau entre les deux voies : on peut passer de l'une à l'autre à chaque palier.
-      edges.push([`${key}cd${tier}`, `${key}pow${tier}`])
-    }
-    // Les deux autres compétences de l'emplacement, accrochées entre les deux voies du bras au palier voulu.
-    const [first, second] = UNLOCK_AT[slot] as readonly [number, number]
-    node(`${key}u1`, SKILL_COST, key, first, { type: 'skill', slot, option: 1 })
-    node(`${key}u2`, SKILL_COST, key, second, { type: 'skill', slot, option: 2 })
-    edges.push([`${key}cd${first}`, `${key}u1`], [`${key}pow${first}`, `${key}u1`], [`${key}cd${second}`, `${key}u2`], [`${key}pow${second}`, `${key}u2`])
-  }
-
-  const ring = (branch: 'hp' | 'dmg' | 'spd', stat: StatBonus): void => {
-    for (let tier = 1; tier <= RING_TIERS[branch]; tier++) {
-      const strong = tier === RING_TIERS[branch]
-      node(`${branch}${tier}`, strong ? STRONG_COST : BONUS_COST, branch, tier, { type: 'stat', stat, percent: strong ? RING_STRONG[branch] : RING_STEP[branch] })
-      edges.push([tier === 1 ? TALENT_HUB : `${branch}${tier - 1}`, `${branch}${tier}`])
-    }
-  }
-  ring('hp', 'maxHp')
-  ring('dmg', 'damage')
-  ring('spd', 'speed')
-  // Chaque anneau touche les deux bras voisins, par la voie qui lui fait face (la puissance du bras qui le précède, la recharge de celui qui le
-  // suit, dans le sens des aiguilles d'une montre) : on entre dans un bras par l'anneau, et inversement.
-  edges.push(
-    ['hp2', 's1pow1'], ['hp3', 's2cd1'], ['hp5', 's1pow3'], ['hp6', 's2cd3'],
-    ['dmg2', 's2pow1'], ['dmg3', 's3cd1'], ['dmg5', 's2pow3'], ['dmg6', 's3cd3'],
-    ['spd2', 's3pow1'], ['spd3', 's1cd1'],
-  )
+function buildTree(data: TreeData): Tree {
+  const nodes = data.nodes.map((node): TalentNode => ({ ...node, cost: COST[node.kind], mods: node.mods ?? [] }))
+  const edges: Edge[] = [[TALENT_HUB, 's1'], [TALENT_HUB, 's2'], [TALENT_HUB, 's3']]
+  for (const node of nodes) edges.push([node.parent, node.id])
+  edges.push(...data.links)
   return { nodes, edges }
 }
 
-const TREES: Record<HeroId, Tree> = { sword: buildTree('sword'), archer: buildTree('archer'), mage: buildTree('mage') }
+const TREES: Record<HeroId, Tree> = { sword: buildTree(SWORD_TREE), archer: buildTree(ARCHER_TREE), mage: buildTree(MAGE_TREE) }
 
-// Les nœuds à acheter de chaque héros (le moyeu et les compétences de base n'y sont pas).
+// Les nœuds à acheter de chaque héros (le moyeu et les compétences de base n'y sont pas), enfants après parents, dans l'ordre de la disposition.
 export const TALENTS: Record<HeroId, readonly TalentNode[]> = { sword: TREES.sword.nodes, archer: TREES.archer.nodes, mage: TREES.mage.nodes }
 
 // Les liens de l'arbre, deux par deux, moyeu et compétences de base compris : pour dessiner les chemins.
@@ -154,23 +124,49 @@ const NEIGHBORS: Record<HeroId, Map<string, readonly string[]>> = {
   mage: neighborMap(TREES.mage.edges),
 }
 
-export const talentNeighbors = (hero: HeroId, id: string): readonly string[] => NEIGHBORS[hero].get(id) ?? []
-
-export const talentNode = (hero: HeroId, id: string): TalentNode | undefined => TALENTS[hero].find((node) => node.id === id)
-
-// Une compétence qui n'existe pas encore : son nœud est dessiné mais ne s'achète pas.
-export function isSealed(hero: HeroId, node: TalentNode): boolean {
-  return node.effect.type === 'skill' && skillOptions(hero, node.effect.slot)[node.effect.option] === undefined
+const BY_ID: Record<HeroId, Map<string, TalentNode>> = {
+  sword: new Map(TREES.sword.nodes.map((n) => [n.id, n])),
+  archer: new Map(TREES.archer.nodes.map((n) => [n.id, n])),
+  mage: new Map(TREES.mage.nodes.map((n) => [n.id, n])),
 }
 
-// Cette amélioration a-t-elle un sens pour cette compétence ?
-export function upgradeApplies(effect: SkillEffect, upgradeStat: SkillUpgrade): boolean {
-  if (upgradeStat === 'cooldown') return true
-  if (upgradeStat === 'damage') return effect.type === 'sweep' || effect.type === 'volley' || effect.type === 'fireball'
-  if (upgradeStat === 'reach') {
-    return effect.type === 'sweep' || effect.type === 'volley' || effect.type === 'fireball' || effect.type === 'dash' || effect.type === 'blink' || effect.type === 'disarm'
+export const talentNeighbors = (hero: HeroId, id: string): readonly string[] => NEIGHBORS[hero].get(id) ?? []
+
+export const talentNode = (hero: HeroId, id: string): TalentNode | undefined => BY_ID[hero].get(id)
+
+// La compétence (de n'importe quel emplacement) qui a cet identifiant, si elle existe dans le jeu.
+function skillById(hero: HeroId, id: string): SkillDef | undefined {
+  for (const slot of SLOTS) {
+    const found = skillOptions(hero, slot).find((skill) => skill.id === id)
+    if (found) return found
   }
-  return effect.type === 'guard' || effect.type === 'dash' || effect.type === 'disarm' || effect.type === 'barrier'
+  return undefined
+}
+
+// Ce changement a-t-il un sens pour cette compétence ?
+export function skillModApplies(effect: SkillEffect, mod: { param: SkillParam }): boolean {
+  switch (mod.param) {
+    case 'cooldown': return true
+    case 'damage': return effect.type === 'sweep' || effect.type === 'volley' || effect.type === 'fireball'
+    case 'radius': return effect.type === 'sweep' || effect.type === 'fireball' || effect.type === 'disarm'
+    case 'range': return effect.type === 'volley' || effect.type === 'fireball'
+    case 'distance': return effect.type === 'blink' || effect.type === 'dash'
+    case 'duration': return effect.type === 'guard' || effect.type === 'disarm' || effect.type === 'barrier'
+    case 'invuln': return effect.type === 'dash' && effect.invuln > 0
+    case 'root': return effect.type === 'volley'
+    case 'absorb': return effect.type === 'barrier'
+  }
+}
+
+// Un nœud scellé est dessiné mais ne s'achète pas : sa compétence n'existe pas encore, ou son effet n'est pas encore géré.
+export function isSealed(hero: HeroId, node: TalentNode): boolean {
+  if (node.unlock) return skillOptions(hero, node.unlock.slot)[node.unlock.option] === undefined
+  if (node.mods.length === 0) return true
+  return node.mods.some((mod) => {
+    if (mod.type === 'hero') return false
+    const skill = skillById(hero, node.skill)
+    return !skill || !skillModApplies(skill.effect, mod)
+  })
 }
 
 // Caractéristiques du héros : +percent sur un entier, arrondi vers le bas.
@@ -181,25 +177,30 @@ const scale = (value: number, percent: number): number => Math.max(1, Math.floor
 const scaleSkill = (value: number, percent: number): number =>
   Math.max(1, percent >= 0 ? Math.ceil((value * (100 + percent)) / 100) : Math.floor((value * (100 + percent)) / 100))
 
-function upgradeSkill(skill: SkillDef, upgradeStat: SkillUpgrade, percent: number): SkillDef {
+const change = (value: number, mod: { percent?: number; add?: number }): number =>
+  mod.percent !== undefined ? scaleSkill(value, mod.percent) : Math.max(1, value + (mod.add ?? 0))
+
+function applySkillMod(skill: SkillDef, mod: { param: SkillParam; percent?: number; add?: number }): SkillDef {
   const effect: SkillEffect = { ...skill.effect }
   const numbers = effect as unknown as Record<string, number>
+  let cooldown = skill.cooldown
   let damagePercent = skill.damagePercent ?? 0
-  if (upgradeStat === 'damage') damagePercent += percent
-  else if (upgradeStat === 'reach') {
-    for (const key of ['radius', 'range', 'distance']) if (key in effect) numbers[key] = scaleSkill(numbers[key] as number, percent)
-    // Un bond va plus loin en durant plus longtemps, sans courir plus vite : la vitesse par tick reste celle de la compétence.
-    if (effect.type === 'dash') effect.ticks = scaleSkill(effect.ticks, percent)
-  } else if (upgradeStat === 'duration') {
-    if ('ticks' in effect && effect.type !== 'dash') effect.ticks = scaleSkill(effect.ticks, percent)
-    if (effect.type === 'dash' && effect.invuln > 0) effect.invuln = scaleSkill(effect.invuln, percent)
+  switch (mod.param) {
+    case 'cooldown': cooldown = change(cooldown, mod); break
+    case 'damage': damagePercent += mod.percent ?? 0; break
+    case 'radius': numbers.radius = change(numbers.radius as number, mod); break
+    case 'range': numbers.range = change(numbers.range as number, mod); break
+    case 'distance':
+      // Un bond va plus loin en durant plus longtemps, sans courir plus vite : la vitesse par tick reste celle de la compétence.
+      if (effect.type === 'dash') effect.ticks = mod.percent !== undefined ? scaleSkill(effect.ticks, mod.percent) : Math.max(1, effect.ticks + Math.ceil((mod.add ?? 0) / effect.speed))
+      else numbers.distance = change(numbers.distance as number, mod)
+      break
+    case 'duration': numbers.ticks = change(numbers.ticks as number, mod); break
+    case 'invuln': numbers.invuln = change(numbers.invuln as number, mod); break
+    case 'root': numbers.root = change(numbers.root as number, mod); break
+    case 'absorb': numbers.absorb = change(numbers.absorb as number, mod); break
   }
-  return {
-    ...skill,
-    cooldown: upgradeStat === 'cooldown' ? scaleSkill(skill.cooldown, percent) : skill.cooldown,
-    effect,
-    ...(damagePercent !== 0 ? { damagePercent } : {}),
-  }
+  return { ...skill, cooldown, effect, ...(damagePercent !== 0 ? { damagePercent } : {}) }
 }
 
 // --- Builds -----------------------------------------------------------------------------------------------------------------
@@ -267,15 +268,15 @@ export function validateBuild(hero: HeroId, value: unknown, level: number): Buil
   const build = value as HeroBuild
   const owned = new Set(build.talents)
   const sealed = build.talents.find((id) => isSealed(hero, talentNode(hero, id) as TalentNode))
-  if (sealed) return { ok: false, error: `talent ${sealed} : compétence à venir` }
+  if (sealed) return { ok: false, error: `talent ${sealed} : pas encore disponible` }
   const loose = disconnected(hero, owned)
   if (loose) return { ok: false, error: `talent ${loose} : pas relié au reste de l'arbre` }
   for (const slot of SLOTS) {
     const option = build.slots[slot]
     if (option === 0) continue
     const unlocked = build.talents.some((id) => {
-      const effect = (talentNode(hero, id) as TalentNode).effect
-      return effect.type === 'skill' && effect.slot === slot && effect.option === option
+      const unlock = (talentNode(hero, id) as TalentNode).unlock
+      return unlock?.slot === slot && unlock.option === option
     })
     if (!unlocked) return { ok: false, error: `compétence ${option} de l'emplacement ${slot + 1} pas débloquée` }
   }
@@ -316,7 +317,7 @@ export function buyTalent(hero: HeroId, build: HeroBuild, level: number, id: str
 
 // Compétences débloquées en plus des trois de base.
 export const unlockedSkills = (hero: HeroId, build: HeroBuild): number =>
-  build.talents.filter((id) => talentNode(hero, id)?.effect.type === 'skill').length
+  build.talents.filter((id) => talentNode(hero, id)?.unlock !== undefined).length
 
 // Prix en or pour remettre l'arbre à zéro ; 0 quand il n'y a rien à rendre.
 export function respecCost(hero: HeroId, build: HeroBuild): number {
@@ -325,31 +326,43 @@ export function respecCost(hero: HeroId, build: HeroBuild): number {
 }
 
 // Le héros tel qu'il joue ce raid : ses compétences choisies, améliorées, et ses bonus. Le build doit être connu (`checkBuildShape`).
+// Les bonus d'une compétence ne comptent que si elle est équipée : ceux d'une autre dorment.
 export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
   const check = checkBuildShape(base.id, build)
   if (!check.ok) throw new RangeError(check.error)
   const nodes = build.talents.map((id) => talentNode(base.id, id) as TalentNode)
 
-  const skills = SLOTS.map((slot) => {
-    let skill = skillOptions(base.id, slot)[build.slots[slot]] as SkillDef
-    for (const node of nodes) {
-      const effect = node.effect
-      if (effect.type === 'upgrade' && effect.slot === slot) skill = upgradeSkill(skill, effect.stat, effect.percent)
-    }
-    return skill
-  }) as unknown as HeroDef['skills']
-
   let maxHp = base.maxHp
   let speed = base.speed
   let damagePercent = base.damagePercent
+  let damageTaken = base.damageTakenPercent ?? 0
+  let cooldownPercent = 0
+  let rangePercent = 0
   for (const node of nodes) {
-    const effect = node.effect
-    if (effect.type !== 'stat') continue
-    if (effect.stat === 'maxHp') maxHp = scale(maxHp, effect.percent)
-    else if (effect.stat === 'speed') speed = scale(speed, effect.percent)
-    else damagePercent += effect.percent
+    for (const mod of node.mods) {
+      if (mod.type !== 'hero') continue
+      if (mod.stat === 'maxHp') maxHp = scale(maxHp, mod.percent)
+      else if (mod.stat === 'speed') speed = scale(speed, mod.percent)
+      else if (mod.stat === 'damage') damagePercent += mod.percent
+      else if (mod.stat === 'damageTaken') damageTaken += mod.percent
+      else if (mod.stat === 'cooldown') cooldownPercent += mod.percent
+      else rangePercent += mod.percent
+    }
   }
-  return { ...base, maxHp, speed, damagePercent, skills }
+
+  const skills = SLOTS.map((slot) => {
+    let skill = skillOptions(base.id, slot)[build.slots[slot]] as SkillDef
+    for (const node of nodes) {
+      if (node.skill !== skill.id) continue
+      for (const mod of node.mods) if (mod.type === 'skill' && skillModApplies(skill.effect, mod)) skill = applySkillMod(skill, mod)
+    }
+    if (cooldownPercent !== 0) skill = applySkillMod(skill, { param: 'cooldown', percent: cooldownPercent })
+    if (rangePercent !== 0 && 'range' in skill.effect) skill = applySkillMod(skill, { param: 'range', percent: rangePercent })
+    return skill
+  }) as unknown as HeroDef['skills']
+
+  const attack = rangePercent !== 0 ? { ...base.attack, range: scaleSkill(base.attack.range, rangePercent) } : base.attack
+  return { ...base, maxHp, speed, damagePercent, attack, skills, ...(damageTaken !== 0 ? { damageTakenPercent: damageTaken } : {}) }
 }
 
 // Le héros de base sans talent : ce que jouaient tous les raids avant les builds.

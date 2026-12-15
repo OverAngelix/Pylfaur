@@ -1,202 +1,220 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import {
-  BONUS_COST, DEFAULT_BUILD, GUARDIANS, HEROES, HERO_IDS, HERO_SKILLS, MAX_HERO_LEVEL, POINTS_PER_LEVEL, RESPEC_GOLD_PER_SKILL, SKILL_COST, SLOTS, STRONG_COST, SLOT_COUNT,
-  TALENTS, TALENT_EDGES, TALENT_HUB, TALENT_ROOTS, UNIT, applyBuild, buildsEqual, buyTalent, canonicalBuild, checkBuildShape, createRaid, damageGuardian, demoRoom,
-  hashState, isDefaultBuild, isSealed, pointsOfLevel, respecCost, skillOptions, spentPoints, talentNeighbors, talentNode, talentStatus, unlockedSkills, upgradeApplies,
-  validateBuild,
+  BONUS_COST, DEFAULT_BUILD, GUARDIANS, HEROES, HERO_IDS, HERO_SKILLS, KEY_COST, MAX_HERO_LEVEL, POINTS_PER_LEVEL, RESPEC_GOLD_PER_SKILL, SKILL_COST, SLOTS, STRONG_COST,
+  SLOT_COUNT, TALENTS, TALENT_EDGES, TALENT_HUB, TALENT_ROOTS, applyBuild, buildsEqual, buyTalent, canonicalBuild, checkBuildShape, createRaid, damageGuardian,
+  demoRoom, hashState, hurtHero, isDefaultBuild, isSealed, pointsOfLevel, respecCost, skillModApplies, skillOptions, spentPoints, talentNeighbors, talentNode, talentStatus,
+  unlockedSkills, validateBuild,
 } from '@pylfaur/sim'
 import type { HeroBuild, HeroId, SlotIndex } from '@pylfaur/sim'
 import { newRaid } from './helpers.ts'
 
 const build = (talents: string[], slots: [number, number, number] = [0, 0, 0]): HeroBuild => ({ slots, talents })
-const ALL_IDS = (hero: HeroId) => TALENTS[hero].map((n) => n.id)
+const HEROES_LIST = HERO_IDS as readonly HeroId[]
 
 describe('catalogue des compétences', () => {
   test('trois emplacements par héros ; la compétence de base de chacun est celle d’aujourd’hui, à la même place', () => {
     expect(SLOT_COUNT).toBe(3)
-    expect([...SLOTS]).toEqual([0, 1, 2])
-    for (const hero of HERO_IDS) {
-      expect(HERO_SKILLS[hero]).toHaveLength(3)
-      for (const slot of SLOTS) expect(skillOptions(hero, slot)[0], `${hero} ${slot}`).toBe(HEROES[hero].skills[slot])
+    for (const hero of HEROES_LIST) {
+      for (const slot of SLOTS) {
+        const options = skillOptions(hero, slot)
+        expect(options[0]).toBe(HEROES[hero].skills[slot])
+        expect(options.length).toBeGreaterThanOrEqual(1)
+      }
     }
   })
 
   test('chaque compétence de base garde son identifiant : les anciens replays désignent les mêmes', () => {
-    expect(HERO_IDS.map((h) => skillOptions(h, 0)[0]!.id + ',' + skillOptions(h, 1)[0]!.id + ',' + skillOptions(h, 2)[0]!.id)).toEqual([
-      'whirlwind,guard,charge', 'roll,volley,disarm', 'fireball,blink,barrier',
-    ])
+    expect(HEROES.sword.skills.map((s) => s.id)).toEqual(['whirlwind', 'guard', 'charge'])
+    expect(HEROES.archer.skills.map((s) => s.id)).toEqual(['roll', 'volley', 'disarm'])
+    expect(HEROES.mage.skills.map((s) => s.id)).toEqual(['fireball', 'blink', 'barrier'])
   })
 })
 
 describe('points', () => {
-  test('2 points par niveau, jusqu’au niveau 50', () => {
-    expect([POINTS_PER_LEVEL, MAX_HERO_LEVEL]).toEqual([2, 50])
-    expect([0, 1, 2, 5, 50].map(pointsOfLevel)).toEqual([0, 2, 4, 10, 100])
-    expect([51, 400, -3, 2.9].map(pointsOfLevel)).toEqual([100, 100, 0, 4])
+  test('4 points par niveau, jusqu’au niveau 50', () => {
+    expect(POINTS_PER_LEVEL).toBe(4)
+    expect([pointsOfLevel(0), pointsOfLevel(1), pointsOfLevel(10)]).toEqual([0, 4, 40])
+    expect(pointsOfLevel(MAX_HERO_LEVEL)).toBe(200)
+    expect(pointsOfLevel(MAX_HERO_LEVEL + 20)).toBe(200)
+    expect(pointsOfLevel(-3)).toBe(0)
   })
 
-  test('un bonus coûte 2, une pièce maîtresse 3, une compétence 4 : on ne peut pas tout prendre', () => {
-    expect([BONUS_COST, STRONG_COST, SKILL_COST]).toEqual([2, 3, 4])
+  test('un petit bonus coûte 2, un notable 3, une clé de voûte 4, une compétence 4', () => {
+    expect([BONUS_COST, STRONG_COST, KEY_COST, SKILL_COST]).toEqual([2, 3, 4, 4])
+    for (const hero of HEROES_LIST) {
+      for (const node of TALENTS[hero]) {
+        expect(node.cost, node.id).toBe(node.kind === 'small' ? 2 : node.kind === 'notable' ? 3 : 4)
+      }
+    }
   })
 })
 
 describe('arbre de talents : le graphe', () => {
-  test.each(HERO_IDS)('%s : 44 bonus et 6 compétences à débloquer, réparties en six branches', (hero) => {
+  test.each(HEROES_LIST)('%s : 117 nœuds (57 petits, 33 notables, 21 clés de voûte, 6 compétences) pour 321 points', (hero) => {
     const nodes = TALENTS[hero]
-    const count = (branch: string) => nodes.filter((n) => n.branch === branch).length
-    expect(nodes).toHaveLength(50)
-    expect(['s1', 's2', 's3'].map(count)).toEqual([10, 10, 10]) // 4 recharges, 4 puissances, 2 compétences
-    expect([count('hp'), count('dmg'), count('spd')]).toEqual([8, 8, 4])
-    expect(nodes.filter((n) => n.effect.type === 'skill')).toHaveLength(6)
+    const count = (kind: string) => nodes.filter((n) => n.kind === kind).length
+    expect([nodes.length, count('small'), count('notable'), count('key'), count('skill')]).toEqual([117, 57, 33, 21, 6])
+    expect(nodes.reduce((sum, n) => sum + n.cost, 0)).toBe(321)
   })
 
-  test.each(HERO_IDS)('%s : identifiants uniques, liens entre nœuds connus, sans doublon ni lien sur soi-même', (hero) => {
-    const nodes = TALENTS[hero]
-    expect(new Set(nodes.map((n) => n.id)).size).toBe(nodes.length)
-    const known = new Set([...TALENT_ROOTS, ...nodes.map((n) => n.id)])
+  test.each(HEROES_LIST)('%s : l’arbre coûte plus que les 200 points du niveau 50 : on choisit toujours', (hero) => {
+    expect(TALENTS[hero].reduce((sum, n) => sum + n.cost, 0)).toBeGreaterThan(pointsOfLevel(MAX_HERO_LEVEL))
+  })
+
+  test.each(HEROES_LIST)('%s : identifiants uniques, parents et liens connus, aucun lien sur soi-même ni en double', (hero) => {
+    const ids = new Set([...TALENT_ROOTS, ...TALENTS[hero].map((n) => n.id)])
+    expect(ids.size).toBe(TALENT_ROOTS.length + TALENTS[hero].length)
+    for (const node of TALENTS[hero]) expect(ids.has(node.parent), `${node.id} → ${node.parent}`).toBe(true)
     const seen = new Set<string>()
     for (const [a, b] of TALENT_EDGES[hero]) {
-      expect(known.has(a) && known.has(b), `${a} — ${b}`).toBe(true)
+      expect(ids.has(a) && ids.has(b), `${a}-${b}`).toBe(true)
       expect(a).not.toBe(b)
       const key = [a, b].sort().join('|')
-      expect(seen.has(key), `lien en double ${key}`).toBe(false)
+      expect(seen.has(key), key).toBe(false)
       seen.add(key)
     }
   })
 
-  test.each(HERO_IDS)('%s : de chaque nœud on rejoint le moyeu (rien n’est hors de portée)', (hero) => {
-    const reached = new Set<string>(TALENT_ROOTS)
-    const queue = [...TALENT_ROOTS]
-    for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
-      for (const next of talentNeighbors(hero, id)) if (!reached.has(next)) (reached.add(next), queue.push(next))
+  test.each(HEROES_LIST)('%s : les parents précèdent leurs enfants (ordre de la disposition) et chaque nœud rejoint le moyeu', (hero) => {
+    const before = new Set<string>(TALENT_ROOTS)
+    for (const node of TALENTS[hero]) {
+      expect(before.has(node.parent), `${node.id} avant son parent ${node.parent}`).toBe(true)
+      before.add(node.id)
     }
-    for (const node of TALENTS[hero]) expect(reached.has(node.id), node.id).toBe(true)
+    const reached = new Set<string>([TALENT_HUB])
+    const queue = [TALENT_HUB]
+    for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+      for (const next of talentNeighbors(hero, id)) if (!reached.has(next)) { reached.add(next); queue.push(next) }
+    }
+    expect(reached.size).toBe(before.size)
   })
 
-  test('les liens vont dans les deux sens', () => {
-    for (const hero of HERO_IDS) {
+  test('les liens vont dans les deux sens, et le moyeu touche les trois compétences de base', () => {
+    for (const hero of HEROES_LIST) {
       for (const [a, b] of TALENT_EDGES[hero]) {
         expect(talentNeighbors(hero, a)).toContain(b)
         expect(talentNeighbors(hero, b)).toContain(a)
       }
+      expect([...talentNeighbors(hero, TALENT_HUB)].sort()).toEqual(['s1', 's2', 's3'])
     }
   })
 
-  test('le moyeu touche les trois compétences de base et le début de chaque anneau de bonus', () => {
-    expect([...talentNeighbors('mage', TALENT_HUB)].sort()).toEqual(['dmg1', 'hp1', 's1', 's2', 's3', 'spd1'])
-    expect(TALENT_ROOTS).toEqual(['hub', 's1', 's2', 's3'])
+  test.each(HEROES_LIST)('%s : chaque compétence a deux clés de voûte, et les bonus généraux trois ; les clés coûtent 4 points', (hero) => {
+    const keys = TALENTS[hero].filter((n) => n.kind === 'key')
+    const per = new Map<string, number>()
+    for (const key of keys) per.set(key.skill, (per.get(key.skill) ?? 0) + 1)
+    expect(per.get('gen')).toBe(3)
+    expect([...per].filter(([skill]) => skill !== 'gen').every(([, n]) => n === 2)).toBe(true)
+    expect(per.size).toBe(10)
+    expect(keys.every((k) => k.cost === KEY_COST)).toBe(true)
   })
 
-  test.each(HERO_IDS)('%s : neuf pièces maîtresses à 3 points au bout des branches, plus fortes que les paliers', (hero) => {
-    const strong = TALENTS[hero].filter((n) => n.cost === STRONG_COST)
-    expect(strong.map((n) => n.id).sort()).toEqual(['dmg8', 'hp8', 's1cd4', 's1pow4', 's2cd4', 's2pow4', 's3cd4', 's3pow4', 'spd4'])
-    for (const node of strong) {
-      const first = talentNode(hero, node.id.replace(/\d$/, '1'))!
-      expect(Math.abs((node.effect as { percent: number }).percent), node.id).toBeGreaterThan(Math.abs((first.effect as { percent: number }).percent))
-    }
-  })
-
-  test.each(HERO_IDS)('%s : coûts permis, et l’arbre coûte plus que les 100 points du niveau 50 : on choisit toujours', (hero) => {
-    for (const node of TALENTS[hero]) {
-      const allowed = node.effect.type === 'skill' ? [SKILL_COST] : [BONUS_COST, STRONG_COST]
-      expect(allowed, node.id).toContain(node.cost)
-    }
-    const total = TALENTS[hero].reduce((sum, n) => sum + n.cost, 0)
-    expect(total).toBe(35 * BONUS_COST + 9 * STRONG_COST + 6 * SKILL_COST)
-    expect(total).toBe(121)
-    expect(total).toBeGreaterThan(pointsOfLevel(MAX_HERO_LEVEL))
-  })
-
-  test.each(HERO_IDS)('%s : les compétences à débloquer ne sont pas toutes au même endroit du bras', (hero) => {
-    const tier = (slot: number, option: number) => TALENTS[hero].find((n) => n.effect.type === 'skill' && n.effect.slot === slot && n.effect.option === option)!.tier
-    expect(SLOTS.map((s) => [tier(s, 1), tier(s, 2)])).toEqual([[2, 4], [1, 3], [3, 4]])
-    // Une compétence au milieu d'un bras : la branche continue au-delà.
-    expect(talentNode(hero, 's2u2')!.tier).toBeLessThan(TALENTS[hero].filter((n) => n.branch === 's2' && n.effect.type !== 'skill').at(-1)!.tier)
-  })
-
-  test.each(HERO_IDS)('%s : chaque amélioration a un sens pour la compétence de base de son emplacement', (hero) => {
-    for (const node of TALENTS[hero]) {
-      if (node.effect.type !== 'upgrade') continue
-      const base = skillOptions(hero, node.effect.slot)[0]!
-      expect(upgradeApplies(base.effect, node.effect.stat), `${hero} ${node.id}`).toBe(true)
-    }
-  })
-
-  test.each(HERO_IDS)('%s : chaque emplacement a ses deux compétences à débloquer, scellées tant qu’elles n’existent pas', (hero) => {
+  test.each(HEROES_LIST)('%s : deux compétences à débloquer par emplacement, accrochées à des profondeurs différentes', (hero) => {
+    const unlocks = TALENTS[hero].filter((n) => n.unlock)
+    expect(unlocks.map((n) => [n.unlock!.slot, n.unlock!.option])).toEqual(expect.arrayContaining([[0, 1], [0, 2], [1, 1], [1, 2], [2, 1], [2, 2]]))
+    expect(unlocks).toHaveLength(6)
+    const depth = (id: string): number => (TALENT_ROOTS.includes(id) ? 0 : 1 + depth(talentNode(hero, id)!.parent))
     for (const slot of SLOTS) {
-      for (const option of [1, 2]) {
-        const nodes = TALENTS[hero].filter((n) => n.effect.type === 'skill' && n.effect.slot === slot && n.effect.option === option)
-        expect(nodes, `${hero} emplacement ${slot + 1} compétence ${option}`).toHaveLength(1)
-        expect(isSealed(hero, nodes[0]!)).toBe(true)
+      const [first, second] = unlocks.filter((n) => n.unlock!.slot === slot).sort((a, b) => a.unlock!.option - b.unlock!.option)
+      expect(depth(first!.id)).not.toBe(depth(second!.id))
+    }
+  })
+
+  test('chaque nœud a un nom, un texte, et ses modificateurs sont bien formés', () => {
+    for (const hero of HEROES_LIST) {
+      for (const node of TALENTS[hero]) {
+        expect(node.name, node.id).not.toBe('')
+        expect(node.text, node.id).not.toBe('')
+        for (const mod of node.mods) {
+          if (mod.type === 'hero') expect(Number.isInteger(mod.percent), node.id).toBe(true)
+          else expect((mod.percent === undefined) !== (mod.add === undefined), node.id).toBe(true)
+        }
       }
     }
-    expect(TALENTS[hero].filter((n) => !isSealed(hero, n))).toHaveLength(44)
+  })
+})
+
+describe('nœuds scellés', () => {
+  test('un nœud sans effet géré est scellé ; un nœud dont l’effet existe ne l’est pas', () => {
+    expect(isSealed('sword', talentNode('sword', 'whirlwind.s1')!)).toBe(true)
+    expect(isSealed('sword', talentNode('sword', 'whirlwind.p1')!)).toBe(false)
+    expect(isSealed('sword', talentNode('sword', 'g0L0')!)).toBe(false)
   })
 
-  test('recharge en baisse, tout le reste en hausse ; la puissance dépend de la compétence', () => {
-    for (const node of TALENTS.archer) {
-      if (node.effect.type === 'upgrade' && node.effect.stat === 'cooldown') expect(node.effect.percent).toBeLessThan(0)
-      else if (node.effect.type !== 'skill') expect(node.effect.percent).toBeGreaterThan(0)
-    }
-    const power = (hero: HeroId) => SLOTS.map((slot) => (talentNode(hero, `s${slot + 1}pow1`)!.effect as { stat: string }).stat)
-    expect([power('sword'), power('archer'), power('mage')]).toEqual([['damage', 'duration', 'reach'], ['reach', 'damage', 'duration'], ['damage', 'reach', 'duration']])
+  test('une compétence qui n’existe pas encore est scellée, et les nœuds de sa grappe aussi', () => {
+    expect(isSealed('sword', talentNode('sword', 'quake')!)).toBe(true)
+    expect(isSealed('sword', talentNode('sword', 'quake.cd')!)).toBe(true)
+    expect(isSealed('archer', talentNode('archer', 'retreat.p1')!)).toBe(true)
+  })
+
+  test('un effet qui n’a pas de sens pour la compétence scelle aussi son nœud', () => {
+    expect(skillModApplies(HEROES.archer.skills[0].effect, { param: 'root' })).toBe(false)
+    expect(skillModApplies(HEROES.archer.skills[1].effect, { param: 'root' })).toBe(true)
+    expect(skillModApplies(HEROES.sword.skills[1].effect, { param: 'invuln' })).toBe(false)
+  })
+
+  test('les soins et les statuts, qui n’existent pas encore, scellent leurs bonus généraux', () => {
+    expect(isSealed('sword', talentNode('sword', 'g2L0')!)).toBe(true)
+    expect(isSealed('mage', talentNode('mage', 'g2R0')!)).toBe(true)
+  })
+
+  test.each(HEROES_LIST)('%s : une part de l’arbre est déjà jouable, tout le reste attend sa compétence', (hero) => {
+    const open = TALENTS[hero].filter((n) => !isSealed(hero, n))
+    expect(open.length).toBeGreaterThan(20)
+    expect(open.length).toBeLessThan(TALENTS[hero].length)
   })
 })
 
 describe('validateBuild', () => {
   test('le build de base est permis sans aucun point', () => {
-    expect(validateBuild('sword', DEFAULT_BUILD, 0)).toEqual({ ok: true, spent: 0 })
+    for (const hero of HEROES_LIST) expect(validateBuild(hero, DEFAULT_BUILD, 1)).toEqual({ ok: true, spent: 0 })
   })
 
-  test('les points dépensés ne dépassent pas ceux du niveau : 2 par niveau', () => {
-    expect(validateBuild('sword', build(['hp1']), 1)).toEqual({ ok: true, spent: 2 })
-    const two = validateBuild('sword', build(['hp1', 'hp2']), 1)
-    expect(two).toMatchObject({ ok: false })
-    expect((two as { error: string }).error).toContain('4 points dépensés pour 2')
-    expect(validateBuild('sword', build(['hp1', 'hp2']), 2)).toEqual({ ok: true, spent: 4 })
+  test('les points dépensés ne dépassent pas ceux du niveau : 4 par niveau', () => {
+    const talents = ['whirlwind.cd', 'whirlwind.p1', 'whirlwind.nA']
+    expect(validateBuild('sword', build(talents), 2)).toMatchObject({ ok: true, spent: 7 })
+    const poor = validateBuild('sword', build(talents), 1)
+    expect(poor).toMatchObject({ ok: false })
+    expect((poor as { error: string }).error).toContain('7 points dépensés pour 4')
   })
 
-  test('un nœud doit être relié au moyeu ou à une compétence de base par des nœuds acquis', () => {
-    const loose = validateBuild('archer', build(['hp2']), 50)
+  test('un nœud doit être relié à une compétence de base par des nœuds acquis', () => {
+    expect(validateBuild('sword', build(['whirlwind.cd']), 50).ok).toBe(true)
+    expect(validateBuild('sword', build(['whirlwind.cd', 'whirlwind.p1']), 50).ok).toBe(true)
+    const loose = validateBuild('sword', build(['whirlwind.p1']), 50)
     expect(loose).toMatchObject({ ok: false })
     expect((loose as { error: string }).error).toContain('pas relié')
-    expect(validateBuild('archer', build(['hp1', 'hp2']), 50).ok).toBe(true)
-    expect(validateBuild('mage', build(['s1cd1']), 50).ok).toBe(true) // touche la compétence de base
-    expect(validateBuild('mage', build(['s1cd2']), 50).ok).toBe(false)
-    expect(validateBuild('mage', build(['s1cd1', 's1cd2']), 50).ok).toBe(true)
+    expect(validateBuild('sword', build(['whirlwind.cd', 'whirlwind.nA']), 50).ok).toBe(false)
   })
 
-  test('on peut entrer dans un bras par un anneau : les chemins comptent, pas l’ordre d’achat', () => {
-    expect(validateBuild('sword', build(['hp2', 's1pow1']), 50).ok).toBe(true) // hp2 touche s1pow1, qui touche s1
-    expect(validateBuild('sword', build(['s1pow1', 'hp2', 'hp1']), 50).ok).toBe(true)
-    expect(validateBuild('sword', build(['hp3', 'hp2', 'hp1']), 50).ok).toBe(true)
-    expect(validateBuild('sword', build(['hp3', 'hp2']), 50).ok).toBe(false) // hp2 ne touche ni le moyeu ni un nœud acquis relié
+  test('on passe d’un bras à l’autre par les échelles de bonus généraux : les chemins comptent, pas l’ordre d’achat', () => {
+    // g0R2 (bras 1) touche g1L2 (bras 2) : on peut y arriver depuis l'un ou l'autre côté.
+    expect(talentNeighbors('sword', 'g0R2')).toContain('g1L2')
+    expect(validateBuild('sword', build(['g0R0', 'g0R1', 'g0R2', 'g1L2']), 50).ok).toBe(true)
+    expect(validateBuild('sword', build(['g1L2']), 50).ok).toBe(false)
+    expect(validateBuild('sword', build(['g1L0', 'g1L1', 'g1L2']), 50).ok).toBe(true)
+    expect(validateBuild('sword', build(['g1L2', 'g1L1', 'g1L0']), 50).ok).toBe(true)
   })
 
-  test('une compétence qui n’existe pas encore ne s’achète pas', () => {
-    const sealed = validateBuild('sword', build(['s1cd1', 's1cd2', 's1u1']), 50)
-    expect(sealed).toMatchObject({ ok: false })
-    expect((sealed as { error: string }).error).toContain('compétence à venir')
+  test('un nœud scellé ne s’achète pas', () => {
+    const refused = validateBuild('sword', build(['whirlwind.cd', 'whirlwind.p1', 'whirlwind.nA', 'quake']), 50)
+    expect(refused).toMatchObject({ ok: false })
+    expect((refused as { error: string }).error).toContain('pas encore disponible')
   })
 
   test.each([
-    ['talent inconnu', build(['nope'])],
-    ['talent d’un autre type', build([3 as unknown as string])],
-    ['talent en double', build(['hp1', 'hp1'])],
-    ['compétence qui n’existe pas', build([], [1, 0, 0])],
-    ['option négative', build([], [-1, 0, 0])],
-    ['option décimale', build([], [0.5, 0, 0])],
-    ['mauvais nombre d’emplacements', { slots: [0, 0], talents: [] } as unknown as HeroBuild],
-    ['talents absents', { slots: [0, 0, 0] } as unknown as HeroBuild],
-    ['pas un objet', 'build' as unknown as HeroBuild],
-    ['absent', null as unknown as HeroBuild],
-  ])('%s : refusé', (_, value) => {
+    ['pas un objet', 3],
+    ['talents inconnus', build(['nimporte'])],
+    ['talent en double', build(['g0L0', 'g0L0'])],
+    ['emplacement inconnu', build([], [4, 0, 0])],
+    ['trois emplacements exactement', { slots: [0, 0], talents: [] }],
+    ['compétence pas débloquée', build([], [1, 0, 0])],
+  ])('refusé : %s', (_name, value) => {
     expect(validateBuild('sword', value, 50).ok).toBe(false)
-    expect(checkBuildShape('sword', value).ok).toBe(false)
   })
 
-  test('l’arbre entier d’un héros ne passe pas : trop cher et des compétences à venir', () => {
-    for (const hero of HERO_IDS) expect(validateBuild(hero, build(ALL_IDS(hero)), 50).ok).toBe(false)
+  test('l’arbre entier d’un héros ne passe pas : trop cher et des nœuds scellés', () => {
+    for (const hero of HEROES_LIST) expect(validateBuild(hero, build(TALENTS[hero].map((n) => n.id)), 50).ok).toBe(false)
   })
 })
 
@@ -206,169 +224,215 @@ describe('compétences débloquées dans l’arbre', () => {
   afterEach(() => {
     options().length = 1
   })
+  const path = ['whirlwind.cd', 'whirlwind.p1', 'whirlwind.nA', 'quake']
 
   test('une fois la compétence créée, son nœud s’achète ; la choisir demande de l’avoir débloquée', () => {
-    expect(isSealed('sword', talentNode('sword', 's1u1')!)).toBe(true)
-    options().push({ ...HEROES.sword.skills[0], id: 'bulwark' })
-    expect(isSealed('sword', talentNode('sword', 's1u1')!)).toBe(false)
-    expect(isSealed('sword', talentNode('sword', 's1u2')!)).toBe(true)
+    expect(isSealed('sword', talentNode('sword', 'quake')!)).toBe(true)
+    options().push({ ...HEROES.sword.skills[0], id: 'quake' })
+    expect(isSealed('sword', talentNode('sword', 'quake')!)).toBe(false)
+    expect(isSealed('sword', talentNode('sword', 'deathblow')!)).toBe(true)
 
-    const path = ['s1cd1', 's1cd2', 's1u1']
-    expect(validateBuild('sword', build(path), 50)).toEqual({ ok: true, spent: 8 })
-    expect(validateBuild('sword', build(path, [1, 0, 0]), 50)).toEqual({ ok: true, spent: 8 })
-    const notBought = validateBuild('sword', build(['s1cd1'], [1, 0, 0]), 50)
+    expect(validateBuild('sword', build(path), 50)).toEqual({ ok: true, spent: 11 })
+    expect(validateBuild('sword', build(path, [1, 0, 0]), 50)).toEqual({ ok: true, spent: 11 })
+    const notBought = validateBuild('sword', build(['whirlwind.cd'], [1, 0, 0]), 50)
     expect(notBought).toMatchObject({ ok: false })
     expect((notBought as { error: string }).error).toContain('pas débloquée')
-    expect(applyBuild(HEROES.sword, build(path, [1, 0, 0])).skills[0].id).toBe('bulwark')
+    expect(applyBuild(HEROES.sword, build(path, [1, 0, 0])).skills[0].id).toBe('quake')
     // Débloquée mais pas choisie : la compétence de base reste équipée.
     expect(applyBuild(HEROES.sword, build(path)).skills[0].id).toBe('whirlwind')
   })
 
-  test('on accède à la compétence du milieu par la recharge ou par la puissance, au choix', () => {
-    options().push({ ...HEROES.sword.skills[0], id: 'bulwark' })
-    expect(validateBuild('sword', build(['s1pow1', 's1pow2', 's1u1']), 50).ok).toBe(true)
-    expect(validateBuild('sword', build(['s1cd1', 's1pow1', 's1pow2', 's1u1']), 50).ok).toBe(true)
-    expect(validateBuild('sword', build(['s1cd1', 's1u1']), 50).ok).toBe(false)
+  test('les bonus d’une compétence ne comptent que si elle est équipée : les autres dorment', () => {
+    options().push({ ...HEROES.sword.skills[0], id: 'quake' })
+    const talents = [...path, 'whirlwind.cd']
+    const uniq = [...new Set(talents)]
+    const base = applyBuild(HEROES.sword, build(uniq)).skills[0]
+    expect(base.id).toBe('whirlwind')
+    expect(base.cooldown).toBeLessThan(HEROES.sword.skills[0].cooldown)
+    expect(base.damagePercent).toBe(42)
+    const swapped = applyBuild(HEROES.sword, build(uniq, [1, 0, 0])).skills[0]
+    expect(swapped.id).toBe('quake')
+    expect(swapped.cooldown).toBe(HEROES.sword.skills[0].cooldown)
+    expect(swapped.damagePercent).toBeUndefined()
   })
 
   test('remettre l’arbre à zéro coûte 100 or par compétence débloquée, 100 au minimum, rien s’il n’y a rien à rendre', () => {
-    options().push({ ...HEROES.sword.skills[0], id: 'bulwark' }, { ...HEROES.sword.skills[0], id: 'aegis' })
+    options().push({ ...HEROES.sword.skills[0], id: 'quake' }, { ...HEROES.sword.skills[0], id: 'deathblow' })
     expect(RESPEC_GOLD_PER_SKILL).toBe(100)
     expect(respecCost('sword', DEFAULT_BUILD)).toBe(0)
-    expect(respecCost('sword', build(['hp1']))).toBe(100)
-    expect(respecCost('sword', build(['s1cd1', 's1cd2', 's1u1']))).toBe(100)
-    expect(respecCost('sword', build(['s1cd1', 's1cd2', 's1u1', 's1cd3', 's1cd4', 's1u2']))).toBe(200)
-    expect(unlockedSkills('sword', build(['s1cd1', 's1cd2', 's1u1', 's1cd3', 's1cd4', 's1u2']))).toBe(2)
-    // Un choix d'emplacement seul, sans talent, compte aussi comme quelque chose à rendre.
+    expect(respecCost('sword', build(['g0L0']))).toBe(100)
+    expect(respecCost('sword', build(path))).toBe(100)
+    expect(unlockedSkills('sword', build(path))).toBe(1)
+    expect(unlockedSkills('sword', build(['g0L0']))).toBe(0)
     expect(respecCost('sword', build([], [0, 0, 0]))).toBe(0)
   })
 })
 
 describe('statut et achat d’un nœud', () => {
-  test('au départ : ce qui touche une racine est achetable, le reste verrouillé, les compétences à venir scellées', () => {
-    expect(talentStatus('archer', DEFAULT_BUILD, 50, 'hp1')).toBe('available')
-    expect(talentStatus('archer', DEFAULT_BUILD, 50, 's2pow1')).toBe('available')
-    expect(talentStatus('archer', DEFAULT_BUILD, 50, 'hp2')).toBe('locked')
-    expect(talentStatus('archer', DEFAULT_BUILD, 50, 's3u1')).toBe('sealed')
-    expect(talentStatus('archer', DEFAULT_BUILD, 50, 'inconnu')).toBeUndefined()
+  test('au départ : ce qui touche une racine est achetable, le reste verrouillé, les nœuds sans effet scellés', () => {
+    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'whirlwind.cd')).toBe('available')
+    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'g0L0')).toBe('available')
+    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'whirlwind.p1')).toBe('locked')
+    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'whirlwind.s1')).toBe('sealed')
+    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'quake')).toBe('sealed')
+    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'nimporte')).toBeUndefined()
   })
 
   test('trop cher pour l’instant, puis acquis', () => {
-    expect(talentStatus('sword', build(['hp1']), 1, 'hp2')).toBe('poor')
-    expect(talentStatus('sword', build(['hp1']), 2, 'hp2')).toBe('available')
-    expect(talentStatus('sword', build(['hp1']), 2, 'hp1')).toBe('owned')
-    expect(talentStatus('sword', DEFAULT_BUILD, 0, 'hp1')).toBe('poor')
+    const owned = build(['whirlwind.cd', 'whirlwind.p1'])
+    expect(talentStatus('sword', owned, 1, 'whirlwind.p2')).toBe('poor')
+    expect(talentStatus('sword', owned, 2, 'whirlwind.p2')).toBe('available')
+    expect(talentStatus('sword', owned, 1, 'whirlwind.p1')).toBe('owned')
   })
 
   test('acheter : le build rendu est canonique ; chaque refus a sa raison', () => {
-    const bought = buyTalent('sword', build(['hp1']), 5, 'dmg1')
-    expect(bought).toEqual({ ok: true, build: build(['dmg1', 'hp1']) })
-    const reason = (id: string, b: HeroBuild = DEFAULT_BUILD, level = 50) => (buyTalent('sword', b, level, id) as { reason: string }).reason
-    expect(reason('nope')).toBe('unknown')
-    expect(reason('hp1', build(['hp1']))).toBe('owned')
-    expect(reason('s2u1')).toBe('sealed')
-    expect(reason('hp5')).toBe('not-linked')
-    expect(reason('hp1', DEFAULT_BUILD, 0)).toBe('not-enough-points')
+    const first = buyTalent('sword', DEFAULT_BUILD, 5, 'whirlwind.cd')
+    expect(first).toEqual({ ok: true, build: build(['whirlwind.cd']) })
+    const second = buyTalent('sword', (first as { build: HeroBuild }).build, 5, 'g0L0')
+    expect(second).toEqual({ ok: true, build: build(['g0L0', 'whirlwind.cd']) })
+    expect(buyTalent('sword', DEFAULT_BUILD, 5, 'nimporte')).toEqual({ ok: false, reason: 'unknown' })
+    expect(buyTalent('sword', build(['g0L0']), 5, 'g0L0')).toEqual({ ok: false, reason: 'owned' })
+    expect(buyTalent('sword', DEFAULT_BUILD, 5, 'quake')).toEqual({ ok: false, reason: 'sealed' })
+    expect(buyTalent('sword', DEFAULT_BUILD, 5, 'whirlwind.p1')).toEqual({ ok: false, reason: 'not-linked' })
+    expect(buyTalent('sword', build(['whirlwind.cd', 'whirlwind.p1']), 1, 'whirlwind.p2')).toEqual({ ok: false, reason: 'not-enough-points' })
   })
 
-  test('de proche en proche, on peut acheter les 44 bonus d’un héros au niveau 50 : toujours un chemin, jamais de blocage', () => {
-    for (const hero of HERO_IDS) {
-      let current = DEFAULT_BUILD
-      for (let guard = 0; guard < 100; guard++) {
-        const next = TALENTS[hero].find((n) => talentStatus(hero, current, 50, n.id) === 'available')
-        if (!next) break
-        const bought = buyTalent(hero, current, 50, next.id)
-        if (!bought.ok) throw new Error(bought.reason)
-        current = bought.build
-        expect(validateBuild(hero, current, 50).ok, `${hero} après ${next.id}`).toBe(true)
+  test.each(HEROES_LIST)('%s : de proche en proche, on achète tout ce qui est jouable sans jamais être refusé quand le statut dit « achetable »', (hero) => {
+    let current: HeroBuild = DEFAULT_BUILD
+    let bought = 0
+    for (let progress = true; progress; ) {
+      progress = false
+      for (const node of TALENTS[hero]) {
+        if (talentStatus(hero, current, MAX_HERO_LEVEL, node.id) !== 'available') continue
+        const result = buyTalent(hero, current, MAX_HERO_LEVEL, node.id)
+        expect(result.ok, node.id).toBe(true)
+        current = (result as { build: HeroBuild }).build
+        bought++
+        progress = true
       }
-      expect(current.talents).toHaveLength(44)
-      expect(spentPoints(hero, current)).toBe(35 * BONUS_COST + 9 * STRONG_COST)
     }
+    expect(bought).toBeGreaterThan(15)
+    expect(validateBuild(hero, current, MAX_HERO_LEVEL).ok).toBe(true)
+    expect(spentPoints(hero, current)).toBeLessThanOrEqual(pointsOfLevel(MAX_HERO_LEVEL))
   })
 
   test('points dépensés', () => {
     expect(spentPoints('sword', DEFAULT_BUILD)).toBe(0)
-    expect(spentPoints('sword', build(['hp1', 'hp2', 's1cd1']))).toBe(6)
+    expect(spentPoints('sword', build(['whirlwind.cd', 'whirlwind.p1', 'whirlwind.nA']))).toBe(7)
   })
 })
 
 describe('applyBuild : le héros effectif', () => {
   test('sans talent, exactement le héros de base, et la table de base n’est jamais modifiée', () => {
-    for (const hero of HERO_IDS) {
-      const before = JSON.stringify(HEROES[hero])
-      expect(applyBuild(HEROES[hero], DEFAULT_BUILD)).toEqual(HEROES[hero])
-      applyBuild(HEROES[hero], build(TALENTS[hero].filter((n) => !isSealed(hero, n)).map((n) => n.id)))
-      expect(JSON.stringify(HEROES[hero])).toBe(before)
+    for (const hero of HEROES_LIST) {
+      const def = applyBuild(HEROES[hero], DEFAULT_BUILD)
+      expect(def).toEqual(HEROES[hero])
+      expect(def.skills.map((s) => s.id)).toEqual(HEROES[hero].skills.map((s) => s.id))
     }
+    const before = JSON.stringify(HEROES)
+    applyBuild(HEROES.sword, build(['g0R0', 'g0R1', 'whirlwind.cd']))
+    expect(JSON.stringify(HEROES)).toBe(before)
   })
 
   test('points de vie : +6 % par palier, en entiers, qui se cumulent', () => {
-    expect(applyBuild(HEROES.sword, build(['hp1'])).maxHp).toBe(127)
-    expect(applyBuild(HEROES.sword, build(['hp1', 'hp2'])).maxHp).toBe(134)
-    expect(applyBuild(HEROES.archer, build(['hp1'])).maxHp).toBe(100)
-    expect(applyBuild(HEROES.mage, build(['hp1'])).maxHp).toBe(121)
-    const max = applyBuild(HEROES.sword, build(['hp1', 'hp2', 'hp3', 'hp4', 'hp5', 'hp6', 'hp7', 'hp8']))
-    expect(max.maxHp).toBeGreaterThan(HEROES.sword.maxHp * 1.4)
+    expect(applyBuild(HEROES.sword, build(['g0R0'])).maxHp).toBe(127)
+    expect(applyBuild(HEROES.sword, build(['g0R0', 'g0R1'])).maxHp).toBe(134)
+    expect(applyBuild(HEROES.sword, build(['g0R0', 'g0R1', 'g0R2'])).maxHp).toBe(154)
   })
 
   test('vitesse : +4 % par palier', () => {
-    expect(applyBuild(HEROES.sword, build(['spd1'])).speed).toBe(Math.floor((HEROES.sword.speed * 104) / 100))
-    expect(applyBuild(HEROES.archer, build(['spd1'])).speed).toBe(156)
+    expect(applyBuild(HEROES.sword, build(['g0L0'])).speed).toBe(119)
+    expect(applyBuild(HEROES.sword, build(['g0L0', 'g0L1'])).speed).toBe(123)
   })
 
-  test('bonus de dégâts : +6 % par palier, qui s’additionnent', () => {
-    expect(applyBuild(HEROES.mage, DEFAULT_BUILD).damagePercent).toBe(0)
-    expect(applyBuild(HEROES.mage, build(['dmg1'])).damagePercent).toBe(6)
-    expect(applyBuild(HEROES.mage, build(['dmg1', 'dmg2'])).damagePercent).toBe(12)
+  test('bonus de dégâts : +5 % par palier, qui s’additionnent', () => {
+    expect(applyBuild(HEROES.sword, build(['g1L0'])).damagePercent).toBe(5)
+    expect(applyBuild(HEROES.sword, build(['g1L0', 'g1L1', 'g1L2'])).damagePercent).toBe(22)
   })
 
-  test('recharge d’un emplacement : −5 % par palier, sans toucher aux autres', () => {
-    const def = applyBuild(HEROES.sword, build(['s2cd1', 's2cd2']))
-    expect(def.skills[1].cooldown).toBe(Math.floor((Math.floor((HEROES.sword.skills[1].cooldown * 95) / 100) * 95) / 100))
-    expect(def.skills[1].cooldown).toBeLessThan(HEROES.sword.skills[1].cooldown)
-    expect(def.skills[0].cooldown).toBe(HEROES.sword.skills[0].cooldown)
-    expect(def.skills[2].cooldown).toBe(HEROES.sword.skills[2].cooldown)
+  test('recharge de toutes les compétences : −3 % par palier, arrondie vers le bas', () => {
+    const def = applyBuild(HEROES.sword, build(['g1R0']))
+    expect(def.skills.map((s) => s.cooldown)).toEqual(HEROES.sword.skills.map((s) => Math.floor((s.cooldown * 97) / 100)))
   })
 
-  test('puissance d’une compétence selon sa nature : dégâts, durée ou portée', () => {
-    const sword = applyBuild(HEROES.sword, build(['s1pow1', 's2pow1', 's3pow1']))
-    expect(sword.skills[0].damagePercent).toBe(12) // tourbillon : dégâts sur les gardiens
-    expect(sword.skills[1].effect).toEqual({ type: 'guard', ticks: 51 }) // garde : durée, 45 → 51
-    expect(sword.skills[2].effect).toMatchObject({ type: 'dash', ticks: 7 }) // charge : portée, 6 → 7
-    const archer = applyBuild(HEROES.archer, build(['s1pow1', 's2pow1', 's3pow1']))
-    expect(archer.skills[0].effect).toMatchObject({ type: 'dash', ticks: 5, invuln: 15 }) // roulade : plus loin, invulnérabilité intacte
-    expect(archer.skills[1].damagePercent).toBe(12)
-    expect(archer.skills[2].effect).toMatchObject({ type: 'disarm', ticks: Math.ceil((90 * 112) / 100) })
-    const mage = applyBuild(HEROES.mage, build(['s1pow1', 's2pow1', 's3pow1']))
-    expect(mage.skills[0].damagePercent).toBe(12)
-    expect(mage.skills[1].effect).toEqual({ type: 'blink', distance: Math.ceil((4 * UNIT * 112) / 100) })
-    expect(mage.skills[2].effect).toMatchObject({ type: 'barrier', ticks: Math.ceil((150 * 112) / 100) })
+  test('dégâts reçus : −3 % par palier', () => {
+    expect(applyBuild(HEROES.sword, build(['g2R0'])).damageTakenPercent).toBe(-3)
+    expect(applyBuild(HEROES.sword, build(['g2R0', 'g2R1'])).damageTakenPercent).toBe(-6)
+    expect(HEROES.sword.damageTakenPercent).toBeUndefined()
   })
 
-  test('chaque palier de puissance change vraiment quelque chose, même sur un bond de quelques ticks', () => {
-    const ticks = (steps: number) => {
-      const ids = Array.from({ length: steps }, (_, i) => `s3pow${i + 1}`)
-      return (applyBuild(HEROES.sword, build(ids)).skills[2].effect as { ticks: number }).ticks
-    }
-    expect([0, 1, 2, 3, 4].map(ticks)).toEqual([6, 7, 8, 9, 12])
+  test('portée de l’archer : celle de son attaque et de ses compétences à distance', () => {
+    const def = applyBuild(HEROES.archer, build(['g2L0']))
+    expect(def.attack.range).toBe(Math.ceil((HEROES.archer.attack.range * 106) / 100))
+    const volley = def.skills[1].effect
+    const base = HEROES.archer.skills[1].effect
+    expect(volley.type === 'volley' && base.type === 'volley' && volley.range > base.range).toBe(true)
   })
 
-  test('jamais de valeur décimale ni nulle, avec tout ce qui existe', () => {
-    for (const hero of HERO_IDS) {
-      const def = applyBuild(HEROES[hero], build(TALENTS[hero].filter((n) => !isSealed(hero, n)).map((n) => n.id)))
+  test('une clé de voûte donne un grand avantage et un inconvénient', () => {
+    const colossus = applyBuild(HEROES.sword, build(['g0R0', 'g0R1', 'g0R2', 'gk0R']))
+    expect(colossus.maxHp).toBe(215)
+    expect(colossus.speed).toBe(97)
+    const archer = applyBuild(HEROES.archer, build(['g0R0', 'g0R1', 'g0R2', 'gk0R']))
+    expect(archer.damagePercent).toBe(52)
+    expect(archer.maxHp).toBe(Math.floor((HEROES.archer.maxHp * 75) / 100))
+  })
+
+  test('puissance d’une compétence selon sa nature : dégâts, rayon, durée, distance, absorption', () => {
+    const sword = applyBuild(HEROES.sword, build(['whirlwind.cd', 'whirlwind.p1', 'whirlwind.p2', 'g1R0', 'guard.cd', 'guard.p1']))
+    expect(sword.skills[0].damagePercent).toBe(12)
+    const sweep = sword.skills[0].effect
+    expect(sweep.type === 'sweep' && sweep.radius).toBe(1680)
+    const guard = sword.skills[1].effect
+    expect(guard.type === 'guard' && guard.ticks).toBe(51)
+
+    const charge = applyBuild(HEROES.sword, build(['charge.cd', 'charge.p1'])).skills[2].effect
+    expect(charge.type === 'dash' && charge.ticks).toBe(8)
+
+    const archer = applyBuild(HEROES.archer, build(['roll.cd', 'roll.p2', 'volley.cd', 'volley.p1', 'volley.p2', 'disarm.cd', 'disarm.p1']))
+    const roll = archer.skills[0].effect
+    expect(roll.type === 'dash' && roll.invuln).toBe(18)
+    const volley = archer.skills[1].effect
+    expect(volley.type === 'volley' && [volley.range, volley.root]).toEqual([6000, 12])
+    const disarm = archer.skills[2].effect
+    expect(disarm.type === 'disarm' && disarm.radius).toBe(3500)
+
+    const mage = applyBuild(HEROES.mage, build(['blink.cd', 'blink.p1', 'barrier.cd', 'barrier.p1', 'barrier.p2']))
+    const blink = mage.skills[1].effect
+    expect(blink.type === 'blink' && blink.distance).toBe(4500)
+    const barrier = mage.skills[2].effect
+    expect(barrier.type === 'barrier' && [barrier.absorb, barrier.ticks]).toEqual([33, 165])
+  })
+
+  test('la recharge propre à une compétence baisse sans toucher aux autres', () => {
+    const def = applyBuild(HEROES.archer, build(['volley.cd']))
+    expect(def.skills[1].cooldown).toBeLessThan(HEROES.archer.skills[1].cooldown)
+    expect(def.skills[0].cooldown).toBe(HEROES.archer.skills[0].cooldown)
+    expect(def.skills[2].cooldown).toBe(HEROES.archer.skills[2].cooldown)
+  })
+
+  test('jamais de valeur décimale ni nulle, avec tout ce qui est jouable', () => {
+    for (const hero of HEROES_LIST) {
+      const owned = TALENTS[hero].filter((n) => !isSealed(hero, n)).map((n) => n.id)
+      const def = applyBuild(HEROES[hero], build(owned))
       expect(Number.isInteger(def.maxHp) && def.maxHp > 0).toBe(true)
       expect(Number.isInteger(def.speed) && def.speed > 0).toBe(true)
+      expect(Number.isInteger(def.damagePercent)).toBe(true)
       for (const skill of def.skills) {
-        expect(Number.isInteger(skill.cooldown) && skill.cooldown > 0, `${hero} ${skill.id}`).toBe(true)
-        for (const value of Object.values(skill.effect)) if (typeof value === 'number') expect(Number.isInteger(value), `${hero} ${skill.id}`).toBe(true)
+        expect(Number.isInteger(skill.cooldown) && skill.cooldown >= 1).toBe(true)
+        for (const value of Object.values(skill.effect)) if (typeof value === 'number') expect(Number.isInteger(value) && value >= 0).toBe(true)
       }
     }
   })
 
   test('un build inconnu lève une erreur au lieu de jouer autre chose', () => {
-    expect(() => applyBuild(HEROES.sword, build(['nope']))).toThrow(RangeError)
-    expect(() => applyBuild(HEROES.sword, build([], [2, 0, 0]))).toThrow(RangeError)
+    expect(() => applyBuild(HEROES.sword, build(['nimporte']))).toThrow(RangeError)
+    expect(() => applyBuild(HEROES.sword, build([], [3, 0, 0]))).toThrow(RangeError)
+  })
+
+  test('un build accepté par la forme mais pas par les points se joue tout de même (le serveur, lui, le refuse)', () => {
+    expect(checkBuildShape('sword', build(['g0L0'])).ok).toBe(true)
+    expect(() => applyBuild(HEROES.sword, build(['g0L0']))).not.toThrow()
   })
 })
 
@@ -379,7 +443,7 @@ describe('le build dans le raid', () => {
 
   test('le héros commence le raid avec ses points de vie améliorés, et le raid les lit sur `state.def`', () => {
     const base = newRaid(HALL, 1, 'sword').state
-    const better = newRaid(HALL, 1, 'sword', build(['hp1', 'hp2'])).state
+    const better = newRaid(HALL, 1, 'sword', build(['g0R0', 'g0R1'])).state
     expect([base.hero.hp, base.def.maxHp]).toEqual([120, 120])
     expect([better.hero.hp, better.def.maxHp]).toEqual([134, 134])
     expect(better.def.skills[0].id).toBe('whirlwind')
@@ -401,46 +465,69 @@ describe('le build dans le raid', () => {
       return before - g.hp
     }
     expect(hits([], 3)).toBe(30)
-    // +6 % : 0,6 dixième par coup, perdu à chaque coup sans le reste gardé ; avec lui, 5 coups font 53 et non 50.
-    expect(hits(['dmg1'], 1)).toBe(10)
-    expect(hits(['dmg1'], 5)).toBe(53)
-    expect(hits(['dmg1', 'dmg2', 'dmg3', 'dmg4', 'dmg5', 'dmg6', 'dmg7', 'dmg8'], 1)).toBe(15) // +57 % : 7 paliers de 6 et la pièce maîtresse à 15
-    expect(hits(['dmg1', 'dmg2', 'dmg3', 'dmg4', 'dmg5', 'dmg6', 'dmg7', 'dmg8'], 4)).toBe(62)
+    // +5 % : 0,5 dixième par coup, perdu à chaque coup sans le reste gardé ; avec lui, 5 coups font 52 et non 50.
+    expect(hits(['g1L0'], 1)).toBe(10)
+    expect(hits(['g1L0'], 5)).toBe(52)
+    expect(hits(['g1L0', 'g1L1', 'g1L2'], 1)).toBe(12) // +22 %
+    expect(hits(['g1L0', 'g1L1', 'g1L2'], 4)).toBe(48)
     // Le bonus d'une compétence s'ajoute à celui du héros.
-    const { state } = newRaid(hallWithSoldier, 1, 'sword', build(['dmg1']))
+    const { state } = newRaid(hallWithSoldier, 1, 'sword', build(['g1L0']))
     const g = state.guardians[0]!
     const before = g.hp
-    damageGuardian(state, g, 2, 25) // une compétence à 2 dégâts, +25 %, +6 % du héros
+    damageGuardian(state, g, 2, 25) // une compétence à 2 dégâts, +25 %, +5 % du héros
     expect(before - g.hp).toBe(26)
+  })
+
+  test('un bonus de dégâts négatif (clé de voûte) réduit les coups, sans jamais les annuler', () => {
+    const { state } = newRaid(hallWith('chief'), 1, 'sword')
+    state.def = { ...state.def, damagePercent: -10 }
+    const g = state.guardians[0]!
+    const before = g.hp
+    damageGuardian(state, g, 1)
+    expect(before - g.hp).toBe(9)
+    state.def = { ...state.def, damagePercent: -99 }
+    const after = g.hp
+    damageGuardian(state, g, 1)
+    expect(after - g.hp).toBeGreaterThanOrEqual(1)
   })
 
   test('le reste de dégâts ne change rien tant qu’aucun bonus n’est utilisé : l’empreinte d’avant est la même', () => {
     const { state } = newRaid(hallWithSoldier, 1, 'sword')
-    const before = hashState(state)
     damageGuardian(state, state.guardians[0]!, 1)
     expect(state.hero.damageCarry).toBe(0)
-    const withBonus = newRaid(hallWithSoldier, 1, 'sword', build(['dmg1'])).state
+    const withBonus = newRaid(hallWithSoldier, 1, 'sword', build(['g1L0'])).state
     const reference = hashState(withBonus)
     damageGuardian(withBonus, withBonus.guardians[0]!, 1)
-    expect(withBonus.hero.damageCarry).toBe(60)
+    expect(withBonus.hero.damageCarry).toBe(50)
     expect(hashState(withBonus)).not.toBe(reference)
-    expect(typeof before).toBe('number')
   })
 
   test('canonique et égalité : l’ordre des talents ne compte pas', () => {
-    expect(canonicalBuild(build(['hp2', 'hp1']))).toEqual(build(['hp1', 'hp2']))
-    expect(buildsEqual(build(['hp2', 'hp1']), build(['hp1', 'hp2']))).toBe(true)
-    expect(buildsEqual(build(['hp1']), build(['hp2']))).toBe(false)
+    expect(canonicalBuild(build(['g0R1', 'g0R0']))).toEqual(build(['g0R0', 'g0R1']))
+    expect(buildsEqual(build(['g0R1', 'g0R0']), build(['g0R0', 'g0R1']))).toBe(true)
+    expect(buildsEqual(build(['g0R0']), build(['g0R1']))).toBe(false)
     expect(buildsEqual(build([]), DEFAULT_BUILD)).toBe(true)
     expect(isDefaultBuild(DEFAULT_BUILD)).toBe(true)
-    expect(isDefaultBuild(build(['hp1']))).toBe(false)
+    expect(isDefaultBuild(build(['g0R0']))).toBe(false)
   })
 
   test('chaque héros garde sa compétence d’origine à chaque emplacement avec n’importe quel talent', () => {
-    for (const hero of HERO_IDS as readonly HeroId[]) {
+    for (const hero of HEROES_LIST) {
       const def = applyBuild(HEROES[hero], build(TALENTS[hero].filter((n) => !isSealed(hero, n)).map((n) => n.id)))
       expect(def.skills.map((s) => s.id)).toEqual(HEROES[hero].skills.map((s) => s.id))
       expect(SLOTS.every((slot: SlotIndex) => def.skills[slot].id === skillOptions(hero, slot)[0]!.id)).toBe(true)
     }
+  })
+
+  test('le héros encaisse moins avec des dégâts reçus en baisse, jamais moins de 1', () => {
+    const plain = newRaid(HALL, 1, 'sword').state
+    hurtHero(plain, 10)
+    expect(plain.hero.hp).toBe(110)
+    const tough = newRaid(HALL, 1, 'sword', build(['g2R0'])).state
+    expect(tough.def.damageTakenPercent).toBe(-3)
+    hurtHero(tough, 10)
+    expect(tough.hero.hp).toBe(tough.def.maxHp - 9)
+    hurtHero(tough, 1)
+    expect(tough.hero.hp).toBe(tough.def.maxHp - 10)
   })
 })

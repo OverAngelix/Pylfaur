@@ -30,7 +30,8 @@ const distanceSquared = (ax: number, ay: number, bx: number, by: number) => (ax 
 // Dégâts reçus par le héros : la barrière d'énergie absorbe d'abord.
 export function hurtHero(state: RaidState, amount: number): void {
   const hero = state.hero
-  let remaining = amount
+  const taken = state.def.damageTakenPercent ?? 0
+  let remaining = taken === 0 ? amount : Math.max(1, Math.trunc((amount * (100 + taken)) / 100))
   if (hero.barrier > 0) {
     const absorbed = Math.min(hero.barrier, remaining)
     hero.barrier -= absorbed
@@ -50,9 +51,9 @@ export function damageGuardian(state: RaidState, g: Guardian, damage: number, sk
   const advantage = matchup(HERO_AFFINITY[state.heroId], GUARDIANS[g.kind].affinity)
   const percent = state.def.damagePercent + skillPercent
   let tenths = damage * DAMAGE_TENTHS
-  if (percent > 0) {
+  if (percent !== 0) {
     const total = tenths * percent + state.hero.damageCarry
-    tenths += Math.trunc(total / 100)
+    tenths = Math.max(1, tenths + Math.trunc(total / 100))
     state.hero.damageCarry = total % 100
   }
   g.hp = Math.max(0, g.hp - scaleDamage(tenths, advantage))
