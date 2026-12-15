@@ -4,13 +4,14 @@ import type { RoomTemplateId } from '@pylfaur/sim'
 import { getSoundPlayer } from '../audio/sound-player.ts'
 import { editorSound } from '../audio/ui-sounds.ts'
 import type { CastleEditor, Tool } from '../editor/castle-editor.ts'
+import type { HeroId } from '@pylfaur/sim'
 import { EditorCanvas } from '../editor/editor-canvas.ts'
 import { readEditorState } from '../editor/editor-ui-state.ts'
 import Banner from '../components/Banner.vue'
 import VolumeButton from '../components/VolumeButton.vue'
 import EditorPanel from './EditorPanel.vue'
 
-const props = defineProps<{ editor: CastleEditor; notice?: string }>()
+const props = defineProps<{ editor: CastleEditor; notice?: string; hero?: HeroId }>()
 const emit = defineEmits<{ test: []; back: [] }>()
 
 const container = ref<HTMLElement | null>(null)
@@ -32,7 +33,7 @@ onMounted(() => {
   state.value = readEditorState(props.editor)
   if (!container.value) return
   try {
-    canvas = new EditorCanvas(container.value, props.editor, { isHandMode: () => handMode.value })
+    canvas = new EditorCanvas(container.value, props.editor, { isHandMode: () => handMode.value, hero: props.hero })
   } catch {
     error.value = 'WebGL est indisponible sur cet appareil.'
   }
