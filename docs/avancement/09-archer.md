@@ -18,8 +18,8 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 
 | | Contenu | Statut |
 |---|---|---|
-| 4a | Moteur d'arbre : nœuds en données, modificateurs, scellement automatique, 4 points par niveau, écran adapté | Fait, à valider |
-| 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné) et zones au sol | À faire |
+| 4a | Moteur d'arbre : nœuds en données, modificateurs, scellement automatique, 4 points par niveau, écran adapté | Terminé (validé) |
+| 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné) et zones au sol | Fait, à valider |
 | 4c | Les 6 compétences de l'archer et leurs nœuds numériques | À faire |
 | 4d | Notables et clés de voûte de l'archer (comportements propres) | À faire |
 | 4e | Client et rendu : icônes, textes, barre de compétences par compétence équipée, effets, sons, statuts visibles, animations | À faire |
@@ -34,8 +34,20 @@ Validation prévue après 4a, 4c et 4e.
 - [x] `POINTS_PER_LEVEL` 2 → 4, `KEY_COST` 4 ; dégâts reçus (`damageTakenPercent`) dans `hurtHero` ; bonus de dégâts négatif géré dans `damageGuardian`
 - [x] Client : disposition en rayons calculée depuis les parents (`talent-layout.ts`), formes selon le type (octogone, hexagone, étoile), compétences plus grosses avec leur nom, zoom de départ sur le centre et « Tout voir », bonus qui dort signalé, textes tirés des nœuds (`talent-text.ts`)
 - [x] Tests : arbre (117 nœuds, 321 points, deux clés de voûte par compétence, scellement, validation, achat, `applyBuild`), disposition (écart minimal entre nœuds, secteurs), écran, textes, serveur adapté ; 2 729 tests verts, type-check propre
-- [ ] Essai en vrai par l'utilisateur (PC et téléphone)
+- [x] Essai en vrai par l'utilisateur ; arbre espacé à sa demande (compétences de base à 190 du moyeu, pas de 76 par profondeur)
 
 État jouable au sortir de 4a : les bonus généraux (vie, vitesse, dégâts, recharges, dégâts reçus, portée de l'archer, quatre clés de voûte à compromis) et la recharge, la puissance et quelques notables des 9 compétences de base. Les compétences à débloquer, les soins et les statuts restent scellés.
 
 Reste côté interface, pour 4e : les filtres « Allumer une compétence » de la maquette ne sont pas encore dans l'écran.
+
+## 4b · Statuts de gardien et zones au sol
+
+Moteur seulement : aucune compétence ne les pose encore (4c), les tests les posent à la main.
+
+- [x] `statuses.ts` : étourdi (le gardien ne fait rien : ni vue, ni mouvement, ni coup, ni soin), immobilisé (ne bouge plus mais attaque encore, un archer tire toujours), ralenti (avance deux fois moins vite), empoisonné (`poisonTenths` dixièmes de vie perdus chaque seconde, sans triangle des affinités, il alerte le gardien). Un nouveau statut garde le plus long, il ne s'ajoute pas. Le décompte se fait en fin de tick : un statut de N ticks pèse sur N ticks.
+- [x] `zones.ts` : un disque posé au sol (`spawnZone`, 16 au plus, la plus ancienne part la première) qui agit tout de suite puis toutes les `period` ticks : dégâts aux gardiens dedans (bonus du héros et de la compétence compris, triangle compris), ralentissement, immobilisation, étourdissement, soin du héros s'il est dedans (jamais au-delà de sa vie maximale) ; attraction vers le centre à chaque tick (sans traverser un mur ni entrer dans le héros) ; mode piège : agit une seule fois sur le premier gardien qui entre, puis disparaît.
+- [x] Dans l'empreinte seulement quand un statut ou une zone est actif : les raids d'avant gardent la leur (replays de référence inchangés)
+- [x] Tests : `tests/sim/statuses.test.ts` (19), `zones.test.ts` (16) : durée exacte, plus long gagne, chaque effet, empreinte et déterminisme ; 2 764 tests verts, type-check propre
+- [ ] Validation par l'utilisateur
+
+Les statuts et les zones ne sont pas encore dessinés : teinte et icône sur le gardien, disque au sol, viennent en 4e.
