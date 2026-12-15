@@ -20,7 +20,7 @@ Chantier ajouté à la demande de l'utilisateur, hors feuille de route du GDD. P
 |---|-------|--------|
 | 1 | Socle : le « build » (choix des 3 emplacements + talents) fait partie du raid et du replay, enregistré par compte, vérifié par le serveur ; le jeu reste identique | Terminé (validé) |
 | 2 | Expérience : ennemis tués comptés par la simulation, expérience donnée par le serveur, niveau avec plafond selon le château, trois barres sur « Mon héros », expérience dans le verdict | Terminé (validé) |
-| 3 | Arbre de talents (écran en sphérier) avec bonus et améliorations des 3 compétences de base, points, achat, remise à zéro payante | En cours (3a faite, 3b l'écran, 3c finitions) |
+| 3 | Arbre de talents (écran en sphérier) avec bonus et améliorations des 3 compétences de base, points, achat, remise à zéro payante | En cours (3a et 3b faites, 3c finitions) |
 | 4 | Archer : catalogue à valider, puis 6 compétences (données, son, effet, icône, animation) et leurs nœuds | À faire |
 | 5 | Épéiste, comme l'étape 4 | À faire |
 | 6 | Mage, comme l'étape 4 | À faire |
@@ -76,5 +76,12 @@ Règles retenues :
 - [x] Serveur : `POST /api/heroes/:hero/talents` (acheter), `PUT /api/heroes/:hero/slots` (équiper), `POST /api/heroes/:hero/reset` (remise à zéro payante, refusée s'il n'y a rien à rendre ou pas assez d'or) ; chacune répond par le profil à jour
 - [x] Le profil donne pour chaque héros son build, ses points (gagnés et dépensés) et le prix de la remise à zéro
 - [x] Tests : graphe (connexe, liens dans les deux sens, 44 + 6), achat et refus, validation, compétence débloquée, remise à zéro, concurrence, plafond du château
-- [ ] 3b · écran
+- [x] 3b · écran (`screens/TalentScreen.vue`, `talents.css`) : l'arbre en SVG, nœuds octogonaux colorés par état (acquis, achetable, verrouillé, à venir), chemins courbes qui s'allument entre nœuds acquis (flux animé, coupé avec « Animations réduites »), halo aux couleurs du héros (cyan, vert, violet)
+  - Disposition polaire : moyeu au centre, trois bras à 120° (emplacement 1 en haut), recharge d'un côté de chaque bras et puissance de l'autre, anneaux de bonus entre les bras (`talent-layout.ts`) ; textes tirés de la définition des nœuds (`talent-text.ts`)
+  - Déplacement (glisser), zoom (molette, boutons, pincement) et « tout voir » (`talent-view.ts`, calculs purs) ; un glissement ne sélectionne pas le nœud sous le doigt
+  - Panneau de détail : à droite sur PC (340 px), feuille qui monte du bas sous 760 px ; nature, effet, coût, raison du refus (points qui manquent, nœud pas relié, compétence à venir), acheter, équiper
+  - En-tête : niveau, points à dépenser sur points gagnés, « Réinitialiser » avec confirmation (prix en or, points rendus, or qui manque)
+  - « Mon héros » : bouton « Arbre de talents » par carte, avec la pastille « N points à dépenser » ; sons de l'achat, de l'équipement, de la remise à zéro et de l'erreur
+  - Tests : disposition (positions, pas de chevauchement), vue, textes, écran (états, panneau, achat, équiper, remise à zéro, glissement, pincement, démontage), API du profil (build, points, routes d'achat)
+  - Vérifié en rendu réel (Chrome sans interface) sur ordinateur et à 500 px de large ; pas encore essayé sur un vrai téléphone
 - [ ] 3c · finitions
