@@ -2,6 +2,8 @@ import { MINER_CELLS_PER_HOUR, mineLayout } from '@pylfaur/sim'
 import type { MineLayout, MineStatus } from '@pylfaur/sim'
 import type { WorkshopInfo } from '../profile-api.ts'
 import { liveWorkshop } from '../workshop-live.ts'
+import { MapLoop, clamp01 } from './map-loop.ts'
+import type { MapLoopOptions } from './map-loop.ts'
 
 // La mine vue de dessus, en canevas 2D : une grille de cases, un escalier en haut, des mineurs qui marchent vers la prochaine case et
 // la creusent. Tout est déduit de l'état du serveur et de l'heure (`liveWorkshop`) : la carte montre exactement ce que le serveur compte.
@@ -88,8 +90,6 @@ function layoutOf(seed: number, depth: number): CachedLayout {
   cached = { seed, depth, layout, rank }
   return cached
 }
-
-const clamp01 = (n: number): number => Math.min(1, Math.max(0, n))
 
 // Où l'escalier s'ouvre : au-dessus de la case d'entrée.
 export const stairsSpot = (layout: MineLayout): Spot => ({ u: cellColumn(layout.entry, layout.side) + 0.5, v: -STAIRS_HEIGHT / 2 })
@@ -327,22 +327,13 @@ function drawMiner(ctx: CanvasRenderingContext2D, x: number, y: number, cell: nu
 
 // --- Boucle d'animation -------------------------------------------------------------------------------------------------------
 
-export interface WorkshopMapOptions {
-  reducedMotion?: boolean
-  // Horloge de l'appareil en millisecondes (temps réel), remplaçable dans les tests.
-  now?: () => number
-}
+export type WorkshopMapOptions = MapLoopOptions
 
-const FRAME_SECONDS = 1 / 30
 // Vitesse des mineurs, en cases par seconde.
 const WALK_SPEED = 3
 const APPEAR_SECONDS = 0.9
 
-// Anime le canevas. Sans contexte 2D (vieux navigateur, tests), il ne dessine rien.
-export class WorkshopMap {
-  private readonly ctx: CanvasRenderingContext2D | null
-  private readonly now: () => number
-  private reducedMotion: boolean
+export class WorkshopMap extends MapLoop {
   private workshop: WorkshopInfo | null = null
   private stock = { wood: 0, stone: 0 }
   private offset = 0
@@ -350,47 +341,20 @@ export class WorkshopMap {
   private frame: MineFrame | null = null
   private shownDepth = 0
   private appearStart = -Infinity
-  private frameId = 0
-  private lastDraw = -Infinity
   private lastTime = 0
-  private disposed = false
-  private width = 0
-  private height = 0
-  private ratio = 1
 
-  constructor(private readonly canvas: HTMLCanvasElement, options: WorkshopMapOptions = {}) {
-    this.ctx = canvas.getContext('2d')
-    this.reducedMotion = options.reducedMotion ?? false
-    this.now = options.now ?? (() => Date.now())
+  constructor(canvas: HTMLCanvasElement, options: WorkshopMapOptions = {}) {
+    super(canvas, options)
     this.resize()
   }
 
   // Nouvel état du serveur : `receivedAtMs` est l'heure de l'appareil à la réception, pour recaler l'horloge.
+  // Les mineurs ne sautent pas à leur place : ils continuent de marcher depuis où ils sont.
   setWorkshop(workshop: WorkshopInfo, stock: { wood: number; stone: number }, receivedAtMs: number = this.now()): void {
     this.workshop = workshop
     this.stock = stock
     this.offset = workshop.nowMs - receivedAtMs
-    // Les mineurs ne sautent pas à leur place : ils continuent de marcher depuis où ils sont.
-    this.stop()
-    this.draw()
-    this.schedule()
-  }
-
-  resize(): void {
-    this.width = this.canvas.clientWidth || 300
-    this.height = this.canvas.clientHeight || 300
-    this.ratio = Math.min(window.devicePixelRatio || 1, 2)
-    this.canvas.width = Math.round(this.width * this.ratio)
-    this.canvas.height = Math.round(this.height * this.ratio)
-    this.draw(true)
-  }
-
-  setReducedMotion(reduced: boolean): void {
-    if (reduced === this.reducedMotion || this.disposed) return
-    this.reducedMotion = reduced
-    this.stop()
-    this.draw(true)
-    this.schedule()
+    this.restart()
   }
 
   // Ce que la carte montre en ce moment, pour les tests.
@@ -398,16 +362,12 @@ export class WorkshopMap {
     return this.frame
   }
 
-  dispose(): void {
-    if (this.disposed) return
-    this.disposed = true
-    this.stop()
+  protected ready(): boolean {
+    return this.workshop !== null
   }
 
-  // `snap` : les mineurs sont placés tout de suite à leur but (redimensionnement, descente, animations réduites, première image).
-  private draw(snap = false): void {
-    if (!this.ctx || this.disposed || !this.workshop) return
-    const seconds = this.now() / 1000
+  protected render(ctx: CanvasRenderingContext2D, seconds: number, snap: boolean): void {
+    if (!this.workshop) return
     const dt = Math.min(0.1, Math.max(0, seconds - this.lastTime))
     this.lastTime = seconds
     const frame = mineFrame(this.workshop, this.stock, this.now() + this.offset)
@@ -420,7 +380,7 @@ export class WorkshopMap {
     }
     this.frame = frame
 
-    const instant = snap || this.reducedMotion || this.positions.length !== frame.miners.length
+    const instant = snap || this.positions.length !== frame.miners.length
     this.positions = frame.miners.map((miner, i) => {
       const from = this.positions[i]
       if (instant || !from) return { ...miner.goal }
@@ -433,27 +393,7 @@ export class WorkshopMap {
 
     const appear = this.reducedMotion ? 1 : clamp01((seconds - this.appearStart) / APPEAR_SECONDS)
     const geometry = mineGeometry(this.width, this.height, frame.layout.side)
-    this.ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0)
-    drawMine(this.ctx, frame, geometry, this.width, this.height, { time: this.reducedMotion ? 0 : seconds, positions: this.positions, appear })
-  }
-
-  private schedule(): void {
-    if (this.disposed || this.reducedMotion || !this.ctx || !this.workshop) return
-    this.frameId = requestAnimationFrame(this.loop)
-  }
-
-  private stop(): void {
-    if (this.frameId !== 0) cancelAnimationFrame(this.frameId)
-    this.frameId = 0
-  }
-
-  private readonly loop = (): void => {
-    this.frameId = 0
-    const seconds = this.now() / 1000
-    if (seconds - this.lastDraw >= FRAME_SECONDS) {
-      this.lastDraw = seconds
-      this.draw()
-    }
-    this.schedule()
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0)
+    drawMine(ctx, frame, geometry, this.width, this.height, { time: this.reducedMotion ? 0 : seconds, positions: this.positions, appear })
   }
 }

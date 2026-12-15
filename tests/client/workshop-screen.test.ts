@@ -10,6 +10,7 @@ import { WORKSHOP, WORKSHOP_NOW } from './profile-fixture.ts'
 let canvas: ReturnType<typeof installFakeCanvas>
 beforeEach(() => {
   canvas = installFakeCanvas()
+  localStorage.clear()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -164,60 +165,164 @@ describe('WorkshopScreen : jauge de niveau', () => {
   })
 })
 
-describe('WorkshopScreen : mine et clairière', () => {
-  const production = (wrapper: ReturnType<typeof show>, fact: string) => text(wrapper, `[data-test="production"] [data-fact="${fact}"]`)
+describe('WorkshopScreen : mine, clairière et entrepôt', () => {
+  const fact = (wrapper: ReturnType<typeof show>, name: string) => text(wrapper, `[data-fact="${name}"]`)
+  const open = async (wrapper: ReturnType<typeof show>, tab: 'mine' | 'clearing' | 'warehouse') => wrapper.get(`[data-tab="${tab}"]`).trigger('click')
 
-  test('travailleurs, production par heure, grille et entrepôt', () => {
+  test('trois onglets, la mine d’abord ; un seul lieu à la fois', async () => {
+    const wrapper = show(profile())
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Mine', 'Clairière', 'Entrepôt'])
+    expect(wrapper.get('[data-tab="mine"]').attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-test="zone-mine"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="zone-clearing"]').exists()).toBe(false)
+    await open(wrapper, 'clearing')
+    expect(wrapper.get('[data-tab="clearing"]').attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-test="zone-mine"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="zone-clearing"]').exists()).toBe(true)
+    await open(wrapper, 'warehouse')
+    expect(wrapper.find('[data-test="zone-warehouse"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('chaque lieu n’a que sa carte : une seule boucle d’animation à la fois, libérée au changement d’onglet', async () => {
+    const wrapper = show(profile())
+    expect(canvas.pending()).toBe(1)
+    await open(wrapper, 'clearing')
+    expect(canvas.pending()).toBe(1)
+    expect(wrapper.find('[data-test="map-clearing"] canvas').exists()).toBe(true)
+    await open(wrapper, 'warehouse')
+    expect(canvas.pending()).toBe(0)
+    expect(wrapper.find('canvas').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('mine : mineurs, production par heure, grille', () => {
     const wrapper = show(profile({ level: 1, workshop: WORKSHOP }))
-    expect(production(wrapper, 'miners')).toContain('1 / 3 mineurs · 8 pierre par heure')
-    expect(production(wrapper, 'lumberjacks')).toContain('1 / 2 bûcherons · 6 bois par heure')
-    expect(production(wrapper, 'mine')).toBe('Profondeur 1 : 10 / 36 cases creusées')
-    expect(production(wrapper, 'warehouse')).toContain('Entrepôt niveau 1 : 400 de chaque ressource au plus')
+    expect(fact(wrapper, 'miners')).toContain('1 / 3 mineurs · 8 pierre par heure')
+    expect(fact(wrapper, 'mine')).toBe('Profondeur 1 : 10 / 36 cases creusées')
+    wrapper.unmount()
+  })
+
+  test('clairière : bûcherons et production par heure', async () => {
+    const wrapper = show(profile({ level: 1, workshop: WORKSHOP }))
+    await open(wrapper, 'clearing')
+    expect(fact(wrapper, 'lumberjacks')).toContain('1 / 2 bûcherons · 6 bois par heure')
+    expect(text(wrapper, '[data-test="eta-lumber"]')).toBe('6 bois par heure : les arbres repoussent à mesure.')
+    wrapper.unmount()
+  })
+
+  test('sans bûcheron, la clairière le dit', async () => {
+    const wrapper = show(profile({ workshop: { ...WORKSHOP, lumberjacks: 0, woodPerHour: 0 } }))
+    await open(wrapper, 'clearing')
+    expect(text(wrapper, '[data-test="eta-lumber"]')).toBe('Sans bûcheron, aucun arbre ne tombe.')
+    wrapper.unmount()
   })
 
   test('embaucher : le bouton affiche le prix et envoie le type ; sans l’or, il est grisé', async () => {
     const rich = show(profile({ gold: 500, workshop: WORKSHOP }))
     expect(rich.get('[data-action="hire-miner"]').text()).toBe('+1 · 120 or')
     await rich.get('[data-action="hire-miner"]').trigger('click')
+    await open(rich, 'clearing')
     await rich.get('[data-action="hire-lumberjack"]').trigger('click')
     expect(rich.emitted('hire')).toEqual([['miner'], ['lumberjack']])
+    rich.unmount()
     const poor = show(profile({ gold: 99, workshop: WORKSHOP }))
     expect(poor.get('[data-action="hire-miner"]').attributes('disabled')).toBeDefined()
+    await open(poor, 'clearing')
     expect(poor.get('[data-action="hire-lumberjack"]').attributes('disabled')).toBeDefined()
+    poor.unmount()
   })
 
-  test('plus de bouton quand le niveau du château n’autorise plus de travailleur', () => {
+  test('plus de bouton quand le niveau du château n’autorise plus de travailleur', async () => {
     const full = show(profile({ workshop: { ...WORKSHOP, minerPrice: null, lumberjackPrice: null } }))
     expect(full.find('[data-action="hire-miner"]').exists()).toBe(false)
+    await open(full, 'clearing')
     expect(full.find('[data-action="hire-lumberjack"]').exists()).toBe(false)
+    full.unmount()
   })
 
   test('la descente n’apparaît que quand la grille est finie ; elle coûte de l’or', async () => {
     expect(show(profile()).find('[data-action="descend"]').exists()).toBe(false)
     const finished = { ...WORKSHOP, mine: { ...WORKSHOP.mine, dug: 36, status: 'finished' as const } }
     const wrapper = show(profile({ gold: 150, workshop: finished }))
-    expect(production(wrapper, 'mine')).toContain('grille finie, les mineurs attendent')
+    expect(fact(wrapper, 'mine')).toContain('grille finie, les mineurs attendent')
     expect(wrapper.get('[data-action="descend"]').text()).toBe('Descendre · 100 or')
     await wrapper.get('[data-action="descend"]').trigger('click')
     expect(wrapper.emitted('descend')).toHaveLength(1)
     expect(show(profile({ gold: 99, workshop: finished })).get('[data-action="descend"]').attributes('disabled')).toBeDefined()
   })
 
-  test('un entrepôt plein est dit ; agrandir envoie la demande', async () => {
-    const full = { ...WORKSHOP, mine: { ...WORKSHOP.mine, status: 'full' as const } }
-    const wrapper = show(profile({ gold: 400, workshop: full }))
-    expect(production(wrapper, 'mine')).toContain('entrepôt plein')
+  test('entrepôt : deux jauges et la capacité ; agrandir envoie la demande', async () => {
+    const wrapper = show(profile({ gold: 1000, wood: 200, stone: 600, workshop: { ...WORKSHOP, warehouse: { level: 1, cap: 400, nextCap: 800, price: 300 } } }))
+    await open(wrapper, 'warehouse')
+    expect(text(wrapper, '[data-test="zone-warehouse"] h3')).toBe('L’entrepôt · niveau 1')
+    // 600 de pierre dans un entrepôt de 400 (butin d'un raid) : la jauge est pleine, pas au-delà.
+    expect(wrapper.get('[data-fact="gauge-wood"] .gauge-fill').attributes('style')).toContain('width: 50%')
+    expect(wrapper.get('[data-fact="gauge-stone"] .gauge-fill').attributes('style')).toContain('width: 100%')
+    expect(fact(wrapper, 'gauge-wood')).toContain('200 / 400')
+    expect(wrapper.get('[data-fact="gauge-wood"] [role="progressbar"]').attributes('aria-valuemax')).toBe('400')
     expect(wrapper.get('[data-action="warehouse"]').text()).toBe('800 · 300 or')
     await wrapper.get('[data-action="warehouse"]').trigger('click')
     expect(wrapper.emitted('warehouse')).toHaveLength(1)
+    wrapper.unmount()
   })
 
-  test('entrepôt au maximum : plus de bouton ; action en cours : tout est grisé', () => {
+  test('entrepôt au maximum : plus de bouton ; action en cours : tout est grisé', async () => {
     const top = { ...WORKSHOP, warehouse: { level: 10, cap: 13000, nextCap: null, price: null } }
-    expect(show(profile({ workshop: top })).find('[data-action="warehouse"]').exists()).toBe(false)
+    const maxed = show(profile({ workshop: top }))
+    await open(maxed, 'warehouse')
+    expect(maxed.find('[data-action="warehouse"]').exists()).toBe(false)
+    maxed.unmount()
     const busy = show(profile({ gold: 99999, workshop: WORKSHOP }), { busy: true })
     expect(busy.get('[data-action="hire-miner"]').attributes('disabled')).toBeDefined()
+    await open(busy, 'warehouse')
     expect(busy.get('[data-action="warehouse"]').attributes('disabled')).toBeDefined()
+    busy.unmount()
+  })
+})
+
+describe('WorkshopScreen : visite et entrepôt vide de production', () => {
+  test('sans bûcheron ni mineur au travail, l’entrepôt dit que rien ne le remplit', async () => {
+    const idle = { ...WORKSHOP, lumberjacks: 0, woodPerHour: 0, mine: { ...WORKSHOP.mine, dug: 36, status: 'finished' as const } }
+    const wrapper = show({ ...profile(), wood: 0, stone: 0, workshop: idle })
+    await wrapper.get('[data-tab="warehouse"]').trigger('click')
+    expect(text(wrapper, '[data-test="eta-none"]')).toBe('Rien ne remplit ton entrepôt pour l’instant.')
+    wrapper.unmount()
+  })
+
+  test('une première visite n’annonce rien, et retient ce qu’elle a vu en partant', () => {
+    const wrapper = show(profile({ wood: 100, stone: 50 }))
+    expect(wrapper.find('[data-test="summary"]').exists()).toBe(false)
+    wrapper.unmount()
+    expect(JSON.parse(localStorage.getItem('pylfaur.workshop-visit.alice')!)).toMatchObject({ wood: 100, stone: 50 })
+  })
+
+  test('une visite suivante annonce ce qui a été produit entre-temps', async () => {
+    localStorage.setItem('pylfaur.workshop-visit.alice', JSON.stringify({ at: Date.now() - 7 * 3_600_000, wood: 60, stone: 40 }))
+    const wrapper = show(profile({ wood: 100, stone: 50 }))
+    await nextTick()
+    expect(text(wrapper, '[data-test="summary"]')).toMatch(/^Depuis ta dernière visite, il y a 7 h 0[01] : \+40 bois et \+10 pierre\.$/)
+    wrapper.unmount()
+  })
+
+  test('revenir tout de suite, ou n’avoir rien gagné : pas d’annonce', async () => {
+    localStorage.setItem('pylfaur.workshop-visit.alice', JSON.stringify({ at: Date.now() - 60_000, wood: 0, stone: 0 }))
+    const quick = show(profile({ wood: 100, stone: 50 }))
+    await nextTick()
+    expect(quick.find('[data-test="summary"]').exists()).toBe(false)
+    quick.unmount()
+    localStorage.setItem('pylfaur.workshop-visit.alice', JSON.stringify({ at: Date.now() - 5 * 3_600_000, wood: 500, stone: 500 }))
+    const spent = show(profile({ wood: 100, stone: 50 }))
+    await nextTick()
+    expect(spent.find('[data-test="summary"]').exists()).toBe(false)
+    spent.unmount()
+  })
+
+  test('quitter la page retient aussi les stocks', () => {
+    const wrapper = show(profile({ wood: 70, stone: 30 }))
+    window.dispatchEvent(new Event('pagehide'))
+    expect(JSON.parse(localStorage.getItem('pylfaur.workshop-visit.alice')!)).toMatchObject({ wood: 70, stone: 30 })
+    wrapper.unmount()
   })
 })
 
@@ -229,8 +334,8 @@ describe('WorkshopScreen : la mine en direct', () => {
 
   test('la carte de la mine est dessinée dès l’ouverture', () => {
     const wrapper = show(profile())
-    expect(wrapper.find('[data-test="map"] canvas').exists()).toBe(true)
-    expect(text(wrapper, '[data-test="mine"] h3')).toBe('La mine · profondeur 1')
+    expect(wrapper.find('[data-test="map-mine"] canvas').exists()).toBe(true)
+    expect(text(wrapper, '[data-test="zone-mine"] h3')).toBe('La mine · profondeur 1')
     expect(canvas.context.calls.length).toBeGreaterThan(0)
     expect(canvas.pending()).toBe(1)
     wrapper.unmount()
@@ -268,12 +373,14 @@ describe('WorkshopScreen : la mine en direct', () => {
     wrapper.unmount()
   })
 
-  test('ce qui est annoncé : grille finie dans…, entrepôt plein de bois dans…', () => {
+  test('ce qui est annoncé : grille finie dans…, entrepôt plein de bois dans…', async () => {
     fakeTime(WORKSHOP_NOW)
     const wrapper = show(profile({ wood: 0 }))
     expect(at(wrapper, '[data-test="eta-mine"]')).toBe('Grille finie dans 6 h 30.') // 26 cases à 4 par heure
-    expect(at(wrapper, '[data-test="eta-wood"]')).toBe('Entrepôt plein de bois dans 133 h 20.')
     expect(wrapper.find('[data-test="eta-stone"]').exists()).toBe(false) // la grille finit avant de remplir l’entrepôt
+    await wrapper.get('[data-tab="warehouse"]').trigger('click')
+    expect(at(wrapper, '[data-test="eta-wood"]')).toBe('Entrepôt plein de bois dans 133 h 20.')
+    expect(wrapper.find('[data-test="eta-none"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
