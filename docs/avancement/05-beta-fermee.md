@@ -155,7 +155,7 @@ Pas jugé nécessaire par l'utilisateur.
 - [ ] Relecture des textes par l'utilisateur
 
 
-### 5h · Retours des joueurs et page admin (plan validé par l'utilisateur ; fait, à essayer)
+### 5h · Retours des joueurs et page admin (validée par l'utilisateur)
 
 Les amis qui testent n'ont aujourd'hui aucun moyen de remonter un bug ou une idée dans le jeu. Cette sous-étape ajoute un formulaire de retour pour les joueurs et une page d'administration pour les lire et les trier. **Plan validé tel qu'écrit (sous-étapes 5h-1 à 5h-3) ; les options de la table ci-dessous ne sont pas faites, à choisir plus tard.**
 
@@ -170,7 +170,7 @@ Les amis qui testent n'ont aujourd'hui aucun moyen de remonter un bug ou une id�
 #### Détail du plan
 
 - **Formulaire de retour** ouvert depuis le menu (icône à côté du « ? » et de l'engrenage), dans la même direction artistique « citadelle » que les autres modales : plaque de métal à coins coupés, lueurs rouges, icônes SVG, bandeaux `Banner.vue` pour les erreurs et la confirmation.
-- Un retour = une **catégorie** (Bug, Idée, Équilibrage, Autre) + un **message** (10 à 1 000 caractères) + un **contexte joint automatiquement** (case cochée par défaut, décochable) : écran d'où il est envoyé, tactile ou souris, taille d'écran, version du client, niveau, héros. Pas d'adresse IP, pas d'e-mail, rien de plus que ce qui sert à reproduire un bug.
+- Un retour = une **catégorie** (Bug, Idée, Équilibrage, Autre) + un **message** (10 à 1 000 caractères) + un **contexte toujours joint** (décision de l'utilisateur : ni case à cocher ni liste affichée dans la fenêtre d'avis, tout part en silence) : tactile ou souris, taille d'écran, version du client, niveau, héros. **Pas d'écran d'origine** : le formulaire s'ouvre toujours depuis le menu, le joueur précise dans son message où il était. Pas d'adresse IP, pas d'e-mail, rien de plus que ce qui sert à reproduire un bug.
 - **Quota** : 5 retours par jour et par compte, pas deux messages identiques d'affilée (comme les quotas de raid, l'horloge reste injectée pour les tests).
 - **Page admin** réservée au compte admin, avec un bouton dans le menu visible seulement pour eux (pastille avec le nombre de retours non traités). Vérification **toujours côté serveur** : cacher le bouton n'est pas une protection.
 - Sur chaque retour, l'admin peut **Valider** ou **Supprimer** (la carte disparaît, une barre « Supprimé · Annuler » reste 3 secondes ; sans annulation, la suppression part au serveur). Filtres : Nouveaux · Validés · Tous, et par catégorie.
@@ -188,7 +188,7 @@ Les amis qui testent n'ont aujourd'hui aucun moyen de remonter un bug ou une id�
 - [x] Tests (`tests/server/feedback.test.ts`) : création, validation des champs, quota par jour, droits (joueur simple refusé sur les trois routes admin), valider, supprimer, pastille
 
 **5h-2 · Formulaire joueur**
-- [x] `components/FeedbackModal.vue` : choix de catégorie en pastilles, zone de texte avec compteur de caractères, case « joindre les infos techniques » avec l'aperçu de ce qui sera envoyé, envoi, confirmation « Merci, c'est transmis »
+- [x] `components/FeedbackModal.vue` : choix de catégorie en pastilles, zone de texte avec compteur de caractères, infos techniques toujours envoyées, sans rien afficher ni demander, envoi, confirmation « Merci, c'est transmis »
 - [x] `client/src/feedback-context.ts` : fabrique le contexte (fonction pure, testable)
 - [x] Bouton dans `MenuScreen.vue` (icône à côté du « ? » et de l'engrenage) ; sons existants (clic, `publish` à l'envoi, `error` au refus)
 - [x] Tactile : zone de texte et boutons utilisables avec le clavier du téléphone ouvert, cibles ≥ 48 px
@@ -225,5 +225,5 @@ Ma suggestion pour rester dans une étape courte : 5h-1 à 5h-3 telles que décr
 5. Téléphone : formulaire et page admin lisibles, clavier ouvert sans masquer le bouton d'envoi.
 
 #### Points ouverts
-- Aucun bloquant. Reste à valider le plan complet, avec ou sans les options peu coûteuses suggérées (note interne, statut « refusé », export).
+- Aucun bloquant. L'utilisateur a validé 5h avec trois changements au plan : pas de case à cocher (le contexte part toujours), rien d'affiché à ce sujet dans la fenêtre, et pas d'écran d'origine dans le contexte. Les options peu coûteuses (note interne, statut « refusé », export) ne sont pas faites.
 - Mise en ligne : après le code, ajouter `ADMIN_USERNAMES=OverAngelix` côté VPS (par SSH), puis vérifier le bouton admin en production.
