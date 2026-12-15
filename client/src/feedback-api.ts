@@ -26,14 +26,14 @@ const json = { 'content-type': 'application/json' }
 // Envoie un retour. Un refus (message trop court, quota de 5 par jour, doublon) est une ApiError dont le message dit quoi faire.
 export async function sendFeedback(
   token: string,
-  feedback: { category: FeedbackCategory; message: string; context: FeedbackContext | null },
+  feedback: { category: FeedbackCategory; message: string; context: FeedbackContext },
   fetchImpl: FetchFn = defaultFetch,
 ): Promise<void> {
   const { category, message, context } = feedback
   await callApi(fetchImpl, '/api/feedback', {
     method: 'POST',
     headers: { ...json, ...bearer(token) },
-    body: JSON.stringify({ category, message, ...(context ? { context } : {}) }),
+    body: JSON.stringify({ category, message, context }),
   })
 }
 

@@ -13,26 +13,20 @@ function fakeFetch(status: number, body: unknown, capture?: Capture): typeof fet
   }) as typeof fetch
 }
 
-const item = { id: 'a1', username: 'alice', category: 'bug', message: 'Un bug.', context: { screen: 'menu' }, status: 'new', createdAt: '2026-06-01T12:00:00.000Z', handledAt: null }
+const item = { id: 'a1', username: 'alice', category: 'bug', message: 'Un bug.', context: { input: 'mouse' }, status: 'new', createdAt: '2026-06-01T12:00:00.000Z', handledAt: null }
 
 describe('sendFeedback', () => {
   test('envoie catégorie, message et contexte avec le jeton', async () => {
     const capture: Capture = {}
-    await sendFeedback('tok', { category: 'idea', message: 'Une idée.', context: { screen: 'menu', input: 'touch', width: 390, height: 844, version: '0.1.0' } }, fakeFetch(201, { id: 'x' }, capture))
+    await sendFeedback('tok', { category: 'idea', message: 'Une idée.', context: { input: 'touch', width: 390, height: 844, version: '0.1.0' } }, fakeFetch(201, { id: 'x' }, capture))
     expect(capture.url).toBe('/api/feedback')
     expect(capture.init?.method).toBe('POST')
     expect(capture.init?.headers).toEqual({ 'content-type': 'application/json', authorization: 'Bearer tok' })
-    expect(JSON.parse(capture.init?.body as string)).toEqual({ category: 'idea', message: 'Une idée.', context: { screen: 'menu', input: 'touch', width: 390, height: 844, version: '0.1.0' } })
-  })
-
-  test('sans contexte joint, le champ n’est pas envoyé', async () => {
-    const capture: Capture = {}
-    await sendFeedback('tok', { category: 'bug', message: 'Un bug.', context: null }, fakeFetch(201, { id: 'x' }, capture))
-    expect(Object.keys(JSON.parse(capture.init?.body as string))).toEqual(['category', 'message'])
+    expect(JSON.parse(capture.init?.body as string)).toEqual({ category: 'idea', message: 'Une idée.', context: { input: 'touch', width: 390, height: 844, version: '0.1.0' } })
   })
 
   test.each([[400, 'Trop court'], [429, 'Déjà 5 retours aujourd’hui'], [409, 'Même message']])('refus %i : le message du serveur est gardé', async (status, error) => {
-    const refused = await sendFeedback('tok', { category: 'bug', message: 'x', context: null }, fakeFetch(status, { error })).catch((e) => e)
+    const refused = await sendFeedback('tok', { category: 'bug', message: 'x', context: { input: 'mouse', width: 1, height: 1, version: '0.1.0' } }, fakeFetch(status, { error })).catch((e) => e)
     expect(refused).toBeInstanceOf(ApiError)
     expect(refused.message).toBe(error)
     expect(refused.status).toBe(status)

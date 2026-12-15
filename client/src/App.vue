@@ -364,7 +364,7 @@ function openFeedback(): void {
   feedbackOpen.value = true
 }
 
-async function submitFeedback(feedback: { category: FeedbackCategory; message: string; context: FeedbackContext | null }): Promise<void> {
+async function submitFeedback(feedback: { category: FeedbackCategory; message: string; context: FeedbackContext }): Promise<void> {
   if (feedbackBusy.value) return
   feedbackBusy.value = true
   feedbackError.value = undefined
@@ -619,7 +619,6 @@ async function raidCastle(id: string): Promise<void> {
   <TutorialModal v-if="tutorialOpen && session" @close="closeTutorial" />
   <FeedbackModal
     v-if="feedbackOpen && session"
-    :screen="screen"
     :level="profile?.level"
     :hero="profile?.hero"
     :busy="feedbackBusy"

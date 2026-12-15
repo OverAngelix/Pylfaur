@@ -2,23 +2,22 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { FEEDBACK_CATEGORIES, FEEDBACK_MAX, FEEDBACK_MIN } from '../feedback-api.ts'
 import type { FeedbackCategory } from '../feedback-api.ts'
-import { buildFeedbackContext, currentDevice, describeContext } from '../feedback-context.ts'
+import { buildFeedbackContext, currentDevice } from '../feedback-context.ts'
 import type { FeedbackContext } from '../feedback-context.ts'
 import Banner from './Banner.vue'
 import Icon from '../ui/Icon.vue'
 
-// Formulaire de retour : une catégorie, un message, et si le joueur le veut les infos techniques qui aident à reproduire un bug (il voit
-// exactement ce qui part). L'envoi est fait par l'appelant ; `busy`, `error` et `done` disent où il en est.
-const props = defineProps<{ screen: string; level?: number; hero?: string; busy?: boolean; error?: string; done?: boolean }>()
-const emit = defineEmits<{ close: []; submit: [feedback: { category: FeedbackCategory; message: string; context: FeedbackContext | null }] }>()
+// Formulaire de retour : une catégorie et un message. Les infos techniques qui aident à reproduire un bug partent toujours avec, sans rien
+// afficher ni demander (voir `feedback-context.ts`) ; l'écran n'en fait pas partie, le joueur le précise dans son message.
+// L'envoi est fait par l'appelant ; `busy`, `error` et `done` disent où il en est.
+const props = defineProps<{ level?: number; hero?: string; busy?: boolean; error?: string; done?: boolean }>()
+const emit = defineEmits<{ close: []; submit: [feedback: { category: FeedbackCategory; message: string; context: FeedbackContext }] }>()
 
 const category = ref<FeedbackCategory>('bug')
 const message = ref('')
-const attach = ref(true)
 const field = ref<HTMLTextAreaElement | null>(null)
 
-const context = buildFeedbackContext({ screen: props.screen, level: props.level, hero: props.hero, ...currentDevice() })
-const preview = describeContext(context)
+const context = buildFeedbackContext({ level: props.level, hero: props.hero, ...currentDevice() })
 
 const length = computed(() => message.value.trim().length)
 const tooShort = computed(() => length.value < FEEDBACK_MIN)
@@ -27,7 +26,7 @@ const hint = computed(() => (tooShort.value ? `Encore ${FEEDBACK_MIN - length.va
 
 function send(): void {
   if (!canSend.value) return
-  emit('submit', { category: category.value, message: message.value.trim(), context: attach.value ? context : null })
+  emit('submit', { category: category.value, message: message.value.trim(), context })
 }
 
 function key(event: KeyboardEvent): void {
@@ -80,15 +79,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
           ></textarea>
           <span class="feedback-count" data-test="count"><span class="feedback-hint" data-test="hint">{{ hint }}</span><span>{{ message.length }} / {{ FEEDBACK_MAX }}</span></span>
         </label>
-
-        <label class="feedback-attach">
-          <input v-model="attach" type="checkbox" data-test="attach" />
-          <span>Joindre les infos techniques</span>
-        </label>
-        <ul v-if="attach" class="feedback-preview" data-test="preview">
-          <li v-for="line in preview" :key="line">{{ line }}</li>
-        </ul>
-        <p v-else class="feedback-note">Rien d’autre que ton message ne sera envoyé.</p>
 
         <Banner v-if="error" kind="error" data-test="error">{{ error }}</Banner>
 

@@ -5,7 +5,7 @@ import type { FeedbackItem } from '../../client/src/feedback-api.ts'
 
 const NOW = new Date('2026-06-01T12:00:00.000Z')
 const item = (over: Partial<FeedbackItem> = {}): FeedbackItem => ({
-  id: 'a1', username: 'alice', category: 'bug', message: 'Le bouton Descendre ne répond pas.', context: { screen: 'workshop', input: 'touch', width: 390, height: 844, version: '0.1.0', level: 3, hero: 'mage' },
+  id: 'a1', username: 'alice', category: 'bug', message: 'Le bouton Descendre ne répond pas.', context: { input: 'touch', width: 390, height: 844, version: '0.1.0', level: 3, hero: 'mage' },
   status: 'new', createdAt: '2026-06-01T09:00:00.000Z', handledAt: null, ...over,
 })
 const items = [

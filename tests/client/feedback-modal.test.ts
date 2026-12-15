@@ -5,7 +5,7 @@ import { CLIENT_VERSION } from '../../client/src/feedback-context.ts'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const open = (props: Record<string, unknown> = {}) => mount(FeedbackModal, { props: { screen: 'menu', level: 3, hero: 'mage', ...props }, attachTo: document.body })
+const open = (props: Record<string, unknown> = {}) => mount(FeedbackModal, { props: { level: 3, hero: 'mage', ...props }, attachTo: document.body })
 const write = async (wrapper: ReturnType<typeof open>, text: string) => wrapper.get('textarea').setValue(text)
 
 describe('FeedbackModal', () => {
@@ -40,7 +40,7 @@ describe('FeedbackModal', () => {
     wrapper.unmount()
   })
 
-  test('envoyer : catégorie, message sans espaces autour, et contexte joint par défaut', async () => {
+  test('envoyer : catégorie, message sans espaces autour, et toujours le contexte', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     const wrapper = open()
     await wrapper.get('[data-category="idea"]').trigger('click')
@@ -49,28 +49,24 @@ describe('FeedbackModal', () => {
     const [[sent]] = wrapper.emitted('submit') as unknown as [[{ category: string; message: string; context: Record<string, unknown> }]]
     expect(sent.category).toBe('idea')
     expect(sent.message).toBe('Plus de pièges, svp.')
-    expect(sent.context).toEqual({ screen: 'menu', input: 'touch', width: window.innerWidth, height: window.innerHeight, version: CLIENT_VERSION, level: 3, hero: 'mage' })
+    expect(sent.context).toEqual({ input: 'touch', width: window.innerWidth, height: window.innerHeight, version: CLIENT_VERSION, level: 3, hero: 'mage' })
     wrapper.unmount()
   })
 
-  test('les infos jointes sont montrées telles qu’elles partiront ; décochées, rien ne part', async () => {
+  test('ni case à cocher ni liste d’infos techniques : elles partent sans rien afficher', () => {
     const wrapper = open()
-    const lines = wrapper.findAll('[data-test="preview"] li').map((li) => li.text())
-    expect(lines[0]).toBe('Écran : menu')
-    expect(lines).toContain('Niveau du château : 3')
-    expect(lines).toContain('Héros : Mage')
-    await wrapper.get('[data-test="attach"]').setValue(false)
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="preview"]').exists()).toBe(false)
-    await write(wrapper, 'Un message sans contexte.')
-    await wrapper.get('[data-action="send"]').trigger('click')
-    const [[sent]] = wrapper.emitted('submit') as unknown as [[{ context: unknown }]]
-    expect(sent.context).toBeNull()
+    expect(wrapper.text()).not.toMatch(/Appareil|Version du jeu|Niveau du château|Héros|techniques/)
     wrapper.unmount()
   })
 
-  test('sans niveau ni héros connus, ils ne sont pas annoncés', () => {
+  test('sans niveau ni héros connus, le contexte n’en a pas', async () => {
     const wrapper = open({ level: undefined, hero: undefined })
-    expect(wrapper.findAll('[data-test="preview"] li').map((li) => li.text()).join('|')).not.toMatch(/Niveau|Héros/)
+    await write(wrapper, 'Un message assez long.')
+    await wrapper.get('[data-action="send"]').trigger('click')
+    const [[sent]] = wrapper.emitted('submit') as unknown as [[{ context: Record<string, unknown> }]]
+    expect(Object.keys(sent.context).sort()).toEqual(['height', 'input', 'version', 'width'])
     wrapper.unmount()
   })
 
