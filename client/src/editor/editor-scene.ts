@@ -1,5 +1,5 @@
 import {
-  AmbientLight, AnimationMixer, BoxGeometry, BufferGeometry, Color, DirectionalLight, EdgesGeometry, Group, InstancedMesh, LineBasicMaterial,
+  AmbientLight, AnimationMixer, Box3, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, EdgesGeometry, Group, InstancedMesh, LineBasicMaterial,
   LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Scene,
 } from 'three'
 import type { Material, Object3D, Texture } from 'three'
@@ -22,6 +22,15 @@ import type { ViewMode } from './view.ts'
 export const TILT_WALL_SCALE = 0.45
 // Gardiens et héros posés, grossis en 3D pour qu'on les repère d'un coup d'œil dans le château.
 export const PLACED_SCALE = 1.25
+const WALL_DIM = 0.32
+const MAX_SLOTS = 32
+
+// Éclaircit une couleur d'une part de ce qui lui manque pour être blanche, calculé sur les teintes affichées (sRGB).
+function lighter(color: Color, share: number): number {
+  const mix = (channel: number) => Math.round((channel + (1 - channel) * share) * 255)
+  const { r, g, b } = color.clone().convertLinearToSRGB()
+  return (mix(r) << 16) | (mix(g) << 8) | mix(b)
+}
 
 // Pièges montrés déclenchés (vue 3D), pour qu'on les reconnaisse ; le brasier sans ses flammes, qui cacheraient ses voisins.
 function editorTrap(models: ModelSet, kind: TrapKind): BakedPart[] {
@@ -50,10 +59,15 @@ export class EditorScene {
   readonly ghostPlus: InstancedMesh
   // Course des lames (une case de part et d'autre, sauf contre un mur) : un rail au sol sous leur jeton.
   readonly rails: { h: InstancedMesh; v: InstancedMesh }
-  // Les cases que brûle un brasier, au-delà de la sienne (un voile rouge et le contour de l'ensemble), en vue de dessus comme en 3D.
+  // Les cases que brûle un brasier, au-delà de la sienne, murs compris (un voile rouge et le contour de l'ensemble), en vue de dessus comme en 3D.
   readonly fireZone: { fill: InstancedMesh; edge: InstancedMesh }
   // Vue 3D : une plaque colorée et son liseré sous chaque gardien (violet) et sous le héros (sa couleur).
   readonly standMarks: { fill: InstancedMesh; edge: InstancedMesh }
+  // Emplacements de salle encore vides : une plaque un peu plus claire que le fond et son cadre, pour qu'on voie où bâtir.
+  readonly emptySlots: { fill: InstancedMesh; frame: InstancedMesh }
+  // Quadrillage discret sur le sol des salles posées, pour compter les cases.
+  readonly grid: LineSegments
+  private readonly wallHeight: number
   // Jeton du héros sur la case de départ.
   readonly startMarker: Group
   readonly treasureMarker: Object3D
@@ -81,6 +95,7 @@ export class EditorScene {
     const hero = heroId
     const max = width * height
     this.modelled = models !== null
+    this.wallHeight = models ? new Box3().setFromObject(models.wall.root).max.y : 1
     this.scene.background = new Color(models ? GAME_MOOD.background : COLORS.background)
     this.scene.add(new AmbientLight(models ? GAME_MOOD.ambient.color : 0xffffff, models ? GAME_MOOD.ambient.intensity : 1.4))
     const sun = new DirectionalLight(models ? GAME_MOOD.sun.color : 0xffffff, models ? GAME_MOOD.sun.intensity : 2.2)
@@ -103,7 +118,14 @@ export class EditorScene {
       for (const follower of meshes.slice(1)) this.followers.push([meshes[0]!, follower])
       return meshes[0]!
     }
-    this.walls = models ? fromModel(bakeParts(models.wall.root)) : instanced(new BoxGeometry(1, 1, 1), COLORS.wall)
+    // Les murs du jeu, un ton plus sombre : ils ne doivent pas écraser ce qu'on pose entre eux.
+    const dimmed = (part: BakedPart): BakedPart => {
+      const material = part.material.clone()
+      if ('color' in material) (material.color as Color).multiplyScalar(WALL_DIM)
+      this.disposables.push(material)
+      return { geometry: part.geometry, material }
+    }
+    this.walls = models ? fromModel(bakeParts(models.wall.root).map(dimmed)) : instanced(new BoxGeometry(1, 1, 1), COLORS.wall)
     // Le sol reste en aplats : ses teintes disent la salle, la salle désignée et le départ.
     this.floor = instanced(new BoxGeometry(1, 0.1, 1), 0xffffff)
     // Les murs payants gardent leur teinte à part.
@@ -152,6 +174,21 @@ export class EditorScene {
       fill: zone(new BoxGeometry(1, 0.004, 1).translate(0, 0.016, 0), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }), max),
       edge: zone(new BoxGeometry(1.08, 0.008, 0.08).translate(0, 0.026, 0), new MeshBasicMaterial({ color: 0xffffff }), max * 4),
     }
+    const background = new Color(models ? GAME_MOOD.background : COLORS.background)
+    const plate = lighter(background, 0.07)
+    const frame = lighter(background, 0.3)
+    this.emptySlots = {
+      fill: zone(new BoxGeometry(1, 0.02, 1).translate(0, -0.06, 0), new MeshBasicMaterial({ color: plate }), MAX_SLOTS),
+      frame: zone(new BoxGeometry(1, 0.01, 1).translate(0, -0.04, 0), new MeshBasicMaterial({ color: frame }), MAX_SLOTS * 4),
+    }
+    const gridGeometry = new BufferGeometry()
+    gridGeometry.setAttribute('position', new BufferAttribute(new Float32Array(max * 4 * 2 * 3), 3))
+    gridGeometry.setDrawRange(0, 0)
+    const gridMaterial = new LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 })
+    this.grid = new LineSegments(gridGeometry, gridMaterial)
+    this.grid.frustumCulled = false
+    this.scene.add(this.grid)
+    this.disposables.push(gridGeometry, gridMaterial)
     this.barricades = models ? fromModel(bakeParts(models.barricade.root)) : instanced(new BoxGeometry(0.9, 0.8, 0.9), COLORS.barricade)
     this.ghostFloor = instanced(new BoxGeometry(ROOM_W - 0.4, 0.06, ROOM_H - 0.4), 0xffffff)
     this.ghostPlus = instanced(new BoxGeometry(1, 0.08, 1), 0xffffff)
@@ -283,11 +320,18 @@ export class EditorScene {
     let barricades = 0
     const stands: { x: number; y: number; hex: number }[] = []
     const burning = new Set<number>()
-    // Une case de sol (ou de porte) d'une salle posée : ce que le héros peut fouler.
-    const floorAt = (x: number, y: number) => {
-      if (wallAt(x, y)) return false
+    // Une case du plan, hors du vide d'une salle non posée.
+    const drawn = (x: number, y: number) => {
+      if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false
       const slot = rooms ? roomSlotAt(x, y, rooms.length) : -1
       return slot < 0 || rooms![slot] !== null
+    }
+    const floorAt = (x: number, y: number) => drawn(x, y) && rows[y]?.[x] !== '#'
+    // Hauteur du dessus d'une case : un mur porte le voile du brasier à son sommet.
+    const topAt = (x: number, y: number) => {
+      if (rows[y]?.[x] !== '#') return 0
+      const info = layout?.[y]?.[x]
+      return (info && (info.kind === 'floor' || info.kind === 'door') ? 0.8 : this.wallHeight) * wallScale
     }
     this.startMarker.visible = false
     this.treasureMarker.visible = false
@@ -325,7 +369,8 @@ export class EditorScene {
           if (trap === 'fire') {
             const { area } = TRAPS.fire
             for (let dy = -area; dy <= area; dy++) {
-              for (let dx = -area; dx <= area; dx++) if (floorAt(x + dx, y + dy)) burning.add((y + dy) * this.width + x + dx)
+              // Comme la simulation, les murs n'arrêtent pas les flammes.
+              for (let dx = -area; dx <= area; dx++) if (drawn(x + dx, y + dy)) burning.add((y + dy) * this.width + x + dx)
             }
           }
           this.trapModels?.[trap].setMatrixAt(trapCounts[trap], matrix.makeTranslation(cx, 0, cz))
@@ -375,14 +420,47 @@ export class EditorScene {
     for (const cell of burning) {
       const x = cell % this.width
       const y = Math.floor(cell / this.width)
-      this.fireZone.fill.setMatrixAt(burnt++, matrix.makeTranslation(x + 0.5, 0, y + 0.5))
+      const top = topAt(x, y)
+      this.fireZone.fill.setMatrixAt(burnt++, matrix.makeTranslation(x + 0.5, top, y + 0.5))
       for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
         const [nx, ny] = [x + dx, y + dy]
         if (nx >= 0 && nx < this.width && burning.has(ny * this.width + nx)) continue
-        matrix.makeRotationY(dx === 0 ? 0 : Math.PI / 2).setPosition(x + 0.5 + dx * 0.5, 0, y + 0.5 + dy * 0.5)
+        matrix.makeRotationY(dx === 0 ? 0 : Math.PI / 2).setPosition(x + 0.5 + dx * 0.5, top, y + 0.5 + dy * 0.5)
         this.fireZone.edge.setMatrixAt(edges++, matrix)
       }
     }
+
+    let empties = 0
+    let frames = 0
+    rooms?.forEach((room, slot) => {
+      if (room !== null) return
+      const origin = slotOrigin(slot, cols)
+      const cx = origin.x + ROOM_W / 2
+      const cz = origin.y + ROOM_H / 2
+      this.emptySlots.fill.setMatrixAt(empties++, matrix.makeScale(ROOM_W - 0.16, 1, ROOM_H - 0.16).setPosition(cx, 0, cz))
+      for (const [sx, sz, px, pz] of [
+        [ROOM_W, 0.08, cx, cz - ROOM_H / 2 + 0.04], [ROOM_W, 0.08, cx, cz + ROOM_H / 2 - 0.04],
+        [0.08, ROOM_H, cx - ROOM_W / 2 + 0.04, cz], [0.08, ROOM_H, cx + ROOM_W / 2 - 0.04, cz],
+      ] as const) this.emptySlots.frame.setMatrixAt(frames++, matrix.makeScale(sx, 1, sz).setPosition(px, 0, pz))
+    })
+
+    const positions = this.grid.geometry.getAttribute('position') as BufferAttribute
+    let vertices = 0
+    const segment = (x1: number, z1: number, x2: number, z2: number) => {
+      positions.setXYZ(vertices++, x1, 0.005, z1)
+      positions.setXYZ(vertices++, x2, 0.005, z2)
+    }
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        if (!floorAt(x, y)) continue
+        segment(x, y, x + 1, y)
+        segment(x, y, x, y + 1)
+        if (!floorAt(x + 1, y)) segment(x + 1, y, x + 1, y + 1)
+        if (!floorAt(x, y + 1)) segment(x, y + 1, x + 1, y + 1)
+      }
+    }
+    positions.needsUpdate = true
+    this.grid.geometry.setDrawRange(0, vertices)
 
     let stood = 0
     let rims = 0
@@ -398,7 +476,7 @@ export class EditorScene {
 
     const meshes: [InstancedMesh, number][] = [[this.ghostFloor, ghosts.length], [this.ghostPlus, plus],
       [this.walls, walls], [this.floor, floor], [this.barricades, barricades], [this.extraWalls, extraWalls],
-      [this.rails.h, railCounts.h], [this.rails.v, railCounts.v], [this.fireZone.fill, burnt], [this.fireZone.edge, edges], [this.standMarks.fill, stood], [this.standMarks.edge, rims],
+      [this.rails.h, railCounts.h], [this.rails.v, railCounts.v], [this.fireZone.fill, burnt], [this.fireZone.edge, edges], [this.standMarks.fill, stood], [this.standMarks.edge, rims], [this.emptySlots.fill, empties], [this.emptySlots.frame, frames],
     ]
     for (const kind of TRAP_KINDS) meshes.push([this.trapMeshes[kind], trapCounts[kind]])
     if (this.trapModels) for (const kind of TRAP_KINDS) meshes.push([this.trapModels[kind], trapCounts[kind]])
@@ -420,7 +498,7 @@ export class EditorScene {
   dispose(): void {
     for (const list of this.figures.values()) for (const figure of list) figure.dispose()
     this.hero?.mixer.stopAllAction()
-    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, this.fireZone.fill, this.fireZone.edge, this.standMarks.fill, this.standMarks.edge, ...Object.values(this.trapMeshes), ...Object.values(this.trapModels ?? {}), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
+    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, this.fireZone.fill, this.fireZone.edge, this.standMarks.fill, this.standMarks.edge, this.emptySlots.fill, this.emptySlots.frame, ...Object.values(this.trapMeshes), ...Object.values(this.trapModels ?? {}), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
     for (const item of this.disposables) item.dispose()
   }
 }

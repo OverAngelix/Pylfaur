@@ -1,7 +1,8 @@
 // Le canvas de l'éditeur : bouton « 3D / Dessus », case visée au survol, animation en vue 3D (sans WebGL).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Camera, Scene } from 'three'
+import { LineBasicMaterial } from 'three'
+import type { Camera, LineSegments, Scene } from 'three'
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import type { ModelSet } from '../../client/src/scene/game-models.ts'
@@ -108,7 +109,7 @@ describe('canvas de l’éditeur', () => {
     const target = canvas.view.worldToScreen(4.5, 3.5)
     element.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: target.x, clientY: target.y, buttons: 0, pointerType: 'mouse', pointerId: 1 }))
     flush()
-    const hover = rendered.at(-1)!.scene.children.find((o) => o.type === 'LineSegments')!
+    const hover = rendered.at(-1)!.scene.children.find((o) => o.type === 'LineSegments' && (o as LineSegments).material instanceof LineBasicMaterial && ((o as LineSegments).material as LineBasicMaterial).color.getHex() === 0xffffff)!
     expect(hover.visible).toBe(true)
     expect(hover.position.x).toBeCloseTo(4.5)
     expect(hover.position.z).toBeCloseTo(3.5)

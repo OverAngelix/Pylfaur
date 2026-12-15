@@ -171,10 +171,18 @@ describe('EditorScene : zone du brasier', () => {
     scene.dispose()
   })
 
-  test('contre un mur : les murs ne sont pas teintés', () => {
+  test('contre un mur : les flammes le traversent comme dans la simulation, le voile se pose à son sommet', () => {
     const scene = draw(withTiles([1, 1, 'F']))
-    expect(cells(scene)).toEqual(['1,1', '1,2', '2,1', '2,2'])
-    expect(scene.fireZone.edge.count).toBe(8)
+    expect(cells(scene)).toEqual(['0,0', '0,1', '0,2', '1,0', '1,1', '1,2', '2,0', '2,1', '2,2'])
+    expect(scene.fireZone.edge.count).toBe(12)
+    const matrix = scene.fireZone.fill.matrix.clone()
+    const heights = new Map<string, number>()
+    for (let i = 0; i < scene.fireZone.fill.count; i++) {
+      scene.fireZone.fill.getMatrixAt(i, matrix)
+      heights.set(`${matrix.elements[12]! - 0.5},${matrix.elements[14]! - 0.5}`, matrix.elements[13]!)
+    }
+    expect(heights.get('1,1')).toBe(0)
+    expect(heights.get('0,1')).toBeGreaterThan(0.5)
     scene.dispose()
   })
 
@@ -206,6 +214,33 @@ describe('EditorScene : zone du brasier', () => {
     const tinted = cells(scene)
     expect(tinted).toContain('7,3')
     for (const cell of tinted) expect(rooms[roomSlotAt(...(cell.split(',').map(Number) as [number, number]), rooms.length)] ?? 'mur ou porte').not.toBeNull()
+    scene.dispose()
+  })
+})
+
+describe('EditorScene : emplacements vides et quadrillage', () => {
+  test('un emplacement de salle vide a sa plaque et son cadre ; une salle posée n’en a pas', () => {
+    const scene = new EditorScene(ROOM_CASTLE_WIDTH, ROOM_CASTLE_HEIGHT)
+    const plan = emptyRoomCastle()
+    const rooms = plan.rooms!.map((r, i) => (i === 1 ? null : r))
+    scene.sync(plan.rows, rooms as never)
+    expect(scene.emptySlots.fill.count).toBe(1)
+    expect(scene.emptySlots.frame.count).toBe(4)
+    scene.sync(plan.rows, plan.rooms as never)
+    expect(scene.emptySlots.fill.count).toBe(0)
+    expect(scene.emptySlots.frame.count).toBe(0)
+    scene.dispose()
+  })
+
+  test('le quadrillage ne suit que le sol : un trait par arête, sans doublon', () => {
+    const scene = new EditorScene(4, 3)
+    scene.sync(['####', '#..#', '####'])
+    // Deux cases côte à côte : 7 arêtes distinctes.
+    expect(scene.grid.geometry.drawRange.count).toBe(14)
+    scene.sync(['####', '#.##', '####'])
+    expect(scene.grid.geometry.drawRange.count).toBe(8)
+    scene.sync(['####', '####', '####'])
+    expect(scene.grid.geometry.drawRange.count).toBe(0)
     scene.dispose()
   })
 })
