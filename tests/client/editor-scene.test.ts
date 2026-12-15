@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, TRAP_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyModularCastle, emptyRoomCastle, MODULAR_SLOTS, gridOf } from '@pylfaur/sim'
+import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, TRAP_KINDS, roomSlotAt, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyModularCastle, emptyRoomCastle, MODULAR_SLOTS, gridOf } from '@pylfaur/sim'
 import { EditorScene } from '../../client/src/editor/editor-scene.ts'
 
 let scene: EditorScene
@@ -140,6 +140,72 @@ describe('EditorScene : tous les pièges', () => {
     const scene = new EditorScene(15, 9)
     const maps = new Set(scene.scene.children.map((o) => (o as { material?: { map?: unknown } }).material?.map).filter(Boolean))
     expect(maps.size).toBeGreaterThanOrEqual(kinds.length)
+    scene.dispose()
+  })
+})
+
+describe('EditorScene : zone du brasier', () => {
+  // Une pièce de 7 × 5 cases de sol entourée de murs.
+  const room = ['#########', '#.......#', '#.......#', '#.......#', '#.......#', '#.......#', '#########']
+  const withTiles = (...tiles: [number, number, string][]) => {
+    const rows = room.map((r) => r.split(''))
+    for (const [x, y, t] of tiles) rows[y]![x] = t
+    return rows.map((r) => r.join(''))
+  }
+  const draw = (rows: readonly string[]) => {
+    const scene = new EditorScene(9, 7)
+    scene.sync(rows)
+    return scene
+  }
+  const cells = (scene: InstanceType<typeof EditorScene>) =>
+    Array.from({ length: scene.fireZone.fill.count }, (_, i) => {
+      const matrix = scene.fireZone.fill.matrix.clone()
+      scene.fireZone.fill.getMatrixAt(i, matrix)
+      return `${matrix.elements[12]! - 0.5},${matrix.elements[14]! - 0.5}`
+    }).sort()
+
+  test('en plein sol : la case et ses 8 voisines, cernées d’un contour de 12 côtés', () => {
+    const scene = draw(withTiles([4, 3, 'F']))
+    expect(cells(scene)).toEqual(['3,2', '3,3', '3,4', '4,2', '4,3', '4,4', '5,2', '5,3', '5,4'])
+    expect(scene.fireZone.edge.count).toBe(12)
+    scene.dispose()
+  })
+
+  test('contre un mur : les murs ne sont pas teintés', () => {
+    const scene = draw(withTiles([1, 1, 'F']))
+    expect(cells(scene)).toEqual(['1,1', '1,2', '2,1', '2,2'])
+    expect(scene.fireZone.edge.count).toBe(8)
+    scene.dispose()
+  })
+
+  test('deux brasiers qui se chevauchent : chaque case teintée une fois, un seul contour', () => {
+    const scene = draw(withTiles([3, 3, 'F'], [4, 3, 'F']))
+    expect(scene.fireZone.fill.count).toBe(12)
+    expect(new Set(cells(scene)).size).toBe(12)
+    expect(scene.fireZone.edge.count).toBe(14)
+    scene.dispose()
+  })
+
+  test('les autres pièges, mine comprise, n’ont pas de zone ; effacer le brasier l’enlève', () => {
+    const scene = draw(withTiles([2, 2, '^'], [4, 2, 'X'], [6, 2, 'G'], [4, 4, 'F']))
+    expect(scene.fireZone.fill.count).toBe(9)
+    scene.sync(withTiles([2, 2, '^'], [4, 2, 'X']))
+    expect(scene.fireZone.fill.count).toBe(0)
+    expect(scene.fireZone.edge.count).toBe(0)
+    scene.dispose()
+  })
+
+  test('dans un château : rien dans une case de salle vide', () => {
+    const scene = new EditorScene(ROOM_CASTLE_WIDTH, ROOM_CASTLE_HEIGHT)
+    const plan = emptyRoomCastle()
+    const rooms = plan.rooms!.map((r, i) => (i === 1 ? null : r))
+    const rows = plan.rows.map((r) => r.split(''))
+    rows[3]![8] = '.'
+    rows[3]![7] = 'F'
+    scene.sync(rows.map((r) => r.join('')), rooms as never)
+    const tinted = cells(scene)
+    expect(tinted).toContain('7,3')
+    for (const cell of tinted) expect(rooms[roomSlotAt(...(cell.split(',').map(Number) as [number, number]), rooms.length)] ?? 'mur ou porte').not.toBeNull()
     scene.dispose()
   })
 })

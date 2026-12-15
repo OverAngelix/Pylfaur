@@ -3,7 +3,7 @@ import {
   LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Scene,
 } from 'three'
 import type { Material, Object3D, Texture } from 'three'
-import { DEFAULT_HERO, GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAP_BY_CHAR, TRAP_KINDS, gridOf, roomLayout, roomSlotAt, slotOrigin } from '@pylfaur/sim'
+import { DEFAULT_HERO, GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAPS, TRAP_BY_CHAR, TRAP_KINDS, gridOf, roomLayout, roomSlotAt, slotOrigin } from '@pylfaur/sim'
 import type { GuardianKind, HeroId, RoomSlot, TrapKind } from '@pylfaur/sim'
 import { GAME_MOOD, bakeParts, guardianModelId } from '../scene/game-models.ts'
 import type { BakedPart, ModelSet } from '../scene/game-models.ts'
@@ -20,6 +20,8 @@ import type { ViewMode } from './view.ts'
 
 // En vue 3D, les murs sont baissés à mi-hauteur : ils ne cachent plus les cases derrière eux.
 export const TILT_WALL_SCALE = 0.45
+// Gardiens et héros posés, grossis en 3D pour qu'on les repère d'un coup d'œil dans le château.
+export const PLACED_SCALE = 1.25
 
 // Pièges montrés déclenchés (vue 3D), pour qu'on les reconnaisse ; le brasier sans ses flammes, qui cacheraient ses voisins.
 function editorTrap(models: ModelSet, kind: TrapKind): BakedPart[] {
@@ -48,6 +50,10 @@ export class EditorScene {
   readonly ghostPlus: InstancedMesh
   // Course des lames (une case de part et d'autre, sauf contre un mur) : un rail au sol sous leur jeton.
   readonly rails: { h: InstancedMesh; v: InstancedMesh }
+  // Les cases que brûle un brasier, au-delà de la sienne (un voile rouge et le contour de l'ensemble), en vue de dessus comme en 3D.
+  readonly fireZone: { fill: InstancedMesh; edge: InstancedMesh }
+  // Vue 3D : une plaque colorée et son liseré sous chaque gardien (violet) et sous le héros (sa couleur).
+  readonly standMarks: { fill: InstancedMesh; edge: InstancedMesh }
   // Jeton du héros sur la case de départ.
   readonly startMarker: Group
   readonly treasureMarker: Object3D
@@ -129,6 +135,23 @@ export class EditorScene {
       h: instanced(new BoxGeometry(1, 0.02, 0.08).translate(0, 0.03, 0), rail, new MeshBasicMaterial({ color: rail })),
       v: instanced(new BoxGeometry(0.08, 0.02, 1).translate(0, 0.03, 0), rail, new MeshBasicMaterial({ color: rail })),
     }
+    const zone = (geometry: BufferGeometry, material: MeshBasicMaterial, capacity: number): InstancedMesh => {
+      const mesh = new InstancedMesh(geometry, material, capacity)
+      mesh.count = 0
+      mesh.frustumCulled = false
+      this.disposables.push(geometry, material)
+      this.scene.add(mesh)
+      return mesh
+    }
+    const red = new Color(TOKEN_TONE.trap).getHex()
+    this.fireZone = {
+      fill: zone(new BoxGeometry(1, 0.004, 1).translate(0, 0.012, 0), new MeshBasicMaterial({ color: red, transparent: true, opacity: 0.3, depthWrite: false }), max),
+      edge: zone(new BoxGeometry(1.08, 0.008, 0.08).translate(0, 0.022, 0), new MeshBasicMaterial({ color: red }), max * 4),
+    }
+    this.standMarks = {
+      fill: zone(new BoxGeometry(1, 0.004, 1).translate(0, 0.016, 0), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }), max),
+      edge: zone(new BoxGeometry(1.08, 0.008, 0.08).translate(0, 0.026, 0), new MeshBasicMaterial({ color: 0xffffff }), max * 4),
+    }
     this.barricades = models ? fromModel(bakeParts(models.barricade.root)) : instanced(new BoxGeometry(0.9, 0.8, 0.9), COLORS.barricade)
     this.ghostFloor = instanced(new BoxGeometry(ROOM_W - 0.4, 0.06, ROOM_H - 0.4), 0xffffff)
     this.ghostPlus = instanced(new BoxGeometry(1, 0.08, 1), 0xffffff)
@@ -193,6 +216,7 @@ export class EditorScene {
     this.figures.set(kind, list)
     while (list.length <= index) {
       const figure = new GuardianFigure(kind, this.models![guardianModelId(kind)])
+      figure.anchor.scale.setScalar(PLACED_SCALE)
       this.scene.add(figure.anchor)
       list.push(figure)
     }
@@ -202,6 +226,8 @@ export class EditorScene {
   private applyMode(): void {
     const tilt = this.mode === 'tilt' && this.models !== null
     for (const face of this.faces) face.visible = !tilt
+    this.standMarks.fill.visible = tilt
+    this.standMarks.edge.visible = tilt
     this.startMarker.children[0]!.visible = !tilt
     this.startMarker.children[1]!.visible = !tilt
     if (this.trapModels) for (const mesh of Object.values(this.trapModels)) mesh.visible = tilt
@@ -223,7 +249,7 @@ export class EditorScene {
       return
     }
     const copy = instantiateHero(model)
-    copy.root.scale.setScalar(HERO_SCALE)
+    copy.root.scale.setScalar(HERO_SCALE * PLACED_SCALE)
     const mixer = new AnimationMixer(copy.root)
     const idle = copy.clips.find((clip) => clip.name === 'idle')
     if (idle) mixer.clipAction(idle).play()
@@ -255,6 +281,14 @@ export class EditorScene {
     const wallAt = (x: number, y: number) => x < 0 || y < 0 || x >= this.width || y >= this.height || rows[y]?.[x] === '#'
     const guardianCounts = Object.fromEntries(GUARDIAN_KINDS.map((k) => [k, 0])) as Record<GuardianKind, number>
     let barricades = 0
+    const stands: { x: number; y: number; hex: number }[] = []
+    const burning = new Set<number>()
+    // Une case de sol (ou de porte) d'une salle posée : ce que le héros peut fouler.
+    const floorAt = (x: number, y: number) => {
+      if (wallAt(x, y)) return false
+      const slot = rooms ? roomSlotAt(x, y, rooms.length) : -1
+      return slot < 0 || rooms![slot] !== null
+    }
     this.startMarker.visible = false
     this.treasureMarker.visible = false
 
@@ -286,7 +320,14 @@ export class EditorScene {
         if (guardian) {
           this.guardianMeshes[guardian].setMatrixAt(guardianCounts[guardian]++, matrix.makeTranslation(cx, 0, cz))
           placed.push({ kind: guardian, x: cx, z: cz })
+          stands.push({ x, y, hex: new Color(TOKEN_TONE.guardian).getHex() })
         } else if (trap) {
+          if (trap === 'fire') {
+            const { area } = TRAPS.fire
+            for (let dy = -area; dy <= area; dy++) {
+              for (let dx = -area; dx <= area; dx++) if (floorAt(x + dx, y + dy)) burning.add((y + dy) * this.width + x + dx)
+            }
+          }
           this.trapModels?.[trap].setMatrixAt(trapCounts[trap], matrix.makeTranslation(cx, 0, cz))
           this.trapMeshes[trap].setMatrixAt(trapCounts[trap]++, matrix.makeTranslation(cx, 0, cz))
           if (trap === 'blade-h' || trap === 'blade-v') {
@@ -305,6 +346,7 @@ export class EditorScene {
         else if (tile === 'S') {
           this.startMarker.position.set(cx, 0, cz)
           this.startMarker.visible = true
+          stands.push({ x, y, hex: COLORS.hero[this.heroId] })
         } else if (tile === 'T') {
           this.treasureMarker.position.set(cx, this.modelled ? 0 : 0.25, cz)
           this.treasureMarker.visible = true
@@ -327,9 +369,36 @@ export class EditorScene {
       }
     })
 
+    // Une case brûlée par deux brasiers n'est teintée qu'une fois ; le contour ne suit que le bord de l'ensemble.
+    let burnt = 0
+    let edges = 0
+    for (const cell of burning) {
+      const x = cell % this.width
+      const y = Math.floor(cell / this.width)
+      this.fireZone.fill.setMatrixAt(burnt++, matrix.makeTranslation(x + 0.5, 0, y + 0.5))
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
+        const [nx, ny] = [x + dx, y + dy]
+        if (nx >= 0 && nx < this.width && burning.has(ny * this.width + nx)) continue
+        matrix.makeRotationY(dx === 0 ? 0 : Math.PI / 2).setPosition(x + 0.5 + dx * 0.5, 0, y + 0.5 + dy * 0.5)
+        this.fireZone.edge.setMatrixAt(edges++, matrix)
+      }
+    }
+
+    let stood = 0
+    let rims = 0
+    for (const { x, y, hex } of stands) {
+      this.standMarks.fill.setMatrixAt(stood, matrix.makeTranslation(x + 0.5, 0, y + 0.5))
+      this.standMarks.fill.setColorAt(stood++, color.setHex(hex))
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
+        matrix.makeRotationY(dx === 0 ? 0 : Math.PI / 2).setPosition(x + 0.5 + dx * 0.5, 0, y + 0.5 + dy * 0.5)
+        this.standMarks.edge.setMatrixAt(rims, matrix)
+        this.standMarks.edge.setColorAt(rims++, color.setHex(hex))
+      }
+    }
+
     const meshes: [InstancedMesh, number][] = [[this.ghostFloor, ghosts.length], [this.ghostPlus, plus],
       [this.walls, walls], [this.floor, floor], [this.barricades, barricades], [this.extraWalls, extraWalls],
-      [this.rails.h, railCounts.h], [this.rails.v, railCounts.v],
+      [this.rails.h, railCounts.h], [this.rails.v, railCounts.v], [this.fireZone.fill, burnt], [this.fireZone.edge, edges], [this.standMarks.fill, stood], [this.standMarks.edge, rims],
     ]
     for (const kind of TRAP_KINDS) meshes.push([this.trapMeshes[kind], trapCounts[kind]])
     if (this.trapModels) for (const kind of TRAP_KINDS) meshes.push([this.trapModels[kind], trapCounts[kind]])
@@ -351,7 +420,7 @@ export class EditorScene {
   dispose(): void {
     for (const list of this.figures.values()) for (const figure of list) figure.dispose()
     this.hero?.mixer.stopAllAction()
-    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, ...Object.values(this.trapMeshes), ...Object.values(this.trapModels ?? {}), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
+    for (const mesh of [this.walls, this.floor, this.barricades, this.extraWalls, this.ghostFloor, this.ghostPlus, this.rails.h, this.rails.v, this.fireZone.fill, this.fireZone.edge, this.standMarks.fill, this.standMarks.edge, ...Object.values(this.trapMeshes), ...Object.values(this.trapModels ?? {}), ...Object.values(this.guardianMeshes), ...this.followers.map(([, follower]) => follower)]) mesh.dispose()
     for (const item of this.disposables) item.dispose()
   }
 }

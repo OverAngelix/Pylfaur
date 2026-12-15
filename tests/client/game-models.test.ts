@@ -220,7 +220,7 @@ describe('éditeur avec les modèles', () => {
     for (const kind of TRAP_KINDS) expect(scene.trapMeshes[kind].count, kind).toBe(1)
     expect(matrixAt(scene.trapMeshes.spikes, 0)).toEqual([1.5, 0, 3.5])
     // Tous les morceaux d'un piège (béton, métal, lueur, trait) suivent le premier.
-    const spikes = scene.scene.children.filter((c): c is InstancedMesh => c instanceof InstancedMesh && c.count === 1 && matrixAt(c, 0)[0] === 1.5)
+    const spikes = scene.scene.children.filter((c): c is InstancedMesh => c instanceof InstancedMesh && ![...Object.values(scene.fireZone), ...Object.values(scene.standMarks)].includes(c) && c.count === 1 && matrixAt(c, 0)[0] === 1.5)
     expect(spikes.length).toBeGreaterThan(2)
     expect(scene.barricades.count).toBe(1)
     expect(scene.treasureMarker.position.y).toBe(0)

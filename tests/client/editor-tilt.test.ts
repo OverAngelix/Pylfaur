@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { GUARDIAN_KINDS, TRAP_KINDS } from '@pylfaur/sim'
 import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import { ORBIT_SPEED, EditorGestures, TILT_SPEED } from '../../client/src/editor/gestures.ts'
-import { EditorScene, TILT_WALL_SCALE } from '../../client/src/editor/editor-scene.ts'
+import { EditorScene, PLACED_SCALE, TILT_WALL_SCALE } from '../../client/src/editor/editor-scene.ts'
 import { EditorView, MAX_PITCH, MIN_PITCH } from '../../client/src/editor/view.ts'
 import { loadModelSet } from '../../client/src/scene/game-models.ts'
 import type { ModelSet } from '../../client/src/scene/game-models.ts'
@@ -177,6 +177,21 @@ describe('scène de l’éditeur en vue 3D', () => {
   })
   const rows = ['#########', '#S.1^.4T#', '#.F.5.B.#', '#########']
 
+  test('en 3D, une plaque colorée et son liseré sous chaque gardien et sous le héros, grossis', () => {
+    const scene = new EditorScene(9, 4, models)
+    scene.setMode('tilt')
+    scene.sync(rows)
+    // 3 gardiens (1, 4, 5) et le départ : quatre plaques, un liseré de quatre côtés chacune.
+    expect(scene.standMarks.fill.count).toBe(4)
+    expect(scene.standMarks.edge.count).toBe(16)
+    scene.animate(0.1)
+    const figure = scene.scene.children.find((child) => child.scale.x === PLACED_SCALE)
+    expect(figure).toBeDefined()
+    scene.sync(['#########', '#.......#', '#.......#', '#########'])
+    expect(scene.standMarks.fill.count).toBe(0)
+    expect(scene.standMarks.edge.count).toBe(0)
+  })
+
   test('de dessus : jetons ; en 3D : modèles de pièges, gardiens animés, murs baissés', () => {
     const scene = new EditorScene(9, 4, models)
     scene.sync(rows)
@@ -185,8 +200,15 @@ describe('scène de l’éditeur en vue 3D', () => {
     expect(new Vector3().setFromMatrixPosition(wall).y).toBe(0)
     expect(scene.trapMeshes.spikes.visible).toBe(true)
     expect(scene.trapModels!.spikes.visible).toBe(false)
+    expect(scene.fireZone.fill.visible).toBe(true)
+    expect(scene.standMarks.fill.visible).toBe(false)
 
     scene.setMode('tilt')
+    // La zone du brasier se lit dans les deux vues ; les plaques sous les personnages seulement en 3D.
+    expect(scene.fireZone.fill.visible).toBe(true)
+    expect(scene.fireZone.edge.visible).toBe(true)
+    expect(scene.standMarks.fill.visible).toBe(true)
+    expect(scene.standMarks.edge.visible).toBe(true)
     // Le jeton se cache en entier (aucun cercle au sol sous le modèle), et le modèle prend sa place.
     expect(scene.trapMeshes.spikes.visible).toBe(false)
     expect(scene.trapModels!.spikes.visible).toBe(true)
