@@ -34,6 +34,14 @@ describe('forme des jetons', () => {
     expect(hex.max).toBeLessThanOrEqual(TOKEN_RADIUS + 0.06 + 1e-6)
   })
 
+  test('le trésor est un carré : liseré à quatre côtés, aux coins du carré', () => {
+    const border = tokenGeometries('square').border.getAttribute('position')
+    const xs = Array.from({ length: border.count }, (_, i) => Math.abs(border.getX(i)))
+    expect(border.count).toBe(10)
+    expect(Math.max(...xs)).toBeCloseTo(TOKEN_RADIUS + 0.06, 5)
+    expect(Math.min(...xs)).toBeCloseTo(TOKEN_RADIUS, 5)
+  })
+
   test('le jeton tient dans sa case', () => {
     expect(TOKEN_RADIUS + 0.06).toBeLessThanOrEqual(0.5)
   })

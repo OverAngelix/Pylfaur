@@ -71,7 +71,9 @@ export class EditorScene {
   private readonly wallHeight: number
   // Jeton du héros sur la case de départ.
   readonly startMarker: Group
-  readonly treasureMarker: Object3D
+  readonly treasureMarker: Group
+  private readonly treasureModel: Object3D
+  private readonly treasureToken: Group
   // Vue 3D : pièges en modèles (sinon null, et les jetons restent), case visée sous le curseur.
   readonly trapModels: Record<TrapKind, InstancedMesh> | null
   readonly hover: LineSegments
@@ -196,7 +198,21 @@ export class EditorScene {
 
     const treasureMaterial = new MeshLambertMaterial({ color: COLORS.treasure, emissive: COLORS.treasure, emissiveIntensity: 0.35 })
     const treasureGeometry = new BoxGeometry(0.6, 0.5, 0.6)
-    this.treasureMarker = models ? models.chest.root.clone(true) : new Mesh(treasureGeometry, treasureMaterial)
+    // Le coffre (modèle en 3D, boîte sans modèles) et, vu de dessus, son jeton doré carré.
+    this.treasureModel = models ? models.chest.root.clone(true) : new Mesh(treasureGeometry, treasureMaterial)
+    if (!models) this.treasureModel.position.y = 0.25
+    const gold = new Color(TOKEN_TONE.treasure).getHex()
+    const squares = tokenGeometries('square')
+    const treasureMaterials = [
+      new MeshBasicMaterial({ color: TOKEN_BACK_TONE.treasure }),
+      new MeshBasicMaterial({ map: iconTexture('chest', TOKEN_TONE.treasure), transparent: true, depthWrite: false }),
+      new MeshBasicMaterial({ color: gold }),
+    ]
+    this.treasureToken = new Group()
+    this.treasureToken.add(new Mesh(squares.back, treasureMaterials[0]), new Mesh(squares.image, treasureMaterials[1]), new Mesh(squares.border, treasureMaterials[2]))
+    this.treasureMarker = new Group()
+    this.treasureMarker.add(this.treasureModel, this.treasureToken)
+    this.disposables.push(...treasureMaterials, squares.back, squares.image, squares.border)
     const shapes = tokenGeometries()
     const heroMaterials = [
       new MeshBasicMaterial({ color: TOKEN_BACK }),
@@ -266,6 +282,8 @@ export class EditorScene {
     for (const face of this.faces) face.visible = !tilt
     this.standMarks.fill.visible = tilt
     this.standMarks.edge.visible = tilt
+    this.treasureModel.visible = tilt
+    this.treasureToken.visible = !tilt
     this.startMarker.children[0]!.visible = !tilt
     this.startMarker.children[1]!.visible = !tilt
     if (this.trapModels) for (const mesh of Object.values(this.trapModels)) mesh.visible = tilt
@@ -394,8 +412,9 @@ export class EditorScene {
           this.startMarker.visible = true
           stands.push({ x, y, hex: COLORS.hero[this.heroId] })
         } else if (tile === 'T') {
-          this.treasureMarker.position.set(cx, this.modelled ? 0 : 0.25, cz)
+          this.treasureMarker.position.set(cx, 0, cz)
           this.treasureMarker.visible = true
+          stands.push({ x, y, hex: new Color(TOKEN_TONE.treasure).getHex() })
         }
       }
     }

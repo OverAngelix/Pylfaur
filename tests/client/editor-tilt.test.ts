@@ -181,15 +181,27 @@ describe('scène de l’éditeur en vue 3D', () => {
     const scene = new EditorScene(9, 4, models)
     scene.setMode('tilt')
     scene.sync(rows)
-    // 3 gardiens (1, 4, 5) et le départ : quatre plaques, un liseré de quatre côtés chacune.
-    expect(scene.standMarks.fill.count).toBe(4)
-    expect(scene.standMarks.edge.count).toBe(16)
+    // 3 gardiens (1, 4, 5), le départ et le trésor : cinq plaques, un liseré de quatre côtés chacune.
+    expect(scene.standMarks.fill.count).toBe(5)
+    expect(scene.standMarks.edge.count).toBe(20)
     scene.animate(0.1)
     const figure = scene.scene.children.find((child) => child.scale.x === PLACED_SCALE)
     expect(figure).toBeDefined()
     scene.sync(['#########', '#.......#', '#.......#', '#########'])
     expect(scene.standMarks.fill.count).toBe(0)
     expect(scene.standMarks.edge.count).toBe(0)
+  })
+
+  test('le trésor : jeton doré carré vu de dessus, modèle du coffre en 3D', () => {
+    const scene = new EditorScene(9, 4, models)
+    scene.sync(rows)
+    const [model, token] = scene.treasureMarker.children
+    expect(scene.treasureMarker.visible).toBe(true)
+    expect([model!.visible, token!.visible]).toEqual([false, true])
+    scene.setMode('tilt')
+    expect([model!.visible, token!.visible]).toEqual([true, false])
+    scene.setMode('top')
+    expect([model!.visible, token!.visible]).toEqual([false, true])
   })
 
   test('de dessus : jetons ; en 3D : modèles de pièges, gardiens animés, murs baissés', () => {
