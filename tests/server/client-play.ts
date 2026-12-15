@@ -1,5 +1,5 @@
-import { DEFAULT_HERO, REPLAY_VERSION, createInputRecorder, createRaid, createRng, hashState, nextInt, step } from '@pylfaur/sim'
-import type { HeroId, RaidInput, RaidResult, Replay, Room } from '@pylfaur/sim'
+import { DEFAULT_BUILD, DEFAULT_HERO, REPLAY_VERSION, createInputRecorder, createRaid, createRng, hashState, isDefaultBuild, nextInt, step } from '@pylfaur/sim'
+import type { HeroBuild, HeroId, RaidInput, RaidResult, Replay, Room } from '@pylfaur/sim'
 
 export interface PlayedRaid {
   replay: Replay
@@ -8,8 +8,8 @@ export interface PlayedRaid {
 
 // Joue un raid comme le fera le client : boucle pas à pas, enregistrement des entrées,
 // résultat annoncé calculé avec l'état local.
-export function playLikeClient(room: Room, seed: number, inputAt: (tick: number) => RaidInput, hero: HeroId = DEFAULT_HERO): PlayedRaid {
-  const state = createRaid(room, seed, hero)
+export function playLikeClient(room: Room, seed: number, inputAt: (tick: number) => RaidInput, hero: HeroId = DEFAULT_HERO, build: HeroBuild = DEFAULT_BUILD): PlayedRaid {
+  const state = createRaid(room, seed, hero, build)
   const recorder = createInputRecorder()
   while (state.status === 'running') {
     const input = inputAt(state.tick)
@@ -17,7 +17,7 @@ export function playLikeClient(room: Room, seed: number, inputAt: (tick: number)
     step(room, state, input)
   }
   return {
-    replay: { version: REPLAY_VERSION, hero, seed, inputs: recorder.changes() },
+    replay: { version: REPLAY_VERSION, hero, seed, ...(isDefaultBuild(build) ? {} : { build }), inputs: recorder.changes() },
     claimed: {
       status: state.status as RaidResult['status'],
       ticks: state.tick,

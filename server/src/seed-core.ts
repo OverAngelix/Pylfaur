@@ -62,7 +62,7 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
     }
     keptHash = accounts.findByUsername(OWNER_USERNAME)?.passwordHash ?? null
     inTransaction(db, () => {
-      for (const table of ['raids', 'sessions', 'login_failures', 'castles', 'workshops', 'accounts']) db.exec(`DELETE FROM ${table}`)
+      for (const table of ['raids', 'sessions', 'login_failures', 'castles', 'workshops', 'feedback', 'hero_builds', 'accounts']) db.exec(`DELETE FROM ${table}`)
     })
     report.ownerPasswordKept = keptHash !== null
     const owner = accounts.create(OWNER_USERNAME, keptHash ?? (await hashPassword(options.password)))

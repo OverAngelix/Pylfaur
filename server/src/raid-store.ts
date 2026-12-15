@@ -3,12 +3,15 @@ import type { DatabaseSync } from 'node:sqlite'
 import {
   MATCH_LIST_SIZE,
   PLAYABLE_LIMITS,
+  DEFAULT_BUILD,
   DEFAULT_HERO,
   InvalidReplayError,
   QUOTA_WINDOW_HOURS,
   RAID_VALIDITY_MINUTES,
   REPLAY_RETENTION_DAYS,
+  buildsEqual,
   checkRaidAllowed,
+  isDefaultBuild,
   isHeroId,
   lootOf,
   raidLoot,
@@ -19,9 +22,10 @@ import {
   treasureCapOf,
   validateCastle,
 } from '@pylfaur/sim'
-import type { CastlePlan, HeroId, RaidRefusal, RaidResult, Replay, Room } from '@pylfaur/sim'
+import type { CastlePlan, HeroBuild, HeroId, RaidRefusal, RaidResult, Replay, Room } from '@pylfaur/sim'
 import type { CastleStore } from './castle-store.ts'
 import { inTransaction } from './db.ts'
+import { HeroBuildStore } from './hero-build-store.ts'
 import { WorkshopStore } from './workshop-store.ts'
 
 const MINUTE = 60_000
@@ -32,6 +36,8 @@ export interface StartedRaid {
   id: string
   seed: number
   hero: HeroId
+  // Build du héros fixé au lancement, comme le héros : le replay doit annoncer le même.
+  build: HeroBuild
   castleId: string
   plan: CastlePlan
   expiresAt: string
@@ -113,7 +119,7 @@ export interface Settlement {
 
 export type FinishOutcome =
   | { ok: true; result: RaidResult; match: boolean | null; settlement: Settlement }
-  | { ok: false; reason: 'not-found' | 'already-finished' | 'expired' | 'seed-mismatch' | 'hero-mismatch' }
+  | { ok: false; reason: 'not-found' | 'already-finished' | 'expired' | 'seed-mismatch' | 'hero-mismatch' | 'build-mismatch' }
 
 interface RaidRow {
   id: string
@@ -125,6 +131,7 @@ interface RaidRow {
   status: string
   expires_at: string
   hero: HeroId
+  build: string | null
 }
 
 interface AccountState {
@@ -154,6 +161,7 @@ function stillReplays(plan: CastlePlan, replay: Replay, recorded: RaidResult): b
 // Tout est synchrone : deux raids ne peuvent pas se régler en même temps sur la même base.
 export class RaidStore {
   private readonly workshop: WorkshopStore
+  private readonly heroBuilds: HeroBuildStore
 
   constructor(
     private readonly db: DatabaseSync,
@@ -161,6 +169,7 @@ export class RaidStore {
     private readonly now: () => Date = () => new Date(),
   ) {
     this.workshop = new WorkshopStore(db, now)
+    this.heroBuilds = new HeroBuildStore(db)
   }
 
   start(attackerId: string, castleId: string): StartOutcome {
@@ -194,17 +203,18 @@ export class RaidStore {
       // Le héros du raid est celui que le joueur a choisi dans son menu, fixé ici pour toute la durée du raid.
       const chosen = this.db.prepare('SELECT hero FROM accounts WHERE id = ?').get(attackerId) as { hero: string } | undefined
       const hero: HeroId = chosen && isHeroId(chosen.hero) ? chosen.hero : DEFAULT_HERO
+      const build = this.heroBuilds.get(attackerId, hero)
       const id = randomBytes(9).toString('base64url')
       const seed = randomBytes(4).readUInt32BE()
       const startedAt = new Date(nowMs).toISOString()
       const expiresAt = new Date(nowMs + RAID_VALIDITY_MINUTES * MINUTE).toISOString()
       this.db
         .prepare(
-          `INSERT INTO raids (id, attacker_id, defender_id, castle_id, seed, plan, status, started_at, expires_at, hero)
-           VALUES (?, ?, ?, ?, ?, ?, 'started', ?, ?, ?)`,
+          `INSERT INTO raids (id, attacker_id, defender_id, castle_id, seed, plan, status, started_at, expires_at, hero, build)
+           VALUES (?, ?, ?, ?, ?, ?, 'started', ?, ?, ?, ?)`,
         )
-        .run(id, attackerId, castle.ownerId, castleId, seed, JSON.stringify(castle.plan), startedAt, expiresAt, hero)
-      return { ok: true, raid: { id, seed, hero, castleId, plan: castle.plan, expiresAt } }
+        .run(id, attackerId, castle.ownerId, castleId, seed, JSON.stringify(castle.plan), startedAt, expiresAt, hero, isDefaultBuild(build) ? null : JSON.stringify(build))
+      return { ok: true, raid: { id, seed, hero, build, castleId, plan: castle.plan, expiresAt } }
     })
   }
 
@@ -270,6 +280,7 @@ export class RaidStore {
       if (row.status !== 'started') return { ok: false, reason: 'expired' }
       if (replay.seed !== row.seed) return { ok: false, reason: 'seed-mismatch' }
       if ((replay.hero ?? DEFAULT_HERO) !== row.hero) return { ok: false, reason: 'hero-mismatch' }
+      if (!buildsEqual(replay.build ?? DEFAULT_BUILD, row.build ? (JSON.parse(row.build) as HeroBuild) : DEFAULT_BUILD)) return { ok: false, reason: 'build-mismatch' }
 
       const validation = validateCastle(JSON.parse(row.plan), PLAYABLE_LIMITS)
       if (!validation.ok) throw new Error(`plan du raid ${row.id} illisible`)

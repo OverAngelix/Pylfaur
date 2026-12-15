@@ -93,8 +93,8 @@ export function registerRaidRoutes(app: FastifyInstance, raids: RaidStore, accou
 
     const outcome = raids.start(account.id, castleId)
     if (outcome.ok) {
-      const { id, seed, hero, plan, expiresAt } = outcome.raid
-      return reply.code(201).send({ raidId: id, seed, hero, castleId, plan, expiresAt })
+      const { id, seed, hero, build, plan, expiresAt } = outcome.raid
+      return reply.code(201).send({ raidId: id, seed, hero, build, castleId, plan, expiresAt })
     }
     switch (outcome.reason) {
       case 'castle-not-found':
@@ -147,6 +147,8 @@ export function registerRaidRoutes(app: FastifyInstance, raids: RaidStore, accou
           return reply.code(400).send({ error: 'La graine du replay n’est pas celle du raid.', reason: outcome.reason })
         case 'hero-mismatch':
           return reply.code(400).send({ error: 'Le héros du replay n’est pas celui du raid.', reason: outcome.reason })
+        case 'build-mismatch':
+          return reply.code(400).send({ error: 'Les compétences du replay ne sont pas celles du raid.', reason: outcome.reason })
       }
     } catch (error) {
       if (error instanceof InvalidReplayError) return reply.code(400).send({ error: error.message })

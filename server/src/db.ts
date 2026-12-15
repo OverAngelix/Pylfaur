@@ -148,6 +148,19 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    CREATE INDEX feedback_status_created ON feedback (status, created_at);
    CREATE INDEX feedback_account_created ON feedback (account_id, created_at);`,
   },
+  {
+    // Build d'un héros (étape 7 : compétences choisies à chaque emplacement et talents achetés), par compte et par héros ; le build joué
+    // par un raid est copié sur le raid au lancement (NULL = build de base). Aucune ligne = build de base.
+    name: 'add-hero-builds',
+    sql: `CREATE TABLE hero_builds (
+     account_id TEXT NOT NULL REFERENCES accounts (id),
+     hero       TEXT NOT NULL,
+     slots      TEXT NOT NULL,
+     talents    TEXT NOT NULL,
+     PRIMARY KEY (account_id, hero)
+   );
+   ALTER TABLE raids ADD COLUMN build TEXT;`,
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).
