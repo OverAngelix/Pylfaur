@@ -154,3 +154,76 @@ Pas jugé nécessaire par l'utilisateur.
 - [x] Tests ; essai dans Chrome sans écran au format téléphone
 - [ ] Relecture des textes par l'utilisateur
 
+
+### 5h · Retours des joueurs et page admin (plan validé par l'utilisateur ; fait, à essayer)
+
+Les amis qui testent n'ont aujourd'hui aucun moyen de remonter un bug ou une idée dans le jeu. Cette sous-étape ajoute un formulaire de retour pour les joueurs et une page d'administration pour les lire et les trier. **Plan validé tel qu'écrit (sous-étapes 5h-1 à 5h-3) ; les options de la table ci-dessous ne sont pas faites, à choisir plus tard.**
+
+#### Décisions actées
+
+- **Admin** : le compte `OverAngelix`, un seul admin pour la bêta. Défini par la variable d'environnement `ADMIN_USERNAMES` (liste de pseudos, comparaison sans tenir compte de la casse), sans migration. En production, la valeur se règle sur le VPS par SSH (manifeste K3s ou script de `real-deploiement/`, hors git) ; `docs/deploy/` documente seulement la variable.
+- **« Valider »** = « lu et pris en compte » (statut `validated`).
+- **Suppression** : définitive, avec un court « Annuler » pendant 3 secondes.
+- **Conservation** : 1 an pour tous les retours, validés ou non, puis effacement fait au fil des appels (comme les replays, pas de tâche planifiée).
+- Journal des actions admin : écarté (un seul admin).
+
+#### Détail du plan
+
+- **Formulaire de retour** ouvert depuis le menu (icône à côté du « ? » et de l'engrenage), dans la même direction artistique « citadelle » que les autres modales : plaque de métal à coins coupés, lueurs rouges, icônes SVG, bandeaux `Banner.vue` pour les erreurs et la confirmation.
+- Un retour = une **catégorie** (Bug, Idée, Équilibrage, Autre) + un **message** (10 à 1 000 caractères) + un **contexte joint automatiquement** (case cochée par défaut, décochable) : écran d'où il est envoyé, tactile ou souris, taille d'écran, version du client, niveau, héros. Pas d'adresse IP, pas d'e-mail, rien de plus que ce qui sert à reproduire un bug.
+- **Quota** : 5 retours par jour et par compte, pas deux messages identiques d'affilée (comme les quotas de raid, l'horloge reste injectée pour les tests).
+- **Page admin** réservée au compte admin, avec un bouton dans le menu visible seulement pour eux (pastille avec le nombre de retours non traités). Vérification **toujours côté serveur** : cacher le bouton n'est pas une protection.
+- Sur chaque retour, l'admin peut **Valider** ou **Supprimer** (la carte disparaît, une barre « Supprimé · Annuler » reste 3 secondes ; sans annulation, la suppression part au serveur). Filtres : Nouveaux · Validés · Tous, et par catégorie.
+- Les messages sont affichés en **texte brut** (jamais `v-html`) : un joueur ne peut pas injecter de HTML dans la page admin.
+
+#### Sous-étapes prévues
+
+**5h-1 · Serveur**
+- [x] Migration `add-feedback` : table `feedback` (`id`, `account_id`, `category`, `message`, `context` JSON, `status` : `new` ou `validated`, `created_at`, `handled_at`), index sur `status` et `created_at`
+- [x] Rôle admin : variable `ADMIN_USERNAMES` (liste de pseudos), lue au démarrage et passée à `buildApp` pour les tests ; `GET /api/profile` renvoie `isAdmin` et `pendingFeedback` (admin seulement)
+- [x] Effacement des retours de plus d'un an (`FEEDBACK_RETENTION_DAYS`, 365 par défaut), au fil des appels admin
+- [x] `POST /api/feedback` (connecté) : validation, quota, 201 ; 400 message trop court ou trop long, 429 quota atteint
+- [x] `GET /api/admin/feedback?status=&category=` (liste paginée, plus récents d'abord, avec le pseudo de l'auteur)
+- [x] `PATCH /api/admin/feedback/:id` (`{ status: 'validated' }`) et `DELETE /api/admin/feedback/:id` ; 403 pour un non-admin, 404 retour inconnu
+- [x] Tests (`tests/server/feedback.test.ts`) : création, validation des champs, quota par jour, droits (joueur simple refusé sur les trois routes admin), valider, supprimer, pastille
+
+**5h-2 · Formulaire joueur**
+- [x] `components/FeedbackModal.vue` : choix de catégorie en pastilles, zone de texte avec compteur de caractères, case « joindre les infos techniques » avec l'aperçu de ce qui sera envoyé, envoi, confirmation « Merci, c'est transmis »
+- [x] `client/src/feedback-context.ts` : fabrique le contexte (fonction pure, testable)
+- [x] Bouton dans `MenuScreen.vue` (icône à côté du « ? » et de l'engrenage) ; sons existants (clic, `publish` à l'envoi, `error` au refus)
+- [x] Tactile : zone de texte et boutons utilisables avec le clavier du téléphone ouvert, cibles ≥ 48 px
+- [x] Tests client : contexte construit, envoi, erreurs (quota, message trop court), modale fermée à l'envoi
+
+**5h-3 · Page admin**
+- [x] `screens/AdminScreen.vue` (même thème que le journal : décor flou, plaques de métal) : onglets Nouveaux / Validés / Tous, filtre par catégorie, une carte par retour (pastille de catégorie colorée, pseudo, date relative, message, contexte repliable)
+- [x] Boutons **Valider** et **Supprimer** ; la suppression est différée de 3 secondes côté client (la carte disparaît avec une transition, « Annuler » la remet, pas de `confirm()` du navigateur) ; si on quitte l'écran pendant le délai, la suppression est envoyée tout de suite
+- [x] Navigation depuis le menu (`App.vue`), écran refusé et retour au menu si le serveur répond 403
+- [x] Mobile : cartes empilées, boutons d'action en bas de carte
+- [x] Tests client : liste, filtres, valider, supprimer, accès refusé
+
+#### Autres options à envisager (à choisir, aucune n'est dans le plan par défaut)
+
+| Option | Intérêt | Coût |
+|--------|---------|------|
+| **Signaler depuis un raid ou un replay** : le retour embarque l'identifiant du raid, l'admin ouvre directement le replay | Reproduire un bug de simulation ou un château injouable en un clic | Moyen : l'admin n'a pas le droit de voir un replay aujourd'hui (réservé à l'attaquant et au défenseur) |
+| **Note interne de l'admin** sur chaque retour | Garder une trace de la décision (« corrigé dans le commit X ») | Faible |
+| **Statut « refusé »** en plus de « validé » | Garder la trace d'une idée écartée sans la supprimer | Faible |
+| **Notification Discord** (webhook) à chaque nouveau retour | Ne pas avoir à ouvrir la page pour savoir | Faible, mais le webhook est un secret à mettre dans `real-deploiement/` |
+| **Réponse au joueur** : message de l'admin affiché dans le jeu (« ton idée est validée ») | Les testeurs voient que leurs retours servent | Moyen : table de réponses, pastille côté joueur |
+| **Onglet Statistiques** : comptes, raids par jour, taux de victoire par niveau, retours par catégorie | Voir si la bêta vit, repérer un niveau trop dur | Moyen : requêtes SQL d'agrégation, pas de nouvelle donnée |
+| **Gestion des comptes** : liste, bloquer un compte, retirer un château publié | Modérer un pseudo ou un château abusif | Plus lourd : touche à l'économie et aux raids en cours |
+| **Erreurs JavaScript remontées automatiquement** (bug détecté sans que le joueur écrive) | Voir les plantages que personne ne signale | Moyen : risque de bruit, à plafonner |
+| **Export** des retours (Markdown ou JSON) | Les passer dans le suivi ou à Claude Code | Faible |
+
+Ma suggestion pour rester dans une étape courte : 5h-1 à 5h-3 telles que décrites, plus la **note interne**, le **statut « refusé »** et l'**export** (peu coûteux), et laisser le reste pour plus tard.
+
+#### Tester (une fois fait)
+1. Lancer `ADMIN_USERNAMES=OverAngelix npm run dev` (compte créé par `npm run seed:reset`) ; compte joueur simple dans un second navigateur.
+2. Compte simple : menu → « Donner mon avis », envoyer un bug avec contexte ; l'essayer 6 fois dans la journée (le dernier est refusé).
+3. Compte admin : pastille sur le bouton admin, ouvrir la page, voir le retour avec son contexte, le valider (il passe dans « Validés »), en supprimer un autre, puis essayer « Annuler » dans les 3 secondes.
+4. Compte simple : aucun bouton admin ; appeler `/api/admin/feedback` à la main répond 403.
+5. Téléphone : formulaire et page admin lisibles, clavier ouvert sans masquer le bouton d'envoi.
+
+#### Points ouverts
+- Aucun bloquant. Reste à valider le plan complet, avec ou sans les options peu coûteuses suggérées (note interne, statut « refusé », export).
+- Mise en ligne : après le code, ajouter `ADMIN_USERNAMES=OverAngelix` côté VPS (par SSH), puis vérifier le bouton admin en production.

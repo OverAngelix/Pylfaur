@@ -11,7 +11,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 2 | Éditeur de château | Un château publié est jouable par un autre compte | Terminé | [02-editeur-de-chateau.md](02-editeur-de-chateau.md) |
 | 3 | Comptes et boucle asynchrone | Deux testeurs s'attaquent mutuellement sans intervention manuelle | Terminé | [03-comptes-et-boucle-asynchrone.md](03-comptes-et-boucle-asynchrone.md) |
 | 4 | Contenu du MVP | Aucune classe ne domine dans les tests | Terminé | [04-contenu-du-mvp.md](04-contenu-du-mvp.md) |
-| 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | En cours | [05-beta-fermee.md](05-beta-fermee.md) |
+| 5 | Bêta fermée communautaire | Une partie complète sans bug bloquant, sur ordinateur et mobile | En cours (5h retours des joueurs et page admin : plan validé, en cours) | [05-beta-fermee.md](05-beta-fermee.md) |
 | 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
 | transverse | Direction artistique et modèles 3D | — | En cours (héros validés ; interface « citadelle » : menu, connexion et décor faits, à valider ; gardiens ensuite) | [06-direction-artistique.md](06-direction-artistique.md) |
 | transverse | 4g · La mine et la clairière (bois, pierre, mineurs, bûcherons) | Une grille de mine prend des heures ; l'or reste le nerf de la guerre | Terminé (validé par l'utilisateur) | [07-mine-et-clairiere.md](07-mine-et-clairiere.md) |
