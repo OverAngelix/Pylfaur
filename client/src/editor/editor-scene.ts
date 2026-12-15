@@ -7,15 +7,15 @@ import { DEFAULT_HERO, GUARDIAN_BY_CHAR, GUARDIAN_KINDS, ROOM_H, ROOM_W, TRAP_BY
 import type { GuardianKind, HeroId, RoomSlot, TrapKind } from '@pylfaur/sim'
 import { GAME_MOOD, bakeParts, guardianModelId } from '../scene/game-models.ts'
 import type { BakedPart, ModelSet } from '../scene/game-models.ts'
-import { GUARDIAN_STYLE } from '../scene/guardian-style.ts'
 import { GuardianFigure } from '../scene/guardian-view.ts'
 import { heroModel, instantiateHero, loadHero } from '../scene/hero-models.ts'
 import { HERO_SCALE } from '../scene/hero-view.ts'
 import { COLORS } from '../scene/room-scene.ts'
-import { TOKEN_BACK, iconTexture, tokenGeometries, tokenTexture } from '../scene/tokens.ts'
+import { TOKEN_BACK, TOKEN_TONE, iconTexture, tokenGeometries, tokenTexture } from '../scene/tokens.ts'
 import { TRAP_STYLE } from '../scene/trap-style.ts'
 import { createTrapView, poseTrap } from '../scene/trap-views.ts'
 import { TOOL_ICON } from './tool-icons.ts'
+import type { IconName } from '../ui/icons.ts'
 import type { ViewMode } from './view.ts'
 
 // En vue 3D, les murs sont baissés à mi-hauteur : ils ne cachent plus les cases derrière eux.
@@ -102,22 +102,24 @@ export class EditorScene {
     this.floor = instanced(new BoxGeometry(1, 0.1, 1), 0xffffff)
     // Les murs payants gardent leur teinte à part.
     this.extraWalls = instanced(new BoxGeometry(1, 0.8, 1), COLORS.extraWall)
-    // Pièges et gardiens en jetons : vus de dessus, des modèles se liraient mal. Un fond, l'image, un liseré de leur couleur.
-    // Gardiens : leur tête ; pièges : l'icône du panneau, comme dans le menu des outils.
-    const token = (texture: Texture, ring: number): InstancedMesh => {
+    // Pièges et gardiens en jetons : vus de dessus, des modèles se liraient mal. Un fond, l'icône du panneau, un liseré, à la couleur
+    // de leur famille. En 3D, tout le jeton se cache : le modèle suffit.
+    const token = (icon: IconName, tone: string): InstancedMesh => {
+      const texture = iconTexture(icon, tone)
+      const ring = new Color(tone).getHex()
       const shapes = tokenGeometries()
       const back = instanced(shapes.back, TOKEN_BACK, new MeshBasicMaterial({ color: TOKEN_BACK }))
       const image = instanced(shapes.image, 0xffffff, new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }))
       const border = instanced(shapes.border, ring, new MeshBasicMaterial({ color: ring }))
       this.followers.push([back, image], [back, border])
-      this.faces.push(back, image)
+      this.faces.push(back, image, border)
       return back
     }
     this.trapMeshes = Object.fromEntries(
-      TRAP_KINDS.map((kind) => [kind, token(iconTexture(TOOL_ICON[kind]), TRAP_STYLE[kind].color)]),
+      TRAP_KINDS.map((kind) => [kind, token(TOOL_ICON[kind], TOKEN_TONE.trap)]),
     ) as Record<TrapKind, InstancedMesh>
     this.guardianMeshes = Object.fromEntries(
-      GUARDIAN_KINDS.map((kind) => [kind, token(tokenTexture(`guardian-${kind}`), GUARDIAN_STYLE[kind].color)]),
+      GUARDIAN_KINDS.map((kind) => [kind, token(TOOL_ICON[kind], TOKEN_TONE.guardian)]),
     ) as Record<GuardianKind, InstancedMesh>
     this.trapModels = models
       ? (Object.fromEntries(TRAP_KINDS.map((kind) => [kind, fromModel(editorTrap(models, kind))])) as Record<TrapKind, InstancedMesh>)

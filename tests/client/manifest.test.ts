@@ -36,4 +36,19 @@ describe('manifest de l\'application', () => {
     expect(indexHtml).toContain('rel="apple-touch-icon"')
     expect(indexHtml).toContain('rel="icon"')
   })
+
+  test('chaque PNG a la taille annoncée', () => {
+    for (const icon of manifest.icons as { src: string; sizes: string; type: string }[]) {
+      if (icon.type !== 'image/png') continue
+      const bytes = readFileSync(resolve(clientDir, 'public', icon.src.slice(1)))
+      expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, icon.src).toBe(icon.sizes)
+    }
+  })
+
+  test('l’icône est à la nuit de la citadelle, plus au ciel bleu', () => {
+    const svg = readFileSync(resolve(clientDir, 'public/icon.svg'), 'utf8')
+    expect(svg).toContain('#05070f')
+    expect(svg).not.toContain('#4aa6f0')
+  })
 })
+

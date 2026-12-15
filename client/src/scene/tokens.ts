@@ -1,10 +1,10 @@
 import { CircleGeometry, RingGeometry, SRGBColorSpace, TextureLoader } from 'three'
 import type { BufferGeometry, Texture } from 'three'
-import { ICONS } from '../ui/icons.ts'
-import type { IconName } from '../ui/icons.ts'
+import { ICONS, ICON_STROKE } from '../ui/icons.ts'
+import type { IconName, IconShape } from '../ui/icons.ts'
 
-// Jetons de l'éditeur : la tête d'un gardien ou d'un héros (images de client/public/tokens/, fabriquées par
-// npm run tokens), ou l'icône d'un piège, sur un disque posé au sol. Vu de dessus, un modèle se lirait mal.
+// Jetons de l'éditeur, sur un disque posé au sol : l'icône d'un piège (rouge) ou d'un gardien (violet), comme dans le panneau, et la
+// tête du héros sur le départ (images de client/public/tokens/, fabriquées par npm run tokens). Vu de dessus, un modèle se lirait mal.
 
 export const tokenUrl = (id: string): string => `/tokens/${id}.webp`
 
@@ -19,17 +19,19 @@ export function onTokenLoaded(listener: () => void): () => void {
 
 // Icône du panneau de l'éditeur, dessinée en SVG (même tracé que `Icon.vue`), avec une marge pour tenir dans le disque.
 export function iconUrl(name: IconName, color = '#f4efe6'): string {
-  const shape = ICONS[name] as { fill?: readonly string[]; stroke?: readonly string[]; discs?: readonly (readonly number[])[] }
+  const shape: IconShape = ICONS[name]
   const parts = [
     ...(shape.fill ?? []).map((d) => `<path d="${d}" fill="${color}" fill-rule="evenodd"/>`),
-    ...(shape.discs ?? []).map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`),
-    ...(shape.stroke ?? []).map((d) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`),
+    ...(shape.stroke ?? []).map((d) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ICON_STROKE.width}" stroke-linecap="${ICON_STROKE.linecap}" stroke-linejoin="${ICON_STROKE.linejoin}"/>`),
   ]
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-5 -5 34 34">${parts.join('')}</svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
-export const iconTexture = (name: IconName): Texture => tokenTexture(`icon:${name}`, iconUrl(name))
+// Une couleur par famille, celles du panneau : l'icône et le liseré du jeton la prennent.
+export const TOKEN_TONE = { trap: '#ff3b2a', guardian: '#b98fff' } as const
+
+export const iconTexture = (name: IconName, color: string): Texture => tokenTexture(`icon:${name}:${color}`, iconUrl(name, color))
 
 // Chargée une fois, partagée : le disque reste sombre tant que l'image n'est pas arrivée.
 export function tokenTexture(id: string, url = tokenUrl(id)): Texture {

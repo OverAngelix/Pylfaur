@@ -46,6 +46,15 @@ describe('synthétiseur', () => {
   })
 })
 
+describe('sons d’interface', () => {
+  test.each(UI_SOUND_IDS)('« %s » a sa recette et reste bref', (id) => {
+    const seconds = render(RECIPES[id]).length / SAMPLE_RATE
+    expect(seconds).toBeGreaterThan(0.04)
+    // Les grands moments (raid, gong) peuvent résonner ; les gestes répétés doivent s'éteindre vite.
+    expect(seconds).toBeLessThan(['raid', 'upgrade', 'publish'].includes(id) ? 1.6 : 0.45)
+  })
+})
+
 describe('musique des menus', () => {
   const samples = renderMenuMusic()
 
@@ -54,6 +63,23 @@ describe('musique des menus', () => {
     expect(LOOP_SECONDS).toBeGreaterThan(30)
     expect(samples.every(Number.isFinite)).toBe(true)
     expect(samples.some((s) => Math.abs(s) > 0.2)).toBe(true)
+  })
+
+  test('reste audible sur un petit haut-parleur : du son au-dessus de 250 Hz, pas seulement des graves', () => {
+    const rc = 1 / (2 * Math.PI * 250)
+    const k = rc / (rc + 1 / MUSIC_SAMPLE_RATE)
+    let previous = 0
+    let high = 0
+    let energy = 0
+    let total = 0
+    const full = normalize(samples)
+    for (const sample of full) {
+      high = k * (high + sample - previous)
+      previous = sample
+      energy += high * high
+      total += sample * sample
+    }
+    expect(Math.sqrt(energy / total)).toBeGreaterThan(0.3)
   })
 
   test('la fin rejoint le début sans coupure', () => {

@@ -187,7 +187,7 @@ describe('scène de l’éditeur en vue 3D', () => {
     expect(scene.trapModels!.spikes.visible).toBe(false)
 
     scene.setMode('tilt')
-    // Le disque et l'image du jeton se cachent (le liseré reste, en anneau au sol) ; le modèle prend leur place.
+    // Le jeton se cache en entier (aucun cercle au sol sous le modèle), et le modèle prend sa place.
     expect(scene.trapMeshes.spikes.visible).toBe(false)
     expect(scene.trapModels!.spikes.visible).toBe(true)
     expect(scene.trapModels!.spikes.count).toBe(1)
@@ -198,6 +198,22 @@ describe('scène de l’éditeur en vue 3D', () => {
     scene.walls.getMatrixAt(0, wall)
     expect(new Vector3().setFromMatrixScale(wall).y).toBe(1)
     expect(scene.trapModels!.spikes.visible).toBe(false)
+    scene.dispose()
+  })
+
+  test('en 3D, aucun cercle au sol sous les pièges ni sous les gardiens ; de dessus, ils reviennent', () => {
+    const scene = new EditorScene(9, 4, models)
+    scene.sync(rows)
+    // Les disques et les anneaux d'un jeton : des géométries à plat, en plus du maillage principal.
+    const circles = () => scene.scene.children.filter((o) => ['CircleGeometry', 'RingGeometry'].includes((o as { geometry?: { type: string } }).geometry?.type ?? '') && o.visible)
+    const inTop = circles().length
+    expect(inTop).toBe((TRAP_KINDS.length + GUARDIAN_KINDS.length) * 3)
+    scene.setMode('tilt')
+    expect(circles()).toHaveLength(0)
+    scene.sync(rows)
+    expect(circles()).toHaveLength(0)
+    scene.setMode('top')
+    expect(circles()).toHaveLength(inTop)
     scene.dispose()
   })
 

@@ -131,6 +131,8 @@
 }
 
 .panel-footer { position: sticky; bottom: 0; margin-top: auto; padding-top: 18px; background: linear-gradient(rgba(23, 20, 23, 0), #171417 18px); }
+/* Le bouton collé en bas s'arrête au-dessus de la marge du panneau : on la masque, sinon le texte qui défile y dépasse. */
+.panel-footer::after { content: ''; position: absolute; top: 100%; left: -12px; right: -12px; height: max(12px, env(safe-area-inset-bottom)); background: #171417; }
 .panel-test { width: 100%; min-height: 52px; font-size: 17px; letter-spacing: 0.04em; }
 .panel-test-hint { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
 

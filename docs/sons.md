@@ -22,7 +22,7 @@ npm run sounds -- --all           # régénère tout (écrase aussi les remplace
 
 Pour retoucher un son de départ : modifier sa recette dans `recipes.ts` (la musique : `music.ts`), puis le régénérer. Pour mettre une autre musique, choisir un morceau qui boucle bien : le jeu le répète sans fondu entre deux tours. Sa ligne est `MUSIC` dans `sound-manifest.ts`. Pour les écouter : ouvrir le dossier dans le Finder et appuyer sur Espace.
 
-## Les 40 sons et la musique
+## Les 43 sons et la musique
 
 | Fichier | Quand |
 |---|---|
@@ -37,10 +37,14 @@ Pour retoucher un son de départ : modifier sa recette dans `recipes.ts` (la mus
 | `spikes` `fire` `blade` `explosion` | Pointes, brasier, lame, mine |
 | `gate-close` `gate-open` `glue` | Herse, toile collante |
 | `victory` `defeat` `timeout` `countdown` | Fin du raid ; tic des 10 dernières secondes |
-| `click` | Tout bouton des menus et de l'éditeur |
+| `click` | Tout bouton des menus et de l'éditeur sans son propre |
+| `select` `toggle` | Choix d'un outil, d'un héros ou d'un onglet ; interrupteur des réglages |
+| `raid` | Raid lancé : château choisi dans la liste, ou test de son château |
 | `place` `erase` | Éditeur : pose et effacement |
 | `upgrade` `publish` `error` | Amélioration du château, publication, refus |
-| `music-menu` | Musique en boucle des menus et de l'éditeur (45 s), coupée en raid et en replay |
+| `music-menu` | Musique en boucle des menus et de l'éditeur (45 s), coupée en raid et en replay : la citadelle la nuit, en ré mineur (nappe, tambours lents, cloche, cor) |
+
+Le son d'un bouton est choisi dans `client/src/audio/ui-sounds.ts` d'après ce qu'il est (table `BUTTON_SOUNDS`), sans rien à ajouter dans les écrans ; il n'y a aucun son au survol. Les sons d'interface sont en métal et en pierre.
 
 Le joueur règle deux volumes, « Musique » et « Effets sonores » ; à 80 %, les fichiers jouent au niveau de la table.
 

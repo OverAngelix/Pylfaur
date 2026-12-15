@@ -1,4 +1,4 @@
-import { ICONS } from './icons.ts'
+import { ICONS, ICON_STROKE } from './icons.ts'
 import type { IconName, IconShape } from './icons.ts'
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -14,9 +14,8 @@ export function iconSvg(name: IconName): SVGSVGElement {
   const shape: IconShape = ICONS[name]
   const root = svg('svg', { class: 'icon', 'data-icon': name, viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' })
   for (const d of shape.fill ?? []) root.append(svg('path', { d, fill: 'currentColor', 'fill-rule': 'evenodd' }))
-  for (const [cx, cy, r] of shape.discs ?? []) root.append(svg('circle', { cx, cy, r, fill: 'currentColor' }))
   for (const d of shape.stroke ?? []) {
-    root.append(svg('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }))
+    root.append(svg('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': ICON_STROKE.width, 'stroke-linecap': ICON_STROKE.linecap, 'stroke-linejoin': ICON_STROKE.linejoin }))
   }
   return root
 }

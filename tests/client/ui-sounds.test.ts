@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { editorSound, listenForClicks } from '../../client/src/audio/ui-sounds.ts'
+import { buttonSound, editorSound, listenForClicks } from '../../client/src/audio/ui-sounds.ts'
 
 describe('listenForClicks', () => {
   let stop: (() => void) | undefined
@@ -35,6 +35,40 @@ describe('listenForClicks', () => {
     stop!()
     click('button')
     expect(play).not.toHaveBeenCalled()
+  })
+})
+
+describe('le son suit ce que fait le bouton', () => {
+  const of = (html: string) => {
+    document.body.innerHTML = html
+    return buttonSound(document.querySelector('button')!)
+  }
+  afterEach(() => document.body.replaceChildren())
+
+  test.each([
+    ['choisir un outil', '<button class="tool tool-trap">Pointes</button>', 'select'],
+    ['choisir un héros', '<button class="hero-card">Mage</button>', 'select'],
+    ['changer d’onglet', '<button role="tab">Lancés</button>', 'select'],
+    ['basculer un réglage', '<button class="setting" role="switch">Vibrations</button>', 'toggle'],
+    ['lancer un raid sur un château', '<button class="list-item list-item-open">Bob</button>', 'raid'],
+    ['tester son château', '<button class="panel-test" data-action="test">Tester</button>', 'raid'],
+    ['un outil verrouillé par le niveau', '<button class="tool" aria-disabled="true">Herse</button>', 'error'],
+    ['tout autre bouton', '<button class="panel-back">Menu</button>', 'click'],
+    ['le menu « Piller », qui ouvre seulement la liste', '<button class="menu-button" data-action="raid">Piller</button>', 'click'],
+  ])('%s → « %s »', (_, html, sound) => {
+    expect(of(html)).toBe(sound)
+  })
+
+  test('l’écouteur joue ce son au clic, et rien au survol', () => {
+    document.body.innerHTML = '<button class="hero-card"><span>Mage</span></button>'
+    const play = vi.fn()
+    const stop = listenForClicks({ play })
+    const span = document.querySelector('span')!
+    for (const type of ['mouseover', 'mouseenter', 'pointerover']) span.dispatchEvent(new MouseEvent(type, { bubbles: true }))
+    expect(play).not.toHaveBeenCalled()
+    span.click()
+    expect(play.mock.calls).toEqual([['select']])
+    stop()
   })
 })
 

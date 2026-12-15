@@ -7,6 +7,17 @@ const note = (freq: number, at: number, dur: number, gain = 0.5, wave: Layer['wa
 // Adoucit des ondes trop agressives.
 const muffled = (lowpass: number, layers: Layer[]): Layer[] => layers.map((l) => ({ ...l, lowpass }))
 
+// Métal frappé : des partiels qui ne sont pas des multiples entiers, les aigus s'éteignant les premiers.
+const struck = (freq: number, at: number, dur: number, gain: number): Layer[] =>
+  [[1, 1, 1], [2.76, 0.55, 0.6], [5.4, 0.3, 0.35], [8.93, 0.15, 0.2]].map(([ratio, level, hold]) => (
+    { wave: 'sine', at, freq: freq * ratio!, dur: dur * hold!, gain: gain * level!, curve: 2.4 }
+  ))
+
+const anvil = (at: number): Layer[] => [
+  ...struck(1150, at, 0.3, 0.5),
+  { wave: 'noise', at, dur: 0.02, gain: 0.7, highpass: 2500, curve: 3 },
+]
+
 export const RECIPES: Record<SoundId, readonly Layer[]> = {
   // Héros
   swing: [{ wave: 'noise', dur: 0.16, gain: 1, attack: 0.05, lowpass: 900, lowpassTo: 4000, highpass: 400 }],
@@ -132,19 +143,58 @@ export const RECIPES: Record<SoundId, readonly Layer[]> = {
   countdown: [{ wave: 'sine', freq: 1040, dur: 0.09, gain: 0.7, curve: 2.5 }],
 
   // Menus et éditeur
+  // Menus et éditeur : du métal et de la pierre.
   click: [
-    { wave: 'triangle', freq: 620, to: 420, dur: 0.06, gain: 0.7, curve: 3 },
-    { wave: 'noise', dur: 0.015, gain: 0.3, highpass: 3000 },
+    // Un loquet : un déclic sec et son petit corps grave.
+    { wave: 'noise', dur: 0.018, gain: 0.6, highpass: 2500, curve: 3 },
+    { wave: 'square', freq: 1900, to: 1500, dur: 0.018, gain: 0.25, lowpass: 5000, curve: 3 },
+    { wave: 'triangle', freq: 190, to: 120, dur: 0.06, gain: 0.55, curve: 3 },
+  ],
+  select: [
+    ...struck(740, 0, 0.16, 0.55),
+    { wave: 'noise', dur: 0.012, gain: 0.4, highpass: 4000, curve: 3 },
+  ],
+  toggle: [0, 0.055].flatMap((at, i): Layer[] => [
+    { wave: 'noise', at, dur: 0.016, gain: 0.55, highpass: 1800, curve: 3 },
+    { wave: 'triangle', at, freq: i === 0 ? 320 : 430, dur: 0.045, gain: 0.6, curve: 3 },
+  ]),
+  raid: [
+    // La chaîne défile, puis la herse tombe et résonne.
+    { wave: 'noise', dur: 0.5, gain: 0.45, attack: 0.08, curve: 0.6, highpass: 1400, lowpass: 5000, tremolo: 26 },
+    { wave: 'square', freq: 210, to: 150, dur: 0.5, gain: 0.12, curve: 0.6, lowpass: 900, tremolo: 26 },
+    { wave: 'sine', at: 0.5, freq: 95, to: 38, dur: 0.55, gain: 1.1, curve: 2.5 },
+    { wave: 'noise', at: 0.5, dur: 0.28, gain: 0.9, lowpass: 1500, lowpassTo: 200, curve: 2.5 },
+    ...struck(150, 0.5, 0.9, 0.4),
   ],
   place: [
-    { wave: 'triangle', freq: 260, to: 170, dur: 0.09, gain: 0.8, curve: 3 },
-    { wave: 'noise', dur: 0.04, gain: 0.45, lowpass: 1800, curve: 3 },
+    { wave: 'sine', freq: 150, to: 62, dur: 0.14, gain: 1, curve: 2.5 },
+    { wave: 'noise', dur: 0.05, gain: 0.55, lowpass: 1100, curve: 3 },
+    ...struck(520, 0.004, 0.09, 0.12),
   ],
-  erase: [{ wave: 'noise', dur: 0.12, gain: 0.8, attack: 0.02, lowpass: 3000, lowpassTo: 600, highpass: 300 }],
+  erase: [
+    { wave: 'noise', dur: 0.2, gain: 0.85, attack: 0.02, lowpass: 2600, lowpassTo: 420, highpass: 220, tremolo: 32 },
+    { wave: 'triangle', freq: 110, to: 60, dur: 0.14, gain: 0.45, curve: 2 },
+  ],
   upgrade: [
-    note(392, 0, 0.14), note(523, 0.1, 0.14), note(659, 0.2, 0.14), note(784, 0.3, 0.5, 0.55), note(1047, 0.42, 0.5, 0.35),
-    { wave: 'noise', at: 0.3, dur: 0.5, gain: 0.2, attack: 0.1, highpass: 5000 },
+    // Deux coups d'enclume, puis le gong.
+    ...anvil(0), ...anvil(0.22),
+    ...struck(196, 0.44, 1.05, 0.75),
+    { wave: 'noise', at: 0.44, dur: 0.6, gain: 0.18, attack: 0.05, highpass: 4000 },
   ],
-  publish: [note(523, 0, 0.16), note(784, 0.12, 0.16), note(1047, 0.24, 0.55, 0.55), note(659, 0.24, 0.55, 0.3)],
-  error: muffled(1600, [note(220, 0, 0.12, 0.6, 'square'), note(185, 0.13, 0.2, 0.6, 'square')]),
+  publish: [
+    ...struck(147, 0, 1.4, 0.9),
+    ...struck(220, 0.16, 1.2, 0.45),
+    { wave: 'sine', freq: 73, dur: 1.2, gain: 0.55, attack: 0.02, curve: 1.6 },
+    { wave: 'noise', dur: 0.12, gain: 0.35, lowpass: 2000, curve: 3 },
+  ],
+  error: [
+    // Un fer sourd et faux.
+    ...muffled(900, [
+      { wave: 'square', freq: 110, dur: 0.16, gain: 0.55, curve: 2 },
+      { wave: 'square', freq: 117, dur: 0.16, gain: 0.55, curve: 2 },
+      { wave: 'square', at: 0.14, freq: 92, dur: 0.22, gain: 0.55, curve: 2 },
+      { wave: 'square', at: 0.14, freq: 98, dur: 0.22, gain: 0.55, curve: 2 },
+    ]),
+    { wave: 'noise', dur: 0.03, gain: 0.3, lowpass: 2500, curve: 3 },
+  ],
 }

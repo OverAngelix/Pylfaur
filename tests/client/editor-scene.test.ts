@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyModularCastle, emptyRoomCastle, MODULAR_SLOTS, gridOf } from '@pylfaur/sim'
+import { CASTLE_HEIGHT, CASTLE_WIDTH, GUARDIAN_KINDS, TRAP_KINDS, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, emptyCastle, emptyModularCastle, emptyRoomCastle, MODULAR_SLOTS, gridOf } from '@pylfaur/sim'
 import { EditorScene } from '../../client/src/editor/editor-scene.ts'
 
 let scene: EditorScene
@@ -120,6 +120,19 @@ describe('EditorScene : tous les pièges', () => {
     scene.sync(withTraps.map((r, y) => (y === 3 ? '#.F' + '.'.repeat(12) + '#' : r)))
     expect(scene.trapMeshes.spikes.count).toBe(0)
     expect(scene.trapMeshes.fire.count).toBe(1)
+    scene.dispose()
+  })
+
+  test('les jetons des pièges sont rouges, ceux des gardiens violets, chacun avec son icône', () => {
+    const scene = new EditorScene(15, 9)
+    const rings = new Map<number, number>()
+    for (const o of scene.scene.children) {
+      const mesh = o as unknown as { geometry?: { type: string }; material?: { color: { getHex(): number } } }
+      if (mesh.geometry?.type !== 'RingGeometry' || !o.parent || (o as { isInstancedMesh?: boolean }).isInstancedMesh !== true) continue
+      const hex = mesh.material!.color.getHex()
+      rings.set(hex, (rings.get(hex) ?? 0) + 1)
+    }
+    expect([...rings.entries()].sort()).toEqual([[0xb98fff, GUARDIAN_KINDS.length], [0xff3b2a, TRAP_KINDS.length]].sort())
     scene.dispose()
   })
 

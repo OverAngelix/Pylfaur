@@ -198,6 +198,19 @@ Plan validé par l'utilisateur avec les options recommandées : jauge de vie ver
 - [x] Tests (écrans, nouveau test du replay, feuilles de style : aucun reste de parchemin, écu non rogné, plaques pleines, zone de toucher) ; captures dans Chrome sans écran du vrai raid, du vrai replay et de chaque verdict ; suite complète, type-check et build verts
 - [ ] Relecture par l'utilisateur
 
+### 6e · Icônes et sons d'interface (à valider)
+
+Plan validé par l'utilisateur avec ses options recommandées : nouvelle musique de menu, aucun son au survol.
+
+- [x] Sons d'interface en métal et en pierre : six refaits (clic, pose, effacement, amélioration, publication, refus) et trois nouveaux (choix, interrupteur, lancer un raid) ; le son d'un bouton est choisi d'après ce qu'il est (`audio/ui-sounds.ts`), sans rien au survol ; un outil verrouillé fait entendre le refus
+- [x] Musique du menu recomposée (la citadelle la nuit, en ré mineur : nappe, tambours lents, cloche, cor, impulsions claires), avec assez de médium pour s'entendre sur un téléphone
+- [x] Icône de l'application : écu d'acier crénelé, porte à herse qui luit en rouge (SVG et trois PNG)
+- [x] 58 icônes redessinées en formes anguleuses, validées sur planche par l'utilisateur ; style du trait commun aux trois rendus (`ICON_STROKE`) ; épées croisées affinées pour ne pas se lire comme une croix
+- [x] À la demande de l'utilisateur, dans l'éditeur : en 2D, les gardiens prennent leur icône (violet) comme les pièges (rouge) à la place des têtes ; en 3D, plus aucun cercle au sol sous les pièges et les gardiens (le héros garde le sien, sur le départ)
+- [x] Texte de l'aide qui dépassait sous « Tester mon château » (défaut de la 6c)
+- [x] Tests (grille, formes droites, trait commun, sons, jetons) ; captures dans Chrome sans écran
+- [ ] Jugement à l'oreille et relecture par l'utilisateur
+
 ### Suite (plans à valider)
 
 - [ ] 6b · Écrans secondaires (déjà fait, à valider ci-dessus)
