@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import {
-  HERO_IDS, InvalidReplayError, assertValidReplay, isHeroId, levelDef, limitsForLevel, newContentAt, nextUpgrade, republishWaitMs, runRaid,
+  DEFAULT_BUILD, DEFAULT_HERO, HERO_IDS, InvalidReplayError, assertValidReplay, buildsEqual, isHeroId, levelDef, limitsForLevel, newContentAt, nextUpgrade, republishWaitMs, runRaid,
   treasureCapOf, unlockedChars, validateCastle,
 } from '@pylfaur/sim'
 import type { AccountStore } from './accounts.ts'
@@ -47,6 +47,11 @@ export function registerCastleRoutes(
 
     try {
       assertValidReplay(proof)
+      // On prouve son château avec le héros qu'on joue, build compris : celui du compte, pas un autre qu'on se serait donné.
+      const stored = accounts.heroes.get(ownerId, proof.hero ?? DEFAULT_HERO)
+      if (!buildsEqual(proof.build ?? DEFAULT_BUILD, stored)) {
+        return reply.code(400).send({ error: 'La preuve n’utilise pas ton build actuel : refais le test avec ton héros.', reason: 'build-mismatch' })
+      }
       const result = runRaid(validation.room, proof)
       if (result.status !== 'won') {
         return reply.code(400).send({ error: 'La preuve ne réussit pas ce château : il faut le gagner avant de le publier.', result })

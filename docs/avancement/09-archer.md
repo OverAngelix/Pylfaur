@@ -20,7 +20,7 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 |---|---|---|
 | 4a | Moteur d'arbre : nœuds en données, modificateurs, scellement automatique, 4 points par niveau, écran adapté | Terminé (validé) |
 | 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné, brûlé) et zones au sol | Terminé (validé) |
-| 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Fait, à valider |
+| 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Terminé (validé en raid) |
 | 4d | Notables et clés de voûte de l'archer (comportements propres) | À faire |
 | 4e | Client et rendu : icônes, textes, barre de compétences par compétence équipée, effets, sons, statuts visibles, animations | À faire |
 | 4f | Équilibrage de l'archer (`npm run balance`) | À faire |
@@ -61,6 +61,9 @@ Les statuts et les zones ne sont pas encore dessinés : teinte et icône sur le 
 - [x] Client : la barre de compétences montre la compétence équipée (nom et icône provisoire) ; textes de chaque compétence dans `hero-info.ts` (`skillInfo`)
 - [x] Tests : `tests/sim/archer-skills.test.ts` (41 : chaque compétence, ses bonus d'arbre, replays rejoués avec empreinte identique), arbre, barre de compétences, textes
 - [x] **Salve : pas de changement de valeur dans 4c.** J'avais prévu de la doubler sur les gardiens ; le robot archer battait alors à 60 % un donjon censé être très dur (35 % au plus). Ce réglage se fait avec `npm run balance` à l'étape 4f.
-- [ ] Validation par l'utilisateur
+- [x] Validation par l'utilisateur (essayé en raid sur un château de la liste)
+- [x] **Le test du château se joue avec le héros et le build du joueur** (décision de l'utilisateur : on prouve son château avec le héros qu'on joue, à son niveau, sinon aucun château complexe ne se publierait). Avant, le test jouait toujours le héros de base. Le serveur vérifie à la publication que le build de la preuve est celui du compte pour ce héros (`build-mismatch` sinon), pour qu'on ne prouve pas avec un build qu'on n'a pas.
 
-Pas encore de rendu propre : les compétences utilisent l'éclat générique, le clip d'animation de leur emplacement et des icônes provisoires ; effets, sons, statuts visibles et nouveaux gestes viennent en 4e. Pour les essayer : `npm run seed:reset`, « Mon héros » → archer → arbre, débloquer une compétence (par exemple Repli : Recharge, Dégâts, puis Repli) et l'équiper, puis un raid.
+Pas encore de rendu propre : les compétences utilisent l'éclat générique, le clip d'animation de leur emplacement et des icônes provisoires ; effets, sons, statuts visibles et nouveaux gestes viennent en 4e. Pour les essayer : `npm run seed:reset`, « Mon héros » → archer → arbre, débloquer une compétence (par exemple Repli : Recharge, Dégâts, puis Repli) et l'équiper, puis un raid sur un château de la liste ou le test de son propre château.
+
+À faire en 4e : sélecteur de compétences sur « Mon héros » (les 3 compétences équipées, un bouton « Changer » par emplacement).

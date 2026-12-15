@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { DEFAULT_BUILD, HEROES, HERO_IDS, HERO_SKILLS, RESPEC_GOLD_PER_SKILL, TALENTS, isSealed } from '@pylfaur/sim'
+import { DEFAULT_BUILD, HEROES, HERO_IDS, HERO_SKILLS, REPLAY_VERSION, RESPEC_GOLD_PER_SKILL, TALENTS, isSealed } from '@pylfaur/sim'
 import type { CastlePlan } from '@pylfaur/sim'
 import { buildApp } from '../../server/src/app.ts'
 import { openDatabase } from '../../server/src/db.ts'
@@ -223,6 +223,44 @@ describe('POST /api/heroes/:hero/reset : remettre l’arbre à zéro', () => {
   test('héros inconnu : 404 ; sans compte : 401', async () => {
     expect((await reset(BOB, 'dragon')).statusCode).toBe(404)
     expect((await reset(null, 'sword')).statusCode).toBe(401)
+  })
+})
+
+describe('publier son château avec son héros et son build', () => {
+  const OWN = { slots: [0, 0, 0], talents: ['g0R0'] }
+  const proofWith = (build?: unknown, hero = 'sword') => ({ ...diagonalProof(), version: REPLAY_VERSION, hero, ...(build ? { build } : {}) })
+  const publish = (proof: unknown) => call(BOB, 'POST', '/api/castles', { plan: castleWithObstacles(), proof })
+
+  test('sans build, la preuve de base est acceptée comme avant', async () => {
+    expect((await publish(diagonalProof())).statusCode).toBe(201)
+  })
+
+  test('avec un build, la preuve doit annoncer celui du compte', async () => {
+    await buy(BOB, 'sword', 'g0R0')
+    const ok = await publish(proofWith(OWN))
+    expect(ok.statusCode).toBe(201)
+  })
+
+  test('une preuve sans le build du compte est refusée : il faut refaire le test avec son héros', async () => {
+    await buy(BOB, 'sword', 'g0R0')
+    const res = await publish(proofWith())
+    expect(res.statusCode).toBe(400)
+    expect(json(res).reason).toBe('build-mismatch')
+    expect(json(res).error).toContain('build actuel')
+  })
+
+  test('une preuve avec un build que le compte n’a pas est refusée', async () => {
+    const res = await publish(proofWith(OWN))
+    expect(res.statusCode).toBe(400)
+    expect(json(res).reason).toBe('build-mismatch')
+    expect(await call(BOB, 'GET', '/api/castles/mine')).toMatchObject({ statusCode: 404 })
+  })
+
+  test('le build compte pour le héros de la preuve : celui d’un autre héros ne convient pas', async () => {
+    await buy(BOB, 'archer', 'g0L0')
+    const res = await publish(proofWith({ slots: [0, 0, 0], talents: ['g0L0'] }, 'sword'))
+    expect(res.statusCode).toBe(400)
+    expect(json(res).reason).toBe('build-mismatch')
   })
 })
 

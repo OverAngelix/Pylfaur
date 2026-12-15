@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { CASTLE_VERSION, DEFAULT_HERO, MODULAR_CASTLE_VERSION, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
+import { CASTLE_VERSION, DEFAULT_BUILD, DEFAULT_HERO, MODULAR_CASTLE_VERSION, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
 import type { CastlePlan, HeroBuild, HeroId, Room } from '@pylfaur/sim'
 import { ApiError } from './api.ts'
 import { getSoundPlayer } from './audio/sound-player.ts'
@@ -289,6 +289,8 @@ async function openList(): Promise<void> {
 
 // Héros choisi (celui du profil) : pour le test de son château. Les raids sur un château prennent celui du serveur.
 const chosenHero = computed<HeroId>(() => profile.value?.hero ?? DEFAULT_HERO)
+// Le test du château se joue avec le héros et le build du joueur : c'est la preuve qu'il envoie pour publier.
+const chosenBuild = computed<HeroBuild>(() => profile.value?.heroes[chosenHero.value]?.build ?? DEFAULT_BUILD)
 const heroBusy = ref(false)
 const heroError = ref<string | undefined>(undefined)
 
@@ -660,6 +662,7 @@ async function raidCastle(id: string): Promise<void> {
     key="test"
     :room="testRoom"
     :hero="chosenHero"
+    :build="chosenBuild"
     :seed="pickSeed"
     exit-label="Retour à l'éditeur"
     :action="publishAction"
