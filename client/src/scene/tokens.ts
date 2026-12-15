@@ -24,7 +24,7 @@ export function iconUrl(name: IconName, color = '#f4efe6'): string {
     ...(shape.fill ?? []).map((d) => `<path d="${d}" fill="${color}" fill-rule="evenodd"/>`),
     ...(shape.stroke ?? []).map((d) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ICON_STROKE.width}" stroke-linecap="${ICON_STROKE.linecap}" stroke-linejoin="${ICON_STROKE.linejoin}"/>`),
   ]
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-5 -5 34 34">${parts.join('')}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-1.500 -1.500 27 27">${parts.join('')}</svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
@@ -46,15 +46,23 @@ export function tokenTexture(id: string, url = tokenUrl(id)): Texture {
   return texture
 }
 
-export const TOKEN_RADIUS = 0.4
+export const TOKEN_RADIUS = 0.42
 export const TOKEN_BACK = 0x1c1d22
+// Fond sombre teinté par famille, pour qu'on la reconnaisse avant même d'avoir lu l'icône.
+export const TOKEN_BACK_TONE = { trap: 0x2e1210, guardian: 0x1f1538 } as const
+
+// Un piège est un disque, un gardien un hexagone : la forme dit la famille même quand l'icône est petite.
+export type TokenShape = 'disc' | 'hex'
 
 // Formes du jeton, couchées à plat au-dessus du sol : fond, image, liseré (dans cet ordre, l'un au-dessus de l'autre).
-export function tokenGeometries(): { back: BufferGeometry; image: BufferGeometry; border: BufferGeometry } {
+export function tokenGeometries(shape: TokenShape = 'disc'): { back: BufferGeometry; image: BufferGeometry; border: BufferGeometry } {
+  const sides = shape === 'hex' ? 6 : 32
+  // L'hexagone se pose sur un côté plat, vers le haut de l'écran.
+  const turn = shape === 'hex' ? Math.PI / 6 : 0
   const flat = (geometry: BufferGeometry, y: number) => geometry.rotateX(-Math.PI / 2).translate(0, y, 0)
   return {
-    back: flat(new CircleGeometry(TOKEN_RADIUS + 0.02, 32), 0.06),
-    image: flat(new CircleGeometry(TOKEN_RADIUS, 32), 0.065),
-    border: flat(new RingGeometry(TOKEN_RADIUS, TOKEN_RADIUS + 0.06, 32), 0.07),
+    back: flat(new CircleGeometry(TOKEN_RADIUS + 0.02, sides, turn), 0.06),
+    image: flat(new CircleGeometry(TOKEN_RADIUS, sides, turn), 0.065),
+    border: flat(new RingGeometry(TOKEN_RADIUS, TOKEN_RADIUS + 0.06, sides, 1, turn), 0.07),
   }
 }

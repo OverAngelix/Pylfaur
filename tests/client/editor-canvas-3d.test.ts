@@ -117,6 +117,34 @@ describe('canvas de l’éditeur', () => {
     expect(hover.visible).toBe(false)
   })
 
+  test('au survol, le nom de ce qui est posé s’affiche près du curseur ; case vide ou souris partie, rien', () => {
+    const editor = new CastleEditor()
+    let cell: { x: number; y: number } | null = null
+    for (let y = 0; y < editor.height && !cell; y++) for (let x = 0; x < editor.width && !cell; x++) if (editor.tileAt(x, y) === '.') cell = { x, y }
+    editor.setTool('fire')
+    editor.paintOnce(cell!.x, cell!.y)
+    canvas = new EditorCanvas(container, editor, { isHandMode: () => false })
+    const element = container.querySelector('canvas')!
+    element.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 }) as DOMRect
+    const label = container.querySelector<HTMLElement>('.editor-hover-label')!
+    expect(label.hidden).toBe(true)
+    const move = (x: number, y: number, buttons = 0) => {
+      const at = canvas!.view.worldToScreen(x + 0.5, y + 0.5)
+      element.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: at.x, clientY: at.y, buttons, pointerType: 'mouse', pointerId: 1 }))
+    }
+    move(cell!.x, cell!.y)
+    expect(label.hidden).toBe(false)
+    expect(label.textContent).toBe('Brasier')
+    move(cell!.x, cell!.y + 1, 1)
+    expect(label.hidden).toBe(true)
+    move(cell!.x, cell!.y)
+    element.dispatchEvent(new Event('pointerleave'))
+    expect(label.hidden).toBe(true)
+    canvas.dispose()
+    expect(container.querySelector('.editor-hover-label')).toBeNull()
+    canvas = undefined
+  })
+
   test('dispose retire le bouton et arrête le redessin', () => {
     canvas = new EditorCanvas(container, new CastleEditor(), { isHandMode: () => false })
     toggle()!.click()

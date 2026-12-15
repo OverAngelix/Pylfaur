@@ -2,6 +2,7 @@ import { WebGLRenderer } from 'three'
 import type { Camera, OrthographicCamera } from 'three'
 import { modelSet } from '../scene/game-models.ts'
 import { onTokenLoaded } from '../scene/tokens.ts'
+import { cellLabel } from './cell-label.ts'
 import { applyViewToCamera, createEditorCamera } from './camera.ts'
 import type { HeroId } from '@pylfaur/sim'
 import type { CastleEditor } from './castle-editor.ts'
@@ -28,6 +29,8 @@ export class EditorCanvas {
   private unbindHover: () => void = () => {}
   private toggle: HTMLButtonElement | null = null
   private hoverCell: { x: number; y: number } | null = null
+  // Nom de l'élément sous la souris, près du curseur.
+  private readonly label = document.createElement('div')
   private looping = false
   private readonly unsubscribe: (() => void)[]
   private readonly observer: ResizeObserver | null
@@ -44,6 +47,9 @@ export class EditorCanvas {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.renderer.domElement.className = 'editor-canvas'
     container.append(this.renderer.domElement)
+    this.label.className = 'editor-hover-label'
+    this.label.hidden = true
+    container.append(this.label)
 
     this.view = new EditorView({ width: editor.width, height: editor.height }, this.size())
     this.topCamera = createEditorCamera(this.view)
@@ -106,6 +112,7 @@ export class EditorCanvas {
       this.toggle.setAttribute('aria-label', mode === 'top' ? 'Passer en vue 3D' : 'Passer en vue de dessus')
     }
     this.hoverCell = null
+    this.label.hidden = true
     this.scene.setHover(null)
     this.schedule()
     if (mode === 'tilt') this.loop()
@@ -126,17 +133,31 @@ export class EditorCanvas {
 
   // Case visée sous le curseur (souris) : surlignée pour voir où l'élément va tomber.
   private hover(e: PointerEvent): void {
-    if (e.pointerType === 'touch' || e.buttons !== 0) return
+    if (e.pointerType === 'touch') return
+    if (e.buttons !== 0) {
+      this.label.hidden = true
+      return
+    }
     const rect = this.renderer.domElement.getBoundingClientRect()
     const cell = this.view.cellAt(e.clientX - rect.left, e.clientY - rect.top)
     if (cell?.x === this.hoverCell?.x && cell?.y === this.hoverCell?.y) return
     this.hoverCell = cell
     this.scene.setHover(this.view.mode === 'tilt' ? cell : null)
+    this.showLabel(cell ? cellLabel(this.editor.tileAt(cell.x, cell.y)) : null, e.clientX - rect.left, e.clientY - rect.top)
     this.schedule()
+  }
+
+  private showLabel(text: string | null, x: number, y: number): void {
+    this.label.hidden = text === null
+    if (text === null) return
+    this.label.textContent = text
+    this.label.style.left = `${x + 14}px`
+    this.label.style.top = `${y + 16}px`
   }
 
   private readonly clearHover = (): void => {
     this.hoverCell = null
+    this.label.hidden = true
     this.scene.setHover(null)
     this.schedule()
   }
@@ -172,6 +193,7 @@ export class EditorCanvas {
     this.unbindPointers()
     this.unbindHover()
     this.toggle?.remove()
+    this.label.remove()
     for (const stop of this.unsubscribe) stop()
     this.scene.dispose()
     this.renderer.dispose()

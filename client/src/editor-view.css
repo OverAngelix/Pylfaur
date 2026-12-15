@@ -9,3 +9,12 @@
 .editor-view-toggle:hover { background: rgba(60, 62, 72, 0.95); }
 .editor-view-toggle[data-mode='tilt'] { color: #ffb347; border-color: #ffb347; }
 .editor-view-toggle:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }
+
+/* Nom de l'élément sous la souris, près du curseur. */
+.editor-hover-label {
+  position: absolute; z-index: 3; pointer-events: none; white-space: nowrap; padding: 5px 10px;
+  font: 600 13px/1 'Chakra Petch', system-ui, sans-serif; letter-spacing: 0.04em; color: #f4efe6;
+  background: rgba(20, 21, 26, 0.94); border: 1px solid rgba(255, 255, 255, 0.3);
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+.editor-hover-label[hidden] { display: none; }

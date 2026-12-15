@@ -11,7 +11,8 @@ import { GuardianFigure } from '../scene/guardian-view.ts'
 import { heroModel, instantiateHero, loadHero } from '../scene/hero-models.ts'
 import { HERO_SCALE } from '../scene/hero-view.ts'
 import { COLORS } from '../scene/room-scene.ts'
-import { TOKEN_BACK, TOKEN_TONE, iconTexture, tokenGeometries, tokenTexture } from '../scene/tokens.ts'
+import { TOKEN_BACK, TOKEN_BACK_TONE, TOKEN_TONE, iconTexture, tokenGeometries, tokenTexture } from '../scene/tokens.ts'
+import type { TokenShape } from '../scene/tokens.ts'
 import { TRAP_STYLE } from '../scene/trap-style.ts'
 import { createTrapView, poseTrap } from '../scene/trap-views.ts'
 import { TOOL_ICON } from './tool-icons.ts'
@@ -132,11 +133,11 @@ export class EditorScene {
     this.extraWalls = instanced(new BoxGeometry(1, 0.8, 1), COLORS.extraWall)
     // Pièges et gardiens en jetons : vus de dessus, des modèles se liraient mal. Un fond, l'icône du panneau, un liseré, à la couleur
     // de leur famille. En 3D, tout le jeton se cache : le modèle suffit.
-    const token = (icon: IconName, tone: string): InstancedMesh => {
+    const token = (icon: IconName, tone: string, shape: TokenShape, backing: number): InstancedMesh => {
       const texture = iconTexture(icon, tone)
       const ring = new Color(tone).getHex()
-      const shapes = tokenGeometries()
-      const back = instanced(shapes.back, TOKEN_BACK, new MeshBasicMaterial({ color: TOKEN_BACK }))
+      const shapes = tokenGeometries(shape)
+      const back = instanced(shapes.back, backing, new MeshBasicMaterial({ color: backing }))
       const image = instanced(shapes.image, 0xffffff, new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }))
       const border = instanced(shapes.border, ring, new MeshBasicMaterial({ color: ring }))
       this.followers.push([back, image], [back, border])
@@ -144,10 +145,10 @@ export class EditorScene {
       return back
     }
     this.trapMeshes = Object.fromEntries(
-      TRAP_KINDS.map((kind) => [kind, token(TOOL_ICON[kind], TOKEN_TONE.trap)]),
+      TRAP_KINDS.map((kind) => [kind, token(TOOL_ICON[kind], TOKEN_TONE.trap, 'disc', TOKEN_BACK_TONE.trap)]),
     ) as Record<TrapKind, InstancedMesh>
     this.guardianMeshes = Object.fromEntries(
-      GUARDIAN_KINDS.map((kind) => [kind, token(TOOL_ICON[kind], TOKEN_TONE.guardian)]),
+      GUARDIAN_KINDS.map((kind) => [kind, token(TOOL_ICON[kind], TOKEN_TONE.guardian, 'hex', TOKEN_BACK_TONE.guardian)]),
     ) as Record<GuardianKind, InstancedMesh>
     this.trapModels = models
       ? (Object.fromEntries(TRAP_KINDS.map((kind) => [kind, fromModel(editorTrap(models, kind))])) as Record<TrapKind, InstancedMesh>)
