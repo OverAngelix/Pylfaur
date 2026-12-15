@@ -73,7 +73,10 @@ Principes : le client dessine l'état exact du serveur (il rejoue `advanceMine` 
 
 #### 4g-2b · Clairière, entrepôt et finitions
 
-- [ ] Clairière animée (arbres, bûcherons) ; entrepôt avec jauges, agrandissement par appui ; panneau d'actions par zone
-- [ ] Résumé « depuis ta dernière visite »
-- [ ] Sons de l'Atelier (synthétiseur de `engine/tools/sounds/`) : embauche, descente, agrandissement
-- [ ] Animations réduites, essai sur mobile, `CLAUDE.md` et suivi à jour
+- [x] Clairière animée : `scene/clearing-map.ts` (douze arbres placés selon la graine du compte, bûcherons qui marchent, coupent, abattent ; les souches repoussent) ; décor qui ne dépend que de l'heure et du nombre de bûcherons, le bois affiché reste le vrai
+- [x] Boucle d'animation partagée avec la mine (`scene/map-loop.ts`)
+- [x] Écran de l'Atelier en trois onglets (Mine, Clairière, Entrepôt) : un seul lieu et une seule carte à la fois, avec ses actions ; entrepôt avec deux jauges (bois, pierre) et l'agrandissement
+- [x] Résumé « Depuis ta dernière visite » (`workshop-visit.ts`) : les stocks vus sont retenus dans le navigateur en quittant l'écran ; annoncé au retour après 10 minutes au moins, seulement les gains
+- [x] Sons de l'Atelier fabriqués par le synthétiseur : `hire`, `descend`, `warehouse` (voir [sons.md](../sons.md))
+- [x] Animations réduites (image fixe), cycle de vie (rendu libéré au changement d'onglet et de page), tests, vérification au rendu réel de la clairière avec Chrome sans interface
+- [ ] À essayer en vrai sur ordinateur et téléphone (touches, taille des canevas en portrait)
