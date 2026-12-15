@@ -84,7 +84,7 @@
     <h1>Arbres de talents</h1>
     <div class="tabs" role="tablist" id="tabs"></div>
     <div class="points">
-      <label class="lvl">3 points par niveau · niveau <input id="lvl" type="range" min="1" max="50" value="30"> <b id="lvlv">30</b></label>
+      <label class="lvl">4 points par niveau · niveau <input id="lvl" type="range" min="1" max="50" value="30"> <b id="lvlv">30</b></label>
       <span class="chip" id="full" title="Coût de tous les nœuds de l’arbre">Arbre complet <b id="fullv">0</b></span>
       <span class="chip" id="ptsChip">Points <b id="pts">0</b> / <span id="ptsTotal">60</span></span>
       <button class="btn" id="reset">Réinitialiser</button>
@@ -416,7 +416,7 @@ const shape = (n) => (n.kind === 'notable' ? hex(RADIUS.notable) : n.kind === 'k
 
 let current = 'sword', G, byId, nb, owned, nodeEls, linkEls, view, filter = null, selected = null
 const store = {}
-const PER_LEVEL = 3
+const PER_LEVEL = 4
 const level = () => +document.getElementById('lvl').value
 const total = () => level() * PER_LEVEL
 const spent = () => [...owned].reduce((s, id) => s + COST[byId[id].kind], 0)
