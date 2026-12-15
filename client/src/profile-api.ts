@@ -1,5 +1,5 @@
-import { HERO_IDS, isHeroId, isValidLevel } from '@pylfaur/sim'
-import type { HeroId, HeroProgress } from '@pylfaur/sim'
+import { HERO_IDS, checkBuildShape, isHeroId, isValidLevel } from '@pylfaur/sim'
+import type { HeroBuild, HeroId, HeroProgress } from '@pylfaur/sim'
 import { ApiError, callApi } from './api.ts'
 import { bearer } from './auth-api.ts'
 
@@ -34,6 +34,15 @@ export interface WorkshopInfo {
   stonePerHour: number
 }
 
+// Un héros : niveau et barre d'expérience, compétences et talents choisis, points de l'arbre, prix de sa remise à zéro.
+export interface HeroState extends HeroProgress {
+  build: HeroBuild
+  // Points gagnés (2 par niveau) et dépensés dans l'arbre.
+  points: { total: number; spent: number }
+  // Or à payer pour tout remettre à zéro ; 0 quand il n'y a rien à rendre.
+  respecCost: number
+}
+
 export interface Profile {
   username: string
   // Héros choisi pour les prochains raids.
@@ -48,7 +57,7 @@ export interface Profile {
   stone: number
   workshop: WorkshopInfo
   // Niveau, barre d'expérience et plafond (selon le château) de chacun des trois héros.
-  heroes: Record<HeroId, HeroProgress>
+  heroes: Record<HeroId, HeroState>
   trophies: number
   // Compte administrateur (page des retours des joueurs) et nombre de retours à traiter ; absents pour un joueur simple.
   isAdmin?: boolean
@@ -61,16 +70,20 @@ export interface Profile {
 
 const unexpected = (status?: number) => new ApiError('Réponse inattendue du serveur', status)
 
-function parseHeroes(raw: unknown, status?: number): Record<HeroId, HeroProgress> {
-  const heroes = {} as Record<HeroId, HeroProgress>
+function parseHeroes(raw: unknown, status?: number): Record<HeroId, HeroState> {
+  const heroes = {} as Record<HeroId, HeroState>
   for (const id of HERO_IDS) {
-    const h = ((raw ?? {}) as Record<string, Partial<HeroProgress> | undefined>)[id]
+    const h = ((raw ?? {}) as Record<string, Partial<HeroState> | undefined>)[id]
     if (
-      !h || !isCount(h.xp) || !isCount(h.level) || !isCount(h.cap) || !isCount(h.xpInLevel) || !isCount(h.xpForNext) || typeof h.blocked !== 'boolean'
+      !h || !isCount(h.xp) || !isCount(h.level) || !isCount(h.cap) || !isCount(h.xpInLevel) || !isCount(h.xpForNext) || typeof h.blocked !== 'boolean' ||
+      !isCount(h.respecCost) || !h.points || !isCount(h.points.total) || !isCount(h.points.spent) || !checkBuildShape(id, h.build).ok
     ) {
       throw unexpected(status)
     }
-    heroes[id] = { xp: h.xp, level: h.level, cap: h.cap, xpInLevel: h.xpInLevel, xpForNext: h.xpForNext, blocked: h.blocked }
+    heroes[id] = {
+      xp: h.xp, level: h.level, cap: h.cap, xpInLevel: h.xpInLevel, xpForNext: h.xpForNext, blocked: h.blocked,
+      build: h.build as HeroBuild, points: { total: h.points.total, spent: h.points.spent }, respecCost: h.respecCost,
+    }
   }
   return heroes
 }
@@ -143,6 +156,23 @@ async function workshopAction(path: string, token: string, fetchImpl: FetchFn, p
 export const hireWorker = (token: string, kind: 'miner' | 'lumberjack', fetchImpl: FetchFn = defaultFetch) => workshopAction('hire', token, fetchImpl, { kind })
 export const descendMine = (token: string, fetchImpl: FetchFn = defaultFetch) => workshopAction('descend', token, fetchImpl)
 export const upgradeWarehouse = (token: string, fetchImpl: FetchFn = defaultFetch) => workshopAction('warehouse', token, fetchImpl)
+
+// Arbre de talents d'un héros : acheter un nœud, choisir ses compétences, tout remettre à zéro (de l'or). Même contrat que `upgradeCastle` :
+// le profil à jour, ou une ApiError (409) dont le message dit pourquoi.
+async function heroAction(token: string, hero: HeroId, path: string, method: 'POST' | 'PUT', payload: unknown, fetchImpl: FetchFn): Promise<Profile> {
+  const { status, body } = await callApi(fetchImpl, `/api/heroes/${hero}/${path}`, {
+    method,
+    headers: payload === undefined ? bearer(token) : { 'content-type': 'application/json', ...bearer(token) },
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+  })
+  return parseProfile(body, status)
+}
+
+export const buyHeroTalent = (token: string, hero: HeroId, id: string, fetchImpl: FetchFn = defaultFetch) =>
+  heroAction(token, hero, 'talents', 'POST', { id }, fetchImpl)
+export const equipHeroSkills = (token: string, hero: HeroId, slots: readonly number[], fetchImpl: FetchFn = defaultFetch) =>
+  heroAction(token, hero, 'slots', 'PUT', { slots }, fetchImpl)
+export const resetHeroTalents = (token: string, hero: HeroId, fetchImpl: FetchFn = defaultFetch) => heroAction(token, hero, 'reset', 'POST', undefined, fetchImpl)
 
 // Choisit le héros des prochains raids ; renvoie celui que le serveur a retenu.
 export async function setHero(token: string, hero: HeroId, fetchImpl: FetchFn = defaultFetch): Promise<HeroId> {

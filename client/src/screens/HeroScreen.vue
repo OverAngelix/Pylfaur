@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { HERO_IDS, HEROES, MAX_HERO_LEVEL } from '@pylfaur/sim'
-import type { HeroId, HeroProgress } from '@pylfaur/sim'
+import type { HeroId } from '@pylfaur/sim'
+import type { HeroState } from '../profile-api.ts'
 import { HERO_INFO, cooldownSeconds, speedInTiles } from '../hero-info.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 
 // `hero` : héros actuellement choisi. Choisir un autre l'enregistre tout de suite (le parent s'en charge).
-defineProps<{ hero: HeroId; progress: Record<HeroId, HeroProgress>; busy?: boolean; error?: string }>()
-defineEmits<{ select: [hero: HeroId]; back: [] }>()
+defineProps<{ hero: HeroId; progress: Record<HeroId, HeroState>; busy?: boolean; error?: string }>()
+defineEmits<{ select: [hero: HeroId]; talents: [hero: HeroId]; back: [] }>()
 
 // La barre d'expérience d'un héros : avancée dans son niveau, et pourquoi il ne monte plus quand le château le retient.
-const percent = (p: HeroProgress): number => (p.xpForNext > 0 ? Math.round((p.xpInLevel / p.xpForNext) * 100) : 100)
-const barText = (p: HeroProgress): string => (p.level >= MAX_HERO_LEVEL ? 'Niveau maximum' : `${p.xpInLevel} / ${p.xpForNext} XP`)
-const held = (p: HeroProgress): boolean => p.level >= p.cap && p.cap < MAX_HERO_LEVEL
+const percent = (p: HeroState): number => (p.xpForNext > 0 ? Math.round((p.xpInLevel / p.xpForNext) * 100) : 100)
+const barText = (p: HeroState): string => (p.level >= MAX_HERO_LEVEL ? 'Niveau maximum' : `${p.xpInLevel} / ${p.xpForNext} XP`)
+const held = (p: HeroState): boolean => p.level >= p.cap && p.cap < MAX_HERO_LEVEL
+// Points d'arbre pas encore dépensés.
+const free = (p: HeroState): number => p.points.total - p.points.spent
 </script>
 
 <template>
@@ -76,6 +79,10 @@ const held = (p: HeroProgress): boolean => p.level >= p.cap && p.cap < MAX_HERO_
             </span>
             <span class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }}</span>
           </span>
+        </button>
+        <button type="button" class="btn hero-talents" :data-hero="id" data-action="talents" @click="$emit('talents', id)">
+          <Icon name="sparkle" />Arbre de talents
+          <span v-if="free(progress[id]) > 0" class="hero-points" data-test="free-points">{{ free(progress[id]) }} point{{ free(progress[id]) > 1 ? 's' : '' }} à dépenser</span>
         </button>
       </li>
     </ul>

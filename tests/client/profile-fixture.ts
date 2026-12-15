@@ -1,5 +1,6 @@
-import type { HeroId, HeroProgress } from '@pylfaur/sim'
-import type { WorkshopInfo } from '../../client/src/profile-api.ts'
+import { DEFAULT_BUILD } from '@pylfaur/sim'
+import type { HeroId } from '@pylfaur/sim'
+import type { HeroState, WorkshopInfo } from '../../client/src/profile-api.ts'
 
 // L'Atelier d'un compte neuf, tel que le serveur le renvoie (niveau 1) ; les tests changent ce dont ils ont besoin.
 // Les instants sont fixes : un test qui rejoue le temps part de `WORKSHOP_NOW`.
@@ -21,5 +22,7 @@ export const WORKSHOP: WorkshopInfo = {
 }
 
 // Les trois héros d'un compte neuf : niveau 1, aucune expérience, plafond du château de niveau 1.
-const fresh: HeroProgress = { xp: 0, level: 1, cap: 5, xpInLevel: 0, xpForNext: 52, blocked: false }
-export const HERO_PROGRESS: Record<HeroId, HeroProgress> = { sword: { ...fresh }, archer: { ...fresh }, mage: { ...fresh } }
+const fresh: HeroState = {
+  xp: 0, level: 1, cap: 5, xpInLevel: 0, xpForNext: 52, blocked: false, build: DEFAULT_BUILD, points: { total: 2, spent: 0 }, respecCost: 0,
+}
+export const HERO_PROGRESS: Record<HeroId, HeroState> = { sword: { ...fresh }, archer: { ...fresh }, mage: { ...fresh } }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '../../client/src/api.ts'
-import { descendMine, fetchProfile, hireWorker, markTutorialSeen, setHero, upgradeCastle, upgradeWarehouse } from '../../client/src/profile-api.ts'
+import { buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from '../../client/src/profile-api.ts'
 import { HERO_PROGRESS, WORKSHOP } from './profile-fixture.ts'
 
 const base = { username: 'A', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, heroes: HERO_PROGRESS, trophies: 100, level: 1, newRaids: 0 }
@@ -204,7 +204,7 @@ describe('rôle admin dans le profil', () => {
 })
 
 describe('héros dans le profil', () => {
-  const progress = { xp: 80, level: 2, cap: 5, xpInLevel: 28, xpForNext: 64, blocked: false }
+  const progress = { ...HERO_PROGRESS.sword, xp: 80, level: 2, cap: 5, xpInLevel: 28, xpForNext: 64, blocked: false }
   const heroes = { sword: progress, archer: { ...progress, xp: 0, level: 1 }, mage: { ...progress, blocked: true } }
 
   test('niveau, barre et plafond des trois héros sont lus', async () => {
@@ -218,8 +218,50 @@ describe('héros dans le profil', () => {
     ['une valeur manque', { ...heroes, mage: { ...progress, level: undefined } }],
     ['un texte à la place d’un nombre', { ...heroes, sword: { ...progress, xp: '80' } }],
     ['« blocked » pas un booléen', { ...heroes, sword: { ...progress, blocked: 1 } }],
+    ['le build manque', { ...heroes, sword: { ...progress, build: undefined } }],
+    ['le build est inconnu du héros', { ...heroes, sword: { ...progress, build: { slots: [0, 0, 0], talents: ['inconnu'] } } }],
+    ['les points manquent', { ...heroes, mage: { ...progress, points: undefined } }],
+    ['un prix de remise à zéro en texte', { ...heroes, mage: { ...progress, respecCost: '100' } }],
   ])('héros %s : réponse inattendue', async (_name, bad) => {
     const error = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', heroes: bad, castle: null })).catch((e) => e)
     expect(error.message).toContain('inattendue')
+  })
+})
+
+describe('arbre de talents : achats, compétences équipées, remise à zéro', () => {
+  const answer = { ...base, hero: 'archer', castle: null }
+
+  test('acheter : POST avec le talent dans le corps, le jeton, et le profil rendu', async () => {
+    const capture: { url?: string; init?: RequestInit } = {}
+    const profile = await buyHeroTalent('tok', 'archer', 'hp1', fakeFetch(200, answer, capture))
+    expect(capture.url).toBe('/api/heroes/archer/talents')
+    expect(capture.init?.method).toBe('POST')
+    expect(JSON.parse(String(capture.init?.body))).toEqual({ id: 'hp1' })
+    expect(capture.init?.headers).toEqual({ 'content-type': 'application/json', authorization: 'Bearer tok' })
+    expect(profile.heroes.sword).toEqual(HERO_PROGRESS.sword)
+  })
+
+  test('équiper : PUT avec les trois emplacements', async () => {
+    const capture: { url?: string; init?: RequestInit } = {}
+    await equipHeroSkills('tok', 'mage', [0, 1, 0], fakeFetch(200, answer, capture))
+    expect(capture.url).toBe('/api/heroes/mage/slots')
+    expect(capture.init?.method).toBe('PUT')
+    expect(JSON.parse(String(capture.init?.body))).toEqual({ slots: [0, 1, 0] })
+  })
+
+  test('remettre à zéro : POST sans corps', async () => {
+    const capture: { url?: string; init?: RequestInit } = {}
+    await resetHeroTalents('tok', 'sword', fakeFetch(200, answer, capture))
+    expect(capture.url).toBe('/api/heroes/sword/reset')
+    expect(capture.init?.method).toBe('POST')
+    expect(capture.init?.body).toBeUndefined()
+    expect(capture.init?.headers).toEqual({ authorization: 'Bearer tok' })
+  })
+
+  test('un refus du serveur remonte avec son message et son code', async () => {
+    const refused = fakeFetch(409, { error: 'Pas assez de points' })
+    const error = await buyHeroTalent('tok', 'archer', 'hp1', refused).catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect([error.status, error.message]).toEqual([409, 'Pas assez de points'])
   })
 })

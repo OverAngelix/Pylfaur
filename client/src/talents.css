@@ -1,0 +1,94 @@
+/* Arbre de talents : un sphérier. Plein écran, l'arbre à gauche (ou en haut), le détail du nœud à droite (ou en bas sur téléphone). */
+.talent-screen {
+  --hero: var(--cyan); display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(ellipse at 50% 50%, #1b231a 0%, #0b0a0c 66%);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); box-sizing: border-box;
+}
+.talent-screen[data-hero='archer'] { --hero: var(--green); }
+.talent-screen[data-hero='mage'] { --hero: var(--violet); }
+
+.talent-bar { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 8px 4px 10px; }
+.talent-title { margin: 0; font: 800 clamp(18px, 3.6vw, 24px) var(--font-title); letter-spacing: 0.04em; color: #fff; }
+.talent-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 0 auto; }
+.talent-chips .chip b { color: var(--hero); font-size: 1.15em; }
+.talent-banner { margin: 0 0 8px; }
+
+.talent-main { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 340px; gap: 14px; min-height: 0; }
+.talent-stage { position: relative; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
+.talent-stage:active { cursor: grabbing; }
+.talent-tree { display: block; width: 100%; height: 100%; user-select: none; }
+
+.talent-ring { fill: none; stroke: #2e2a2d; stroke-width: 1.2; }
+.talent-spoke { stroke: #232022; stroke-width: 1.2; }
+.talent-link { fill: none; stroke: #3a3437; stroke-width: 3.2; stroke-linecap: round; }
+.talent-link.reach { stroke: #7a7250; stroke-dasharray: 2 8; }
+.talent-link.lit { stroke: var(--hero); stroke-width: 4.2; filter: drop-shadow(0 0 5px var(--hero)); }
+.talent-link.talent-flow { stroke: #f2ffe9; stroke-width: 1.8; stroke-dasharray: 10 14; opacity: 0.85; filter: none; animation: talent-flow 1.6s linear infinite; pointer-events: none; }
+@keyframes talent-flow { to { stroke-dashoffset: -24; } }
+
+.talent-node { cursor: pointer; outline: none; }
+.talent-hit { fill: transparent; pointer-events: all; }
+.talent-select { fill: none; stroke: #fff; stroke-width: 2.4; opacity: 0; }
+.talent-node.selected .talent-select, .talent-node:focus-visible .talent-select { opacity: 1; }
+.talent-body { fill: #141214; stroke: #4a4345; stroke-width: 3; }
+.talent-inner { fill: #0a090c; }
+.talent-icon { color: #8d8278; pointer-events: none; }
+.talent-label { fill: var(--ink-soft); font: 700 13px var(--font-display); letter-spacing: 0.04em; text-anchor: middle; pointer-events: none; }
+
+.talent-node[data-status='owned'] .talent-body, .talent-node[data-status='root'] .talent-body { fill: #1b261a; stroke: var(--hero); filter: drop-shadow(0 0 7px var(--hero)); }
+.talent-node[data-status='owned'] .talent-inner, .talent-node[data-status='root'] .talent-inner { fill: var(--hero); }
+.talent-node[data-status='owned'] .talent-icon, .talent-node[data-status='root'] .talent-icon { color: #0a090c; }
+.talent-node[data-status='available'] .talent-body { stroke: var(--amber); animation: talent-pulse 1.8s ease-in-out infinite; }
+.talent-node[data-status='available'] .talent-inner { fill: #3a2c10; }
+.talent-node[data-status='available'] .talent-icon { color: var(--amber); }
+.talent-node[data-status='poor'] .talent-body { stroke: #8a6a2c; }
+.talent-node[data-status='poor'] .talent-icon { color: #8a6a2c; }
+.talent-node[data-status='sealed'] .talent-body { fill: #0e0d0f; stroke: #3a3437; stroke-dasharray: 5 5; }
+.talent-node[data-status='sealed'] .talent-inner { fill: #1a171a; }
+.talent-node[data-status='sealed'] .talent-icon { color: #5a5256; }
+.talent-node.kind-hub .talent-body { stroke-width: 4; }
+.talent-node.kind-strong .talent-body { stroke-width: 4.5; }
+@keyframes talent-pulse { 50% { stroke: #fff2c8; filter: drop-shadow(0 0 8px var(--amber)); } }
+
+.talent-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.talent-zoom .btn { min-width: 44px; min-height: 44px; }
+.talent-legend { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 6px 10px; list-style: none; font-size: 12px; font-weight: 600; color: var(--ink-soft); background: rgba(8, 7, 10, 0.72); pointer-events: none; }
+.talent-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; background: #4a4345; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.talent-legend i[data-status='owned'] { background: var(--hero); }
+.talent-legend i[data-status='available'] { background: var(--amber); }
+.talent-legend i[data-status='sealed'] { background: #2a2527; outline: 1px dashed #5a5256; }
+
+.talent-panel {
+  display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 18px; overflow-y: auto; box-sizing: border-box;
+  background: linear-gradient(#25201f, #151213); box-shadow: inset 0 0 0 1px #4a4345, inset 3px 0 0 var(--hero); font-family: var(--font-display);
+}
+.talent-tag { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hero); }
+.talent-name { display: flex; align-items: center; gap: 10px; margin: 0; font: 800 22px var(--font-title); color: #fff; }
+.talent-name .icon { width: 26px; height: 26px; color: var(--hero); flex: none; }
+.talent-text { margin: 0; line-height: 1.5; color: var(--ink-soft); }
+.talent-effect { margin: 0; padding: 10px 12px; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 3px 0 0 var(--hero); }
+.talent-cost { margin: 0; }
+.talent-cost .chip b { color: var(--hero); }
+.talent-reason { margin: 0; font-size: 14px; font-weight: 700; color: #ffb48f; }
+.talent-buy, .talent-equip { min-height: 52px; }
+.talent-owned { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; color: var(--hero); }
+.talent-owned .icon { width: 20px; height: 20px; }
+.talent-hint { margin: 0; line-height: 1.5; color: var(--ink-faint); }
+
+.talent-confirm { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(3, 4, 9, 0.8); backdrop-filter: blur(4px); }
+.talent-confirm-card { display: flex; flex-direction: column; gap: 12px; width: min(420px, 100%); padding: 18px 20px; font-family: var(--font-display); }
+.talent-confirm-card h3 { margin: 0; font: 800 21px var(--font-title); color: #fff; }
+.talent-confirm-card p { margin: 0; line-height: 1.5; color: var(--ink-soft); }
+.talent-confirm-card strong { color: #fff; }
+.talent-confirm-actions { display: flex; gap: 10px; }
+.talent-confirm-actions .btn { flex: 1; min-height: 48px; }
+
+/* Téléphone : l'arbre prend l'écran, le détail monte du bas comme une feuille. */
+@media (max-width: 760px) {
+  .talent-main { grid-template-columns: 1fr; }
+  .talent-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 46%; z-index: 2; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6), inset 0 3px 0 var(--hero); padding: 14px 16px calc(14px + var(--safe-bottom)); }
+  .talent-legend { bottom: auto; top: 12px; max-width: calc(100% - 80px); }
+  .talent-chips { margin-left: 0; width: 100%; }
+}
+
+.reduce-motion .talent-flow, .reduce-motion .talent-node .talent-body { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .talent-flow, .talent-node .talent-body { animation: none !important; } }

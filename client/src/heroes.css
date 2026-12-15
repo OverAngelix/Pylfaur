@@ -46,6 +46,9 @@
 .hero-xp-text { font: 700 12px var(--font-display); font-variant-numeric: tabular-nums; color: var(--ink-soft); min-width: 7ch; text-align: right; }
 .hero-xp-note { font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--amber); }
 
+.hero-talents { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 8px; }
+.hero-points { margin-left: 6px; padding: 2px 10px; background: var(--amber); color: #1a1206; font: 800 12px var(--font-display); letter-spacing: 0.04em; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+
 .hero-body { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; }
 .hero-attack { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; line-height: 1.4; color: var(--ink-soft); }
 .hero-attack .icon { margin-top: 1px; color: var(--red); filter: drop-shadow(0 0 4px var(--red)); }

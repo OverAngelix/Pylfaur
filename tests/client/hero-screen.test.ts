@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { HERO_IDS, HEROES } from '@pylfaur/sim'
+import type { HeroId } from '@pylfaur/sim'
+import type { HeroState } from '../../client/src/profile-api.ts'
 import HeroScreen from '../../client/src/screens/HeroScreen.vue'
 import { HERO_PROGRESS } from './profile-fixture.ts'
 import { HERO_INFO } from '../../client/src/hero-info.ts'
@@ -97,11 +99,11 @@ describe('HeroScreen : portraits', () => {
 })
 
 describe('HeroScreen : expérience', () => {
-  const progress = {
-    sword: { xp: 80, level: 2, cap: 5, xpInLevel: 28, xpForNext: 64, blocked: false },
-    archer: { xp: 500, level: 5, cap: 5, xpInLevel: 100, xpForNext: 100, blocked: true },
-    mage: { xp: 20000, level: 50, cap: 50, xpInLevel: 0, xpForNext: 0, blocked: false },
-  } as const
+  const progress: Record<HeroId, HeroState> = {
+    sword: { ...HERO_PROGRESS.sword, xp: 80, level: 2, cap: 5, xpInLevel: 28, xpForNext: 64, blocked: false },
+    archer: { ...HERO_PROGRESS.archer, xp: 500, level: 5, cap: 5, xpInLevel: 100, xpForNext: 100, blocked: true },
+    mage: { ...HERO_PROGRESS.mage, xp: 20000, level: 50, cap: 50, xpInLevel: 0, xpForNext: 0, blocked: false },
+  }
   const card = (id: 'sword' | 'archer' | 'mage') => show({ hero: 'sword', progress }).get(`[data-hero="${id}"].hero-card`)
 
   test('chaque héros a sa barre : niveau, avancée dans le niveau, expérience restante', () => {
@@ -134,8 +136,31 @@ describe('HeroScreen : expérience', () => {
   })
 
   test('au plafond sans expérience en trop : le message est là aussi', () => {
-    const atCap = { ...progress, sword: { xp: 290, level: 5, cap: 5, xpInLevel: 10, xpForNext: 100, blocked: false } }
+    const atCap = { ...progress, sword: { ...progress.sword, xp: 290, level: 5, cap: 5, xpInLevel: 10, xpForNext: 100, blocked: false } }
     const wrapper = show({ hero: 'sword', progress: atCap })
     expect(wrapper.find('[data-hero="sword"].hero-card [data-test="held"]').exists()).toBe(true)
+  })
+})
+
+describe('HeroScreen : arbre de talents', () => {
+  test('chaque carte a son bouton, qui ouvre l’arbre de ce héros', async () => {
+    const wrapper = show({ hero: 'sword' })
+    expect(wrapper.findAll('[data-action="talents"]')).toHaveLength(3)
+    await wrapper.get('[data-action="talents"][data-hero="mage"]').trigger('click')
+    expect(wrapper.emitted('talents')).toEqual([['mage']])
+    expect(wrapper.emitted('select')).toBeUndefined()
+  })
+
+  test('une pastille compte les points à dépenser, au pluriel seulement s’il y en a plusieurs', () => {
+    const progress: Record<HeroId, HeroState> = {
+      sword: { ...HERO_PROGRESS.sword, points: { total: 4, spent: 0 } },
+      archer: { ...HERO_PROGRESS.archer, points: { total: 5, spent: 4 } },
+      mage: { ...HERO_PROGRESS.mage, points: { total: 6, spent: 6 } },
+    }
+    const wrapper = show({ hero: 'sword', progress })
+    const badge = (id: HeroId) => wrapper.find(`[data-action="talents"][data-hero="${id}"] [data-test="free-points"]`)
+    expect(badge('sword').text()).toBe('4 points à dépenser')
+    expect(badge('archer').text()).toBe('1 point à dépenser')
+    expect(badge('mage').exists()).toBe(false)
   })
 })

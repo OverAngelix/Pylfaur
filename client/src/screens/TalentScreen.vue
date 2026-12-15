@@ -1,0 +1,295 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { TALENT_HUB, TALENT_ROOTS, talentNode, talentStatus } from '@pylfaur/sim'
+import type { HeroId, TalentNode, TalentStatus } from '@pylfaur/sim'
+import { HERO_INFO } from '../hero-info.ts'
+import type { HeroState } from '../profile-api.ts'
+import { TREE_RADIUS, talentLayout, talentLinks } from '../talent-layout.ts'
+import type { Point } from '../talent-layout.ts'
+import { describe, STATUS_LABEL } from '../talent-text.ts'
+import { DRAG_THRESHOLD, fitView, keepInside, panBy, pinch, zoomAt } from '../talent-view.ts'
+import type { View } from '../talent-view.ts'
+import Banner from '../components/Banner.vue'
+import Icon from '../ui/Icon.vue'
+
+// L'arbre de talents d'un héros, en sphérier : un réseau de nœuds reliés par des chemins qui s'allument à mesure qu'on les parcourt. On
+// touche un nœud pour le voir, on l'achète s'il touche un nœud déjà acquis. Se déplace au doigt ou à la souris, se zoome (molette, pincement).
+// L'état vient du serveur (`state`) ; chaque action est une demande dont le parent s'occupe (`buy`, `equip`, `reset`).
+const props = defineProps<{ hero: HeroId; state: HeroState; gold: number; busy?: boolean; error?: string; done?: string }>()
+const emit = defineEmits<{ back: []; buy: [id: string]; equip: [slots: [number, number, number]]; reset: [] }>()
+
+type Status = TalentStatus | 'root'
+
+const layout = computed(() => talentLayout(props.hero))
+const links = computed(() => talentLinks(props.hero))
+const info = computed(() => HERO_INFO[props.hero])
+const available = computed(() => props.state.points.total - props.state.points.spent)
+const owned = computed(() => new Set([...TALENT_ROOTS, ...props.state.build.talents]))
+
+const statusOf = (id: string): Status =>
+  TALENT_ROOTS.includes(id) ? 'root' : (talentStatus(props.hero, props.state.build, props.state.level, id) as TalentStatus)
+
+const nodes = computed(() =>
+  [...layout.value].map(([id, at]) => ({ id, at, status: statusOf(id), node: talentNode(props.hero, id), kind: kindOf(id) })),
+)
+// Rayon du dessin d'un nœud selon sa nature.
+function kindOf(id: string): 'hub' | 'base' | 'skill' | 'strong' | 'bonus' {
+  if (id === TALENT_HUB) return 'hub'
+  if (TALENT_ROOTS.includes(id)) return 'base'
+  const node = talentNode(props.hero, id) as TalentNode
+  return node.effect.type === 'skill' ? 'skill' : node.cost > 2 ? 'strong' : 'bonus'
+}
+const RADIUS = { hub: 36, base: 30, skill: 26, strong: 22, bonus: 17 } as const
+
+const octagon = (r: number): string => {
+  const k = Math.round(r * 41.4) / 100
+  return `M${-k} ${-r}H${k}L${r} ${-k}V${k}L${k} ${r}H${-k}L${-r} ${k}V${-k}Z`
+}
+const RINGS = [130, 240, 350, 460].map(octagon)
+const SPOKES = Array.from({ length: 12 }, (_, i) => ({ x: Math.cos((i * 30 * Math.PI) / 180) * 470, y: Math.sin((i * 30 * Math.PI) / 180) * 470 }))
+
+// Un chemin est allumé quand ses deux bouts sont acquis ; pointillé quand il mène à un nœud qu'on peut acheter.
+function linkClass(a: string, b: string): string {
+  if (owned.value.has(a) && owned.value.has(b)) return 'lit'
+  const reachable = (owned.value.has(a) && statusOf(b) === 'available') || (owned.value.has(b) && statusOf(a) === 'available')
+  return reachable ? 'reach' : ''
+}
+
+// --- Sélection et panneau -------------------------------------------------------------------------------------------------------
+const selected = ref<string | null>(null)
+const select = (id: string) => {
+  if (!moved.value) selected.value = id
+}
+const detail = computed(() => (selected.value ? describe(props.hero, selected.value) : undefined))
+const selectedNode = computed(() => (selected.value ? talentNode(props.hero, selected.value) : undefined))
+const selectedStatus = computed<Status | undefined>(() => (selected.value ? statusOf(selected.value) : undefined))
+const cost = computed(() => selectedNode.value?.cost ?? 0)
+const missing = computed(() => Math.max(0, cost.value - available.value))
+
+// Pourquoi on ne peut pas (encore) acheter ce nœud, dit simplement.
+const reason = computed(() => {
+  switch (selectedStatus.value) {
+    case 'poor': return `Il te manque ${missing.value} point${missing.value > 1 ? 's' : ''} : monte ton héros de niveau.`
+    case 'locked': return 'Relie-le d’abord à un nœud que tu as déjà.'
+    case 'sealed': return 'Cette compétence arrive bientôt.'
+    default: return null
+  }
+})
+
+// Équiper : la compétence d'un emplacement est celle du nœud choisi (la base ou une compétence débloquée).
+const equippable = computed<{ slot: number; option: number } | null>(() => {
+  const id = selected.value
+  if (!id) return null
+  if (/^s[1-3]$/.test(id)) return { slot: Number(id.slice(1)) - 1, option: 0 }
+  const effect = selectedNode.value?.effect
+  return effect?.type === 'skill' && selectedStatus.value === 'owned' ? { slot: effect.slot, option: effect.option } : null
+})
+const equipped = computed(() => !!equippable.value && props.state.build.slots[equippable.value.slot] === equippable.value.option)
+function equip(): void {
+  const target = equippable.value
+  if (!target) return
+  const slots = [...props.state.build.slots] as [number, number, number]
+  slots[target.slot] = target.option
+  emit('equip', slots)
+}
+
+// --- Remise à zéro ---------------------------------------------------------------------------------------------------------------
+const confirming = ref(false)
+const poorForReset = computed(() => props.gold < props.state.respecCost)
+function askReset(): void {
+  confirming.value = true
+}
+function confirmReset(): void {
+  confirming.value = false
+  emit('reset')
+}
+
+// --- Déplacement et zoom ---------------------------------------------------------------------------------------------------------
+const stage = ref<HTMLElement | null>(null)
+const view = ref<View>({ x: 400, y: 330, k: 0.7 })
+const moved = ref(false)
+const pointers = new Map<number, Point>()
+let dragStart: Point | null = null
+let size = { width: 800, height: 660 }
+
+function measure(): void {
+  size = { width: stage.value?.clientWidth || 800, height: stage.value?.clientHeight || 660 }
+}
+function recenter(): void {
+  measure()
+  view.value = fitView(size.width, size.height, TREE_RADIUS)
+}
+const local = (e: PointerEvent | WheelEvent): Point => {
+  const rect = stage.value?.getBoundingClientRect()
+  return { x: e.clientX - (rect?.left ?? 0), y: e.clientY - (rect?.top ?? 0) }
+}
+
+function down(e: PointerEvent): void {
+  pointers.set(e.pointerId, local(e))
+  if (pointers.size === 1) {
+    dragStart = local(e)
+    moved.value = false
+  }
+}
+function move(e: PointerEvent): void {
+  const before = pointers.get(e.pointerId)
+  if (!before) return
+  const now = local(e)
+  if (pointers.size === 1) {
+    if (!moved.value && dragStart && Math.hypot(now.x - dragStart.x, now.y - dragStart.y) < DRAG_THRESHOLD) return
+    if (!moved.value) {
+      moved.value = true
+      stage.value?.setPointerCapture?.(e.pointerId)
+    }
+    view.value = keepInside(panBy(view.value, now.x - before.x, now.y - before.y), size.width, size.height)
+  } else if (pointers.size === 2) {
+    moved.value = true
+    const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1] as Point
+    view.value = keepInside(pinch([before, other], [now, other], view.value), size.width, size.height)
+  }
+  pointers.set(e.pointerId, now)
+}
+function up(e: PointerEvent): void {
+  pointers.delete(e.pointerId)
+  // Le clic qui suit un glissement ne doit pas sélectionner : on le laisse passer avant de rendre la main.
+  if (pointers.size === 0) setTimeout(() => (moved.value = false), 0)
+}
+function wheel(e: WheelEvent): void {
+  e.preventDefault()
+  const at = local(e)
+  view.value = keepInside(zoomAt(view.value, e.deltaY < 0 ? 1.12 : 1 / 1.12, at.x, at.y), size.width, size.height)
+}
+const zoomButton = (factor: number) => (view.value = zoomAt(view.value, factor, size.width / 2, size.height / 2))
+
+onMounted(() => {
+  recenter()
+  stage.value?.addEventListener('wheel', wheel, { passive: false })
+  window.addEventListener('resize', recenter)
+})
+onBeforeUnmount(() => {
+  stage.value?.removeEventListener('wheel', wheel)
+  window.removeEventListener('resize', recenter)
+})
+// Après un achat ou une remise à zéro, le nœud choisi reste choisi : le panneau montre son nouvel état.
+watch(() => props.hero, () => (selected.value = null))
+</script>
+
+<template>
+  <main class="screen talent-screen themed" :data-hero="hero">
+    <header class="talent-bar">
+      <button type="button" class="panel-back" data-action="back" @click="emit('back')"><Icon name="back" />Héros</button>
+      <h2 class="talent-title">Talents · {{ info.name }}</h2>
+      <p class="talent-chips">
+        <span class="chip" data-test="level">Niveau <b>{{ state.level }}</b></span>
+        <span class="chip" data-test="points" title="Points à dépenser / points gagnés (2 par niveau)">Points <b>{{ available }}</b> / {{ state.points.total }}</span>
+        <button
+          type="button"
+          class="btn btn-small"
+          data-action="reset"
+          :disabled="busy || state.respecCost === 0"
+          :title="state.respecCost === 0 ? 'Rien à remettre à zéro' : `Rendre tous tes points : ${state.respecCost} or`"
+          @click="askReset"
+        >
+          <Icon name="undo" />Réinitialiser
+        </button>
+      </p>
+    </header>
+
+    <Banner v-if="error" kind="error" class="talent-banner" data-test="error">{{ error }}</Banner>
+    <Banner v-else-if="done" kind="success" class="talent-banner" data-test="done">{{ done }}</Banner>
+
+    <div class="talent-main">
+      <section ref="stage" class="talent-stage" data-test="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
+        <svg class="talent-tree" role="group" :aria-label="`Arbre de talents : ${info.name}`">
+          <g :transform="`translate(${view.x} ${view.y}) scale(${view.k})`">
+            <path v-for="ring in RINGS" :key="ring" :d="ring" class="talent-ring" />
+            <line v-for="(spoke, i) in SPOKES" :key="i" x1="0" y1="0" :x2="spoke.x" :y2="spoke.y" class="talent-spoke" />
+            <g class="talent-links">
+              <template v-for="link in links" :key="`${link.a}-${link.b}`">
+                <path :d="link.d" class="talent-link" :class="linkClass(link.a, link.b)" data-test="link" />
+                <path v-if="linkClass(link.a, link.b) === 'lit'" :d="link.d" class="talent-link talent-flow" />
+              </template>
+            </g>
+            <g
+              v-for="n in nodes"
+              :key="n.id"
+              class="talent-node"
+              :class="[`kind-${n.kind}`, { selected: n.id === selected }]"
+              :data-id="n.id"
+              :data-status="n.status"
+              :transform="`translate(${n.at.x} ${n.at.y})`"
+              role="button"
+              tabindex="0"
+              :aria-label="`${describe(hero, n.id)?.title} : ${STATUS_LABEL[n.status]}`"
+              @click="select(n.id)"
+              @keydown.enter.prevent="select(n.id)"
+              @keydown.space.prevent="select(n.id)"
+            >
+              <path :d="octagon(RADIUS[n.kind] + 16)" class="talent-hit" />
+              <path :d="octagon(RADIUS[n.kind] + 7)" class="talent-select" />
+              <path :d="octagon(RADIUS[n.kind])" class="talent-body" />
+              <path v-if="n.kind !== 'hub'" :d="octagon(RADIUS[n.kind] * 0.62)" class="talent-inner" />
+              <g v-if="describe(hero, n.id)" :transform="`translate(${-RADIUS[n.kind] * 0.55} ${-RADIUS[n.kind] * 0.55})`">
+                <Icon :name="describe(hero, n.id)!.icon" class="talent-icon" :width="RADIUS[n.kind] * 1.1" :height="RADIUS[n.kind] * 1.1" />
+              </g>
+              <text v-if="n.kind === 'base'" class="talent-label" :y="RADIUS[n.kind] + 17">{{ describe(hero, n.id)?.title }}</text>
+            </g>
+          </g>
+        </svg>
+
+        <div class="talent-zoom" role="group" aria-label="Zoom">
+          <button type="button" class="btn btn-small" data-action="zoom-in" aria-label="Zoom avant" @click="zoomButton(1.25)">+</button>
+          <button type="button" class="btn btn-small" data-action="zoom-out" aria-label="Zoom arrière" @click="zoomButton(1 / 1.25)">−</button>
+          <button type="button" class="btn btn-small" data-action="fit" aria-label="Tout voir" @click="recenter"><Icon name="fit" /></button>
+        </div>
+        <ul class="talent-legend" aria-label="Légende">
+          <li><i data-status="owned"></i>Acquis</li>
+          <li><i data-status="available"></i>Achetable</li>
+          <li><i data-status="locked"></i>Verrouillé</li>
+          <li><i data-status="sealed"></i>À venir</li>
+        </ul>
+      </section>
+
+      <aside class="talent-panel" data-test="panel" aria-live="polite">
+        <template v-if="detail && selectedStatus">
+          <p class="talent-tag">{{ detail.tag }} · <span data-test="status">{{ STATUS_LABEL[selectedStatus] }}</span></p>
+          <h3 class="talent-name"><Icon :name="detail.icon" />{{ detail.title }}</h3>
+          <p class="talent-text">{{ detail.text }}</p>
+          <p v-if="detail.effect" class="talent-effect" data-test="effect">{{ detail.effect }}</p>
+          <p v-if="selectedNode" class="talent-cost">
+            <span class="chip" :class="{ 'chip-short': selectedStatus === 'poor' }" data-test="cost">Coût <b>{{ cost }}</b> point{{ cost > 1 ? 's' : '' }}</span>
+          </p>
+          <p v-if="reason" class="talent-reason" data-test="reason">{{ reason }}</p>
+          <button
+            v-if="selectedNode && selectedStatus !== 'owned'"
+            type="button"
+            class="btn btn-primary talent-buy"
+            data-action="buy"
+            :disabled="busy || selectedStatus !== 'available'"
+            @click="emit('buy', selected as string)"
+          >
+            {{ busy ? 'Achat…' : selectedStatus === 'available' ? `Acheter · ${cost} point${cost > 1 ? 's' : ''}` : selectedStatus === 'sealed' ? 'Arrive bientôt' : 'Indisponible' }}
+          </button>
+          <p v-else-if="selectedNode" class="talent-owned" data-test="owned"><Icon name="check" />Acquis</p>
+          <template v-if="equippable">
+            <p v-if="equipped" class="talent-owned" data-test="equipped"><Icon name="check" />Équipée à l’emplacement {{ equippable.slot + 1 }}</p>
+            <button v-else type="button" class="btn talent-equip" data-action="equip" :disabled="busy" @click="equip">Équiper à l’emplacement {{ equippable.slot + 1 }}</button>
+          </template>
+        </template>
+        <p v-else class="talent-hint" data-test="hint">Touche un nœud pour voir ce qu’il apporte. Glisse pour te déplacer, pince ou fais tourner la molette pour zoomer.</p>
+      </aside>
+    </div>
+
+    <div v-if="confirming" class="talent-confirm" role="dialog" aria-modal="true" aria-labelledby="talent-confirm-title" data-test="confirm">
+      <div class="talent-confirm-card card">
+        <h3 id="talent-confirm-title">Remettre l’arbre à zéro ?</h3>
+        <p>Tu retrouves tes <strong>{{ state.points.spent }} points</strong> et tu choisis un autre chemin. Ça coûte <strong>{{ state.respecCost }} or</strong> (tu en as {{ gold }}).</p>
+        <p v-if="poorForReset" class="talent-reason" data-test="confirm-poor">Il te manque {{ state.respecCost - gold }} or.</p>
+        <div class="talent-confirm-actions">
+          <button type="button" class="btn" data-action="cancel" @click="confirming = false">Annuler</button>
+          <button type="button" class="btn btn-primary" data-action="confirm" :disabled="poorForReset" @click="confirmReset">Remettre à zéro</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</template>

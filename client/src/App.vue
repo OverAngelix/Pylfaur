@@ -12,7 +12,7 @@ import type { ReceivedRaid, SentRaid } from './journal-api.ts'
 import { deleteFeedback, fetchFeedback, sendFeedback, validateFeedback } from './feedback-api.ts'
 import type { FeedbackCategory, FeedbackItem, FeedbackStatus } from './feedback-api.ts'
 import type { FeedbackContext } from './feedback-context.ts'
-import { descendMine, fetchProfile, hireWorker, markTutorialSeen, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
+import { buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
 import { fetchReplay } from './replay-api.ts'
@@ -35,6 +35,7 @@ import AuthScreen from './screens/AuthScreen.vue'
 import HeroScreen from './screens/HeroScreen.vue'
 import JournalScreen from './screens/JournalScreen.vue'
 import SettingsScreen from './screens/SettingsScreen.vue'
+import TalentScreen from './screens/TalentScreen.vue'
 import WorkshopScreen from './screens/WorkshopScreen.vue'
 import EditorScreen from './screens/EditorScreen.vue'
 import MenuScreen from './screens/MenuScreen.vue'
@@ -42,7 +43,7 @@ import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 import ReplayScreen from './screens/ReplayScreen.vue'
 
-type Screen = 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'replay' | 'hero' | 'settings' | 'workshop' | 'admin'
+type Screen = 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'replay' | 'hero' | 'settings' | 'workshop' | 'admin' | 'talents'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
@@ -298,6 +299,41 @@ async function openHero(): Promise<void> {
   await refreshProfile()
 }
 
+// Arbre de talents d'un héros : acheter un nœud, équiper une compétence, tout remettre à zéro. Le serveur décide, un refus s'affiche tel quel.
+const talentHero = ref<HeroId>(DEFAULT_HERO)
+const talentBusy = ref(false)
+const talentError = ref<string | undefined>(undefined)
+const talentDone = ref<string | undefined>(undefined)
+
+function openTalents(hero: HeroId): void {
+  talentHero.value = hero
+  talentError.value = undefined
+  talentDone.value = undefined
+  screen.value = 'talents'
+}
+
+async function talentAction(action: (token: string, hero: HeroId) => Promise<Profile>, done: string, sound: 'upgrade' | 'select' | 'erase'): Promise<void> {
+  if (talentBusy.value) return
+  talentBusy.value = true
+  talentError.value = undefined
+  talentDone.value = undefined
+  try {
+    profile.value = await withToken((token) => action(token, talentHero.value))
+    talentDone.value = done
+    getSoundPlayer().play(sound)
+  } catch (error) {
+    getSoundPlayer().play('error')
+    talentError.value = errorText(error)
+    await refreshProfile()
+  } finally {
+    talentBusy.value = false
+  }
+}
+
+const buyTalent = (id: string) => talentAction((token, hero) => buyHeroTalent(token, hero, id), 'Talent acquis.', 'upgrade')
+const equipSkills = (slots: [number, number, number]) => talentAction((token, hero) => equipHeroSkills(token, hero, slots), 'Compétence équipée.', 'select')
+const resetTalents = () => talentAction((token, hero) => resetHeroTalents(token, hero), 'Arbre remis à zéro : tes points te sont rendus.', 'erase')
+
 async function chooseHero(hero: HeroId): Promise<void> {
   const current = profile.value
   if (!current || hero === current.hero || heroBusy.value) return
@@ -539,7 +575,20 @@ async function raidCastle(id: string): Promise<void> {
     @logout="signOut"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" :hero="chosenHero" @test="startTest" @back="screen = 'menu'" />
-  <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :progress="profile.heroes" :busy="heroBusy" :error="heroError" @select="chooseHero" @back="screen = 'menu'" />
+  <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :progress="profile.heroes" :busy="heroBusy" :error="heroError" @select="chooseHero" @talents="openTalents" @back="screen = 'menu'" />
+  <TalentScreen
+    v-else-if="screen === 'talents' && profile"
+    :hero="talentHero"
+    :state="profile.heroes[talentHero]"
+    :gold="profile.gold"
+    :busy="talentBusy"
+    :error="talentError"
+    :done="talentDone"
+    @buy="buyTalent"
+    @equip="equipSkills"
+    @reset="resetTalents"
+    @back="screen = 'hero'"
+  />
   <WorkshopScreen
     v-else-if="screen === 'workshop' && profile"
     :profile="profile"
