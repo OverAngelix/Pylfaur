@@ -32,7 +32,6 @@
 .talent-body { fill: #141214; stroke: #4a4345; stroke-width: 3; }
 .talent-inner { fill: #0a090c; }
 .talent-icon { color: #8d8278; pointer-events: none; }
-.talent-emblem { pointer-events: none; }
 .talent-label { fill: var(--ink-soft); font: 700 13px var(--font-display); letter-spacing: 0.04em; text-anchor: middle; pointer-events: none; }
 
 .talent-node[data-status='owned'] .talent-body, .talent-node[data-status='root'] .talent-body { fill: #1b261a; stroke: var(--hero); filter: drop-shadow(0 0 7px var(--hero)); }
@@ -47,6 +46,7 @@
 .talent-node[data-status='sealed'] .talent-inner { fill: #1a171a; }
 .talent-node[data-status='sealed'] .talent-icon { color: #5a5256; }
 .talent-node.kind-hub .talent-body { stroke-width: 4; }
+.talent-node.kind-hub .talent-icon { color: var(--hero); filter: drop-shadow(0 0 5px var(--hero)); }
 .talent-node.kind-strong .talent-body { stroke-width: 4.5; }
 @keyframes talent-pulse { 50% { stroke: #fff2c8; filter: drop-shadow(0 0 8px var(--amber)); } }
 

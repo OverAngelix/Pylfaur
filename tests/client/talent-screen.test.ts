@@ -75,12 +75,14 @@ describe('TalentScreen : le dessin', () => {
     expect(node(w, 's1').attributes('aria-label')).toContain('Acquis')
   })
 
-  test('au centre : la tête de la classe, pas une icône générique', async () => {
+  test('au centre : l’arme de la classe (épée, arc, bâton)', async () => {
     const w = show()
-    expect(w.get('[data-test="emblem"]').attributes('href')).toBe('/tokens/hero-archer.webp')
     expect(w.findAll('[data-test="emblem"]')).toHaveLength(1)
+    expect(w.get('[data-test="emblem"]').attributes('data-icon')).toBe('bow')
     await w.setProps({ hero: 'mage' })
-    expect(w.get('[data-test="emblem"]').attributes('href')).toBe('/tokens/hero-mage.webp')
+    expect(w.get('[data-test="emblem"]').attributes('data-icon')).toBe('staff')
+    await w.setProps({ hero: 'sword' })
+    expect(w.get('[data-test="emblem"]').attributes('data-icon')).toBe('sword')
   })
 
   test('l’en-tête : niveau, points à dépenser sur points gagnés', () => {

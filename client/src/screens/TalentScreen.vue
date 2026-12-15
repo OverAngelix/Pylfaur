@@ -3,11 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TALENT_HUB, TALENT_ROOTS, talentNode, talentStatus } from '@pylfaur/sim'
 import type { HeroId, TalentNode, TalentStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
-import { tokenUrl } from '../scene/tokens.ts'
 import type { HeroState } from '../profile-api.ts'
 import { TREE_RADIUS, talentLayout, talentLinks } from '../talent-layout.ts'
 import type { Point } from '../talent-layout.ts'
-import { describe, STATUS_LABEL } from '../talent-text.ts'
+import { describe, HERO_EMBLEM, STATUS_LABEL } from '../talent-text.ts'
 import { DRAG_THRESHOLD, fitView, keepInside, panBy, pinch, zoomAt } from '../talent-view.ts'
 import type { View } from '../talent-view.ts'
 import Banner from '../components/Banner.vue'
@@ -230,16 +229,9 @@ watch(() => props.hero, () => (selected.value = null))
               <path :d="octagon(RADIUS[n.kind] + 7)" class="talent-select" />
               <path :d="octagon(RADIUS[n.kind])" class="talent-body" />
               <path v-if="n.kind !== 'hub'" :d="octagon(RADIUS[n.kind] * 0.62)" class="talent-inner" />
-              <image
-                v-if="n.kind === 'hub'"
-                class="talent-emblem"
-                data-test="emblem"
-                :href="tokenUrl(`hero-${hero}`)"
-                :x="-RADIUS.hub * 0.86"
-                :y="-RADIUS.hub * 0.86"
-                :width="RADIUS.hub * 1.72"
-                :height="RADIUS.hub * 1.72"
-              />
+              <g v-if="n.kind === 'hub'" :transform="`translate(${-RADIUS.hub * 0.7} ${-RADIUS.hub * 0.7})`" data-test="emblem" :data-icon="HERO_EMBLEM[hero]">
+                <Icon :name="HERO_EMBLEM[hero]" class="talent-icon" :width="RADIUS.hub * 1.4" :height="RADIUS.hub * 1.4" />
+              </g>
               <g v-else-if="describe(hero, n.id)" :transform="`translate(${-RADIUS[n.kind] * 0.55} ${-RADIUS[n.kind] * 0.55})`">
                 <Icon :name="describe(hero, n.id)!.icon" class="talent-icon" :width="RADIUS[n.kind] * 1.1" :height="RADIUS[n.kind] * 1.1" />
               </g>

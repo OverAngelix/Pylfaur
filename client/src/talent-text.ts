@@ -15,6 +15,9 @@ export interface TalentDescription {
   icon: IconName
 }
 
+// L'arme de chaque classe : le logo au centre de l'arbre.
+export const HERO_EMBLEM: Record<HeroId, IconName> = { sword: 'sword', archer: 'bow', mage: 'staff' }
+
 const percent = (n: number): string => `${n > 0 ? '+' : '−'}${Math.abs(n)} %`
 const SLOT_ROLES = ['premier', 'deuxième', 'troisième'] as const
 
@@ -32,7 +35,7 @@ const POWER_TEXT = {
 
 export function describeRoot(hero: HeroId, id: string): TalentDescription {
   if (id === TALENT_HUB) {
-    return { title: 'Centre', tag: 'Point de départ', icon: 'hero', effect: `${HERO_INFO[hero].name} · ${HERO_INFO[hero].role}`, text: 'Tous les chemins partent d’ici : tu achètes un nœud quand il touche un nœud que tu as déjà.' }
+    return { title: 'Centre', tag: 'Point de départ', icon: HERO_EMBLEM[hero], effect: `${HERO_INFO[hero].name} · ${HERO_INFO[hero].role}`, text: 'Tous les chemins partent d’ici : tu achètes un nœud quand il touche un nœud que tu as déjà.' }
   }
   const slot = Number(id.slice(1)) - 1
   const skill = HERO_INFO[hero].skills[slot]

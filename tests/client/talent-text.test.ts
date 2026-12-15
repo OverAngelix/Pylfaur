@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { HERO_IDS, STRONG_COST, TALENTS, TALENT_HUB, talentNode } from '@pylfaur/sim'
 import { HERO_INFO } from '../../client/src/hero-info.ts'
-import { STATUS_LABEL, describe as describeTalent } from '../../client/src/talent-text.ts'
+import { HERO_EMBLEM, STATUS_LABEL, describe as describeTalent } from '../../client/src/talent-text.ts'
 
 describe('textes de l’arbre', () => {
   test.each(HERO_IDS)('%s : chaque nœud et chaque racine a une description complète', (hero) => {
@@ -23,6 +23,8 @@ describe('textes de l’arbre', () => {
     const d = describeTalent('archer', TALENT_HUB)!
     expect(d.title).toBe('Centre')
     expect(d.effect).toContain(HERO_INFO.archer.name)
+    expect([HERO_EMBLEM.sword, HERO_EMBLEM.archer, HERO_EMBLEM.mage]).toEqual(['sword', 'bow', 'staff'])
+    expect(d.icon).toBe('bow')
   })
 
   test('une compétence de base reprend le nom et la description de la compétence', () => {
