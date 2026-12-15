@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette · arbre de talents (archer)</title>
+<style>
+  @font-face { font-family: 'Cinzel'; src: url('../../client/public/fonts/cinzel.woff2') format('woff2'); font-weight: 400 900; }
+  @font-face { font-family: 'Chakra Petch'; src: url('../../client/public/fonts/chakra-petch-500.woff2') format('woff2'); font-weight: 500; }
+  @font-face { font-family: 'Chakra Petch'; src: url('../../client/public/fonts/chakra-petch-700.woff2') format('woff2'); font-weight: 600 900; }
+  :root { --hero: #86dc6f; --red: #ff3b2a; --amber: #f5b041; --ink: #f1e9dc; --soft: #c2b6a8; --faint: #8d8278; --line: #5b5254; --plate: #1c191b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #08070a; color: var(--ink); font-family: 'Chakra Petch', system-ui, sans-serif; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 12px 18px; background: linear-gradient(#25201f, #131011); box-shadow: 0 2px 0 #000, inset 0 -1px 0 #4a4345; }
+  header h1 { margin: 0; font: 800 22px 'Cinzel', serif; letter-spacing: .05em; }
+  header .back { padding: 8px 16px; background: linear-gradient(#4a4345, #2a2527); box-shadow: inset 0 0 0 1px #6d6466; font-weight: 700; clip-path: polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px); }
+  .points { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .chip { padding: 6px 14px; background: #0d0b0e; box-shadow: inset 0 0 0 1px #4a4345; font-weight: 700; clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+  .chip b { color: var(--hero); font-size: 18px; }
+  .chip.level b { color: #fff; }
+  .stage { position: relative; background: radial-gradient(ellipse at 50% 50%, #1a2218 0%, #0b0a0c 62%); overflow: hidden; }
+  svg { width: 100%; height: 100%; display: block; }
+  .ring { fill: none; stroke: #2e2a2d; stroke-width: 1; }
+  .spoke { stroke: #232022; stroke-width: 1; }
+  .link { fill: none; stroke: #3a3437; stroke-width: 3; stroke-linecap: round; }
+  .link.avail { stroke: #6d6a55; stroke-dasharray: 2 7; }
+  .link.lit { stroke: var(--hero); stroke-width: 4; filter: drop-shadow(0 0 5px var(--hero)); }
+  .link.lit.flow { stroke-dasharray: 10 14; animation: flow 1.6s linear infinite; stroke-width: 2; opacity: .9; filter: none; stroke: #eaffdf; }
+  @keyframes flow { to { stroke-dashoffset: -24; } }
+  .node { cursor: pointer; }
+  .node .body { fill: #141214; stroke: #4a4345; stroke-width: 3; }
+  .node .inner { fill: #0a090c; }
+  .node.owned .body { fill: #1f2a1c; stroke: var(--hero); filter: drop-shadow(0 0 7px var(--hero)); }
+  .node.owned .inner { fill: var(--hero); }
+  .node.avail .body { stroke: var(--amber); animation: pulse 1.8s ease-in-out infinite; }
+  .node.avail .inner { fill: #3a2c10; }
+  .node.sealed .body { stroke: #3a3437; stroke-dasharray: 5 5; fill: #0e0d0f; }
+  .node.sealed .inner { fill: #1a171a; }
+  .node.selected .ring-sel { stroke: #fff; opacity: 1; }
+  .ring-sel { fill: none; stroke: #fff; stroke-width: 2; opacity: 0; }
+  @keyframes pulse { 50% { stroke: #fff2c8; filter: drop-shadow(0 0 8px var(--amber)); } }
+  .glyph { fill: #0a090c; font: 800 17px 'Chakra Petch'; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .node.owned .glyph { fill: #0a090c; }
+  .node:not(.owned) .glyph { fill: #8d8278; }
+  .node.avail .glyph { fill: var(--amber); }
+  .label { fill: var(--soft); font: 700 12px 'Chakra Petch'; text-anchor: middle; letter-spacing: .04em; pointer-events: none; }
+  .node.sealed .label { fill: #5a5256; }
+  .hubtext { fill: #fff; font: 800 15px 'Cinzel'; text-anchor: middle; letter-spacing: .06em; pointer-events: none; }
+  aside { background: linear-gradient(#25201f, #151213); box-shadow: -2px 0 0 #000, inset 1px 0 0 #4a4345; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  aside h2 { margin: 0; font: 800 22px 'Cinzel', serif; }
+  aside .kind { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--hero); font-weight: 700; }
+  aside p { margin: 0; line-height: 1.5; color: var(--soft); }
+  .effect { padding: 10px 12px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 3px 0 0 var(--hero); color: #fff; font-weight: 600; }
+  .need { font-size: 13px; color: var(--faint); }
+  .cost { display: flex; gap: 8px; align-items: center; }
+  button.buy { margin-top: auto; padding: 14px; border: 0; font: 800 17px 'Chakra Petch'; letter-spacing: .04em; color: #fff; cursor: pointer; background: linear-gradient(#ff5a43, #b81e13); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+  button.buy:disabled { background: linear-gradient(#4a4345, #2a2527); color: #8d8278; cursor: default; }
+  button.reset { padding: 10px; border: 0; background: transparent; color: var(--soft); font: 700 13px 'Chakra Petch'; cursor: pointer; box-shadow: inset 0 0 0 1px #4a4345; }
+  .legend { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 16px; font-size: 12px; color: var(--soft); background: rgba(8,7,10,.7); padding: 8px 12px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; clip-path: polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%); }
+  .hint { position: absolute; right: 16px; bottom: 14px; font-size: 12px; color: var(--faint); }
+  .note { position: absolute; left: 16px; top: 14px; font-size: 12px; color: var(--faint); max-width: 330px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header>
+    <span class="back">‹ Mon héros</span>
+    <h1>Arbre de talents · Archer</h1>
+    <div class="points"><span class="chip level">Niveau <b>5</b></span><span class="chip">Points <b id="pts">4</b> / 10</span></div>
+  </header>
+  <div class="stage">
+    <svg id="tree" viewBox="-460 -400 920 800" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="note">Maquette : le vrai écran se déplace au doigt ou à la souris et se zoome (pincement, molette). Cliquer un nœud en affiche le détail à droite.</div>
+    <div class="legend">
+      <span><i style="background:var(--hero)"></i>Acquis</span>
+      <span><i style="background:var(--amber)"></i>Achetable</span>
+      <span><i style="background:#4a4345"></i>Verrouillé</span>
+      <span><i style="background:#2a2527;outline:1px dashed #5a5256"></i>Compétence à venir</span>
+    </div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<script>
+const NS = 'http://www.w3.org/2000/svg'
+const svg = document.getElementById('tree')
+const el = (tag, attrs = {}, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e }
+const oct = (r) => { const k = r * 0.414; return `M${-k} ${-r}H${k}L${r} ${-k}V${k}L${k} ${r}H${-k}L${-r} ${k}V${-k}Z` }
+const polar = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r]
+
+// Fond : anneaux octogonaux et rayons (le sphérier d'origine, sans cercle).
+for (const r of [95, 185, 275, 365]) el('path', { d: oct(r), class: 'ring' })
+for (let a = 0; a < 360; a += 30) { const [x, y] = polar(a, 380); el('line', { x1: 0, y1: 0, x2: x, y2: y, class: 'spoke' }) }
+
+// Données : trois bras (un par emplacement de compétence) reliés par trois anneaux de bonus.
+const N = []
+const add = (id, label, glyph, kind, deg, r, state, extra = {}) => { const [x, y] = polar(deg, r); N.push({ id, label, glyph, kind, x, y, state, ...extra }); return id }
+const L = []
+const link = (a, b, bend = 0.22) => L.push({ a, b, bend })
+
+add('hub', 'ARCHER', '', 'hub', 0, 0, 'owned', { title: 'Archer', text: 'Le point de départ de l’arbre. Chaque bras part d’une compétence de base.', effect: 'Niveau 5 · 10 points gagnés, 6 dépensés' })
+const arms = [
+  { deg: -90, key: 's1', name: 'Roulade', glyph: '➤', tone: 'Mobilité' },
+  { deg: 30, key: 's2', name: 'Salve', glyph: '✦', tone: 'Attaque' },
+  { deg: 150, key: 's3', name: 'Désamorçage', glyph: '⚙', tone: 'Contrôle' },
+]
+for (const a of arms) {
+  add(a.key, a.name, a.glyph, 'skill', a.deg, 105, 'owned', { title: a.name, tag: 'Compétence de base · ' + a.tone, text: 'Ta compétence de départ à cet emplacement. Les deux autres compétences de l’emplacement se débloquent plus loin sur ce bras.', effect: 'Équipée à l’emplacement ' + (arms.indexOf(a) + 1) })
+  link('hub', a.key, 0.04)
+}
+const up = (key, deg, r, label, glyph, state, effect, cost, needs) => add(key, label, glyph, 'up', deg, r, state, { title: label, tag: 'Amélioration', effect, cost, needs, text: 'Améliore ta compétence de cet emplacement.' })
+// Bras 1 (Roulade)
+up('s1cd', -98, 190, 'Recharge', '⌛', 'owned', 'Recharge de Roulade −10 %', 2, [])
+up('s1pow', -80, 262, 'Portée', '↦', 'avail', 'Roulade : bond plus long de 25 %', 2, ['Recharge'])
+add('s1a', '???', '?', 'sealed', -108, 345, 'sealed', { title: 'Compétence à venir', tag: 'Emplacement 1', text: 'Une deuxième compétence de mobilité. Elle arrive avec les prochaines étapes du jeu.', effect: 'Coûtera 4 points' })
+add('s1b', '???', '?', 'sealed', -72, 345, 'sealed', { title: 'Compétence à venir', tag: 'Emplacement 1', text: 'Une troisième compétence de mobilité. Elle arrive avec les prochaines étapes du jeu.', effect: 'Coûtera 4 points' })
+link('s1', 's1cd'); link('s1cd', 's1pow', -0.2); link('s1pow', 's1a', 0.18); link('s1pow', 's1b', -0.18)
+// Bras 2 (Salve)
+up('s2cd', 22, 190, 'Recharge', '⌛', 'avail', 'Recharge de Salve −10 %', 2, [])
+up('s2pow', 40, 262, 'Dégâts', '✹', 'locked', 'Salve : +25 % de dégâts sur les gardiens', 2, ['Recharge'])
+add('s2a', '???', '?', 'sealed', 14, 345, 'sealed', { title: 'Compétence à venir', tag: 'Emplacement 2', text: 'Une deuxième compétence d’attaque. Elle arrive avec les prochaines étapes du jeu.', effect: 'Coûtera 4 points' })
+add('s2b', '???', '?', 'sealed', 50, 345, 'sealed', { title: 'Compétence à venir', tag: 'Emplacement 2', text: 'Une troisième compétence d’attaque. Elle arrive avec les prochaines étapes du jeu.', effect: 'Coûtera 4 points' })
+link('s2', 's2cd'); link('s2cd', 's2pow', -0.2); link('s2pow', 's2a', 0.18); link('s2pow', 's2b', -0.18)
+// Bras 3 (Désamorçage)
+up('s3cd', 142, 190, 'Recharge', '⌛', 'locked', 'Recharge de Désamorçage −10 %', 2, [])
+up('s3pow', 160, 262, 'Durée', '⏱', 'locked', 'Désamorçage : pièges coupés 25 % plus longtemps', 2, ['Recharge'])
+add('s3a', '???', '?', 'sealed', 132, 345, 'sealed', { title: 'Compétence à venir', tag: 'Emplacement 3', text: 'Une deuxième compétence de contrôle. Elle arrive avec les prochaines étapes du jeu.', effect: 'Coûtera 4 points' })
+add('s3b', '???', '?', 'sealed', 168, 345, 'sealed', { title: 'Compétence à venir', tag: 'Emplacement 3', text: 'Une troisième compétence de contrôle. Elle arrive avec les prochaines étapes du jeu.', effect: 'Coûtera 4 points' })
+link('s3', 's3cd'); link('s3cd', 's3pow', -0.2); link('s3pow', 's3a', 0.18); link('s3pow', 's3b', -0.18)
+
+// Anneaux de bonus entre les bras : vie (haut-droite), dégâts (bas), vitesse (haut-gauche).
+const stat = (key, deg, r, label, glyph, state, effect, needs = []) => add(key, label, glyph, 'stat', deg, r, state, { title: label, tag: 'Bonus', effect, cost: 2, needs, text: 'Un bonus permanent, valable pour tous tes raids avec ce héros.' })
+stat('hp1', -42, 150, 'Vie', '♥', 'owned', '+10 % de points de vie')
+stat('hp2', -30, 215, 'Vie', '♥', 'avail', '+10 % de points de vie', ['Vie'])
+stat('hp3', -18, 290, 'Vie', '♥', 'locked', '+10 % de points de vie', ['Vie'])
+stat('dmg1', 90, 150, 'Dégâts', '⚔', 'avail', '+10 % de dégâts sur les gardiens')
+stat('dmg2', 90, 220, 'Dégâts', '⚔', 'locked', '+10 % de dégâts sur les gardiens', ['Dégâts'])
+stat('dmg3', 90, 295, 'Dégâts', '⚔', 'locked', '+10 % de dégâts sur les gardiens', ['Dégâts'])
+stat('spd1', 198, 150, 'Vitesse', '»', 'owned', '+5 % de vitesse')
+stat('spd2', 210, 215, 'Vitesse', '»', 'avail', '+5 % de vitesse', ['Vitesse'])
+stat('spd3', 222, 290, 'Vitesse', '»', 'locked', '+5 % de vitesse', ['Vitesse'])
+link('hub', 'hp1', 0.1); link('hp1', 'hp2', 0.2); link('hp2', 'hp3', -0.2); link('s1cd', 'hp1', 0.3); link('s2cd', 'hp2', -0.3)
+link('hub', 'dmg1', 0.05); link('dmg1', 'dmg2', 0.1); link('dmg2', 'dmg3', -0.1); link('s2cd', 'dmg1', 0.3); link('s3cd', 'dmg1', -0.3)
+link('hub', 'spd1', 0.1); link('spd1', 'spd2', 0.2); link('spd2', 'spd3', -0.2); link('s3cd', 'spd2', 0.3); link('s1cd', 'spd1', -0.3)
+
+const byId = Object.fromEntries(N.map((n) => [n.id, n]))
+const lit = (id) => byId[id].state === 'owned'
+const linksGroup = el('g'), nodesGroup = el('g')
+for (const { a, b, bend } of L) {
+  const A = byId[a], B = byId[b]
+  const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2
+  const dx = B.x - A.x, dy = B.y - A.y
+  const cx = mx - dy * bend, cy = my + dx * bend
+  const d = `M${A.x.toFixed(1)} ${A.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${B.x.toFixed(1)} ${B.y.toFixed(1)}`
+  const both = lit(a) && lit(b)
+  const half = (lit(a) || lit(b)) && !both && (byId[a].state === 'avail' || byId[b].state === 'avail')
+  el('path', { d, class: 'link' + (both ? ' lit' : half ? ' avail' : '') }, linksGroup)
+  if (both) el('path', { d, class: 'link lit flow' }, linksGroup)
+}
+const radius = { hub: 36, skill: 30, up: 20, stat: 16, sealed: 22 }
+const select = (id) => {
+  document.querySelectorAll('.node').forEach((g) => g.classList.toggle('selected', g.dataset.id === id))
+  const n = byId[id]
+  const stateText = { owned: 'Acquis', avail: 'Achetable', locked: 'Verrouillé', sealed: 'Bientôt' }[n.state]
+  const buyable = n.state === 'avail'
+  document.getElementById('panel').innerHTML = `
+    <div class="kind">${n.tag || ''} · ${stateText}</div>
+    <h2>${n.title}</h2>
+    <p>${n.text}</p>
+    <div class="effect">${n.effect}</div>
+    ${n.cost ? `<div class="cost"><span class="chip">Coût <b>${n.cost}</b> points</span></div>` : ''}
+    ${n.needs && n.needs.length ? `<div class="need">Demande : ${n.needs.join(', ')}</div>` : ''}
+    <button class="buy" ${buyable ? '' : 'disabled'}>${n.state === 'owned' ? 'Déjà acquis' : n.state === 'sealed' ? 'Arrive bientôt' : buyable ? 'Acheter · ' + n.cost + ' points' : 'Verrouillé'}</button>
+    <button class="reset">Réinitialiser l’arbre · 100 or</button>`
+}
+for (const n of N) {
+  const g = el('g', { class: `node ${n.state}`, transform: `translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`, 'data-id': n.id }, nodesGroup)
+  const r = radius[n.kind]
+  el('path', { d: oct(r + 7), class: 'ring-sel' }, g)
+  el('path', { d: oct(r), class: 'body' }, g)
+  if (n.kind !== 'hub') el('path', { d: oct(r * 0.62), class: 'inner' }, g)
+  if (n.kind === 'hub') { const t = el('text', { class: 'hubtext', y: 5 }, g); t.textContent = 'ARC' }
+  else { const t = el('text', { class: 'glyph', y: 1, style: `font-size:${r > 25 ? 20 : r > 18 ? 16 : 13}px` }, g); t.textContent = n.glyph }
+  if (n.kind !== 'stat' && n.kind !== 'hub') { const t = el('text', { class: 'label', y: r + 18 }, g); t.textContent = n.label }
+  g.addEventListener('click', () => select(n.id))
+}
+select('s1pow')
+</script>
+</body>
+</html>
