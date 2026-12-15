@@ -87,46 +87,28 @@ Règles retenues :
   - Au centre de l'arbre : la tête de la classe (`tokens/hero-<classe>.webp`, le jeton de l'éditeur)
 - [ ] 3c · finitions
 
-## Catalogue des compétences (deuxième proposition, à valider)
+## Catalogue des compétences (décidé avec l'utilisateur)
 
-Première version rejetée : plusieurs choix n'étaient que des versions améliorées d'une autre compétence (Charge et Ruée, Désamorçage et Retournement), donc on ne choisissait plus vraiment. Règle retenue : **les trois compétences d'un emplacement répondent au même besoin de façons différentes** (dégâts, contrôle, soin, déplacement…), aucune n'est une version « en mieux » d'une autre. Les compétences voulues par l'utilisateur sont telles qu'il les a décrites ; **★ = proposé pour compléter**, à confirmer. Valeurs indicatives, réglées à l'équilibrage.
+Règle : **les trois compétences d'un emplacement répondent au même besoin de façons différentes**, aucune n'est une version « en mieux » d'une autre. Ce qui n'était qu'une amélioration (Riposte, Reflet, Pièges retournés, zone persistante de la Salve, Charge qui traverse, Brasier, Pas d'ombre) est devenu un **nœud de l'arbre** de la compétence concernée. Valeurs indicatives, réglées à l'équilibrage. Maquette à ouvrir : [maquettes/arbres-de-talents.html](../maquettes/arbres-de-talents.html) (les trois arbres, avec tous les bonus).
 
-### Épéiste · « casser et tenir »
-
-| Emplacement | Base | Choix 2 | Choix 3 |
+| Héros | Emplacement 1 | Emplacement 2 | Emplacement 3 |
 | --- | --- | --- | --- |
-| 1 · Frapper | **Tourbillon** : 2 dégâts autour de lui, 1,5 case, 5 s | **Séisme** : onde de 3 cases autour de lui, 1 dégât, gardiens **étourdis** 1,5 s, 9 s | ★ **Fracasse-mur** : estoc de 1,5 case devant lui, détruit une barricade d'un coup, 5 dégâts à un gardien, 10 s |
-| 2 · Tenir | **Garde** : invulnérable 1,5 s, 12 s | **Second souffle** : rend 30 % de ses points de vie, 20 s | ★ **Riposte** : 3 s pendant lesquelles chaque coup reçu renvoie 2 dégâts en zone, 14 s |
-| 3 · Engager | **Charge** : bond de 3 cases, 8 s | ★ **Fureur** : 5 s, attaque 60 % plus rapide et +1 dégât par coup, 14 s | ★ **Javelot** : lance son arme en ligne droite sur 5 cases, 3 dégâts au premier gardien touché, 8 s |
+| **Épéiste** · casser et tenir | **Frapper** : Tourbillon · Séisme (onde qui étourdit) · Frappe fatale (un gros coup d'épée) | **Tenir** : Garde · Second souffle (soin) · Soif de sang (les coups donnés rendent de la vie) | **Engager** : Charge · Fureur (attaque plus rapide et plus forte, sur une durée) · Territoire divin (invoque un petit allié temporaire) |
+| **Archer** · voir, tirer, piéger | **Se déplacer** : Roulade · Repli (grosse flèche puis recul) · Camouflage | **Tirer** : Salve · Flèche entravante (les 5 prochaines flèches immobilisent) · Colère de foudre (flèche à travers la salle, très long temps de recharge) | **Pièges et poisons** : Désamorçage · Piège de chasseur (3 pièges posés dans la pièce, jusqu'à 6) · Flèche de poison (X flèches sur X gardiens proches, dégâts sur la durée) |
+| **Mage** · feu, givre, foudre | **Frapper** : Boule de feu · Nova de givre (ralentit) · Chaîne d'éclair (rebondit sur X gardiens selon la distance) | **Manœuvrer** : Éclair (X cases devant lui, X grandit) · Faille (attire les gardiens à moins de 4,5 cases pendant 2 s, combo avec la Boule de feu) · Emprise (contrôle un gardien de la pièce, 10 s au début) | **Se protéger** : Barrière · Sanctuaire (zone qui soigne et ralentit) · Brise-temps (fige les gardiens X secondes, ils peuvent subir des dégâts) |
 
-### Archer · « voir, tirer, piéger »
-
-| Emplacement | Base | Choix 2 | Choix 3 |
-| --- | --- | --- | --- |
-| 1 · Se déplacer | **Roulade** : bond de 2 cases, invulnérable 0,5 s, 6 s | **Repli** : tire une grosse flèche (3 dégâts) sur la cible la plus proche puis recule de 3 cases, 8 s | **Camouflage** : 4 s pendant lesquelles les gardiens qui ne l'ont pas encore vu ne le voient pas, 14 s |
-| 2 · Tirer | **Salve** : flèche chargée 0,5 s, touche toutes les barricades à 5 cases | **Flèche entravante** : ses 5 prochaines flèches **immobilisent** la cible 1 s, 12 s | ★ **Pluie de flèches** : zone à 5 cases, rayon de 2 cases, pendant 4 s : 1 dégât toutes les 0,5 s aux gardiens dedans, 12 s |
-| 3 · Pièges | **Désamorçage** : coupe les pièges à 3 cases pendant 3 s | **Piège de chasseur** : pose 3 pièges (jusqu'à 5 avec l'arbre) dans la pièce où il se trouve ; ils durent 10 s, blessent (3) et ralentissent les gardiens qui marchent dessus, 14 s | ★ **Leurre** : un mannequin pendant 5 s ; les gardiens à 6 cases le visent à sa place, 16 s |
-
-### Mage · « feu, givre, foudre »
-
-| Emplacement | Base | Choix 2 | Choix 3 |
-| --- | --- | --- | --- |
-| 1 · Frapper | **Boule de feu** : 3 dégâts en zone | **Nova de givre** : autour de lui, 2,5 cases, 1 dégât, gardiens **ralentis** de moitié 3 s, 10 s | **Chaîne d'éclair** : frappe le gardien le plus proche puis rebondit sur 2 autres (jusqu'à 4 avec l'arbre), 3 cases de rebond, dégâts moindres à chaque saut selon la distance, 9 s |
-| 2 · Manœuvrer | **Éclair** : téléportation de 4 cases dans le regard | **Pas d'ombre** : disparaît et réapparaît derrière le gardien le plus proche à 6 cases, qu'il frappe (2 dégâts), 9 s | **Faille** : attire pendant 2 s les gardiens à moins de 4,5 cases vers lui, 14 s |
-| 3 · Se protéger | **Barrière** : absorbe 30 dégâts, 5 s | **Sanctuaire** : zone de 2 cases pendant 5 s, il s'y soigne de 1 point toutes les 0,5 s et les gardiens y sont ralentis, 18 s | ★ **Reflet** : absorbe 15 et renvoie les projectiles des gardiens à leur tireur pendant 3 s, 15 s |
-
-À confirmer : « tp des ombres » lu comme une téléportation **sur un gardien** (alors qu'Éclair va **dans une direction**), pour qu'il y ait un vrai choix.
+À confirmer : « Pas d'ombre » n'est plus une compétence ; je l'ai gardé comme nœud notable d'Éclair (« tu traverses les murs »).
 
 ### Mécaniques à ajouter dans la simulation
 
-1. **Statuts de gardien** (minuteurs en ticks, dans l'empreinte) : étourdi, ralenti, brûlé, et **immobilisé** (il ne bouge plus mais attaque encore : Flèche entravante).
-2. **Zone au sol** : un disque posé (centre, rayon, durée, effet) : dégâts sur le temps (Pluie de flèches), soin et ralentissement (Sanctuaire), attraction (Faille). Les pièges du Piège de chasseur s'appuient sur les pièges existants.
-3. **Petits ajouts** : soin du héros, cadence et dégâts temporaires (Fureur), camouflage, riposte, tir en ligne (Javelot), renvoi de projectile (il faudra donner un tireur aux projectiles), leurre pour les gardiens, téléportation ciblée, chaîne avec rebonds, estoc qui détruit une barricade, recul.
+1. **Statuts de gardien** (minuteurs en ticks, dans l'empreinte) : étourdi, ralenti, brûlé, immobilisé (il ne bouge plus mais attaque encore), empoisonné (dégâts sur la durée), figé (Brise-temps, il subit les dégâts), contrôlé (Emprise).
+2. **Zone au sol** : un disque posé (centre, rayon, durée, effet) : dégâts sur le temps (Salve améliorée, Brasier), soin et ralentissement (Sanctuaire), attraction (Faille).
+3. **Autres** : soin et vol de vie temporaire, cadence et dégâts temporaires (Fureur), camouflage, renvoi de coups (Riposte) et de projectiles (Reflet), invocation d'un allié (Territoire divin), contrôle d'un gardien (Emprise), tir qui traverse la salle (Colère de foudre), chaîne avec rebonds, pièges posés par le héros, téléportation sur une distance variable.
 
 ### Forme de l'arbre
 
-- Comme aujourd'hui : le centre, les trois compétences de base (acquises), et les anneaux de bonus généraux du héros (vie, dégâts, vitesse).
-- **Chaque compétence a sa grappe** : des bonus généraux qui lui sont liés (recharge, puissance) et des **ramifications propres** (exemples : Boule de feu qui brûle, plus de zone, une seconde boule ; Tourbillon plus large ; Roulade en double).
-- Les 3 compétences de base ont leur grappe ouverte dès le départ. Chacune des 6 autres se **débloque** par un nœud de 4 points, placé à des profondeurs variées, qui ouvre sa grappe.
-- Les bonus d'une grappe ne comptent que quand sa compétence est équipée : changer de compétence est un vrai choix, et les points d'une grappe non équipée dorment (remise à zéro payante pour les reprendre).
-- Taille : 9 grappes d'environ 7 nœuds, 3 anneaux de bonus, 6 déblocages, soit environ 90 nœuds par héros (50 aujourd'hui). Des nœuds de lien entre compétences voisines restent possibles (ex. « choc thermique » : Boule de feu plus forte sur un gardien ralenti).
+- Tout part des **trois compétences de base** (acquises d'emblée) ; il n'y a plus d'anneaux de bonus séparés : **les bonus sont sur le chemin** des compétences, et les bonus généraux (vie, vitesse, dégâts, recharges, soins) sont posés entre les bras, où l'on veut.
+- **Chaque compétence a sa grappe** : recharge, deux paliers de puissance, deux petits bonus propres (qui ne sont pas que recharge ou puissance), trois notables (3 points) et parfois une clé de voûte (4 points, un grand avantage payé par un inconvénient).
+- Les deux compétences liées à une compétence de base se débloquent depuis elle, **à des profondeurs différentes** (nœud de 4 points), et ouvrent chacune leur grappe.
+- Les bonus d'une grappe ne comptent que quand sa compétence est équipée ; les points d'une grappe non équipée dorment (remise à zéro payante pour les reprendre).
+- Des raccourcis relient les branches voisines et des échelles relient les bras ; trois clés de voûte générales par héros. Environ 110 nœuds par héros dans la maquette (50 dans le jeu aujourd'hui).

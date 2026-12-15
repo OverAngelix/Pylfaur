@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette · arbres de talents des trois héros</title>
+<style>
+  @font-face { font-family: 'Cinzel'; src: url('../../client/public/fonts/cinzel.woff2') format('woff2'); font-weight: 400 900; }
+  @font-face { font-family: 'Chakra Petch'; src: url('../../client/public/fonts/chakra-petch-500.woff2') format('woff2'); font-weight: 500; }
+  @font-face { font-family: 'Chakra Petch'; src: url('../../client/public/fonts/chakra-petch-700.woff2') format('woff2'); font-weight: 600 900; }
+  :root { --hero: #5fd4f0; --amber: #f5b041; --ink: #f1e9dc; --soft: #c2b6a8; --faint: #8d8278; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #08070a; color: var(--ink); font-family: 'Chakra Petch', system-ui, sans-serif; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 350px; grid-template-rows: auto auto 1fr; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: linear-gradient(#25201f, #131011); box-shadow: 0 2px 0 #000, inset 0 -1px 0 #4a4345; flex-wrap: wrap; }
+  header h1 { margin: 0; font: 800 20px 'Cinzel', serif; letter-spacing: .05em; }
+  .tabs { display: flex; gap: 6px; }
+  .tab { padding: 8px 18px; border: 0; cursor: pointer; font: 800 14px 'Chakra Petch'; letter-spacing: .05em; color: var(--soft); background: linear-gradient(#3a3437, #232022); box-shadow: inset 0 0 0 1px #5b5254; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+  .tab[aria-selected='true'] { color: #0a090c; background: var(--hero); box-shadow: none; }
+  .points { margin-left: auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .chip { padding: 6px 14px; background: #0d0b0e; box-shadow: inset 0 0 0 1px #4a4345; font-weight: 700; clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+  .chip b { color: var(--hero); font-size: 18px; }
+  .chip.warn b { color: #ff8a6a; }
+  .lvl { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--soft); }
+  .lvl input { width: 150px; accent-color: var(--hero); }
+  .lvl b { color: #fff; min-width: 22px; display: inline-block; }
+  .btn { padding: 8px 14px; border: 0; cursor: pointer; font: 700 13px 'Chakra Petch'; color: var(--ink); background: linear-gradient(#4a4345, #2a2527); box-shadow: inset 0 0 0 1px #6d6466; }
+  .filters { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 18px; background: #0f0d10; box-shadow: inset 0 -1px 0 #2e2a2d; align-items: center; }
+  .filters span.t { font-size: 12px; color: var(--faint); margin-right: 4px; }
+  .fchip { padding: 4px 11px; border: 0; cursor: pointer; font: 700 12px 'Chakra Petch'; color: var(--soft); background: #1b181b; box-shadow: inset 0 0 0 1px #3a3437; display: flex; gap: 6px; align-items: center; }
+  .fchip i { width: 9px; height: 9px; background: var(--c); clip-path: polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%); }
+  .fchip[aria-pressed='true'] { color: #fff; box-shadow: inset 0 0 0 2px var(--c); }
+  .stage { position: relative; background: radial-gradient(ellipse at 50% 50%, #151c1a 0%, #0a090c 65%); overflow: hidden; cursor: grab; touch-action: none; }
+  .stage.drag { cursor: grabbing; }
+  svg { width: 100%; height: 100%; display: block; }
+  .ring { fill: none; stroke: #25222a; stroke-width: 1.5; }
+  .link { fill: none; stroke: #342f33; stroke-width: 3; stroke-linecap: round; }
+  .link.cross { stroke: #3d3640; }
+  .link.reach { stroke: #7a7456; stroke-dasharray: 3 8; }
+  .link.lit { stroke: var(--hero); stroke-width: 4; filter: drop-shadow(0 0 4px var(--hero)); }
+  .link.dim, .node.dim { opacity: .16; }
+  .node { cursor: pointer; }
+  .node .body { fill: #141214; stroke: #4a4345; stroke-width: 3; }
+  .node .inner { fill: color-mix(in srgb, var(--arm) 26%, #0a090c); }
+  .node.owned .body { fill: #16201f; stroke: var(--hero); filter: drop-shadow(0 0 6px var(--hero)); }
+  .node.owned .inner { fill: var(--hero); }
+  .node.avail .body { stroke: var(--amber); animation: pulse 1.8s ease-in-out infinite; }
+  .node.poor .body { stroke: #8a6a2c; }
+  .node.kind-key .body { stroke-width: 4.5; }
+  .node.kind-key:not(.owned) .body { stroke: #a8454b; }
+  .node.kind-notable:not(.owned):not(.avail) .body { stroke: #6a6063; }
+  .node.selected .sel { stroke: #fff; opacity: 1; }
+  .sel { fill: none; stroke: #fff; stroke-width: 2.5; opacity: 0; }
+  @keyframes pulse { 50% { stroke: #fff2c8; filter: drop-shadow(0 0 7px var(--amber)); } }
+  .glyph { font: 800 14px 'Chakra Petch'; text-anchor: middle; dominant-baseline: central; pointer-events: none; fill: #8d8278; }
+  .node.owned .glyph { fill: #08161a; }
+  .node.avail .glyph { fill: var(--amber); }
+  .node.kind-hub .glyph { fill: var(--hero); filter: drop-shadow(0 0 6px var(--hero)); }
+  .label { fill: #d8cdbf; font: 700 12px 'Chakra Petch'; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #08070a; stroke-width: 4px; stroke-linejoin: round; }
+  .node.kind-small .label { display: none; }
+  .node:not(.owned):not(.avail) .label { fill: #8d8278; }
+  aside { grid-row: 3; grid-column: 2; background: linear-gradient(#25201f, #151213); box-shadow: -2px 0 0 #000, inset 1px 0 0 #4a4345; padding: 18px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+  aside h2 { margin: 0; font: 800 21px 'Cinzel', serif; }
+  aside .kind { font-size: 12px; letter-spacing: .13em; text-transform: uppercase; color: var(--hero); font-weight: 700; }
+  aside p { margin: 0; line-height: 1.5; color: var(--soft); font-size: 14px; }
+  .effect { padding: 10px 12px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 3px 0 0 var(--hero); color: #fff; font-weight: 600; }
+  .effect.key { box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 3px 0 0 #d6585f; }
+  .when { font-size: 13px; color: #e4c477; }
+  button.buy { margin-top: 4px; padding: 13px; border: 0; font: 800 16px 'Chakra Petch'; letter-spacing: .04em; color: #fff; cursor: pointer; background: linear-gradient(#ff5a43, #b81e13); }
+  button.buy:disabled { background: linear-gradient(#4a4345, #2a2527); color: #8d8278; cursor: default; }
+  .legend { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 14px; font-size: 12px; color: var(--soft); background: rgba(8,7,10,.78); padding: 7px 12px; flex-wrap: wrap; max-width: 80%; }
+  .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; background: var(--c); clip-path: polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%); }
+  .zoom { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .zoom .btn { width: 38px; padding: 8px 0; font-size: 18px; }
+  .note { position: absolute; left: 14px; top: 12px; font-size: 12px; color: var(--faint); max-width: 420px; line-height: 1.45; pointer-events: none; }
+  @media (max-width: 800px) { .screen { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr 40%; } aside { grid-row: 4; grid-column: 1; } }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header>
+    <h1>Arbres de talents</h1>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="points">
+      <label class="lvl">Niveau du héros <input id="lvl" type="range" min="1" max="50" value="30"> <b id="lvlv">30</b></label>
+      <span class="chip" id="ptsChip">Points <b id="pts">0</b> / <span id="ptsTotal">60</span></span>
+      <button class="btn" id="reset">Réinitialiser</button>
+    </div>
+  </header>
+  <div class="filters" id="filters"></div>
+  <div class="stage" id="stage">
+    <svg id="tree"></svg>
+    <div class="note">Maquette : rien n’est encore dans le jeu. Glisse pour te déplacer, molette ou boutons pour zoomer. Un nœud s’achète s’il touche un nœud déjà acquis ; clique un nœud acquis pour le retirer (si l’arbre reste relié). Les filtres allument une seule compétence.</div>
+    <div class="zoom"><button class="btn" id="zin">+</button><button class="btn" id="zout">−</button><button class="btn" id="zfit" title="Tout voir">⤢</button></div>
+    <div class="legend">
+      <span><i style="--c:var(--hero)"></i>Acquis</span><span><i style="--c:var(--amber)"></i>Achetable</span><span><i style="--c:#4a4345"></i>Verrouillé</span>
+      <span>◆ Petit bonus 2 pts</span><span>⬢ Notable 3 pts</span><span>✸ Clé de voûte 4 pts (avantage + prix)</span><span>⬣ Compétence 4 pts</span>
+    </div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<script>
+// ---------------------------------------------------------------------------------------------------------------------------------
+// DONNÉES : les 18 compétences (9 par héros), leurs bonus propres, et les bonus généraux placés entre les bras.
+// Chaque compétence a une « grappe » : recharge, deux paliers de puissance, deux petits bonus propres, trois notables, et parfois une clé de voûte.
+// ---------------------------------------------------------------------------------------------------------------------------------
+const TAGS = { cd: ['Recharge', '↻'], dmg: ['Dégâts', '✹'], rad: ['Portée', '◎'], dur: ['Durée', '◷'], hp: ['Vie', '♥'], spd: ['Vitesse', '»'], heal: ['Soin', '+'], fx: ['Effet', '✦'] }
+const SK = {
+  // ----- Épéiste -----
+  whirl: { name: 'Tourbillon', desc: 'Frappe tout autour de lui : 2 dégâts à 1,5 case. Recharge 5 s.',
+    pow: [['dmg', 'Tourbillon : +12 % de dégâts'], ['rad', 'Tourbillon : +12 % de rayon']],
+    sm: [['fx', 'Tourbillon : +1 dégât aux gardiens sous 30 % de vie'], ['spd', 'Après un Tourbillon : +10 % de vitesse pendant 2 s']],
+    nt: [['dmg', 'Lames affûtées', 'Tourbillon : +30 % de dégâts'], ['rad', 'Cercle large', 'Tourbillon : +35 % de rayon'], ['fx', 'Second tour', 'Une fois sur trois, le Tourbillon frappe une seconde fois']],
+    key: ['Danse des lames', 'Le Tourbillon dure 3 s (dégâts toutes les 0,5 s), mais sa recharge est doublée'] },
+  quake: { name: 'Séisme', desc: 'Onde de choc de 3 cases autour de lui : 1 dégât et gardiens étourdis 1,5 s. Recharge 9 s.',
+    pow: [['dur', 'Séisme : étourdissement +0,3 s'], ['rad', 'Séisme : +20 % de rayon']],
+    sm: [['dmg', 'Séisme : +1 dégât'], ['fx', 'Séisme : les gardiens étourdis reçoivent +10 % de dégâts']],
+    nt: [['dur', 'Onde lourde', 'Séisme : étourdit 0,7 s de plus'], ['dmg', 'Failles', 'Séisme : les gardiens étourdis subissent +25 % de dégâts'], ['fx', 'Réplique', 'Séisme : une seconde onde 1 s plus tard, moitié moins forte']] },
+  fatal: { name: 'Frappe fatale', desc: 'Un coup d’épée immense devant lui : 6 dégâts à un gardien. Charge 0,3 s. Recharge 10 s.',
+    pow: [['dmg', 'Frappe fatale : +15 % de dégâts'], ['rad', 'Frappe fatale : +20 % de portée']],
+    sm: [['fx', 'Frappe fatale : charge 0,1 s plus courte'], ['dmg', 'Frappe fatale : +10 % de dégâts sur un gardien étourdi']],
+    nt: [['dmg', 'Exécution', 'Frappe fatale : dégâts ×2 sur un gardien sous 25 % de vie'], ['fx', 'Fendre l’acier', 'Frappe fatale : ignore le bouclier des gardiens à bouclier'], ['cd', 'Élan meurtrier', 'Un gardien tué par la Frappe fatale rend la moitié de sa recharge']],
+    key: ['Coup du destin', 'Frappe fatale : dégâts ×2, mais tu restes immobile 1 s ensuite'] },
+  guard: { name: 'Garde', desc: 'Invulnérable 1,5 s. Recharge 12 s.',
+    pow: [['dur', 'Garde : +0,2 s d’invulnérabilité'], ['dur', 'Garde : +0,2 s d’invulnérabilité']],
+    sm: [['fx', 'Riposte : 20 % des coups reçus pendant la Garde sont renvoyés'], ['fx', 'Riposte : +20 % de coups renvoyés']],
+    nt: [['dur', 'Mur de fer', 'Garde : +0,6 s d’invulnérabilité'], ['fx', 'Retour de flamme', 'À la fin de la Garde, une onde inflige 1 dégât aux gardiens à 2 cases'], ['fx', 'Riposte totale', 'Riposte : 100 % des coups reçus pendant la Garde sont renvoyés']],
+    key: ['Forteresse', 'Garde : tu restes immobile mais invulnérable 3 s ; recharge ×1,5'] },
+  breath: { name: 'Second souffle', desc: 'Rend 30 % de ses points de vie. Recharge 20 s.',
+    pow: [['heal', 'Second souffle : +5 % de soin'], ['heal', 'Second souffle : +5 % de soin']],
+    sm: [['spd', 'Second souffle : +10 % de vitesse pendant 3 s'], ['heal', 'Second souffle : rend en plus 5 PV sur 3 s']],
+    nt: [['heal', 'Respiration profonde', 'Second souffle : +15 % de soin'], ['fx', 'Sang-froid', 'Second souffle : invulnérable 0,5 s'], ['fx', 'Bouclier de vie', 'Le soin en trop devient une barrière (15 PV au plus)']] },
+  blood: { name: 'Soif de sang', desc: 'Pendant 8 s, chaque coup donné te rend 1 PV. Recharge 16 s.',
+    pow: [['dur', 'Soif de sang : +1 s de durée'], ['dur', 'Soif de sang : +1 s de durée']],
+    sm: [['heal', 'Soif de sang : +20 % de vie rendue'], ['heal', 'Un gardien vaincu pendant Soif de sang rend 3 PV']],
+    nt: [['spd', 'Frénésie', 'Soif de sang : +20 % de vitesse d’attaque'], ['heal', 'Festin', 'Soif de sang : vie rendue ×2 sur un gardien sous 50 % de vie'], ['fx', 'Pacte écarlate', 'La vie rendue au-delà du maximum devient une barrière']],
+    key: ['Vampire', 'Soif de sang dure 20 s mais ne rend que la moitié de la vie ; recharge ×3'] },
+  charge: { name: 'Charge', desc: 'Fonce de 3 cases devant lui. Recharge 8 s.',
+    pow: [['rad', 'Charge : +20 % de distance'], ['rad', 'Charge : +20 % de distance']],
+    sm: [['dmg', 'Charge : 1 dégât aux gardiens heurtés'], ['spd', 'Après une Charge : +10 % de vitesse pendant 2 s']],
+    nt: [['fx', 'Fer de lance', 'Charge : tu traverses les gardiens et leur infliges 2 dégâts'], ['rad', 'Élan de géant', 'Charge : +1 case et recharge −1 s'], ['dur', 'Rupture', 'Charge : étourdit 0,5 s les gardiens traversés']],
+    key: ['Rouleau compresseur', 'Charge : course de 2 s qui écrase tout (3 dégâts) ; recharge ×2'] },
+  fury: { name: 'Fureur', desc: 'Pendant 6 s : attaque 60 % plus rapide et +1 dégât par coup. Recharge 14 s.',
+    pow: [['dur', 'Fureur : +1 s de durée'], ['spd', 'Fureur : +10 % de vitesse d’attaque']],
+    sm: [['dmg', 'Fureur : +5 % de dégâts'], ['spd', 'Fureur : +10 % de vitesse de déplacement']],
+    nt: [['dur', 'Rage sans fin', 'Fureur : chaque gardien vaincu ajoute 1 s'], ['dmg', 'Œil du guerrier', 'Fureur : le 3e coup inflige +2 dégâts'], ['fx', 'Hurlement', 'Fureur : étourdit 0,5 s les gardiens à 2 cases au lancement']] },
+  divine: { name: 'Territoire divin', desc: 'Invoque un petit allié qui combat à tes côtés pendant 10 s. Recharge 20 s.',
+    pow: [['dur', 'Territoire divin : +3 s de durée'], ['hp', 'Territoire divin : +25 % de vie du sbire']],
+    sm: [['spd', 'Territoire divin : le sbire attaque 10 % plus vite'], ['heal', 'Territoire divin : le sbire te soigne de 1 PV toutes les 2 s']],
+    nt: [['fx', 'Garde d’honneur', 'Territoire divin : invoque 2 sbires'], ['dmg', 'Bénédiction', 'Territoire divin : +10 % de dégâts pour toi tant que le sbire est là'], ['fx', 'Sacrifice', 'Quand le sbire disparaît, il explose : 2 dégâts à 2 cases']],
+    key: ['Champion', 'Territoire divin : un seul sbire, 4 fois plus fort et plus durable ; recharge ×2'] },
+  // ----- Archer -----
+  roll: { name: 'Roulade', desc: 'Bond de 2 cases, invulnérable 0,5 s. Recharge 6 s.',
+    pow: [['rad', 'Roulade : +15 % de distance'], ['dur', 'Roulade : +0,1 s d’invulnérabilité']],
+    sm: [['spd', 'Après une Roulade : +10 % de vitesse pendant 2 s'], ['dmg', 'Après une Roulade : la prochaine flèche fait +1 dégât']],
+    nt: [['fx', 'Double roulade', 'Roulade : deux charges, la seconde dans les 2 s'], ['dur', 'Esquive parfaite', 'Roulade : +0,3 s d’invulnérabilité'], ['fx', 'Poussière', 'Roulade : ralentit de moitié les gardiens à 2 cases pendant 2 s']],
+    key: ['Fantôme', 'Roulade : tu traverses les gardiens, mais recharge ×1,5'] },
+  repli: { name: 'Repli', desc: 'Tire une grosse flèche (3 dégâts) sur la cible la plus proche, puis recule de 3 cases. Recharge 8 s.',
+    pow: [['dmg', 'Repli : +15 % de dégâts'], ['rad', 'Repli : recul +0,5 case']],
+    sm: [['rad', 'Repli : +10 % de portée du tir'], ['spd', 'Après un Repli : +10 % de vitesse pendant 2 s']],
+    nt: [['dmg', 'Grosse flèche', 'Repli : +40 % de dégâts'], ['fx', 'Tir de couverture', 'Repli : la flèche ralentit la cible de moitié pendant 2 s'], ['fx', 'Pas de côté', 'Repli : invulnérable 0,3 s pendant le recul']] },
+  camo: { name: 'Camouflage', desc: 'Pendant 4 s, les gardiens qui ne t’ont pas encore vu ne te voient pas. Recharge 14 s.',
+    pow: [['dur', 'Camouflage : +0,5 s'], ['dur', 'Camouflage : +0,5 s']],
+    sm: [['spd', 'Camouflage : +10 % de vitesse'], ['dmg', 'Camouflage : ton premier tir en sortant fait +1 dégât']],
+    nt: [['fx', 'Ombre longue', 'Camouflage : ne se brise plus quand tu tires'], ['dmg', 'Coup dans le dos', 'Premier tir sous camouflage : dégâts ×2'], ['fx', 'Disparition', 'Camouflage : les gardiens déjà alertés te perdent aussi pendant 1 s']],
+    key: ['Chasseur invisible', 'Camouflage dure 8 s mais tu ne peux plus tirer ; recharge ×2'] },
+  salve: { name: 'Salve', desc: 'Charge une flèche 0,5 s, un genou à terre, puis touche toutes les barricades à 5 cases.',
+    pow: [['rad', 'Salve : +1 case de portée'], ['fx', 'Salve : charge 0,1 s plus courte']],
+    sm: [['dmg', 'Salve : +10 % de dégâts sur les gardiens'], ['spd', 'Salve : tu te déplaces à demi-vitesse pendant la charge']],
+    nt: [['fx', 'Zone persistante', 'Salve : laisse au sol une zone qui blesse (1 dégât / 0,5 s) pendant 3 s'], ['rad', 'Large volée', 'Salve : +2 cases de portée'], ['fx', 'Salve rapide', 'Salve : plus de charge, mais −30 % de dégâts']],
+    key: ['Tir de barrage', 'Salve : trois salves à la suite, chacune moitié moins forte ; recharge ×2'] },
+  entrave: { name: 'Flèche entravante', desc: 'Tes 5 prochaines flèches immobilisent la cible 1 s. Recharge 12 s.',
+    pow: [['fx', 'Flèche entravante : +1 flèche'], ['dur', 'Flèche entravante : +0,2 s d’immobilisation']],
+    sm: [['dmg', 'Flèche entravante : +1 dégât'], ['rad', 'Flèche entravante : +10 % de portée']],
+    nt: [['fx', 'Volée entravante', 'Flèche entravante : 8 flèches au lieu de 5'], ['dur', 'Clouer', 'Flèche entravante : immobilisation +0,6 s'], ['dmg', 'Cible fragilisée', 'Un gardien immobilisé subit +20 % de dégâts']] },
+  foudre: { name: 'Colère de foudre', desc: 'Tire une flèche en ligne droite à travers toute la salle. Très long temps de recharge.',
+    pow: [['dmg', 'Colère de foudre : +15 % de dégâts'], ['rad', 'Colère de foudre : +10 % de largeur']],
+    sm: [['fx', 'Colère de foudre : touche aussi les barricades sur la ligne'], ['dmg', 'Colère de foudre : +10 % de dégâts sur un gardien étourdi']],
+    nt: [['fx', 'Foudre en chaîne', 'Colère de foudre : l’éclair rebondit sur un gardien proche'], ['dur', 'Tonnerre', 'Colère de foudre : étourdit 1 s les gardiens touchés'], ['cd', 'Orage permanent', 'Colère de foudre : recharge −20 %']],
+    key: ['Jugement', 'Colère de foudre : dégâts ×3, mais recharge ×2'] },
+  desamor: { name: 'Désamorçage', desc: 'Désactive les pièges à 3 cases pendant 3 s.',
+    pow: [['rad', 'Désamorçage : +0,5 case de rayon'], ['dur', 'Désamorçage : +0,5 s']],
+    sm: [['spd', 'Désamorçage : +10 % de vitesse pendant 2 s'], ['fx', 'Désamorçage : coupe aussi les lames']],
+    nt: [['fx', 'Pièges retournés', 'Désamorçage : les pièges coupés blessent les gardiens qui marchent dessus'], ['rad', 'Grand coupe-circuit', 'Désamorçage : +1 case et +1 s'], ['cd', 'Bricoleur', 'Désamorçage : recharge −30 % si aucun piège n’est touché']],
+    key: ['Maître des pièges', 'Désamorçage : coupe tous les pièges de la pièce, mais pendant 1 s seulement'] },
+  chasseur: { name: 'Piège de chasseur', desc: 'Pose 3 pièges dans la pièce pendant 10 s ; ils blessent (3) et ralentissent les gardiens.',
+    pow: [['fx', 'Piège de chasseur : +1 piège'], ['dmg', 'Piège de chasseur : +20 % de dégâts']],
+    sm: [['dur', 'Piège de chasseur : +2 s de durée'], ['fx', 'Gardiens piégés : ralentis 1 s de plus']],
+    nt: [['fx', 'Champ de mines', 'Piège de chasseur : +2 pièges (jusqu’à 6)'], ['dmg', 'Mâchoires', 'Piège de chasseur : +50 % de dégâts'], ['fx', 'Piège furtif', 'Piège de chasseur : le premier gardien piégé est étourdi 1 s']],
+    key: ['Chasseur de primes', 'Piège de chasseur : un seul piège, énorme (6 dégâts, zone), à usage unique ; recharge /2'] },
+  poison: { name: 'Flèche de poison', desc: 'Tire 3 flèches sur les 3 gardiens les plus proches : 1 dégât par seconde pendant 4 s.',
+    pow: [['fx', 'Flèche de poison : +1 flèche'], ['dur', 'Flèche de poison : +1 s de poison']],
+    sm: [['dmg', 'Flèche de poison : +20 % de dégâts du poison'], ['rad', 'Flèche de poison : +10 % de portée']],
+    nt: [['fx', 'Nuée', 'Flèche de poison : +2 flèches'], ['dmg', 'Venin virulent', 'Flèche de poison : dégâts du poison ×1,5'], ['fx', 'Contagion', 'Un gardien empoisonné qui meurt empoisonne ses voisins']],
+    key: ['Poison mortel', 'Flèche de poison : le poison ne peut plus être soigné et dure 10 s, mais tu ne tires qu’une flèche'] },
+  // ----- Mage -----
+  fireball: { name: 'Boule de feu', desc: '3 dégâts en zone sur la barricade la plus proche.',
+    pow: [['dmg', 'Boule de feu : +12 % de dégâts'], ['rad', 'Boule de feu : +12 % de zone']],
+    sm: [['fx', 'Boule de feu : brûle 2 s (1 dégât par seconde)'], ['rad', 'Boule de feu : +10 % de portée']],
+    nt: [['fx', 'Brasier', 'Boule de feu : laisse une zone de feu pendant 3 s'], ['dmg', 'Choc thermique', 'Boule de feu : +40 % de dégâts sur un gardien ralenti ou gelé'], ['rad', 'Explosion large', 'Boule de feu : +30 % de zone']],
+    key: ['Météore', 'Boule de feu : dégâts ×2 et zone ×1,5, mais recharge ×2'] },
+  nova: { name: 'Nova de givre', desc: 'Autour de lui, 2,5 cases : 1 dégât et gardiens ralentis de moitié 3 s. Recharge 10 s.',
+    pow: [['dur', 'Nova de givre : +0,5 s de ralentissement'], ['rad', 'Nova de givre : +15 % de rayon']],
+    sm: [['dmg', 'Nova de givre : +1 dégât'], ['fx', 'Nova de givre : ralentissement de 60 %']],
+    nt: [['dur', 'Gel profond', 'Nova de givre : gèle (étourdit) 1 s en plus du ralentissement'], ['rad', 'Grand froid', 'Nova de givre : +40 % de rayon'], ['fx', 'Éclats de glace', 'Nova de givre : les gardiens ralentis subissent 1 dégât par seconde']] },
+  chain: { name: 'Chaîne d’éclair', desc: 'Frappe le gardien le plus proche puis rebondit sur 2 autres ; dégâts moindres selon la distance. Recharge 9 s.',
+    pow: [['fx', 'Chaîne d’éclair : +1 rebond'], ['rad', 'Chaîne d’éclair : +0,5 case entre deux cibles']],
+    sm: [['dmg', 'Chaîne d’éclair : +10 % de dégâts'], ['fx', 'Chaîne d’éclair : perd moins de dégâts à chaque saut']],
+    nt: [['fx', 'Tempête', 'Chaîne d’éclair : +2 rebonds'], ['dmg', 'Conducteur', 'Chaîne d’éclair : +30 % de dégâts sur un gardien qui brûle'], ['dur', 'Foudre persistante', 'Chaîne d’éclair : étourdit 0,5 s chaque cible touchée']],
+    key: ['Surcharge', 'Chaîne d’éclair : frappe tous les gardiens de la pièce, 1 dégât chacun ; recharge ×2'] },
+  eclair: { name: 'Éclair', desc: 'Se téléporte de 4 cases devant lui. La distance grandit avec l’arbre.',
+    pow: [['rad', 'Éclair : +0,5 case'], ['rad', 'Éclair : +0,5 case']],
+    sm: [['spd', 'Après un Éclair : +10 % de vitesse pendant 2 s'], ['dmg', 'Après un Éclair : la prochaine attaque fait +1 dégât']],
+    nt: [['rad', 'Grand saut', 'Éclair : +2 cases'], ['fx', 'Pas d’ombre', 'Éclair : tu traverses les murs'], ['dmg', 'Trace électrique', 'Éclair : 1 dégât aux gardiens que tu traverses']],
+    key: ['Sans retour', 'Éclair : recharge divisée par 2, mais distance fixée à 2 cases'] },
+  faille: { name: 'Faille', desc: 'Attire pendant 2 s les gardiens à moins de 4,5 cases vers lui.',
+    pow: [['dur', 'Faille : +0,3 s'], ['rad', 'Faille : +0,5 case de rayon']],
+    sm: [['fx', 'Faille : les gardiens attirés sont ralentis'], ['dmg', 'Faille : 1 dégât aux gardiens attirés']],
+    nt: [['dur', 'Singularité', 'Faille : les gardiens attirés sont étourdis 1 s au centre'], ['dmg', 'Combo ardent', 'Une Boule de feu lancée dans la Faille inflige +50 % de dégâts'], ['rad', 'Trou noir', 'Faille : +1,5 case de rayon']],
+    key: ['Horizon des événements', 'Faille : dure 4 s et inflige 1 dégât par seconde, mais tu es immobile'] },
+  emprise: { name: 'Emprise', desc: 'Prend le contrôle d’un gardien de la pièce pendant 10 s.',
+    pow: [['dur', 'Emprise : +1 s'], ['dur', 'Emprise : +1 s']],
+    sm: [['hp', 'Emprise : le gardien contrôlé a +20 % de vie'], ['dmg', 'Emprise : le gardien contrôlé inflige +20 % de dégâts']],
+    nt: [['fx', 'Marionnettiste', 'Emprise : le gardien contrôlé attire l’attention des autres'], ['dur', 'Domination', 'Emprise : +4 s'], ['fx', 'Dernier ordre', 'Quand l’Emprise se termine, le gardien explose : 2 dégâts à 2 cases']],
+    key: ['Âme sœur', 'Emprise : contrôle deux gardiens, mais durée divisée par 2'] },
+  barriere: { name: 'Barrière', desc: 'Absorbe 30 dégâts pendant 5 s.',
+    pow: [['hp', 'Barrière : +10 % d’absorption'], ['dur', 'Barrière : +0,5 s']],
+    sm: [['spd', 'Barrière : +10 % de vitesse tant qu’elle tient'], ['heal', 'Barrière : rend 2 PV quand elle se brise']],
+    nt: [['fx', 'Reflet', 'Barrière : renvoie les projectiles des gardiens à leur tireur'], ['hp', 'Mur de force', 'Barrière : +30 % d’absorption'], ['fx', 'Éclat de barrière', 'Quand la Barrière se brise : onde de 1 dégât à 2 cases']],
+    key: ['Égide', 'Barrière : absorbe 80 dégâts, mais tu ne peux plus lancer de sort tant qu’elle tient'] },
+  sanct: { name: 'Sanctuaire', desc: 'Zone de 2 cases pendant 5 s : tu t’y soignes de 1 PV toutes les 0,5 s et les gardiens y sont ralentis. Recharge 18 s.',
+    pow: [['dur', 'Sanctuaire : +1 s'], ['rad', 'Sanctuaire : +0,3 case de rayon']],
+    sm: [['heal', 'Sanctuaire : +10 % de soin'], ['fx', 'Sanctuaire : ralentissement plus fort']],
+    nt: [['heal', 'Source de vie', 'Sanctuaire : soin ×1,5'], ['fx', 'Terre sacrée', 'Sanctuaire : les gardiens dedans subissent 1 dégât par seconde'], ['fx', 'Havre', 'Sanctuaire : tu y es protégé des projectiles']] },
+  brise: { name: 'Brise-temps', desc: 'Fige les gardiens de la pièce pendant 3 s ; ils peuvent subir des dégâts.',
+    pow: [['dur', 'Brise-temps : +0,5 s'], ['dur', 'Brise-temps : +0,5 s']],
+    sm: [['dmg', 'Brise-temps : +10 % de dégâts sur les gardiens figés'], ['rad', 'Brise-temps : +10 % de rayon']],
+    nt: [['dur', 'Temps suspendu', 'Brise-temps : +1,5 s'], ['dmg', 'Instant critique', 'Brise-temps : les gardiens figés subissent +30 % de dégâts'], ['cd', 'Éclat du temps', 'Brise-temps : tes compétences se rechargent 30 % plus vite pendant l’effet']],
+    key: ['Arrêt total', 'Brise-temps : +5 s, mais recharge ×3'] },
+}
+
+// Bonus généraux, placés entre les bras : [étiquette, nom, texte]. Chaque chaîne = 2 petits bonus puis 1 notable.
+const chain = (tag, small, ns, big, nb, tb) => [[tag, small, ns], [tag, small, ns], [tag, big, nb, tb]]
+const HEROES = {
+  sword: {
+    label: 'Épéiste', color: '#5fd4f0', glyph: '⚔',
+    slots: ['Frapper', 'Tenir', 'Engager'],
+    arms: [['whirl', 'quake', 'fatal'], ['guard', 'breath', 'blood'], ['charge', 'fury', 'divine']],
+    // [bras][L|R]
+    gen: [
+      { L: chain('spd', 'Pied sûr', '+4 % de vitesse', 'Course du guerrier', '+10 % de vitesse', ''), R: chain('hp', 'Vigueur', '+6 % de points de vie', 'Peau de pierre', '+15 % de points de vie', '') },
+      { L: chain('dmg', 'Poigne', '+5 % de dégâts sur les gardiens', 'Mains lourdes', '+12 % de dégâts sur les gardiens', ''), R: chain('cd', 'Rythme', 'Toutes les recharges −3 %', 'Maître d’armes', 'Toutes les recharges −8 %', '') },
+      { L: chain('heal', 'Récupération', 'Les soins sont 6 % plus forts', 'Endurance', 'Les soins sont 15 % plus forts', ''), R: chain('hp', 'Carrure', 'Les dégâts reçus baissent de 3 %', 'Armure lourde', 'Les dégâts reçus baissent de 10 %', '') },
+    ],
+    gkeys: { '0R': ['Colosse', '+40 % de points de vie, −15 % de vitesse'], '1L': ['Tempête d’acier', '+25 % de dégâts, −20 % de points de vie'], '2L': ['Acharnement', 'Une fois par raid, tu survis à un coup mortel avec 1 PV ; −10 % de points de vie'] },
+  },
+  archer: {
+    label: 'Archer', color: '#86dc6f', glyph: '➶',
+    slots: ['Se déplacer', 'Tirer', 'Pièges et poisons'],
+    arms: [['roll', 'repli', 'camo'], ['salve', 'entrave', 'foudre'], ['desamor', 'chasseur', 'poison']],
+    gen: [
+      { L: chain('spd', 'Pas léger', '+4 % de vitesse', 'Pied de chat', '+10 % de vitesse', ''), R: chain('dmg', 'Œil vif', '+5 % de dégâts sur les gardiens', 'Tireur d’élite', '+12 % de dégâts sur les gardiens', '') },
+      { L: chain('cd', 'Souffle', 'Toutes les recharges −3 %', 'Rythme de chasse', 'Toutes les recharges −8 %', ''), R: chain('hp', 'Souplesse', '+6 % de points de vie', 'Cuir tanné', '+15 % de points de vie', '') },
+      { L: chain('rad', 'Main sûre', 'Portée des flèches +6 %', 'Œil de lynx', 'Portée des flèches +15 %', ''), R: chain('hp', 'Esquive', 'Les dégâts reçus baissent de 3 %', 'Agilité', 'Les dégâts reçus baissent de 10 %', '') },
+    ],
+    gkeys: { '0R': ['Œil unique', '+30 % de dégâts, −25 % de points de vie'], '1R': ['Vent dans le dos', '+25 % de vitesse, −15 % de points de vie'], '2L': ['Chasseur solitaire', '+20 % de dégâts s’il n’y a qu’un seul gardien en vue ; −10 % sinon'] },
+  },
+  mage: {
+    label: 'Mage', color: '#b98cff', glyph: '✦',
+    slots: ['Frapper', 'Manœuvrer', 'Se protéger'],
+    arms: [['fireball', 'nova', 'chain'], ['eclair', 'faille', 'emprise'], ['barriere', 'sanct', 'brise']],
+    gen: [
+      { L: chain('cd', 'Savoir', 'Toutes les recharges −3 %', 'Érudit', 'Toutes les recharges −8 %', ''), R: chain('dmg', 'Puissance arcanique', '+5 % de dégâts sur les gardiens', 'Grand mage', '+12 % de dégâts sur les gardiens', '') },
+      { L: chain('hp', 'Robe renforcée', '+6 % de points de vie', 'Voile protecteur', '+15 % de points de vie', ''), R: chain('rad', 'Étendue', 'Zone des sorts +6 %', 'Portée arcanique', 'Zone et portée des sorts +15 %', '') },
+      { L: chain('spd', 'Pas léger', '+4 % de vitesse', 'Souffle du vent', '+10 % de vitesse', ''), R: chain('heal', 'Source', 'Les soins sont 6 % plus forts', 'Source de magie', 'Les soins sont 15 % plus forts', '') },
+    ],
+    gkeys: { '0R': ['Verre canon', '+35 % de dégâts, −30 % de points de vie'], '1R': ['Canalisation', 'Toutes les recharges −25 %, mais −10 % de dégâts'], '2L': ['Esprit divisé', 'Zones et barrières durent 50 % de plus, mais sont 20 % plus petites'] },
+  },
+}
+const ARM_COLOR = ['#ff7a59', '#f2c14e', '#5cc8ff']
+const ARM_RANGE = [[-150, -30], [-30, 90], [90, 210]]
+const COST = { small: 2, notable: 3, key: 4, skill: 4, base: 0, hub: 0 }
+const RADIUS = { small: 13, notable: 21, key: 27, skill: 26, base: 30, hub: 40 }
+const KIND_LABEL = { small: 'Petit bonus', notable: 'Notable', key: 'Clé de voûte', skill: 'Compétence à débloquer', base: 'Compétence de base', hub: 'Centre' }
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// CONSTRUCTION DU GRAPHE
+// ---------------------------------------------------------------------------------------------------------------------------------
+function buildGraph(key) {
+  const H = HEROES[key]
+  const nodes = []
+  const cross = []
+  const add = (o) => { const n = { children: [], ...o }; nodes.push(n); return n }
+  const hub = add({ id: 'hub', kind: 'hub', name: H.label, tag: 'fx', text: 'Le point de départ. Tout part des trois compétences de base : on avance en choisissant les chemins.', skill: 'gen', arm: -1 })
+
+  function cluster(skillId, arm, hooks, isBase) {
+    const S = SK[skillId]
+    const mk = (suffix, kind, tag, name, text, extra = {}) => add({ id: skillId + '.' + suffix, kind, tag, name, text, skill: skillId, arm, ...extra })
+    const root = add({ id: skillId, kind: isBase ? 'base' : 'skill', tag: 'fx', name: S.name, text: S.desc, skill: skillId, arm, slotLabel: null })
+    const cd = mk('cd', 'small', 'cd', 'Recharge', `${S.name} : recharge −5 %`)
+    const p1 = mk('p1', 'small', S.pow[0][0], TAGS[S.pow[0][0]][0], S.pow[0][1])
+    const p2 = mk('p2', 'small', S.pow[1][0], TAGS[S.pow[1][0]][0], S.pow[1][1])
+    const s1 = mk('s1', 'small', S.sm[0][0], TAGS[S.sm[0][0]][0], S.sm[0][1])
+    const s2 = mk('s2', 'small', S.sm[1][0], TAGS[S.sm[1][0]][0], S.sm[1][1])
+    const nA = mk('nA', 'notable', S.nt[0][0], S.nt[0][1], S.nt[0][2])
+    const nB = mk('nB', 'notable', S.nt[1][0], S.nt[1][1], S.nt[1][2])
+    const nC = mk('nC', 'notable', S.nt[2][0], S.nt[2][1], S.nt[2][2])
+    root.children.push(cd); cd.children.push(p1); p1.children.push(nA, p2)
+    if (hooks && hooks.A) nA.children.push(hooks.A)
+    nA.children.push(s1); s1.children.push(nC)
+    if (S.key) { const k = mk('key', 'key', 'fx', S.key[0], S.key[1], { w: 1.6 }); nC.children.push(k) }
+    p2.children.push(nB); nB.children.push(s2)
+    if (hooks && hooks.B) s2.children.push(hooks.B)
+    return root
+  }
+
+  H.arms.forEach(([baseId, aId, bId], i) => {
+    const base = cluster(baseId, i, { A: cluster(aId, i, null, false), B: cluster(bId, i, null, false) }, true)
+    base.slotLabel = `Emplacement ${i + 1} · ${H.slots[i]}`
+    const mkChain = (side) => {
+      const list = H.gen[i][side]
+      let prev = null, first = null
+      const made = list.map(([tag, name, text], j) => {
+        const n = add({ id: `g${i}${side}${j}`, kind: j === 2 ? 'notable' : 'small', tag, name, text, skill: 'gen', arm: i, w: j === 2 ? 2.2 : undefined })
+        if (prev) prev.children.push(n); else first = n
+        prev = n
+        return n
+      })
+      const kk = H.gkeys[`${i}${side}`]
+      if (kk) { const k = add({ id: `gk${i}${side}`, kind: 'key', tag: 'fx', name: kk[0], text: kk[1], skill: 'gen', arm: i, w: 1.6 }); made[2].children.push(k) }
+      return { first, made }
+    }
+    const L = mkChain('L'), R = mkChain('R')
+    base.children.unshift(L.first); base.children.push(R.first)
+    base._chains = { L: L.made, R: R.made }
+    hub.children.push(base)
+  })
+  // Les échelles entre bras voisins : le côté droit d'un bras rejoint le côté gauche du suivant, barreau par barreau.
+  const bases = hub.children
+  for (let i = 0; i < 3; i++) {
+    const a = bases[i]._chains.R, b = bases[(i + 1) % 3]._chains.L
+    for (let j = 0; j < 3; j++) cross.push([a[j].id, b[j].id])
+  }
+  return { nodes, hub, cross }
+}
+
+// Raccourcis : deux nœuds de branches différentes qui se touchent presque sont reliés, ce qui tisse le réseau (un nœud au plus par raccourci).
+function addWeb(g) {
+  const adj = {}
+  const link = (a, b) => { (adj[a] ||= new Set()).add(b); (adj[b] ||= new Set()).add(a) }
+  for (const n of g.nodes) for (const c of n.children) link(n.id, c.id)
+  for (const [a, b] of g.cross) link(a, b)
+  const far = (a, b) => {
+    const seen = new Set([a]); let front = [a]
+    for (let d = 1; d <= 5 && front.length; d++) {
+      const next = []
+      for (const x of front) for (const y of adj[x]) { if (y === b) return false; if (!seen.has(y)) { seen.add(y); next.push(y) } }
+      front = next
+    }
+    return true
+  }
+  const ok = g.nodes.filter((n) => n.kind !== 'hub' && n.kind !== 'base' && n.kind !== 'key')
+  const cands = []
+  for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) { const d = Math.hypot(ok[i].x - ok[j].x, ok[i].y - ok[j].y); if (d < 74) cands.push([d, ok[i], ok[j]]) }
+  cands.sort((p, q) => p[0] - q[0])
+  const used = new Set()
+  for (const [, a, b] of cands) {
+    if (used.has(a.id) || used.has(b.id) || !far(a.id, b.id)) continue
+    g.cross.push([a.id, b.id]); link(a.id, b.id); used.add(a.id); used.add(b.id)
+  }
+}
+
+// Disposition en rayons : chaque nœud reçoit un secteur d'angle proportionnel au nombre de feuilles qu'il porte.
+function layout(hub) {
+  const weight = (n) => (n.W = n.children.length ? n.children.reduce((s, c) => s + weight(c), 0) : n.w || 1)
+  const rad = (d) => (d === 0 ? 0 : 100 + (d - 1) * 62)
+  let maxR = 0
+  const place = (n, a0, a1, d) => {
+    const a = ((a0 + a1) / 2) * Math.PI / 180
+    n.d = d; n.x = Math.cos(a) * rad(d); n.y = Math.sin(a) * rad(d); n.ang = (a0 + a1) / 2
+    maxR = Math.max(maxR, rad(d))
+    let t = a0
+    for (const c of n.children) { const span = (a1 - a0) * c.W / n.W; place(c, t, t + span, d + 1); t += span }
+  }
+  weight(hub)
+  hub.d = 0; hub.x = 0; hub.y = 0
+  hub.children.forEach((b, i) => place(b, ARM_RANGE[i][0], ARM_RANGE[i][1], 1))
+  return maxR
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// AFFICHAGE
+// ---------------------------------------------------------------------------------------------------------------------------------
+const NS = 'http://www.w3.org/2000/svg'
+const svg = document.getElementById('tree'), stage = document.getElementById('stage'), panel = document.getElementById('panel')
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.append(e); return e }
+const oct = (r) => { const k = r * 0.414; return `M${-k} ${-r}H${k}L${r} ${-k}V${k}L${k} ${r}H${-k}L${-r} ${k}V${-k}Z` }
+const hex = (r) => { const p = []; for (let i = 0; i < 6; i++) { const a = (i * 60 - 30) * Math.PI / 180; p.push(`${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`) } return 'M' + p.join('L') + 'Z' }
+const star = (r) => { const p = []; for (let i = 0; i < 8; i++) { const a = (i * 45 - 90) * Math.PI / 180, rr = i % 2 ? r * 0.7 : r; p.push(`${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)}`) } return 'M' + p.join('L') + 'Z' }
+const shape = (n) => (n.kind === 'notable' ? hex(RADIUS.notable) : n.kind === 'key' ? star(RADIUS.key) : n.kind === 'skill' ? hex(RADIUS.skill) : oct(RADIUS[n.kind]))
+
+let current = 'sword', G, byId, nb, owned, nodeEls, linkEls, view, filter = null, selected = null
+const store = {}
+const level = () => +document.getElementById('lvl').value
+const total = () => level() * 2
+const spent = () => [...owned].reduce((s, id) => s + COST[byId[id].kind], 0)
+
+function show(key) {
+  current = key; filter = null; selected = null
+  document.documentElement.style.setProperty('--hero', HEROES[key].color)
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.k === key))
+  G = store[key] ||= (() => { const g = buildGraph(key); g.R = layout(g.hub); addWeb(g); g.owned = new Set(['hub', ...g.hub.children.map((b) => b.id)]); return g })()
+  byId = Object.fromEntries(G.nodes.map((n) => [n.id, n]))
+  owned = G.owned
+  nb = {}
+  const connect = (a, b) => { (nb[a] ||= new Set()).add(b); (nb[b] ||= new Set()).add(a) }
+  for (const n of G.nodes) for (const c of n.children) connect(n.id, c.id)
+  for (const [a, b] of G.cross) connect(a, b)
+  svg.innerHTML = ''
+  const root = el('g', { id: 'root' }, svg)
+  for (const r of [200, 440, 680, 920, 1160]) if (r < G.R + 160) el('path', { d: oct(r), class: 'ring' }, root)
+  linkEls = []
+  const lg = el('g', {}, root)
+  let idx = 0
+  const link = (A, B, cross) => {
+    const bend = cross ? 0.16 : (idx++ % 2 ? 1 : -1) * 0.07
+    const cx = (A.x + B.x) / 2 - (B.y - A.y) * bend, cy = (A.y + B.y) / 2 + (B.x - A.x) * bend
+    const p = el('path', { d: `M${A.x.toFixed(1)} ${A.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${B.x.toFixed(1)} ${B.y.toFixed(1)}`, class: 'link' + (cross ? ' cross' : '') }, lg)
+    linkEls.push({ a: A.id, b: B.id, p })
+  }
+  for (const n of G.nodes) for (const c of n.children) link(n, c, false)
+  for (const [a, b] of G.cross) link(byId[a], byId[b], true)
+  nodeEls = {}
+  const ng = el('g', {}, root)
+  for (const n of G.nodes) {
+    const arm = n.arm >= 0 ? ARM_COLOR[n.arm] : '#888'
+    const g = el('g', { class: `node kind-${n.kind}`, transform: `translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`, style: `--arm:${arm}`, 'data-id': n.id, 'data-skill': n.skill }, ng)
+    el('path', { d: shape({ ...n, kind: n.kind }).replace(/^/, ''), class: 'sel', transform: 'scale(1.35)' }, g)
+    el('path', { d: shape(n), class: 'body' }, g)
+    if (n.kind !== 'hub') el('path', { d: shape(n), class: 'inner', transform: 'scale(.6)' }, g)
+    const t = el('text', { class: 'glyph', style: `font-size:${n.kind === 'hub' ? 30 : n.kind === 'small' ? 12 : 17}px` }, g)
+    t.textContent = n.kind === 'hub' ? H().glyph : n.kind === 'key' ? '✸' : n.kind === 'base' || n.kind === 'skill' ? (TAGS[n.tag] || TAGS.fx)[1] : TAGS[n.tag][1]
+    if (n.kind !== 'small') { const l = el('text', { class: 'label', y: RADIUS[n.kind] + 15 }, g); l.textContent = n.name }
+    g.addEventListener('click', () => { if (!moved) pick(n.id) })
+    nodeEls[n.id] = g
+  }
+  buildFilters(); refresh(); fit(false); pick('hub')
+}
+const H = () => HEROES[current]
+
+function stateOf(id) {
+  if (owned.has(id)) return 'owned'
+  if (![...nb[id]].some((x) => owned.has(x))) return 'locked'
+  return COST[byId[id].kind] <= total() - spent() ? 'avail' : 'poor'
+}
+function refresh() {
+  for (const n of G.nodes) {
+    const st = stateOf(n.id), g = nodeEls[n.id]
+    g.classList.remove('owned', 'avail', 'poor', 'locked'); g.classList.add(st)
+    g.classList.toggle('selected', n.id === selected)
+    g.classList.toggle('dim', !!filter && n.skill !== filter && n.id !== 'hub')
+  }
+  for (const { a, b, p } of linkEls) {
+    const both = owned.has(a) && owned.has(b)
+    const reach = !both && ((owned.has(a) && stateOf(b) === 'avail') || (owned.has(b) && stateOf(a) === 'avail'))
+    p.classList.toggle('lit', both); p.classList.toggle('reach', reach)
+    p.classList.toggle('dim', !!filter && byId[a].skill !== filter && byId[b].skill !== filter)
+  }
+  const left = total() - spent()
+  document.getElementById('pts').textContent = left
+  document.getElementById('ptsTotal').textContent = total()
+  document.getElementById('ptsChip').classList.toggle('warn', left < 0)
+  document.getElementById('lvlv').textContent = level()
+}
+
+function pick(id) { selected = id; refresh(); detail(id) }
+function detail(id) {
+  const n = byId[id], st = stateOf(id), S = SK[n.skill]
+  const st2 = { owned: 'Acquis', avail: 'Achetable', poor: 'Pas assez de points', locked: 'Verrouillé' }[st]
+  let when = ''
+  if (n.kind === 'hub') when = ''
+  else if (n.skill === 'gen') when = 'Bonus général : toujours actif.'
+  else if (n.kind === 'base') when = 'Compétence de départ : toujours acquise.'
+  else if (n.kind === 'skill') when = `À équiper à l’emplacement ${n.arm + 1} (${H().slots[n.arm]}), à la place des autres choix.`
+  else when = `Ne compte que si « ${S.name} » est équipée.`
+  const base = n.kind === 'base' || n.kind === 'hub'
+  const can = st === 'avail', removable = st === 'owned' && !base && connectedWithout(id)
+  panel.innerHTML = `
+    <div class="kind">${KIND_LABEL[n.kind]}${n.skill !== 'gen' && n.kind !== 'hub' ? ' · ' + S.name : ''} · ${st2}</div>
+    <h2>${n.name}</h2>
+    <div class="effect ${n.kind === 'key' ? 'key' : ''}">${n.text}</div>
+    <p class="when">${when}</p>
+    ${n.kind === 'key' ? '<p>Clé de voûte : un grand avantage payé par un inconvénient. À choisir avec soin.</p>' : ''}
+    ${base ? '' : `<p>Coût : <b style="color:#fff">${COST[n.kind]} points</b></p>`}
+    ${base ? '' : st === 'owned' ? `<button class="buy" id="act" ${removable ? '' : 'disabled'}>${removable ? 'Retirer · ' + COST[n.kind] + ' points rendus' : 'Retire d’abord les nœuds qui en dépendent'}</button>` : `<button class="buy" id="act" ${can ? '' : 'disabled'}>${can ? 'Acheter · ' + COST[n.kind] + ' points' : st === 'poor' ? 'Pas assez de points' : 'Relie-le d’abord à un nœud acquis'}</button>`}`
+  const b = document.getElementById('act')
+  if (b) b.onclick = () => { if (can) owned.add(id); else if (removable) owned.delete(id); refresh(); detail(id) }
+}
+// Retirer un nœud ne doit couper aucun autre nœud acquis du centre.
+function connectedWithout(id) {
+  const seen = new Set(['hub'])
+  const queue = ['hub']
+  while (queue.length) { const x = queue.pop(); for (const y of nb[x]) if (y !== id && owned.has(y) && !seen.has(y)) { seen.add(y); queue.push(y) } }
+  return [...owned].every((x) => x === id || seen.has(x))
+}
+
+function buildFilters() {
+  const f = document.getElementById('filters')
+  f.innerHTML = '<span class="t">Allumer :</span>'
+  const add = (skill, label, color) => {
+    const b = document.createElement('button')
+    b.className = 'fchip'; b.style.setProperty('--c', color); b.setAttribute('aria-pressed', 'false')
+    b.innerHTML = `<i></i>${label}`
+    b.onclick = () => { filter = filter === skill ? null : skill; f.querySelectorAll('.fchip').forEach((x) => x.setAttribute('aria-pressed', x === b && filter ? 'true' : 'false')); refresh() }
+    f.append(b)
+  }
+  H().arms.forEach((ids, i) => ids.forEach((id) => add(id, SK[id].name, ARM_COLOR[i])))
+  add('gen', 'Bonus généraux', '#aaa')
+}
+
+// Déplacement et zoom.
+let moved = false, vw = { x: 0, y: 0, k: 1 }
+const apply = () => document.getElementById('root').setAttribute('transform', `translate(${vw.x} ${vw.y}) scale(${vw.k})`)
+function fit(all) {
+  const w = stage.clientWidth, h = stage.clientHeight
+  vw = { x: w / 2, y: h / 2, k: Math.min(w, h) / (Math.min(G.R + 90, all ? 9999 : 520) * 2) }
+  apply()
+}
+function zoomAt(f, cx, cy) { const k = Math.min(3, Math.max(0.12, vw.k * f)), r = k / vw.k; vw = { k, x: cx - (cx - vw.x) * r, y: cy - (cy - vw.y) * r }; apply() }
+let down = null
+stage.addEventListener('pointerdown', (e) => { if (e.target.closest('.btn')) return; down = { x: e.clientX, y: e.clientY }; moved = false })
+window.addEventListener('pointermove', (e) => {
+  if (!down) return
+  const dx = e.clientX - down.x, dy = e.clientY - down.y
+  if (!moved && Math.hypot(dx, dy) < 5) return
+  moved = true; stage.classList.add('drag'); vw.x += dx; vw.y += dy; down = { x: e.clientX, y: e.clientY }; apply()
+})
+window.addEventListener('pointerup', () => { down = null; stage.classList.remove('drag'); setTimeout(() => (moved = false), 0) })
+stage.addEventListener('wheel', (e) => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top) }, { passive: false })
+document.getElementById('zin').onclick = () => zoomAt(1.3, stage.clientWidth / 2, stage.clientHeight / 2)
+document.getElementById('zout').onclick = () => zoomAt(1 / 1.3, stage.clientWidth / 2, stage.clientHeight / 2)
+document.getElementById('zfit').onclick = () => fit(true)
+window.addEventListener('resize', () => fit(false))
+
+document.getElementById('lvl').oninput = () => { refresh(); if (selected) detail(selected) }
+document.getElementById('reset').onclick = () => { owned.clear(); owned.add('hub'); G.hub.children.forEach((b) => owned.add(b.id)); refresh(); if (selected) detail(selected) }
+const tabs = document.getElementById('tabs')
+for (const k of Object.keys(HEROES)) {
+  const b = document.createElement('button')
+  b.className = 'tab'; b.dataset.k = k; b.setAttribute('role', 'tab'); b.textContent = HEROES[k].label
+  b.onclick = () => show(k)
+  tabs.append(b)
+}
+const q = new URLSearchParams(location.search).get('hero')
+show(HEROES[q] ? q : 'sword')
+</script>
+</body>
+</html>
