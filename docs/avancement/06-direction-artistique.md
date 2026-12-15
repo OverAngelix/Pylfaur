@@ -112,7 +112,7 @@ Choix de l'utilisateur : gardiens au visage caché (masques, casques, capuches),
 - [x] Tests ; vues dans Chrome sans écran (ordinateur)
 - [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
 
-### 4c · Éditeur en 3D (à valider)
+### 4c · Éditeur en 3D (validé)
 
 Demandé par l'utilisateur : voir et placer les éléments en 3D, les pièges et ennemis bien mis en avant ; la vue de dessus reste pour la précision et la vue de départ.
 
@@ -121,7 +121,8 @@ Demandé par l'utilisateur : voir et placer les éléments en 3D, les pièges et
 - [x] Placement : rayon du curseur jusqu'au sol, case visée surlignée à la souris
 - [x] Commandes : clic gauche pour l'outil, main ou clic du milieu pour déplacer, clic droit glissé pour tourner et incliner, molette pour zoomer ; au tactile deux doigts pincent, déplacent et tournent (inclinaison fixe)
 - [x] Tests (case sous le curseur à plusieurs angles, caméra, gestes, scène, bascule) ; vues dans Chrome sans écran (ordinateur, format téléphone) : 60 images/s sur ordinateur avec un grand château
-- [ ] Essai par l'utilisateur, et fluidité sur un vrai téléphone
+- [x] Essai par l'utilisateur : validé
+- [ ] Fluidité mesurée sur un vrai téléphone
 
 ## Lot 6 · Interface médiévale futuriste
 
