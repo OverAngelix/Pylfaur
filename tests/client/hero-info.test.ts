@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { HERO_IDS, HEROES, TICK_RATE } from '@pylfaur/sim'
+import { HERO_IDS, HERO_SKILLS, HEROES, TICK_RATE } from '@pylfaur/sim'
 import { ICONS } from '../../client/src/ui/icons.ts'
-import { HERO_INFO, cooldownSeconds, speedInTiles } from '../../client/src/hero-info.ts'
+import { HERO_INFO, cooldownSeconds, skillInfo, speedInTiles } from '../../client/src/hero-info.ts'
 
 describe('textes des héros', () => {
   test.each(HERO_IDS)('%s : un nom, un rôle, une attaque et trois compétences décrites', (id) => {
@@ -19,6 +19,19 @@ describe('textes des héros', () => {
     const icons = HERO_INFO[id].skills.map((s) => s.icon)
     for (const icon of icons) expect(Object.keys(ICONS)).toContain(icon)
     expect(new Set(icons).size).toBe(3)
+  })
+
+  test('chaque compétence de l’archer a un nom, une icône et une description, de base ou à débloquer', () => {
+    for (const slot of [0, 1, 2] as const) {
+      for (const skill of HERO_SKILLS.archer[slot]) {
+        const info = skillInfo('archer', skill.id)
+        expect(info, skill.id).toBeDefined()
+        expect(info!.name, skill.id).not.toBe('')
+        expect(info!.description, skill.id).not.toBe('')
+      }
+    }
+    expect(skillInfo('archer', 'roll')).toBe(HERO_INFO.archer.skills[0])
+    expect(skillInfo('archer', 'inconnue')).toBeUndefined()
   })
 
   test('noms uniques', () => {

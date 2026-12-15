@@ -1,6 +1,6 @@
 import { SKILL_COUNT, TICK_RATE } from '@pylfaur/sim'
 import type { HeroId, RaidState } from '@pylfaur/sim'
-import { HERO_INFO } from '../hero-info.ts'
+import { HERO_INFO, skillInfo } from '../hero-info.ts'
 import { iconSvg } from './icon-dom.ts'
 
 // Barre des trois compétences : touches 1, 2, 3 au clavier, boutons au doigt ou à la souris.
@@ -9,6 +9,10 @@ export class SkillBar {
   readonly element: HTMLElement
   private readonly buttons: HTMLButtonElement[] = []
   private readonly timers: HTMLElement[] = []
+  private readonly icons: HTMLElement[] = []
+  private readonly names: HTMLElement[] = []
+  // Compétence dessinée sur chaque bouton : elle change quand on en équipe une autre.
+  private readonly shown: string[] = []
   // pointeur → compétence tenue, dans l'ordre d'appui
   private readonly held = new Map<number, number>()
   // Dernier appui pas encore vu par la simulation : un toucher plus court qu'un tick ne se perd pas.
@@ -36,6 +40,9 @@ export class SkillBar {
       const timer = document.createElement('span')
       timer.className = 'skill-timer'
       button.append(key, icon, name, timer)
+      this.icons.push(icon)
+      this.names.push(name)
+      this.shown.push('')
       button.addEventListener('pointerdown', (e) => this.press(e, i + 1, button))
       for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
         button.addEventListener(type, (e) => this.held.delete(e.pointerId))
@@ -70,6 +77,7 @@ export class SkillBar {
   update(state: RaidState): void {
     const def = state.def
     for (let i = 0; i < SKILL_COUNT; i++) {
+      this.show(i, def.skills[i]?.id)
       const remaining = state.hero.skillCooldowns[i] ?? 0
       const button = this.buttons[i]
       const timer = this.timers[i]
@@ -79,6 +87,18 @@ export class SkillBar {
       button.style.setProperty('--cooldown', ready ? '0' : String((remaining / (def.skills[i]?.cooldown ?? 1)).toFixed(3)))
       timer.textContent = ready ? '' : String(Math.ceil(remaining / TICK_RATE))
     }
+  }
+
+  // Redessine le bouton quand la compétence équipée n'est plus celle qu'il montre.
+  private show(index: number, skillId: string | undefined): void {
+    if (!skillId || this.shown[index] === skillId) return
+    this.shown[index] = skillId
+    const info = skillInfo(this.hero, skillId)
+    const icon = this.icons[index]
+    const name = this.names[index]
+    if (!info || !icon || !name) return
+    icon.replaceChildren(iconSvg(info.icon))
+    name.textContent = info.name
   }
 
   dispose(): void {

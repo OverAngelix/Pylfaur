@@ -54,6 +54,23 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
   },
 }
 
+// Les compétences à débloquer, par identifiant de la simulation (les trois de base sont dans `HERO_INFO`). Icônes provisoires, les vraies viennent
+// avec le rendu de chaque classe.
+const EXTRA_SKILLS: Record<string, SkillInfo> = {
+  retreat: { name: 'Repli', icon: 'dash', description: 'Tire une grosse flèche (5 dégâts) sur la cible la plus proche, puis recule de 3 cases.' },
+  camouflage: { name: 'Camouflage', icon: 'sparkle', description: 'Pendant 4 s, les gardiens qui ne t’ont pas encore vu ne te voient pas. Un tir le brise.' },
+  bind: { name: 'Flèche entravante', icon: 'volley', description: 'Tes 5 prochaines flèches immobilisent leur cible 1 s.' },
+  thunder: { name: 'Colère de foudre', icon: 'bolt', description: 'Une flèche en ligne droite jusqu’au premier mur : 10 dégâts à chaque gardien touché.' },
+  huntertrap: { name: 'Piège de chasseur', icon: 'spikes', description: 'Pose 3 pièges dans la pièce pendant 10 s : 5 dégâts et ralentissement à chaque gardien piégé.' },
+  poison: { name: 'Flèche de poison', icon: 'flame', description: 'Empoisonne les 3 gardiens les plus proches : 1 dégât par seconde pendant 4 s.' },
+}
+
+// Nom, icône et description d'une compétence, de base ou à débloquer.
+export function skillInfo(hero: HeroId, skillId: string): SkillInfo | undefined {
+  const base = HEROES[hero].skills.findIndex((skill) => skill.id === skillId)
+  return base >= 0 ? HERO_INFO[hero].skills[base] : EXTRA_SKILLS[skillId]
+}
+
 const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
 
 // Vitesse en cases par seconde.

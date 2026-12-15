@@ -37,7 +37,9 @@ describe.each(HERO_IDS)('disposition de l’arbre : %s', (hero) => {
       expect(d.startsWith(`M${pa.x} ${pa.y}Q`), `${a}-${b}`).toBe(true)
       expect(d.endsWith(`${pb.x} ${pb.y}`), `${a}-${b}`).toBe(true)
     }
-    expect(links.filter((l) => l.cross)).toHaveLength(21)
+    // Neuf échelles entre les bras, plus des ponts entre grappes voisines (de 12 à 15 selon le héros).
+    expect(links.filter((l) => l.cross).length).toBeGreaterThanOrEqual(21)
+    expect(links.filter((l) => l.cross).length).toBeLessThanOrEqual(24)
     expect(links.filter((l) => !l.cross)).toHaveLength(3 + TALENTS[hero].length)
   })
 

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { HERO_IDS, HEROES, TICK_RATE, createRaid, demoRoom } from '@pylfaur/sim'
-import { HERO_INFO } from '../../client/src/hero-info.ts'
+import { HERO_INFO, skillInfo } from '../../client/src/hero-info.ts'
 import { SkillBar } from '../../client/src/ui/skill-bar.ts'
 
+const EXTRA = { retreat: skillInfo('archer', 'retreat')!.icon, poison: skillInfo('archer', 'poison')!.icon }
 let root: HTMLElement
 let bar: SkillBar
 const buttons = () => [...root.querySelectorAll<HTMLButtonElement>('.skill-button')]
@@ -21,6 +22,21 @@ beforeEach(() => {
 afterEach(() => {
   bar.dispose()
   root.remove()
+})
+
+describe('SkillBar : la compétence équipée', () => {
+  test('la barre montre la compétence équipée, pas celle de base, et revient à la base quand on la remet', () => {
+    const archer = new SkillBar(root, 'archer')
+    const names = () => [...root.querySelectorAll('.skill-button .skill-name')].slice(-3).map((n) => n.textContent)
+    const icons = () => [...root.querySelectorAll('.skill-button .skill-icon svg')].slice(-3).map((n) => n.getAttribute('data-icon'))
+    const equipped = createRaid(demoRoom(), 1, 'archer', { slots: [1, 0, 2], talents: ['roll.cd', 'roll.p1', 'retreat', 'disarm.cd', 'disarm.p1', 'disarm.p2', 'disarm.nB', 'poison'] })
+    archer.update(equipped)
+    expect(names()).toEqual(['Repli', 'Salve', 'Flèche de poison'])
+    expect(icons()).toEqual([EXTRA.retreat, HERO_INFO.archer.skills[1].icon, EXTRA.poison])
+    archer.update(createRaid(demoRoom(), 1, 'archer'))
+    expect(names()).toEqual(HERO_INFO.archer.skills.map((s) => s.name))
+    archer.dispose()
+  })
 })
 
 describe('SkillBar', () => {
