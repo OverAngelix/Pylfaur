@@ -10,8 +10,10 @@ import type { SlotIndex } from './skills.ts'
 // que le client et le serveur calculent pareil.
 export const MAX_HERO_LEVEL = 50
 export const POINTS_PER_LEVEL = 2
-// Un bonus (caractéristique ou amélioration de compétence) coûte 2 points, une compétence débloquée 4.
+// Un bonus (caractéristique ou amélioration de compétence) coûte 2 points, une pièce maîtresse (bonus très fort, au bout d'une branche) 3, une
+// compétence débloquée 4.
 export const BONUS_COST = 2
+export const STRONG_COST = 3
 export const SKILL_COST = 4
 // Remettre l'arbre à zéro coûte 100 or par compétence débloquée en plus des 3 de base, 100 au minimum.
 export const RESPEC_GOLD_PER_SKILL = 100
@@ -54,10 +56,16 @@ export const TALENT_ROOTS: readonly string[] = [TALENT_HUB, 's1', 's2', 's3']
 
 const TIERS = 4
 const RING_TIERS = { hp: 8, dmg: 8, spd: 4 } as const
-// Valeurs de chaque palier, à régler à l'équilibrage.
+// Valeurs de chaque palier, à régler à l'équilibrage. Le dernier palier de chaque branche est une pièce maîtresse : plus forte, à 3 points.
 const COOLDOWN_STEP = -5
 const POWER_STEP = 12
 const RING_STEP = { hp: 6, dmg: 6, spd: 4 } as const
+const COOLDOWN_STRONG = -15
+const POWER_STRONG = 30
+const RING_STRONG = { hp: 15, dmg: 15, spd: 10 } as const
+// Où s'ouvrent les deux autres compétences de chaque emplacement : après quel palier du bras. Une au début, une au milieu, une au bout, selon
+// l'emplacement : on ne les trouve pas toujours au même endroit.
+const UNLOCK_AT: readonly (readonly [number, number])[] = [[2, 4], [1, 3], [3, 4]]
 
 // Ce que chaque bras améliore en plus de la recharge : dégâts, portée ou durée selon la compétence de base de l'emplacement.
 const POWER: Record<HeroId, readonly [SkillUpgrade, SkillUpgrade, SkillUpgrade]> = {
@@ -84,21 +92,24 @@ function buildTree(hero: HeroId): Tree {
     const key = `s${slot + 1}` as 's1' | 's2' | 's3'
     edges.push([TALENT_HUB, key])
     for (let tier = 1; tier <= TIERS; tier++) {
-      node(`${key}cd${tier}`, BONUS_COST, key, tier, { type: 'upgrade', slot, stat: 'cooldown', percent: COOLDOWN_STEP })
-      node(`${key}pow${tier}`, BONUS_COST, key, tier, { type: 'upgrade', slot, stat: POWER[hero][slot], percent: POWER_STEP })
+      const strong = tier === TIERS
+      node(`${key}cd${tier}`, strong ? STRONG_COST : BONUS_COST, key, tier, { type: 'upgrade', slot, stat: 'cooldown', percent: strong ? COOLDOWN_STRONG : COOLDOWN_STEP })
+      node(`${key}pow${tier}`, strong ? STRONG_COST : BONUS_COST, key, tier, { type: 'upgrade', slot, stat: POWER[hero][slot], percent: strong ? POWER_STRONG : POWER_STEP })
       edges.push([tier === 1 ? key : `${key}cd${tier - 1}`, `${key}cd${tier}`], [tier === 1 ? key : `${key}pow${tier - 1}`, `${key}pow${tier}`])
       // Un barreau entre les deux voies : on peut passer de l'une à l'autre à chaque palier.
       edges.push([`${key}cd${tier}`, `${key}pow${tier}`])
     }
-    // Les deux autres compétences de l'emplacement : la deuxième au milieu du bras, la troisième au bout.
-    node(`${key}u1`, SKILL_COST, key, 2, { type: 'skill', slot, option: 1 })
-    node(`${key}u2`, SKILL_COST, key, 4, { type: 'skill', slot, option: 2 })
-    edges.push([`${key}cd2`, `${key}u1`], [`${key}pow2`, `${key}u1`], [`${key}cd4`, `${key}u2`], [`${key}pow4`, `${key}u2`])
+    // Les deux autres compétences de l'emplacement, accrochées entre les deux voies du bras au palier voulu.
+    const [first, second] = UNLOCK_AT[slot] as readonly [number, number]
+    node(`${key}u1`, SKILL_COST, key, first, { type: 'skill', slot, option: 1 })
+    node(`${key}u2`, SKILL_COST, key, second, { type: 'skill', slot, option: 2 })
+    edges.push([`${key}cd${first}`, `${key}u1`], [`${key}pow${first}`, `${key}u1`], [`${key}cd${second}`, `${key}u2`], [`${key}pow${second}`, `${key}u2`])
   }
 
   const ring = (branch: 'hp' | 'dmg' | 'spd', stat: StatBonus): void => {
     for (let tier = 1; tier <= RING_TIERS[branch]; tier++) {
-      node(`${branch}${tier}`, BONUS_COST, branch, tier, { type: 'stat', stat, percent: RING_STEP[branch] })
+      const strong = tier === RING_TIERS[branch]
+      node(`${branch}${tier}`, strong ? STRONG_COST : BONUS_COST, branch, tier, { type: 'stat', stat, percent: strong ? RING_STRONG[branch] : RING_STEP[branch] })
       edges.push([tier === 1 ? TALENT_HUB : `${branch}${tier - 1}`, `${branch}${tier}`])
     }
   }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import {
-  BONUS_COST, DEFAULT_BUILD, GUARDIANS, HEROES, HERO_IDS, HERO_SKILLS, MAX_HERO_LEVEL, POINTS_PER_LEVEL, RESPEC_GOLD_PER_SKILL, SKILL_COST, SLOTS, SLOT_COUNT,
+  BONUS_COST, DEFAULT_BUILD, GUARDIANS, HEROES, HERO_IDS, HERO_SKILLS, MAX_HERO_LEVEL, POINTS_PER_LEVEL, RESPEC_GOLD_PER_SKILL, SKILL_COST, SLOTS, STRONG_COST, SLOT_COUNT,
   TALENTS, TALENT_EDGES, TALENT_HUB, TALENT_ROOTS, UNIT, applyBuild, buildsEqual, buyTalent, canonicalBuild, checkBuildShape, createRaid, damageGuardian, demoRoom,
   hashState, isDefaultBuild, isSealed, pointsOfLevel, respecCost, skillOptions, spentPoints, talentNeighbors, talentNode, talentStatus, unlockedSkills, upgradeApplies,
   validateBuild,
@@ -35,8 +35,8 @@ describe('points', () => {
     expect([51, 400, -3, 2.9].map(pointsOfLevel)).toEqual([100, 100, 0, 4])
   })
 
-  test('un bonus coûte 2, une compétence 4 : on ne peut pas tout prendre', () => {
-    expect([BONUS_COST, SKILL_COST]).toEqual([2, 4])
+  test('un bonus coûte 2, une pièce maîtresse 3, une compétence 4 : on ne peut pas tout prendre', () => {
+    expect([BONUS_COST, STRONG_COST, SKILL_COST]).toEqual([2, 3, 4])
   })
 })
 
@@ -87,11 +87,31 @@ describe('arbre de talents : le graphe', () => {
     expect(TALENT_ROOTS).toEqual(['hub', 's1', 's2', 's3'])
   })
 
+  test.each(HERO_IDS)('%s : neuf pièces maîtresses à 3 points au bout des branches, plus fortes que les paliers', (hero) => {
+    const strong = TALENTS[hero].filter((n) => n.cost === STRONG_COST)
+    expect(strong.map((n) => n.id).sort()).toEqual(['dmg8', 'hp8', 's1cd4', 's1pow4', 's2cd4', 's2pow4', 's3cd4', 's3pow4', 'spd4'])
+    for (const node of strong) {
+      const first = talentNode(hero, node.id.replace(/\d$/, '1'))!
+      expect(Math.abs((node.effect as { percent: number }).percent), node.id).toBeGreaterThan(Math.abs((first.effect as { percent: number }).percent))
+    }
+  })
+
   test.each(HERO_IDS)('%s : coûts permis, et l’arbre coûte plus que les 100 points du niveau 50 : on choisit toujours', (hero) => {
-    for (const node of TALENTS[hero]) expect(node.cost, node.id).toBe(node.effect.type === 'skill' ? SKILL_COST : BONUS_COST)
+    for (const node of TALENTS[hero]) {
+      const allowed = node.effect.type === 'skill' ? [SKILL_COST] : [BONUS_COST, STRONG_COST]
+      expect(allowed, node.id).toContain(node.cost)
+    }
     const total = TALENTS[hero].reduce((sum, n) => sum + n.cost, 0)
-    expect(total).toBe(44 * BONUS_COST + 6 * SKILL_COST)
+    expect(total).toBe(35 * BONUS_COST + 9 * STRONG_COST + 6 * SKILL_COST)
+    expect(total).toBe(121)
     expect(total).toBeGreaterThan(pointsOfLevel(MAX_HERO_LEVEL))
+  })
+
+  test.each(HERO_IDS)('%s : les compétences à débloquer ne sont pas toutes au même endroit du bras', (hero) => {
+    const tier = (slot: number, option: number) => TALENTS[hero].find((n) => n.effect.type === 'skill' && n.effect.slot === slot && n.effect.option === option)!.tier
+    expect(SLOTS.map((s) => [tier(s, 1), tier(s, 2)])).toEqual([[2, 4], [1, 3], [3, 4]])
+    // Une compétence au milieu d'un bras : la branche continue au-delà.
+    expect(talentNode(hero, 's2u2')!.tier).toBeLessThan(TALENTS[hero].filter((n) => n.branch === 's2' && n.effect.type !== 'skill').at(-1)!.tier)
   })
 
   test.each(HERO_IDS)('%s : chaque amélioration a un sens pour la compétence de base de son emplacement', (hero) => {
@@ -263,7 +283,7 @@ describe('statut et achat d’un nœud', () => {
         expect(validateBuild(hero, current, 50).ok, `${hero} après ${next.id}`).toBe(true)
       }
       expect(current.talents).toHaveLength(44)
-      expect(spentPoints(hero, current)).toBe(88)
+      expect(spentPoints(hero, current)).toBe(35 * BONUS_COST + 9 * STRONG_COST)
     }
   })
 
@@ -331,7 +351,7 @@ describe('applyBuild : le héros effectif', () => {
       const ids = Array.from({ length: steps }, (_, i) => `s3pow${i + 1}`)
       return (applyBuild(HEROES.sword, build(ids)).skills[2].effect as { ticks: number }).ticks
     }
-    expect([0, 1, 2, 3, 4].map(ticks)).toEqual([6, 7, 8, 9, 11])
+    expect([0, 1, 2, 3, 4].map(ticks)).toEqual([6, 7, 8, 9, 12])
   })
 
   test('jamais de valeur décimale ni nulle, avec tout ce qui existe', () => {
@@ -384,8 +404,8 @@ describe('le build dans le raid', () => {
     // +6 % : 0,6 dixième par coup, perdu à chaque coup sans le reste gardé ; avec lui, 5 coups font 53 et non 50.
     expect(hits(['dmg1'], 1)).toBe(10)
     expect(hits(['dmg1'], 5)).toBe(53)
-    expect(hits(['dmg1', 'dmg2', 'dmg3', 'dmg4', 'dmg5', 'dmg6', 'dmg7', 'dmg8'], 1)).toBe(14) // +48 %
-    expect(hits(['dmg1', 'dmg2', 'dmg3', 'dmg4', 'dmg5', 'dmg6', 'dmg7', 'dmg8'], 4)).toBe(59) // 4 × 14,8
+    expect(hits(['dmg1', 'dmg2', 'dmg3', 'dmg4', 'dmg5', 'dmg6', 'dmg7', 'dmg8'], 1)).toBe(15) // +57 % : 7 paliers de 6 et la pièce maîtresse à 15
+    expect(hits(['dmg1', 'dmg2', 'dmg3', 'dmg4', 'dmg5', 'dmg6', 'dmg7', 'dmg8'], 4)).toBe(62)
     // Le bonus d'une compétence s'ajoute à celui du héros.
     const { state } = newRaid(hallWithSoldier, 1, 'sword', build(['dmg1']))
     const g = state.guardians[0]!
