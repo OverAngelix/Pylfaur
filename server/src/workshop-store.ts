@@ -9,6 +9,7 @@ import {
   descentCost,
   maxWorkers,
   mineCells,
+  mineSeedOf,
   mineStatus,
   stonePerCell,
   stonePerHour,
@@ -34,6 +35,9 @@ interface WorkshopRow {
 
 // Ce que l'Atelier d'un compte contient à un instant : stocks, travailleurs, entrepôt et grille de la mine en cours.
 export interface WorkshopView {
+  // Heure du serveur à cette lecture, et instants jusqu'auxquels la production est comptée : le client en part pour animer sans se tromper.
+  nowMs: number
+  woodAtMs: number
   wood: number
   stone: number
   miners: number
@@ -44,7 +48,8 @@ export interface WorkshopView {
   maxLumberjacks: number
   lumberjackPrice: number | null
   warehouse: { level: number; cap: number; nextCap: number | null; price: number | null }
-  mine: { depth: number; cells: number; dug: number; stonePerCell: number; status: MineStatus; descentCost: number | null }
+  // `seed` : graine de la forme de la grille de ce compte (décor seulement, voir `mineLayout`).
+  mine: { depth: number; cells: number; dug: number; stonePerCell: number; status: MineStatus; descentCost: number | null; atMs: number; seed: number }
   woodPerHour: number
   stonePerHour: number
 }
@@ -128,6 +133,8 @@ export class WorkshopStore {
     const cap = warehouseCap(row.warehouse)
     const nextWarehouse = row.warehouse < MAX_WAREHOUSE ? warehouseCap(row.warehouse + 1) : null
     return {
+      nowMs,
+      woodAtMs: wood.atMs,
       wood: wood.amount,
       stone: mine.stone,
       miners: row.miners,
@@ -144,6 +151,8 @@ export class WorkshopStore {
         stonePerCell: stonePerCell(mine.depth),
         status: mineStatus(mine, cap),
         descentCost: descentCost(mine.depth),
+        atMs: mine.atMs,
+        seed: mineSeedOf(accountId),
       },
       woodPerHour: woodPerHour(row.lumberjacks),
       stonePerHour: stonePerHour(row.miners, mine.depth),

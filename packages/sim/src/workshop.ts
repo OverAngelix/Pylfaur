@@ -1,6 +1,7 @@
 import { MATERIALS_LOOT_BASE } from './config.ts'
 import { assertCount, regenerate } from './economy.ts'
 import type { Treasure } from './economy.ts'
+import { createRng, nextInt, nextU32 } from './rng.ts'
 
 // L'Atelier (étape 4g) : une mine et une clairière qui produisent seules du bois et de la pierre, jamais d'horloge ici.
 // Tout est en entiers et calculé à la lecture depuis le dernier instant compté (comme le trésor) : le client dessine, le serveur compte.
@@ -178,4 +179,78 @@ export function raidLoot(defenderLevel: number): { wood: number; stone: number }
   const total = MATERIALS_LOOT_BASE + defenderLevel
   const wood = Math.floor(total / 2)
   return { wood, stone: total - wood }
+}
+
+// Graine de la mine d'un compte : la même à chaque lecture, différente d'un compte à l'autre (FNV-1a sur son identifiant).
+export function mineSeedOf(accountId: string): number {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < accountId.length; i++) hash = Math.imul(hash ^ accountId.charCodeAt(i), 0x01000193) >>> 0
+  return hash
+}
+
+export interface MineLayout {
+  side: number
+  // Case de l'escalier (rangée du haut) : la première creusée.
+  entry: number
+  // Les cases dans l'ordre où les mineurs les creusent : chacune touche une case déjà creusée. `order[dug]` est la prochaine.
+  order: readonly number[]
+  // Cases à veine de minerai : décor seulement, chaque case rapporte autant.
+  veins: readonly number[]
+}
+
+// Forme de la grille d'une profondeur pour un compte : même graine et même profondeur, même grille. Seul le décor varie, pas l'économie.
+// Les cases sont numérotées par rangée (index = y × côté + x).
+export function mineLayout(seed: number, depth: number): MineLayout {
+  const side = mineSide(depth)
+  const cells = side * side
+  const rng = createRng((seed ^ Math.imul(depth, 0x9e3779b1)) >>> 0)
+  nextU32(rng)
+
+  const entry = nextInt(rng, side)
+  const queued = new Uint8Array(cells)
+  const frontier: number[] = [entry]
+  queued[entry] = 1
+  const order: number[] = []
+  while (frontier.length > 0) {
+    const pick = nextInt(rng, frontier.length)
+    const cell = frontier[pick] as number
+    frontier[pick] = frontier[frontier.length - 1] as number
+    frontier.pop()
+    order.push(cell)
+    const x = cell % side
+    const y = Math.floor(cell / side)
+    for (const [nx, ny] of [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]] as const) {
+      if (nx < 0 || ny < 0 || nx >= side || ny >= side) continue
+      const next = ny * side + nx
+      if (queued[next]) continue
+      queued[next] = 1
+      frontier.push(next)
+    }
+  }
+
+  const veinCount = Math.max(2, Math.floor(cells / 8))
+  const veins = new Set<number>()
+  while (veins.size < veinCount) veins.add(nextInt(rng, cells))
+  return { side, entry, order, veins: [...veins].sort((a, b) => a - b) }
+}
+
+// Temps restant avant la fin de la grille au rythme actuel des mineurs ; null sans mineur. Ne tient pas compte de l'entrepôt.
+export function mineRemainingMs(state: MineState, miners: number, nowMs: number): number | null {
+  assertCount('miners', miners)
+  assertCount('nowMs', nowMs)
+  const left = mineCells(state.depth) - state.dug
+  if (left <= 0) return 0
+  if (miners === 0) return null
+  const perHour = miners * MINER_CELLS_PER_HOUR
+  return Math.max(0, Math.ceil((left * HOUR_MS) / perHour) - Math.max(0, nowMs - state.atMs))
+}
+
+// Temps restant avant que le stock atteigne la capacité de l'entrepôt ; null si rien ne le remplit.
+export function stockFullMs(amount: number, cap: number, perHour: number, atMs: number, nowMs: number): number | null {
+  assertCount('amount', amount)
+  assertCount('cap', cap)
+  assertCount('perHour', perHour)
+  if (amount >= cap) return 0
+  if (perHour === 0) return null
+  return Math.max(0, Math.ceil(((cap - amount) * HOUR_MS) / perHour) - Math.max(0, nowMs - atMs))
 }

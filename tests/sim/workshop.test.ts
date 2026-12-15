@@ -15,10 +15,14 @@ import {
   descentCost,
   maxWorkers,
   mineCells,
+  mineLayout,
+  mineRemainingMs,
+  mineSeedOf,
   mineSide,
   mineStatus,
   raidLoot,
   simulateProgression,
+  stockFullMs,
   stonePerCell,
   stonePerHour,
   warehouseCap,
@@ -220,5 +224,85 @@ describe('l’Atelier face aux améliorations du château', () => {
   test('sans raid, l’Atelier seul ne suffit pas : l’or reste le nerf de la guerre', () => {
     const reached = simulateProgression({ raidsPerDay: 0, winRate: 0.7, treasureFill: 0.6, maxDays: 365 })
     expect(reached.slice(1).every((r) => r.hours === null)).toBe(true)
+  })
+})
+
+describe('forme de la grille d’un compte', () => {
+  const seed = mineSeedOf('AbCdEfGhIj')
+
+  test('la graine d’un compte est stable et diffère d’un compte à l’autre', () => {
+    expect(mineSeedOf('AbCdEfGhIj')).toBe(seed)
+    expect(mineSeedOf('AbCdEfGhIk')).not.toBe(seed)
+    expect(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32).toBe(true)
+  })
+
+  test.each([1, 2, 7, 20])('profondeur %i : toutes les cases, une fois chacune, à partir de l’escalier en haut', (depth) => {
+    const layout = mineLayout(seed, depth)
+    expect(layout.side).toBe(mineSide(depth))
+    expect(layout.order).toHaveLength(mineCells(depth))
+    expect(new Set(layout.order).size).toBe(mineCells(depth))
+    expect(layout.order.every((c) => Number.isInteger(c) && c >= 0 && c < mineCells(depth))).toBe(true)
+    expect(layout.order[0]).toBe(layout.entry)
+    expect(layout.entry).toBeLessThan(layout.side)
+  })
+
+  test('chaque case creusée touche une case déjà creusée : les mineurs avancent de proche en proche', () => {
+    for (const depth of [1, 3, 12]) {
+      const { side, order } = mineLayout(seed, depth)
+      const dug = new Set<number>([order[0]!])
+      for (const cell of order.slice(1)) {
+        const x = cell % side
+        const y = Math.floor(cell / side)
+        const neighbours = [x > 0 && cell - 1, x < side - 1 && cell + 1, y > 0 && cell - side, y < side - 1 && cell + side].filter((n) => n !== false) as number[]
+        expect(neighbours.some((n) => dug.has(n)), `case ${cell}, profondeur ${depth}`).toBe(true)
+        dug.add(cell)
+      }
+    }
+  })
+
+  test('même compte et même profondeur : même grille ; autre compte ou autre profondeur : autre grille', () => {
+    expect(mineLayout(seed, 4)).toEqual(mineLayout(seed, 4))
+    const others = ['compte-1', 'compte-2', 'compte-3', 'compte-4'].map((id) => mineLayout(mineSeedOf(id), 3).order.join())
+    expect(new Set([...others, mineLayout(seed, 3).order.join()]).size).toBe(5)
+    expect(mineLayout(seed, 3).order.join()).not.toBe(mineLayout(seed, 4).order.join())
+  })
+
+  test('des veines de minerai, toutes différentes, dans la grille', () => {
+    for (const depth of [1, 5, 20]) {
+      const { veins } = mineLayout(seed, depth)
+      expect(veins.length).toBeGreaterThanOrEqual(2)
+      expect(new Set(veins).size).toBe(veins.length)
+      expect(veins.every((c) => c >= 0 && c < mineCells(depth))).toBe(true)
+      expect([...veins].sort((a, b) => a - b)).toEqual([...veins])
+    }
+  })
+})
+
+describe('durées restantes', () => {
+  test('grille : cases restantes au rythme des mineurs, moins le temps déjà écoulé depuis le dernier instant compté', () => {
+    const state = fresh({ dug: 30 }) // 6 cases à creuser
+    expect(mineRemainingMs(state, 1, T0)).toBe(Math.ceil((6 * HOUR) / 4)) // 1 h 30
+    expect(mineRemainingMs(state, 3, T0)).toBe(30 * MINUTE)
+    expect(mineRemainingMs(state, 3, T0 + 10 * MINUTE)).toBe(20 * MINUTE)
+    expect(mineRemainingMs(state, 3, T0 + 5 * HOUR)).toBe(0)
+  })
+
+  test('grille finie : 0 ; sans mineur : jamais', () => {
+    expect(mineRemainingMs(fresh({ dug: 36 }), 2, T0)).toBe(0)
+    expect(mineRemainingMs(fresh({ dug: 10 }), 0, T0)).toBeNull()
+  })
+
+  test('entrepôt : temps avant qu’une ressource atteigne la capacité', () => {
+    expect(stockFullMs(0, 400, 6, T0, T0)).toBe(Math.ceil((400 * HOUR) / 6))
+    expect(stockFullMs(300, 400, 100, T0, T0 + 30 * MINUTE)).toBe(30 * MINUTE)
+    expect(stockFullMs(400, 400, 6, T0, T0)).toBe(0)
+    expect(stockFullMs(10, 400, 0, T0, T0)).toBeNull()
+  })
+
+  test('la durée annoncée est bien celle au bout de laquelle la grille est finie', () => {
+    const state = fresh({ dug: 20 })
+    const ms = mineRemainingMs(state, 2, T0)!
+    expect(advanceMine(state, 2, 5000, T0 + ms).dug).toBe(mineCells(1))
+    expect(advanceMine(state, 2, 5000, T0 + ms - MINUTE).dug).toBeLessThan(mineCells(1))
   })
 })
