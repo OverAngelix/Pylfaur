@@ -26,3 +26,8 @@
 .workshop-blocker { margin: 0; font-size: 14px; font-weight: 700; color: #ffb48f; }
 .workshop-done { color: var(--ink-soft); }
 .workshop-upgrade { align-self: stretch; }
+
+.workshop-map { position: relative; width: 100%; max-width: 520px; max-height: 62vh; aspect-ratio: 1 / 1.08; margin: 0 auto; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.workshop-map-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.workshop-eta { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 600; color: var(--ink-soft); text-align: center; }
+.workshop-eta li:first-child { color: var(--amber); }

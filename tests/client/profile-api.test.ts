@@ -132,6 +132,9 @@ describe('Atelier dans le profil', () => {
       { ...WORKSHOP, warehouse: undefined },
       { ...WORKSHOP, warehouse: { ...WORKSHOP.warehouse, cap: 'beaucoup' } },
       { ...WORKSHOP, mine: { ...WORKSHOP.mine, status: 'sleeping' } },
+      { ...WORKSHOP, nowMs: undefined },
+      { ...WORKSHOP, mine: { ...WORKSHOP.mine, seed: undefined } },
+      { ...WORKSHOP, mine: { ...WORKSHOP.mine, atMs: 'hier' } },
     ]
     for (const workshop of broken) {
       const error = await fetchProfile('tok', fakeFetch(200, { ...base, hero: 'sword', workshop, castle: null })).catch((e) => e)

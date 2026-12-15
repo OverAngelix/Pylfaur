@@ -1,9 +1,21 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { CASTLE_LEVELS } from '@pylfaur/sim'
 import type { Profile } from '../../client/src/profile-api.ts'
 import WorkshopScreen from '../../client/src/screens/WorkshopScreen.vue'
-import { WORKSHOP } from './profile-fixture.ts'
+import { installFakeCanvas } from './fake-canvas.ts'
+import { WORKSHOP, WORKSHOP_NOW } from './profile-fixture.ts'
+
+let canvas: ReturnType<typeof installFakeCanvas>
+beforeEach(() => {
+  canvas = installFakeCanvas()
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 const profile = (extra: Partial<Profile> = {}): Profile => ({
   username: 'Alice', hero: 'sword', gold: 20000, wood: 600, stone: 600, workshop: { ...WORKSHOP, warehouse: { level: 2, cap: 800, nextCap: 1400, price: 800 } }, trophies: 100, level: 5, newRaids: 0, tutorialSeen: true, castle: null, ...extra,
@@ -206,5 +218,100 @@ describe('WorkshopScreen : mine et clairière', () => {
     const busy = show(profile({ gold: 99999, workshop: WORKSHOP }), { busy: true })
     expect(busy.get('[data-action="hire-miner"]').attributes('disabled')).toBeDefined()
     expect(busy.get('[data-action="warehouse"]').attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('WorkshopScreen : la mine en direct', () => {
+  const HOUR = 3_600_000
+  // Seuls les minuteurs et la date sont simulés : la boucle d'animation reste celle du faux canevas.
+  const fakeTime = (now: number) => vi.useFakeTimers({ now, toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'] })
+  const at = (wrapper: ReturnType<typeof show>, selector: string) => text(wrapper, selector)
+
+  test('la carte de la mine est dessinée dès l’ouverture', () => {
+    const wrapper = show(profile())
+    expect(wrapper.find('[data-test="map"] canvas').exists()).toBe(true)
+    expect(text(wrapper, '[data-test="mine"] h3')).toBe('La mine · profondeur 1')
+    expect(canvas.context.calls.length).toBeGreaterThan(0)
+    expect(canvas.pending()).toBe(1)
+    wrapper.unmount()
+  })
+
+  test('les compteurs de bois et de pierre avancent chaque seconde au rythme du serveur', async () => {
+    fakeTime(WORKSHOP_NOW)
+    const wrapper = show(profile({ wood: 100, stone: 50 }))
+    expect(at(wrapper, '[data-test="wood"]')).toBe('100 bois')
+    expect(at(wrapper, '[data-test="stone"]')).toBe('50 pierre')
+    vi.advanceTimersByTime(HOUR)
+    await nextTick()
+    expect(at(wrapper, '[data-test="wood"]')).toBe('106 bois') // 6 par heure
+    expect(at(wrapper, '[data-test="stone"]')).toBe('58 pierre') // 4 cases à 2 pierres
+    expect(at(wrapper, '[data-fact="mine"]')).toContain('14 / 36 cases creusées')
+    wrapper.unmount()
+  })
+
+  test('une horloge d’appareil fausse ne change pas ce qui est affiché', () => {
+    fakeTime(WORKSHOP_NOW + 40 * HOUR)
+    const wrapper = show(profile({ wood: 100, stone: 50 }))
+    expect(at(wrapper, '[data-test="wood"]')).toBe('100 bois')
+    wrapper.unmount()
+  })
+
+  test('un nouveau profil du serveur remplace le calcul local', async () => {
+    fakeTime(WORKSHOP_NOW)
+    const wrapper = show(profile({ wood: 100 }))
+    vi.advanceTimersByTime(HOUR)
+    await nextTick()
+    expect(at(wrapper, '[data-test="wood"]')).toBe('106 bois')
+    const fresh = { ...WORKSHOP, nowMs: WORKSHOP_NOW + HOUR, woodAtMs: WORKSHOP_NOW + HOUR, mine: { ...WORKSHOP.mine, atMs: WORKSHOP_NOW + HOUR } }
+    await wrapper.setProps({ profile: profile({ wood: 140, workshop: fresh }) })
+    expect(at(wrapper, '[data-test="wood"]')).toBe('140 bois')
+    wrapper.unmount()
+  })
+
+  test('ce qui est annoncé : grille finie dans…, entrepôt plein de bois dans…', () => {
+    fakeTime(WORKSHOP_NOW)
+    const wrapper = show(profile({ wood: 0 }))
+    expect(at(wrapper, '[data-test="eta-mine"]')).toBe('Grille finie dans 6 h 30.') // 26 cases à 4 par heure
+    expect(at(wrapper, '[data-test="eta-wood"]')).toBe('Entrepôt plein de bois dans 133 h 20.')
+    expect(wrapper.find('[data-test="eta-stone"]').exists()).toBe(false) // la grille finit avant de remplir l’entrepôt
+    wrapper.unmount()
+  })
+
+  test('grille finie ou entrepôt plein : le dit', () => {
+    const finished = { ...WORKSHOP, mine: { ...WORKSHOP.mine, dug: 36, status: 'finished' as const } }
+    const done = show(profile({ workshop: finished }))
+    expect(at(done, '[data-test="eta-mine"]')).toBe('Grille finie : les mineurs attendent la descente.')
+    const full = { ...WORKSHOP, mine: { ...WORKSHOP.mine, status: 'full' as const }, warehouse: { ...WORKSHOP.warehouse, cap: 10 } }
+    const plein = show(profile({ stone: 10, workshop: full }))
+    expect(at(plein, '[data-test="eta-mine"]')).toBe('Entrepôt plein : les mineurs attendent.')
+    const none = show(profile({ stone: 0, workshop: { ...WORKSHOP, miners: 0, stonePerHour: 0 } }))
+    expect(at(none, '[data-test="eta-mine"]')).toBe('Sans mineur, la grille n’avance pas.')
+  })
+
+  test('l’amélioration compte ce que l’Atelier a produit depuis l’ouverture', async () => {
+    fakeTime(WORKSHOP_NOW)
+    // Niveau 5 → 6 : 360 bois et 540 pierre ; il manque 6 bois et 8 pierre, que la prochaine heure produit.
+    const wrapper = show(profile({ gold: 20000, wood: 354, stone: 532 }))
+    expect(wrapper.get('[data-action="upgrade"]').attributes('disabled')).toBeDefined()
+    vi.advanceTimersByTime(HOUR)
+    await nextTick()
+    expect(wrapper.get('[data-action="upgrade"]').attributes('disabled')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test('animations réduites : une image fixe, pas de boucle', () => {
+    const wrapper = mount(WorkshopScreen, { props: { profile: profile(), reducedMotion: true } })
+    expect(canvas.context.calls.length).toBeGreaterThan(0)
+    expect(canvas.pending()).toBe(0)
+    wrapper.unmount()
+  })
+
+  test('quitter l’écran arrête l’animation et le décompte', () => {
+    fakeTime(WORKSHOP_NOW)
+    const wrapper = show(profile())
+    expect(canvas.pending()).toBe(1)
+    wrapper.unmount()
+    expect(canvas.pending()).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

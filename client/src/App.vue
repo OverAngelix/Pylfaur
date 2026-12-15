@@ -127,8 +127,14 @@ async function refreshProfile(): Promise<void> {
   }
 }
 
+// Sur l'Atelier, le profil se relit chaque minute : la carte repart de l'état exact du serveur.
+const WORKSHOP_REFRESH_MS = 60_000
+let workshopTimer: ReturnType<typeof setInterval> | undefined
+
 watch(screen, (next) => {
   if (next === 'menu') void refreshProfile()
+  clearInterval(workshopTimer)
+  workshopTimer = next === 'workshop' ? setInterval(() => void refreshProfile(), WORKSHOP_REFRESH_MS) : undefined
 })
 
 // Tutoriel d'accueil : il s'ouvre seul la première fois, au menu, une fois le chargement fini ; le « ? » du menu le rouvre.
@@ -440,6 +446,7 @@ async function raidCastle(id: string): Promise<void> {
     :busy="workshopBusy"
     :error="workshopError"
     :done="workshopDone"
+    :reduced-motion="settings.reduceMotion"
     @upgrade="upgrade"
     @hire="hire"
     @descend="descend"

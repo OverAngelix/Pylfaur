@@ -1,21 +1,52 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MAX_LEVEL, TREASURE_INCOME_PERCENT_PER_HOUR, canUpgrade, levelDef, newContentAt, nextUpgrade } from '@pylfaur/sim'
 import type { Profile } from '../profile-api.ts'
+import { formatDuration } from '../format.ts'
+import { clockOffset, liveWorkshop } from '../workshop-live.ts'
 import Banner from '../components/Banner.vue'
 import LevelGauge from '../components/LevelGauge.vue'
+import WorkshopMapCanvas from '../components/WorkshopMapCanvas.vue'
 import Icon from '../ui/Icon.vue'
 
-const props = defineProps<{ profile: Profile; busy?: boolean; error?: string; done?: string }>()
+const props = defineProps<{ profile: Profile; busy?: boolean; error?: string; done?: string; reducedMotion?: boolean }>()
 defineEmits<{ upgrade: []; back: []; hire: [kind: 'miner' | 'lumberjack']; descend: []; warehouse: [] }>()
 
 const current = computed(() => levelDef(props.profile.level))
 const next = computed(() => nextUpgrade(props.profile.level))
 const nextDef = computed(() => (next.value ? levelDef(next.value.level) : null))
 const missingGold = computed(() => Math.max(0, (next.value?.gold ?? 0) - props.profile.gold))
-const missingWood = computed(() => Math.max(0, (next.value?.wood ?? 0) - props.profile.wood))
-const missingStone = computed(() => Math.max(0, (next.value?.stone ?? 0) - props.profile.stone))
-const affordable = computed(() => canUpgrade(props.profile.level, props.profile.gold, props.profile.wood, props.profile.stone))
+
+// L'Atelier en direct : les compteurs avancent chaque seconde au rythme exact du serveur (`workshop-live.ts`).
+const receivedAt = ref(Date.now())
+const tick = ref(Date.now())
+let timer: ReturnType<typeof setInterval> | undefined
+watch(() => props.profile, () => {
+  receivedAt.value = Date.now()
+  tick.value = receivedAt.value
+})
+onMounted(() => {
+  timer = setInterval(() => (tick.value = Date.now()), 1000)
+})
+onBeforeUnmount(() => clearInterval(timer))
+const stockAtReceipt = computed(() => ({ wood: props.profile.wood, stone: props.profile.stone }))
+const live = computed(() => liveWorkshop(stockAtReceipt.value, props.profile.workshop, tick.value + clockOffset(props.profile.workshop, receivedAt.value)))
+
+// Ce que la carte annonce : quand la grille sera finie, quand l'entrepôt sera plein.
+const mineEta = computed(() => {
+  const ms = live.value.mineFinishMs
+  if (ms === 0) return 'Grille finie : les mineurs attendent la descente.'
+  if (props.profile.workshop.mine.status === 'full' || (ms === null && live.value.stone >= props.profile.workshop.warehouse.cap)) return 'Entrepôt plein : les mineurs attendent.'
+  return ms === null ? 'Sans mineur, la grille n’avance pas.' : `Grille finie dans ${formatDuration(ms)}.`
+})
+const fullEta = (name: string, ms: number | null): string | null =>
+  ms === null ? null : ms === 0 ? `Entrepôt plein de ${name}.` : `Entrepôt plein de ${name} dans ${formatDuration(ms)}.`
+const woodEta = computed(() => fullEta('bois', live.value.woodFullMs))
+const stoneEta = computed(() => fullEta('pierre', live.value.stoneFullMs))
+
+const missingWood = computed(() => Math.max(0, (next.value?.wood ?? 0) - live.value.wood))
+const missingStone = computed(() => Math.max(0, (next.value?.stone ?? 0) - live.value.stone))
+const affordable = computed(() => canUpgrade(props.profile.level, props.profile.gold, live.value.wood, live.value.stone))
 // Un entrepôt plus petit que le prix ne pourra jamais le contenir : il faut l'agrandir avant.
 const warehouseTooSmall = computed(() => !!next.value && Math.max(next.value.wood, next.value.stone) > props.profile.workshop.warehouse.cap)
 const shop = computed(() => props.profile.workshop)
@@ -48,12 +79,22 @@ const change = (before: number, after: number | undefined): string => (after ===
 
     <p class="menu-stats workshop-stats">
       <span class="chip chip-gold" data-test="gold" title="Ta bourse"><Icon name="coin" />{{ profile.gold }} or</span>
-      <span class="chip chip-wood" data-test="wood" title="Bois : tes bûcherons en coupent, les raids gagnés en rapportent un peu"><Icon name="wood" />{{ profile.wood }} bois</span>
-      <span class="chip chip-stone" data-test="stone" title="Pierre : tes mineurs en creusent, les raids gagnés en rapportent un peu"><Icon name="stone" />{{ profile.stone }} pierre</span>
+      <span class="chip chip-wood" data-test="wood" title="Bois : tes bûcherons en coupent, les raids gagnés en rapportent un peu"><Icon name="wood" />{{ live.wood }} bois</span>
+      <span class="chip chip-stone" data-test="stone" title="Pierre : tes mineurs en creusent, les raids gagnés en rapportent un peu"><Icon name="stone" />{{ live.stone }} pierre</span>
     </p>
 
     <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
     <Banner v-else-if="done" kind="success" class="list-error" data-test="done">{{ done }}</Banner>
+
+    <section class="card workshop-card workshop-mine" data-test="mine">
+      <h3 class="workshop-title"><Icon name="stone" />La mine · profondeur {{ live.mine.depth }}</h3>
+      <WorkshopMapCanvas :workshop="profile.workshop" :stock="stockAtReceipt" :received-at="receivedAt" :reduced-motion="reducedMotion" />
+      <ul class="workshop-eta">
+        <li data-test="eta-mine">{{ mineEta }}</li>
+        <li v-if="stoneEta" data-test="eta-stone">{{ stoneEta }}</li>
+        <li v-if="woodEta" data-test="eta-wood">{{ woodEta }}</li>
+      </ul>
+    </section>
 
     <section class="card workshop-card" data-test="production">
       <h3 class="workshop-title"><Icon name="anvil" />Mine et clairière</h3>
@@ -75,7 +116,7 @@ const change = (before: number, after: number | undefined): string => (after ===
         <li data-fact="mine">
           <Icon name="room" />
           <span>
-            Profondeur <strong>{{ shop.mine.depth }}</strong> : <strong>{{ shop.mine.dug }} / {{ shop.mine.cells }}</strong> cases creusées
+            Profondeur <strong>{{ live.mine.depth }}</strong> : <strong>{{ live.mine.dug }} / {{ shop.mine.cells }}</strong> cases creusées
             <template v-if="shop.mine.status === 'finished'"> · grille finie, les mineurs attendent</template>
             <template v-else-if="shop.mine.status === 'full'"> · entrepôt plein, les mineurs attendent</template>
           </span>
