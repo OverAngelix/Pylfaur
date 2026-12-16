@@ -29,6 +29,7 @@ Pour retoucher un son de départ : modifier sa recette dans `recipes.ts` (la mus
 | `swing` `arrow` `bolt` | Attaque de l'épéiste, de l'archer, du mage |
 | `whirlwind` `guard` `charge` | Compétences de l'épéiste |
 | `roll` `volley` `disarm` | Compétences de l'archer |
+| `retreat` `camouflage` `bind` `thunder` `huntertrap` `poison` | Compétences à débloquer de l'archer : repli, camouflage, flèche entravante, colère de foudre, piège de chasseur, flèche de poison |
 | `fireball` `blink` `barrier` | Compétences du mage |
 | `hurt` `barrier-hit` | Le héros perd de la vie ; sa barrière encaisse |
 | `wood-hit` `wood-break` | Barricade touchée, détruite |

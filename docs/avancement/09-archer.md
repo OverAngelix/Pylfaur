@@ -22,7 +22,7 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 | 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné, brûlé) et zones au sol | Terminé (validé) |
 | 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Terminé (validé en raid) |
 | 4d | Notables et clés de voûte de l'archer (comportements propres) | Terminé (validé) |
-| 4e | Client et rendu, en trois temps : **4e-1** sélecteur de compétences, icônes, filtres de l'arbre ; **4e-2** effets visuels, statuts et zones visibles, sons ; **4e-3** nouveaux gestes (animations) | 4e-1 faite, à valider |
+| 4e | Client et rendu, en trois temps : **4e-1** sélecteur de compétences, icônes, filtres de l'arbre ; **4e-2** effets visuels, statuts et zones visibles, sons ; **4e-3** nouveaux gestes (animations) | 4e-1 validée, 4e-2 faite, à valider |
 | 4f | Équilibrage de l'archer (`npm run balance`) | À faire |
 
 Validation prévue après 4a, 4c et 4e.
@@ -96,6 +96,16 @@ Points d'attention : plusieurs de ces nœuds sont forts (Tempête, Jugement, Tir
 - [x] **Six icônes** pour les compétences de l'archer (repli, camouflage, flèche entravante, colère de foudre, piège de chasseur, flèche de poison), dessinées dans le style des autres (segments droits, pas de cercle), utilisées par la barre de compétences du raid, « Mon héros » et le choix.
 - [x] **Filtres « Allumer »** dans l'arbre : un bouton par compétence (neuf) et un pour les bonus généraux ; un appui éteint tout le reste (un second rallume), sur téléphone la rangée défile de côté.
 - [x] Tests : emplacements, fenêtre de choix et chacun de ses états, équipement, renvoi vers l'arbre, filtres.
-- [ ] Validation par l'utilisateur
+- [x] Validation par l'utilisateur
 
 Reste de 4e : **4e-2** effets visuels des six compétences (éclat propre à chacune, flèche en ligne de la foudre, disque des zones et des pièges posés, brume du camouflage), statuts visibles sur les gardiens (teinte et petite icône : étourdi, immobilisé, ralenti, empoisonné, brûlé), six sons ; **4e-3** nouveaux gestes de l'archer (`hero_archer.py`) jugés dans `/model` avant d'être branchés.
+
+## 4e-2 · Effets, statuts et zones visibles, sons
+
+- [x] **Six sons** fabriqués par le synthétiseur (`engine/tools/sounds/recipes.ts`) : repli (tir et bond), camouflage (brume qui se referme), flèche entravante (clou), colère de foudre (éclair et grondement), piège de chasseur (mâchoires qui claquent), flèche de poison (bouillonnement). Nouveaux événements du raid du même nom que les compétences.
+- [x] **Effets de chaque compétence** (`effects.ts`, `archer-effects.ts`) : repli (poussière et étincelles là d'où il s'est élancé), camouflage (brume verte, et le héros devient **translucide** tant qu'il est camouflé), flèche entravante (fil d'ocre et étincelles), colère de foudre (**trait de lumière du héros au bout de la ligne**, secousse, flash vert, déchirure à l'arrivée), piège de chasseur (onde ambre à chaque piège posé), flèche de poison (lueur verte sur chaque gardien empoisonné).
+- [x] **Zones au sol visibles** : chaque zone de la simulation a son disque et son contour qui respirent, colorés selon ce qu'elle fait (piège ambre, soin vert, attraction violette, ralentissement bleu, dégâts orange) ; un piège qui se déclenche **claque** (onde et étincelles).
+- [x] **Statuts visibles sur les gardiens** : étoiles jaunes au-dessus de la tête (étourdi), poussière brune aux pieds (immobilisé), lueur bleue au sol (ralenti), gouttes vertes (empoisonné), braises (brûlé). Ce sont des marques de particules, pas une teinte du modèle. Rien avec « Animations réduites » (les disques de zone, eux, restent).
+- [x] **Démonstrations** dans `/model/effets` : six nouvelles pour l'archer, jouées avec la compétence équipée.
+- [x] Tests : `archer-effects.test.ts` (10), démonstrations, sons.
+- [ ] Validation par l'utilisateur
