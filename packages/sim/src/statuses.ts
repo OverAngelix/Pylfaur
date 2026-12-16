@@ -31,7 +31,7 @@ export function burnGuardian(g: Guardian, ticks: number, tenths: number): void {
   g.burnTenths = Math.max(g.burnTenths, tenths)
 }
 
-export const hasStatus = (g: Guardian): boolean => g.stunTicks > 0 || g.rootTicks > 0 || g.slowTicks > 0 || g.poisonTicks > 0 || g.burnTicks > 0
+export const hasStatus = (g: Guardian): boolean => g.stunTicks > 0 || g.rootTicks > 0 || g.slowTicks > 0 || g.poisonTicks > 0 || g.burnTicks > 0 || g.dominateTicks > 0
 
 // Contagion et épidémie : le poison passe aux gardiens voisins (à 2 cases).
 const SPREAD_RADIUS = 2000

@@ -63,6 +63,18 @@ export type SkillEffect =
   | { type: 'fury'; ticks: number; speed: number; damage: number }
   // Invoque `count` petits alliés pendant `ticks` ticks.
   | { type: 'summon'; ticks: number; count: number }
+  // Mage. Nova de givre : `damage` et ralentissement de `ticks` ticks dans `radius`.
+  | { type: 'nova'; radius: number; damage: number; ticks: number }
+  // Chaîne d'éclairs : frappe le gardien le plus proche à `range`, puis rebondit `count` fois sur un voisin à `radius` ; `damage` diminue d'un point à chaque saut.
+  | { type: 'chain'; range: number; radius: number; damage: number; count: number }
+  // Faille : attire pendant `ticks` ticks les gardiens à moins de `radius`.
+  | { type: 'rift'; radius: number; ticks: number }
+  // Emprise : prend le contrôle de `count` gardiens en vue pendant `ticks` ticks.
+  | { type: 'dominate'; ticks: number; count: number }
+  // Sanctuaire : une zone de `radius` pendant `ticks` ticks, qui rend `heal` PV toutes les demi-secondes au héros et ralentit les gardiens.
+  | { type: 'sanctuary'; radius: number; ticks: number; heal: number }
+  // Brise-temps : fige pendant `ticks` ticks les gardiens à moins de `radius`.
+  | { type: 'timebreak'; ticks: number; radius: number }
 
 export interface SkillDef {
   id: string
@@ -93,6 +105,9 @@ export interface HeroDef {
   soloPercent?: number
   // Les soins sont plus forts de ce pourcentage (arbre de talents) ; absent = 0.
   healPercent?: number
+  // Durée des zones et barrières (+ %), durée des statuts qu'il pose (+ %) : arbre de talents ; absents = 0.
+  spanPercent?: number
+  statusPercent?: number
   // « Acharnement » : une fois par raid, un coup mortel laisse 1 PV.
   surviveOnce?: boolean
 }
@@ -175,7 +190,20 @@ export const HERO_EXTRA_SKILLS: Record<HeroId, SlotExtras> = {
       { id: 'poison', cooldown: seconds(10), effect: { type: 'poison', count: 3, range: 5 * UNIT, ticks: seconds(4), tenths: 10 }, fxRadius: UNIT },
     ],
   ],
-  mage: [[], [], []],
+  mage: [
+    [
+      { id: 'frostnova', cooldown: seconds(10), effect: { type: 'nova', radius: 2.5 * UNIT, damage: 2, ticks: seconds(3) }, fxRadius: 2.5 * UNIT },
+      { id: 'chainlightning', cooldown: seconds(9), effect: { type: 'chain', range: 5 * UNIT, radius: 3 * UNIT, damage: 4, count: 2 }, fxRadius: UNIT },
+    ],
+    [
+      { id: 'rift', cooldown: seconds(12), effect: { type: 'rift', radius: 4.5 * UNIT, ticks: seconds(2) }, fxRadius: 4.5 * UNIT },
+      { id: 'dominate', cooldown: seconds(25), effect: { type: 'dominate', ticks: seconds(10), count: 1 }, fxRadius: UNIT },
+    ],
+    [
+      { id: 'sanctuary', cooldown: seconds(18), effect: { type: 'sanctuary', radius: 2 * UNIT, ticks: seconds(5), heal: 1 }, fxRadius: 2 * UNIT },
+      { id: 'timebreak', cooldown: seconds(30), effect: { type: 'timebreak', ticks: seconds(3), radius: 8 * UNIT }, fxRadius: 8 * UNIT },
+    ],
+  ],
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

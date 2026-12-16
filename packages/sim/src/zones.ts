@@ -66,6 +66,11 @@ export function updateZones(room: Room, state: RaidState): void {
   let netFired = false
   for (const zone of state.zones) {
     if (zone.ticks <= 0) continue
+    // Le Sanctuaire qui suit le héros.
+    if (zone.follow) {
+      zone.x = state.hero.x
+      zone.y = state.hero.y
+    }
     const targets = inside(state, zone)
     if (zone.pull > 0) for (const g of targets) pull(room, state, g, zone)
     if (zone.trap) {

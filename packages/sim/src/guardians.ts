@@ -30,6 +30,9 @@ export function createGuardians(room: Room): Guardian[] {
     burnTicks: 0,
     burnTenths: 0,
     hitTick: -1,
+    dominateTicks: 0,
+    dominateBlast: 0,
+    dominatePower: 0,
     actTick: -1,
   }))
 }
@@ -45,6 +48,14 @@ export function hurtHero(state: RaidState, amount: number): void {
     const absorbed = Math.min(hero.barrier, remaining)
     hero.barrier -= absorbed
     remaining -= absorbed
+    // Une barrière qui cède : une onde, un peu de vie.
+    if (hero.barrier === 0) {
+      if (extraOf(state.def, 'barrierBlast') > 0) {
+        for (const g of state.guardians) if (g.hp > 0 && g.dominateTicks === 0 && distanceSquared(g.x, g.y, hero.x, hero.y) <= 2000 * 2000) damageGuardian(state, g, 1)
+      }
+      const mend = extraOf(state.def, 'barrierHeal')
+      if (mend > 0) hero.hp = Math.min(state.def.maxHp, hero.hp + mend)
+    }
   }
   hero.hp = Math.max(0, hero.hp - remaining)
   // « Acharnement » : une fois par raid, un coup mortel laisse le héros à 1 PV.
@@ -89,7 +100,7 @@ export function damageGuardiansAround(
 ): boolean {
   let hit = false
   for (const g of state.guardians) {
-    if (g.hp <= 0 || distanceSquared(g.x, g.y, x, y) > radius * radius) continue
+    if (g.hp <= 0 || g.dominateTicks > 0 || distanceSquared(g.x, g.y, x, y) > radius * radius) continue
     if (only && !only(g.x, g.y)) continue
     if (sight && !hasSight(room, state.hero.x, state.hero.y, g.x, g.y)) continue
     damageGuardian(state, g, damage, skillPercent)
@@ -101,7 +112,7 @@ export function damageGuardiansAround(
 // Un gardien vivant à portée (et en vue du héros si `sight`) ?
 export function anyGuardianAround(room: Room, state: RaidState, x: number, y: number, radius: number, sight: boolean): boolean {
   return state.guardians.some(
-    (g) => g.hp > 0 && distanceSquared(g.x, g.y, x, y) <= radius * radius && (!sight || hasSight(room, state.hero.x, state.hero.y, g.x, g.y)),
+    (g) => g.hp > 0 && g.dominateTicks === 0 && distanceSquared(g.x, g.y, x, y) <= radius * radius && (!sight || hasSight(room, state.hero.x, state.hero.y, g.x, g.y)),
   )
 }
 
@@ -111,7 +122,7 @@ export function nearestGuardian(room: Room, state: RaidState, range: number): Gu
   let best: Guardian | null = null
   let bestDistance = range * range + 1
   for (const g of state.guardians) {
-    if (g.hp <= 0) continue
+    if (g.hp <= 0 || g.dominateTicks > 0) continue
     const d = distanceSquared(g.x, g.y, hero.x, hero.y)
     if (d < bestDistance && hasSight(room, hero.x, hero.y, g.x, g.y)) {
       best = g
@@ -201,7 +212,7 @@ export function updateGuardians(room: Room, state: RaidState): void {
   const field = (): number[] => (cachedField ??= chaseField(room, state))
 
   for (const g of state.guardians) {
-    if (g.hp <= 0) continue
+    if (g.hp <= 0 || g.dominateTicks > 0) continue
     const def = GUARDIANS[g.kind]
     if (g.cooldown > 0) g.cooldown--
     ejectFromGates(room, state, g, def.half)
@@ -265,6 +276,7 @@ export function updateGuardians(room: Room, state: RaidState): void {
         ticks: PROJECTILE_TICKS,
         damage: def.damage,
         affinity: def.affinity,
+        from: state.guardians.indexOf(g),
       })
     }
     g.cooldown = def.cooldown
@@ -281,6 +293,13 @@ export function updateGuardians(room: Room, state: RaidState): void {
     p.ticks--
     if (isSolid(room, state, Math.floor(p.x / UNIT), Math.floor(p.y / UNIT))) return false
     if (boxesOverlap(p.x, p.y, PROJECTILE_HALF, hero.x, hero.y, heroHalf)) {
+      // Dans un sanctuaire protecteur, les projectiles s'éteignent ; la barrière « miroir » les renvoie à leur tireur.
+      if (state.zones.some((z) => z.shield && z.ticks > 0 && distanceSquared(z.x, z.y, hero.x, hero.y) <= z.radius * z.radius)) return false
+      if (hero.barrier > 0 && extraOf(state.def, 'barrierReflect') > 0) {
+        const shooter = state.guardians[p.from]
+        if (shooter && shooter.hp > 0) damageGuardian(state, shooter, 2)
+        return false
+      }
       // Une garde ou une roulade fait perdre le projectile sans dégât.
       if (hero.invulnTicks === 0) {
         hurtHero(state, scaleDamage(p.damage, matchup(p.affinity, heroAffinity)))

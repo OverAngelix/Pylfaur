@@ -48,6 +48,24 @@ export const IMPLEMENTED_EXTRAS: ReadonlySet<string> = new Set([
   'guardRoot', 'guardWave',
   // Territoire divin.
   'allyPercent',
+  // Boule de feu.
+  'fireZone', 'fireBurn', 'fireVsSlowed', 'fireBurst',
+  // Nova de givre.
+  'novaFreeze', 'novaChill', 'novaField',
+  // Chaîne d'éclair.
+  'chainStun', 'chainAll', 'chainBurn', 'chainKeep', 'chainEndless',
+  // Flash.
+  'blinkDamage', 'blinkWalls', 'blinkDecoy',
+  // Faille.
+  'riftStun', 'riftSlow', 'riftDamage', 'riftRoot', 'riftAll', 'riftFire',
+  // Emprise.
+  'dominateBlast', 'dominateHp', 'dominateDamage', 'dominateAura', 'dominateKamikaze',
+  // Barrière.
+  'barrierReflect', 'barrierSpeed', 'barrierBlast', 'barrierHeal', 'barrierAuto', 'barrierLock',
+  // Sanctuaire.
+  'sanctuaryRate', 'sanctuaryFollow', 'sanctuaryShield', 'sanctuaryDamage', 'sanctuarySlow',
+  // Brise-temps (le « stunnedVuln » est partagé avec l'archer et l'épéiste).
+  'timeRate',
 ])
 
 // Durée de la vitesse gagnée après une compétence : 2 s.

@@ -50,6 +50,8 @@ export const BUFF_KEYS = [
   'boom', 'savedOnce', 'autoUsed', 'whirlCount',
   // Reflet : ticks restants ; prochaine attaque : dégâts en plus.
   'mirrorTicks', 'nextHit',
+  // Brise-temps : ticks restants, recharge en plus (%), cumul ; Barrière qui se reforme : ticks d'attente.
+  'timeTicks', 'timeRate', 'timeAcc', 'barrierWait',
   // Garde : ticks avant l'onde de fin.
   'guardWave',
 ] as const
@@ -135,6 +137,9 @@ export interface Hero {
   shotToX: number
   shotToY: number
   buffs: HeroBuffs
+  // Dernière chaîne d'éclairs (rendu seulement, hors empreinte) : positions x, y à la suite, et tick.
+  fxPath: number[]
+  fxPathTick: number
 }
 
 export interface Barricade extends Cell {
@@ -173,6 +178,10 @@ export interface Guardian {
   burnTenths: number
   // Derniers coup reçu et coup donné (rendu seulement, hors empreinte).
   hitTick: number
+  // Emprise : ticks restants sous le contrôle du héros, dégâts de l'explosion finale (points, 0 = aucune), dégâts en plus (%).
+  dominateTicks: number
+  dominateBlast: number
+  dominatePower: number
   actTick: number
 }
 
@@ -199,6 +208,9 @@ export interface Zone {
   trap: boolean
   // Pièges reliés : quand l'un d'eux se déclenche, tous les autres se déclenchent aussi.
   net: boolean
+  // Sanctuaire : la zone suit le héros ; elle le protège des projectiles. Absents = non.
+  follow?: boolean
+  shield?: boolean
 }
 
 // Projectile d'un gardien archer : avance en ligne droite jusqu'à toucher le héros, un mur ou la fin de sa course.
@@ -211,6 +223,8 @@ export interface Projectile {
   damage: number
   // Affinité du tireur : le triangle s'applique aux projectiles comme aux coups.
   affinity: Affinity
+  // Rang du gardien qui l'a tiré (-1 : aucun) : la Barrière peut le lui renvoyer. Absent de l'empreinte.
+  from: number
 }
 
 export interface RaidState {

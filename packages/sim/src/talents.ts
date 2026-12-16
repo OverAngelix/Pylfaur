@@ -42,7 +42,7 @@ export type TalentTag = 'cd' | 'dmg' | 'rad' | 'dur' | 'hp' | 'spd' | 'heal' | '
 
 // Caractéristiques du héros (en pourcentage) : vie maximale, vitesse, dégâts sur les gardiens, recharge de toutes ses compétences, dégâts reçus,
 // portée (de son attaque et de ses compétences à distance).
-export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range' | 'solo' | 'heal' | 'survive' | 'zone'
+export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range' | 'solo' | 'heal' | 'survive' | 'zone' | 'span' | 'status'
 // Ce qu'un nœud change dans la compétence équipée. Les distances et rayons sont en unités (1 000 = 1 case), les durées en ticks.
 export type SkillParam = 'cooldown' | 'damage' | 'radius' | 'range' | 'distance' | 'duration' | 'invuln' | 'root' | 'absorb' | 'count' | 'heal' | 'extra'
 
@@ -153,15 +153,16 @@ export function skillModApplies(effect: SkillEffect, mod: { param: SkillParam; k
   switch (mod.param) {
     case 'cooldown': return true
     case 'damage':
-      return ['sweep', 'volley', 'fireball', 'backshot', 'thunder', 'huntertrap', 'poison', 'quake', 'deathblow'].includes(effect.type)
-    case 'radius': return effect.type === 'sweep' || effect.type === 'fireball' || effect.type === 'disarm' || effect.type === 'thunder' || effect.type === 'quake'
-    case 'range': return effect.type === 'volley' || effect.type === 'fireball' || effect.type === 'backshot' || effect.type === 'poison' || effect.type === 'deathblow'
+      return ['sweep', 'volley', 'fireball', 'backshot', 'thunder', 'huntertrap', 'poison', 'quake', 'deathblow', 'nova', 'chain'].includes(effect.type)
+    case 'radius': return effect.type === 'sweep' || effect.type === 'fireball' || effect.type === 'disarm' || effect.type === 'thunder' || effect.type === 'quake' ||
+      ['nova', 'chain', 'rift', 'sanctuary', 'timebreak'].includes(effect.type)
+    case 'range': return effect.type === 'volley' || effect.type === 'fireball' || effect.type === 'backshot' || effect.type === 'poison' || effect.type === 'deathblow' || effect.type === 'chain'
     case 'distance': return effect.type === 'blink' || effect.type === 'dash' || effect.type === 'backshot'
-    case 'duration': return ['guard', 'disarm', 'barrier', 'camouflage', 'huntertrap', 'poison', 'quake', 'bloodlust', 'fury', 'summon'].includes(effect.type)
+    case 'duration': return ['guard', 'disarm', 'barrier', 'camouflage', 'huntertrap', 'poison', 'quake', 'bloodlust', 'fury', 'summon', 'nova', 'rift', 'sanctuary', 'timebreak', 'dominate'].includes(effect.type)
     case 'invuln': return effect.type === 'dash' && effect.invuln > 0
     case 'root': return effect.type === 'volley' || effect.type === 'bind' || effect.type === 'deathblow'
     case 'absorb': return effect.type === 'barrier'
-    case 'count': return effect.type === 'bind' || effect.type === 'huntertrap' || effect.type === 'poison' || effect.type === 'summon'
+    case 'count': return effect.type === 'bind' || effect.type === 'huntertrap' || effect.type === 'poison' || effect.type === 'summon' || effect.type === 'chain' || effect.type === 'dominate'
     case 'heal': return effect.type === 'heal' || effect.type === 'bloodlust'
     case 'extra': return mod.key !== undefined && IMPLEMENTED_EXTRAS.has(mod.key)
   }
@@ -378,6 +379,8 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
   let healPercent = 0
   let surviveOnce = false
   let zonePercent = 0
+  let spanPercent = 0
+  let statusPercent = 0
   for (const node of nodes) {
     for (const mod of node.mods) {
       if (mod.type !== 'hero') continue
@@ -390,6 +393,8 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
       else if (mod.stat === 'heal') healPercent += mod.percent
       else if (mod.stat === 'survive') surviveOnce = true
       else if (mod.stat === 'zone') zonePercent += mod.percent
+      else if (mod.stat === 'span') spanPercent += mod.percent
+      else if (mod.stat === 'status') statusPercent += mod.percent
       else rangePercent += mod.percent
     }
   }
@@ -404,11 +409,17 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
     if (rangePercent !== 0 && 'range' in skill.effect) skill = applySkillMod(skill, { param: 'range', percent: rangePercent })
     // « Zone des sorts » : le rayon des compétences de zone.
     if (zonePercent !== 0 && 'radius' in skill.effect) skill = applySkillMod(skill, { param: 'radius', percent: zonePercent })
+    // Les zones et barrières durent plus longtemps ; les statuts posés (ralentissement, étourdissement…) aussi.
+    if (spanPercent !== 0 && ['rift', 'sanctuary', 'barrier', 'timebreak'].includes(skill.effect.type)) skill = applySkillMod(skill, { param: 'duration', percent: spanPercent })
+    if (statusPercent !== 0) {
+      if (['nova', 'quake', 'timebreak', 'poison'].includes(skill.effect.type)) skill = applySkillMod(skill, { param: 'duration', percent: statusPercent })
+      else if (skill.effect.type === 'bind') skill = applySkillMod(skill, { param: 'root', percent: statusPercent })
+    }
     return skill
   }) as unknown as HeroDef['skills']
 
   const attack = rangePercent !== 0 ? { ...base.attack, range: scaleSkill(base.attack.range, rangePercent) } : base.attack
-  return { ...base, maxHp, speed, damagePercent, attack, skills, ...(damageTaken !== 0 ? { damageTakenPercent: damageTaken } : {}), ...(solo !== 0 ? { soloPercent: solo } : {}), ...(healPercent !== 0 ? { healPercent } : {}), ...(surviveOnce ? { surviveOnce } : {}) }
+  return { ...base, maxHp, speed, damagePercent, attack, skills, ...(damageTaken !== 0 ? { damageTakenPercent: damageTaken } : {}), ...(solo !== 0 ? { soloPercent: solo } : {}), ...(healPercent !== 0 ? { healPercent } : {}), ...(surviveOnce ? { surviveOnce } : {}), ...(spanPercent !== 0 ? { spanPercent } : {}), ...(statusPercent !== 0 ? { statusPercent } : {}) }
 }
 
 // Le héros de base sans talent : ce que jouaient tous les raids avant les builds.
