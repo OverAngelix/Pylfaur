@@ -50,6 +50,19 @@ Nœuds dont le sens a été **adapté** pour correspondre au jeu :
 
 `tests/sim/sword-skills.test.ts` (44 tests : catalogue, arbre atteignable, chaque compétence et ses principaux bonus, survie, rejeux identiques) et `tests/client/sword-effects.test.ts`.
 
+## Équilibrage
+
+Les robots d'équilibrage jouent maintenant les 12 nouvelles compétences d'après leur effet équipé (`bots.ts`) ; trois builds types par classe (`archetypes.ts`), à trois niveaux de héros (10, 25, 50) ; `npm run balance -- --builds`. Résultats (10 graines) :
+
+| Build | Niveau | Points | Combat | Rush | Durs |
+|---|---|---|---|---|---|
+| épéiste sans build | 1 | 0 | 86 % | 21 % | 0 % |
+| Bretteur (frappe fatale, soif de sang, fureur) | 10 / 25 / 50 | 39 / 100 / 145 | 93 / 100 / 100 % | 21 % | 0 / 67 / 100 % |
+| Rempart (séisme, second souffle, territoire divin) | 10 / 25 / 50 | 39 / 100 / 136 | 100 / 100 / 100 % | 21 % | 0 / 67 / 100 % |
+| Classique (tourbillon, garde, charge améliorés) | 10 / 25 / 50 | 40 / 99 / 99 | 94 / 100 / 100 % | 21 % | 0 / 67 / 67 % |
+
+**À retenir** : l'épéiste franchit le palier des châteaux durs vers le niveau 25 de héros, l'archer vers le 50. Le build « Classique » (aucune nouvelle compétence) fait le même score que les deux autres : l'écart vient du kit de base et des bonus généraux, face à des gardiens immobiles que les robots n'esquivent pas, pas des nouvelles compétences. Rien n'a été retouché ; c'est à régler à la main à l'étape 7. Bornes verrouillées dans `tests/sim/class-balance.test.ts`.
+
 ## À valider par l'utilisateur
 
 - [ ] Les six compétences à la main (règles, valeurs, sensations)
