@@ -20,8 +20,12 @@ const TURN_RATE = 14
 const HURT_GLOW = new Color(0xff2a1a)
 
 export const HERO_CLIPS = ['idle', 'run', 'attack', 'skill1', 'skill2', 'skill3', 'hurt', 'death', 'victory'] as const
-export type HeroClip = (typeof HERO_CLIPS)[number]
+// Un geste propre à chaque compétence à débloquer de l'archer, nommé comme elle ; les autres compétences jouent le clip de leur emplacement.
+export const SKILL_CLIPS = ['retreat', 'camouflage', 'bind', 'thunder', 'huntertrap', 'poison'] as const
+export type SkillClip = (typeof SKILL_CLIPS)[number]
+export type HeroClip = (typeof HERO_CLIPS)[number] | SkillClip
 type ActionClip = 'attack' | 'skill1' | 'skill2' | 'skill3' | 'hurt'
+const isSkillClip = (id: string): id is SkillClip => (SKILL_CLIPS as readonly string[]).includes(id)
 
 // Passages joués d'un clip : [début, fin] dans le clip (secondes), et leur durée à l'écran. Les clips des bibliothèques
 // sont plus longs que les gestes du jeu (une attaque de l'épéiste se recharge en 0,4 s, son clip dure 1,5 s).
@@ -68,6 +72,22 @@ const TIMINGS: Readonly<Record<HeroId, Readonly<Record<ActionClip, ActionTiming>
   },
 }
 
+// Les gestes des compétences à débloquer. Ceux qui tirent démarrent près de la corde tendue : la flèche part presque aussitôt après l'appui.
+const SKILL_TIMINGS: Readonly<Record<SkillClip, ActionTiming>> = {
+  // Tir, puis bond en arrière sur la pointe des pieds.
+  retreat: { segments: [[0.1, 0.87, 0.6]], upper: false },
+  // Accroupi sous la capuche, puis relevé.
+  camouflage: { segments: [[0, 1, 0.7]], upper: false },
+  // Tir sec, l'arc s'abaisse.
+  bind: { segments: [[0.1, 0.57, 0.4]], upper: true },
+  // Longue visée déjà tendue, décoche (0,6 s dans le clip) et buste rejeté en arrière.
+  thunder: { segments: [[0.45, 1.4, 0.9]], upper: true },
+  // Penché vers le sol, puis le relevé.
+  huntertrap: { segments: [[0, 1, 0.45], [2, 2.77, 0.35]], upper: true },
+  // Trois tirs en éventail.
+  poison: { segments: [[0.1, 0.93, 0.7]], upper: true },
+}
+
 const totalSeconds = (timing: ActionTiming) => timing.segments.reduce((sum, [, , seconds]) => sum + seconds, 0)
 
 // Instant du clip à montrer `age` secondes après le début de l'action.
@@ -84,6 +104,8 @@ export function clipTime(timing: ActionTiming, age: number): number {
 export type BodyPart = 'full' | 'upper' | 'lower'
 export interface HeroLayer {
   clip: HeroClip
+  // Clip à jouer si le modèle n'a pas celui-ci (un modèle d'avant les gestes des compétences).
+  fallback?: HeroClip
   part: BodyPart
   // Instant imposé dans le clip (actions), ou absent pour une boucle qui avance avec le temps.
   time?: number
@@ -92,10 +114,15 @@ export interface HeroLayer {
 }
 
 interface ActiveAction {
-  clip: ActionClip
+  clip: ActionClip | SkillClip
+  // Le clip de l'emplacement, quand la compétence a son propre geste.
+  fallback?: ActionClip
   start: number
   age: number
 }
+
+// Emplacement de la compétence jouée (NaN pour une attaque ou un coup reçu) : celui du clip, ou de son clip de secours quand elle a son propre geste.
+const actionSlot = (action: ActiveAction): number => Number((action.fallback ?? action.clip).slice(5))
 
 // Action en cours d'après l'état de la simulation : compétence, sinon attaque, sinon coup reçu. `alpha` est la fraction
 // du tick suivant déjà écoulée (le rendu est entre deux ticks).
@@ -105,9 +132,13 @@ export function currentAction(state: RaidState, alpha = 0): ActiveAction | null 
   // Après le tick où elle a lieu, la simulation a déjà avancé d'un tick.
   const since = (tick: number) => (state.tick - 1 - tick + alpha) / TICK_RATE
   if (hero.fxSkill > 0 && hero.fxTick >= 0) {
-    const clip = `skill${hero.fxSkill}` as ActionClip
+    const slot = `skill${hero.fxSkill}` as ActionClip
+    const id = state.def.skills[hero.fxSkill - 1]?.id
+    const own = id !== undefined && isSkillClip(id) ? id : null
     const age = since(hero.fxTick)
-    if (age >= 0 && age < totalSeconds(timings[clip])) return { clip, start: hero.fxTick, age }
+    if (age >= 0 && age < totalSeconds(own ? SKILL_TIMINGS[own] : timings[slot])) {
+      return own ? { clip: own, fallback: slot, start: hero.fxTick, age } : { clip: slot, start: hero.fxTick, age }
+    }
   }
   const cooldown = state.def.attack.cooldown
   if (hero.attackCooldown > 0) {
@@ -129,8 +160,8 @@ export function heroLayers(state: RaidState, moving: boolean, alpha = 0): HeroLa
   const running = moving && state.status === 'running'
   const action = state.status === 'running' ? currentAction(state, alpha) : null
   if (action) {
-    const timing = TIMINGS[state.heroId][action.clip]
-    const layer = { clip: action.clip, time: clipTime(timing, action.age), start: action.start }
+    const timing = isSkillClip(action.clip) ? SKILL_TIMINGS[action.clip] : TIMINGS[state.heroId][action.clip]
+    const layer = { clip: action.clip, time: clipTime(timing, action.age), start: action.start, ...(action.fallback ? { fallback: action.fallback } : {}) }
     if (running && timing.upper) return [{ clip: 'run', part: 'lower' }, { ...layer, part: 'upper' }]
     return [{ ...layer, part: 'full' }]
   }
@@ -144,7 +175,7 @@ export function heroClip(state: RaidState, moving: boolean): HeroClip {
 // Éclair en cours, avant la disparition : la mage est encore dessinée à son point de départ.
 export function blinkOrigin(state: RaidState, alpha = 0): { x: number; y: number } | null {
   const action = currentAction(state, alpha)
-  if (!action || state.def.skills[Number(action.clip.slice(5)) - 1]?.effect.type !== 'blink') return null
+  if (!action || state.def.skills[actionSlot(action) - 1]?.effect.type !== 'blink') return null
   // La simulation note le point de départ de l'éclair comme point de l'effet.
   return action.age < BLINK_VANISH_SECONDS ? { x: state.hero.fxX, y: state.hero.fxY } : null
 }
@@ -160,7 +191,7 @@ export function heroFacing(state: RaidState, alpha = 0): number | null {
   if (action?.clip === 'attack' && hero.shotTick === action.start && state.heroId !== 'sword') {
     return facingAngle(hero.shotToX - hero.shotFromX, hero.shotToY - hero.shotFromY)
   }
-  const skill = action && action.clip !== 'attack' && action.clip !== 'hurt' ? state.def.skills[Number(action.clip.slice(5)) - 1] : undefined
+  const skill = action && action.clip !== 'attack' && action.clip !== 'hurt' ? state.def.skills[actionSlot(action) - 1] : undefined
   if (skill?.effect.type === 'fireball') return facingAngle(hero.fxX - hero.fxFromX, hero.fxY - hero.fxFromY)
   return hero.faceX !== 0 || hero.faceY !== 0 ? facingAngle(hero.faceX, hero.faceY) : null
 }
@@ -276,7 +307,7 @@ export class HeroView {
     const key = `${base}:${copy}`
     let action = this.actions.get(key)
     if (!action) {
-      const clip = this.clips.get(layer.clip)
+      const clip = this.clips.get(layer.clip) ?? (layer.fallback ? this.clips.get(layer.fallback) : undefined)
       if (!clip) return null
       // Chaque exemplaire a son propre clip : le mélangeur garde une seule action par clip.
       action = this.mixer.clipAction(partOf(clip, layer.part, this.upper).clone())

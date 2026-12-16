@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import type { HeroId } from '@pylfaur/sim'
-import { HERO_INFO } from '../hero-info.ts'
+import { HERO_INFO, skillInfo } from '../hero-info.ts'
 import { GROUPS, MODELS, OBJECTS, STYLES, findModel, isCharacter } from './model-catalog.ts'
 import type { ModelEntry } from './model-catalog.ts'
 import { parseModelPath } from './model-route.ts'
@@ -10,7 +10,7 @@ import { ModelViewer, renderThumbnails } from './model-viewer.ts'
 import type { ModelInfo, ViewName } from './model-viewer.ts'
 
 const CLIP_LABELS: Record<string, string> = { open: 'Ouverture', warning: 'Alerte', active: 'Déclenchement', idle: 'Ambiance' }
-const HERO_CLIPS = ['idle', 'run', 'move', 'attack', 'skill1', 'skill2', 'skill3', 'hurt', 'death', 'victory']
+const HERO_CLIPS = ['idle', 'run', 'move', 'attack', 'skill1', 'skill2', 'skill3', 'retreat', 'camouflage', 'bind', 'thunder', 'huntertrap', 'poison', 'hurt', 'death', 'victory']
 const CHARACTER_LABELS: Record<string, string> = {
   idle: 'Attente', run: 'Course', move: 'Marche', attack: 'Attaque', hurt: 'Touché', death: 'Mort', victory: 'Victoire',
 }
@@ -39,7 +39,9 @@ function clipLabel(clip: string): string {
   if (skill && entry.value!.object.group === 'hero') {
     return HERO_INFO[entry.value!.object.id.slice('hero-'.length) as HeroId].skills[Number(skill[1]) - 1]!.name
   }
-  return CHARACTER_LABELS[clip] ?? clip
+  // Un geste de compétence à débloquer porte le nom de sa compétence.
+  const unlocked = skillInfo(entry.value!.object.id.slice('hero-'.length) as HeroId, clip)
+  return CHARACTER_LABELS[clip] ?? unlocked?.name ?? clip
 }
 const pressed = (clip: string) => (isHero.value ? current.value === clip : !stopped.value.has(clip))
 let shown: ModelEntry | undefined

@@ -209,6 +209,93 @@ const skill = (n: number) => (state: RaidState) => {
   state.hero.fxTick = 99
 }
 
+// Un archer qui équipe cette compétence à débloquer, juste après l'avoir lancée.
+const unlocked = (slot: 0 | 1 | 2, option: number) => {
+  const slots: [number, number, number] = [0, 0, 0]
+  slots[slot] = option
+  const state = createRaid(room, 1, 'archer', { slots, talents: [] })
+  state.tick = 101
+  state.hero.fxSkill = slot + 1
+  state.hero.fxTick = 99
+  return state
+}
+
+describe('gestes des compétences de l’archer', () => {
+  test.each([
+    ['retreat', 0, 1], ['camouflage', 0, 2], ['bind', 1, 1], ['thunder', 1, 2], ['huntertrap', 2, 1], ['poison', 2, 2],
+  ] as const)('%s a son propre clip, avec celui de son emplacement en secours', (id, slot, option) => {
+    const action = currentAction(unlocked(slot, option))!
+    expect(action.clip).toBe(id)
+    expect(action.fallback).toBe(`skill${slot + 1}`)
+    expect(models.archer.clips.map((c) => c.name)).toContain(id)
+  })
+
+  test('les compétences de base gardent le clip de leur emplacement, sans secours', () => {
+    for (const slot of [0, 1, 2] as const) {
+      const action = currentAction(unlocked(slot, 0))!
+      expect(action.clip).toBe(`skill${slot + 1}`)
+      expect(action.fallback).toBeUndefined()
+    }
+  })
+
+  test('les couches portent le secours ; en courant, seul le haut du corps joue les gestes qui s’y prêtent', () => {
+    const still = heroLayers(unlocked(0, 1), false)
+    expect(still).toHaveLength(1)
+    expect(still[0]).toMatchObject({ clip: 'retreat', fallback: 'skill1', part: 'full' })
+    // Un tir se joue sur le haut du corps ; un bond ou un accroupissement prend tout le corps.
+    expect(heroLayers(unlocked(1, 1), true).map((l) => [l.clip, l.part])).toEqual([['run', 'lower'], ['bind', 'upper']])
+    expect(heroLayers(unlocked(0, 2), true).map((l) => [l.clip, l.part])).toEqual([['camouflage', 'full']])
+  })
+
+  test('la décoche de la foudre tombe juste après l’appui', () => {
+    const state = unlocked(1, 2)
+    const layers = heroLayers(state, false)
+    // Au début du geste, le clip est déjà près de la corde tendue (0,45 s) : la flèche part presque aussitôt.
+    expect(layers[0]!.time).toBeCloseTo(0.45, 1)
+  })
+
+  test('le geste prend fin : retour à l’attente après sa durée', () => {
+    const state = unlocked(2, 1)
+    state.tick = 99 + 1 + 60
+    expect(currentAction(state)).toBeNull()
+  })
+
+  test('un modèle d’avant les gestes joue le clip de l’emplacement à la place', () => {
+    const model = instantiateHero(models.archer)
+    const old = { ...model, clips: model.clips.filter((c) => !['retreat', 'camouflage', 'bind', 'thunder', 'huntertrap', 'poison'].includes(c.name)) }
+    const view = new HeroView(buildRoomScene(room, 'archer').hero, old)
+    view.update(unlocked(0, 1), still(unlocked(0, 1)), 0.016)
+    expect(view.shown[0]).toMatchObject({ clip: 'retreat', fallback: 'skill1' })
+    // Rien ne plante, et une action est bien jouée (le clip de secours).
+    expect(() => view.update(unlocked(0, 1), still(unlocked(0, 1)), 0.016)).not.toThrow()
+    view.dispose()
+  })
+
+  test('le camouflage rend le héros modélisé translucide, puis plein', () => {
+    const view = new HeroView(buildRoomScene(room, 'archer').hero, instantiateHero(models.archer))
+    const opacities = () => {
+      const found: number[] = []
+      view.body.traverse((o) => {
+        if ((o as Mesh).isMesh) {
+          const material = (o as Mesh).material as MeshLambertMaterial
+          if (material.isMeshLambertMaterial && !material.name.startsWith('glow:')) found.push(material.opacity)
+        }
+      })
+      return found
+    }
+    const state = createRaid(room, 1, 'archer')
+    view.update(state, still(state), 0.016)
+    expect(opacities().every((o) => o === 1)).toBe(true)
+    state.hero.camoTicks = 40
+    view.update(state, still(state), 0.016)
+    expect(opacities().every((o) => o < 0.5)).toBe(true)
+    state.hero.camoTicks = 0
+    view.update(state, still(state), 0.016)
+    expect(opacities().every((o) => o === 1)).toBe(true)
+    view.dispose()
+  })
+})
+
 describe('attaques et compétences', () => {
   test('l’attaque se joue pendant sa recharge, sur tout le corps à l’arrêt, sur le haut du corps en courant', () => {
     const cooldown = HEROES.sword.attack.cooldown
