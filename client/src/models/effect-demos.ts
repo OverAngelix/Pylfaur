@@ -67,7 +67,7 @@ export const EFFECT_DEMOS: readonly EffectDemo[] = [
   { id: 'huntertrap', label: 'Piège de chasseur', group: 'Archer', hero: 'archer', build: equip(2, 1), rows: hall('....5'), shows: 'huntertrap', seconds: 4.5, play: skill(3) },
   { id: 'poison', label: 'Flèche de poison', group: 'Archer', hero: 'archer', build: equip(2, 2), rows: hall('..5', '.5', '.5'), shows: 'poison', seconds: 4.5, play: skill(3) },
   { id: 'frostnova', label: 'Nova de givre', group: 'Mage', hero: 'mage', build: equip(0, 1), rows: hall('..1', '.1', '.1'), shows: 'frostnova', seconds: 3, play: skill(1) },
-  { id: 'chainlightning', label: 'Chaîne d’éclair', group: 'Mage', hero: 'mage', build: equip(0, 2), rows: hall('..1.1.1'), shows: 'chainlightning', seconds: 2.5, play: skill(1) },
+  { id: 'chainlightning', label: 'Chaîne d’éclair', group: 'Mage', hero: 'mage', build: equip(0, 2), rows: hall('', '.1...1.', '...1...'), shows: 'chainlightning', seconds: 2.5, play: skill(1) },
   { id: 'rift', label: 'Faille', group: 'Mage', hero: 'mage', build: equip(1, 1), rows: hall('...1', '...1', '..1'), shows: 'rift', seconds: 3, play: skill(2) },
   { id: 'dominate', label: 'Emprise', group: 'Mage', hero: 'mage', build: equip(1, 2), rows: hall('..1.1'), shows: 'dominate', seconds: 5, play: skill(2) },
   { id: 'sanctuary', label: 'Sanctuaire', group: 'Mage', hero: 'mage', build: equip(2, 1), rows: hall('...1'), shows: 'sanctuary', seconds: 5, play: skill(3), setup: (state) => void (state.hero.hp = 60) },
