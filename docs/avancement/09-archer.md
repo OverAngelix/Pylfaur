@@ -22,7 +22,7 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 | 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné, brûlé) et zones au sol | Terminé (validé) |
 | 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Terminé (validé en raid) |
 | 4d | Notables et clés de voûte de l'archer (comportements propres) | Terminé (validé) |
-| 4e | Client et rendu : icônes, textes, barre de compétences par compétence équipée, effets, sons, statuts visibles, animations | À faire |
+| 4e | Client et rendu, en trois temps : **4e-1** sélecteur de compétences, icônes, filtres de l'arbre ; **4e-2** effets visuels, statuts et zones visibles, sons ; **4e-3** nouveaux gestes (animations) | 4e-1 faite, à valider |
 | 4f | Équilibrage de l'archer (`npm run balance`) | À faire |
 
 Validation prévue après 4a, 4c et 4e.
@@ -89,3 +89,13 @@ Points d'attention : plusieurs de ces nœuds sont forts (Tempête, Jugement, Tir
 - [x] Serveur : `POST /api/heroes/:hero/refund` `{ id }`, dans une transaction (or débité une seule fois si deux demandes arrivent ensemble) ; 409 si d'autres talents en dépendent (`needed`), si le talent n'est pas acquis ou s'il manque de l'or.
 - [x] Écran : bouton « Rembourser · N or » sur un nœud acquis, bloqué avec sa raison (« Rembourse d'abord les talents qui en dépendent », « Il te manque N or »).
 - [x] Tests : règle (feuille, chaîne remboursée de bout en bout, échelle entre bras, refus, compétence équipée), route serveur (or, dépendances, concurrence), appel client et écran.
+
+## 4e-1 · Sélecteur de compétences, icônes, filtres de l'arbre
+
+- [x] **« Mon héros »** : chaque carte montre les compétences **équipées** (nom, recharge, description) et trois boutons d'emplacement « N · Changer » sous la carte. Toucher un emplacement ouvre une fenêtre avec les trois compétences de l'emplacement : équipée (cochée), **Équiper** si elle est débloquée, **À débloquer dans l'arbre** (renvoie à l'arbre de ce héros), ou **Bientôt** pour une compétence qui n'existe pas encore (épéiste, mage ; le nom vient du nœud de l'arbre). Équiper ne passe plus par l'arbre ; ça marche pour n'importe quel héros, pas seulement le choisi.
+- [x] **Six icônes** pour les compétences de l'archer (repli, camouflage, flèche entravante, colère de foudre, piège de chasseur, flèche de poison), dessinées dans le style des autres (segments droits, pas de cercle), utilisées par la barre de compétences du raid, « Mon héros » et le choix.
+- [x] **Filtres « Allumer »** dans l'arbre : un bouton par compétence (neuf) et un pour les bonus généraux ; un appui éteint tout le reste (un second rallume), sur téléphone la rangée défile de côté.
+- [x] Tests : emplacements, fenêtre de choix et chacun de ses états, équipement, renvoi vers l'arbre, filtres.
+- [ ] Validation par l'utilisateur
+
+Reste de 4e : **4e-2** effets visuels des six compétences (éclat propre à chacune, flèche en ligne de la foudre, disque des zones et des pièges posés, brume du camouflage), statuts visibles sur les gardiens (teinte et petite icône : étourdi, immobilisé, ralenti, empoisonné, brûlé), six sons ; **4e-3** nouveaux gestes de l'archer (`hero_archer.py`) jugés dans `/model` avant d'être branchés.
