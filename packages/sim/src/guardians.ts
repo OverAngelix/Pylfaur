@@ -47,6 +47,11 @@ export function hurtHero(state: RaidState, amount: number): void {
     remaining -= absorbed
   }
   hero.hp = Math.max(0, hero.hp - remaining)
+  // « Acharnement » : une fois par raid, un coup mortel laisse le héros à 1 PV.
+  if (hero.hp === 0 && state.def.surviveOnce && hero.buffs.savedOnce === 0) {
+    hero.buffs.savedOnce = 1
+    hero.hp = 1
+  }
 }
 
 // Un gardien-bouclier vivant occupe-t-il cette boîte ? Le héros ne peut pas le traverser.
@@ -62,7 +67,9 @@ export function damageGuardian(state: RaidState, g: Guardian, damage: number, sk
   const weak = (g.rootTicks > 0 ? extraOf(state.def, 'rootedVuln') : 0) + (g.stunTicks > 0 ? extraOf(state.def, 'stunnedVuln') : 0)
   // Chasseur solitaire : plus de dégâts quand un seul gardien est en vue, moins sinon.
   const solo = state.def.soloPercent ? (state.hero.seen === 1 ? state.def.soloPercent : -Math.trunc(state.def.soloPercent / 2)) : 0
-  const percent = state.def.damagePercent + skillPercent + weak + solo
+  // Territoire divin : tant que le sbire est là, le héros frappe plus fort.
+  const buddy = state.allies.length > 0 ? extraOf(state.def, 'allyBuff') : 0
+  const percent = state.def.damagePercent + skillPercent + weak + solo + buddy
   let tenths = damage * DAMAGE_TENTHS
   if (percent !== 0) {
     const total = tenths * percent + state.hero.damageCarry
@@ -234,7 +241,17 @@ export function updateGuardians(room: Room, state: RaidState): void {
     }
     if (g.cooldown > 0) continue
     if (def.role === 'melee') {
-      if (hero.invulnTicks > 0) continue
+      if (hero.invulnTicks > 0) {
+        // Riposte : pendant la garde, une part du coup est renvoyée à celui qui frappe.
+        const riposte = hero.invulnFromSkill ? extraOf(state.def, 'riposte') : 0
+        if (riposte > 0) {
+          g.hp = Math.max(0, g.hp - Math.max(1, Math.trunc((def.damage * riposte) / 100)))
+          g.hitTick = state.tick
+          g.cooldown = def.cooldown
+          g.actTick = state.tick
+        }
+        continue
+      }
       hurtHero(state, scaleDamage(def.damage, matchup(def.affinity, heroAffinity)))
       hero.invulnTicks = TRAP_INVULN_TICKS
       hero.invulnFromSkill = false

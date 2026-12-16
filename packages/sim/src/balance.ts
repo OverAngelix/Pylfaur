@@ -115,6 +115,9 @@ function fillBuild(hero: HeroId, level: number, from: HeroBuild): HeroBuild {
   }
 }
 
+// Les nœuds à acheter depuis le centre pour atteindre un nœud (pour fabriquer un build de test ou d'essai) ; vide s'il est inatteignable.
+export const pathTo = (hero: HeroId, goal: string): string[] => shortestPath(hero, new Set(TALENT_ROOTS), goal) ?? []
+
 // Les nœuds à acheter, dans l'ordre, pour atteindre l'objectif depuis ce qu'on possède déjà ; null s'il est inatteignable.
 function shortestPath(hero: HeroId, owned: ReadonlySet<string>, goal: string): string[] | null {
   if (owned.has(goal)) return []

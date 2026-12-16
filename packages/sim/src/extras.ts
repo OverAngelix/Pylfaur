@@ -26,6 +26,28 @@ export const IMPLEMENTED_EXTRAS: ReadonlySet<string> = new Set([
   'trapStun', 'trapSlow', 'trapRadius', 'trapNet',
   // Désamorçage.
   'turnTraps', 'reprogram', 'disarmRebate',
+  // Tourbillon.
+  'whirlWeak', 'whirlTwice', 'whirlLeech',
+  // Séisme (le « stunnedVuln » est partagé avec l'archer).
+  'quakeEcho', 'quakeCata', 'quakeLine',
+  // Frappe fatale.
+  'blowLow', 'blowRefund', 'blowDouble', 'blowExecute', 'blowPierce',
+  // Garde.
+  'riposte',
+  // Second souffle.
+  'healBarrier', 'healInvuln', 'healOver', 'healSlow', 'autoHeal',
+  // Soif de sang.
+  'lustSpeed', 'lustBarrier', 'lustHalf', 'lustKill', 'lustPain',
+  // Charge.
+  'chargeDamage', 'chargeStun', 'chargeBoom',
+  // Fureur.
+  'furySpeed', 'furyStun', 'furyKill', 'furyThird', 'furyLock', 'furyMove', 'furyPercent',
+  // Territoire divin.
+  'allyBoss', 'allyBlast', 'allySpeed', 'allyHeal', 'allyBuff',
+  // Garde.
+  'guardRoot', 'guardWave',
+  // Territoire divin.
+  'allyPercent',
 ])
 
 // Durée de la vitesse gagnée après une compétence : 2 s.

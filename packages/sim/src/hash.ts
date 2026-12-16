@@ -1,4 +1,5 @@
 import { hasStatus } from './statuses.ts'
+import { BUFF_KEYS } from './types.ts'
 import type { RaidState, RaidStatus } from './types.ts'
 
 const STATUS_CODE: Record<RaidStatus, number> = { running: 0, won: 1, dead: 2, timeout: 3 }
@@ -53,6 +54,17 @@ export function hashState(state: RaidState): number {
       for (const left of hero.chargeLeft) push(left)
       for (const window of hero.chargeWindow) push(window)
       push(hero.volleyLeft)
+    }
+  }
+  // Effets de durée (Soif de sang, Fureur, soin étalé…) et alliés : seulement quand l'un d'eux est actif.
+  if (BUFF_KEYS.some((key) => hero.buffs[key] !== 0)) for (const key of BUFF_KEYS) push(hero.buffs[key])
+  if (state.allies.length > 0) {
+    push(state.allies.length)
+    for (const a of state.allies) {
+      push(a.x)
+      push(a.y)
+      push(a.ticks)
+      push(a.cooldown)
     }
   }
   // Gardiens et projectiles : seulement s'il y en a, pour que les châteaux sans gardien gardent leur empreinte.

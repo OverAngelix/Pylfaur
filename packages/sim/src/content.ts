@@ -51,6 +51,18 @@ export type SkillEffect =
   | { type: 'huntertrap'; count: number; ticks: number; damage: number; slow: number; radius: number }
   // `count` flèches sur les gardiens les plus proches, à portée et en vue : `tenths` dixièmes de vie perdus par seconde pendant `ticks` ticks.
   | { type: 'poison'; count: number; range: number; ticks: number; tenths: number }
+  // Onde de choc autour du héros : `damage` à chaque gardien dans `radius`, étourdi `ticks` ticks.
+  | { type: 'quake'; radius: number; damage: number; ticks: number }
+  // Un coup immense sur le gardien en face : le héros reste planté `root` ticks, puis `damage` tombe.
+  | { type: 'deathblow'; range: number; damage: number; root: number }
+  // Rend `percent` % de la vie maximale.
+  | { type: 'heal'; percent: number }
+  // Pendant `ticks` ticks, chaque coup donné rend `heal` PV.
+  | { type: 'bloodlust'; ticks: number; heal: number }
+  // Pendant `ticks` ticks : attaque `speed` % plus rapide et `damage` points en plus par coup.
+  | { type: 'fury'; ticks: number; speed: number; damage: number }
+  // Invoque `count` petits alliés pendant `ticks` ticks.
+  | { type: 'summon'; ticks: number; count: number }
 
 export interface SkillDef {
   id: string
@@ -79,6 +91,10 @@ export interface HeroDef {
   damageTakenPercent?: number
   // « Chasseur solitaire » : bonus de dégâts s'il n'y a qu'un gardien en vue, moitié moins de malus sinon ; absent = 0.
   soloPercent?: number
+  // Les soins sont plus forts de ce pourcentage (arbre de talents) ; absent = 0.
+  healPercent?: number
+  // « Acharnement » : une fois par raid, un coup mortel laisse 1 PV.
+  surviveOnce?: boolean
 }
 
 export const HEROES: Record<HeroId, HeroDef> = {
@@ -131,7 +147,20 @@ export const HEROES: Record<HeroId, HeroDef> = {
 export type SlotExtras = readonly [readonly SkillDef[], readonly SkillDef[], readonly SkillDef[]]
 
 export const HERO_EXTRA_SKILLS: Record<HeroId, SlotExtras> = {
-  sword: [[], [], []],
+  sword: [
+    [
+      { id: 'quake', cooldown: seconds(9), effect: { type: 'quake', radius: 3 * UNIT, damage: 2, ticks: seconds(1.5) }, fxRadius: 3 * UNIT },
+      { id: 'deathblow', cooldown: seconds(10), effect: { type: 'deathblow', range: 1.8 * UNIT, damage: 12, root: 12 }, fxRadius: 1.4 * UNIT },
+    ],
+    [
+      { id: 'secondwind', cooldown: seconds(20), effect: { type: 'heal', percent: 30 }, fxRadius: 0.8 * UNIT },
+      { id: 'bloodlust', cooldown: seconds(16), effect: { type: 'bloodlust', ticks: seconds(8), heal: 2 }, fxRadius: 0.8 * UNIT },
+    ],
+    [
+      { id: 'fury', cooldown: seconds(14), effect: { type: 'fury', ticks: seconds(6), speed: 60, damage: 1 }, fxRadius: 1.2 * UNIT },
+      { id: 'divine', cooldown: seconds(20), effect: { type: 'summon', ticks: seconds(10), count: 1 }, fxRadius: 1 * UNIT },
+    ],
+  ],
   archer: [
     [
       { id: 'retreat', cooldown: seconds(8), effect: { type: 'backshot', range: 4 * UNIT, damage: 5, speed: 500, ticks: 6 }, fxRadius: 0.8 * UNIT },

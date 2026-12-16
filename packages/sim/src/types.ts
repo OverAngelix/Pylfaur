@@ -36,6 +36,43 @@ export interface RaidInput {
 
 export type RaidStatus = 'running' | 'won' | 'dead' | 'timeout'
 
+// Effets de durée du héros (épéiste et mage) : un seul bloc, nul au départ, qui n'entre dans l'empreinte que quand l'un d'eux est actif.
+export const BUFF_KEYS = [
+  // Soif de sang : ticks restants et PV rendus par coup.
+  'lustTicks', 'lustHeal',
+  // Fureur : ticks restants, vitesse d'attaque en plus (%), dégâts en plus par coup, coups donnés.
+  'furyTicks', 'furySpeed', 'furyDamage', 'furyHits',
+  // Soin étalé : PV restant à rendre et ticks sur lesquels.
+  'regenLeft', 'regenTicks',
+  // Frappe fatale en charge : ticks restants et emplacement (1 à 3).
+  'blowTicks', 'blowSlot',
+  // Le prochain coup fait ce multiple de dégâts (0 = rien) ; survie une fois par raid ; soin déclenché ; Tourbillons lancés.
+  'boom', 'savedOnce', 'autoUsed', 'whirlCount',
+  // Reflet : ticks restants ; prochaine attaque : dégâts en plus.
+  'mirrorTicks', 'nextHit',
+  // Garde : ticks avant l'onde de fin.
+  'guardWave',
+] as const
+
+export type BuffKey = (typeof BUFF_KEYS)[number]
+export type HeroBuffs = Record<BuffKey, number>
+export const emptyBuffs = (): HeroBuffs => Object.fromEntries(BUFF_KEYS.map((k) => [k, 0])) as HeroBuffs
+
+// Un petit allié invoqué (Territoire divin) : il marche vers le gardien le plus proche et le frappe, puis disparaît.
+export interface Ally {
+  x: number
+  y: number
+  ticks: number
+  cooldown: number
+  // Dégâts par coup (points).
+  power: number
+  // Dégâts en plus (%) ; explose en disparaissant (dégâts en points, 0 = non) ; vitesse d'attaque en plus (%) ; soin du héros toutes les 2 s (PV).
+  percent: number
+  blast: number
+  speed: number
+  heal: number
+}
+
 export interface Hero {
   x: number
   y: number
@@ -97,6 +134,7 @@ export interface Hero {
   shotFromY: number
   shotToX: number
   shotToY: number
+  buffs: HeroBuffs
 }
 
 export interface Barricade extends Cell {
@@ -189,4 +227,5 @@ export interface RaidState {
   guardians: Guardian[]
   projectiles: Projectile[]
   zones: Zone[]
+  allies: Ally[]
 }
