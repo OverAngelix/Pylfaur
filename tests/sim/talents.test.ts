@@ -3,7 +3,7 @@ import {
   BONUS_COST, DEFAULT_BUILD, GUARDIANS, HEROES, HERO_IDS, HERO_SKILLS, KEY_COST, MAX_HERO_LEVEL, POINTS_PER_LEVEL, RESPEC_GOLD_PER_SKILL, SKILL_COST, SLOTS, STRONG_COST,
   SLOT_COUNT, TALENTS, TALENT_EDGES, TALENT_HUB, TALENT_ROOTS, applyBuild, buildsEqual, buyTalent, canonicalBuild, checkBuildShape, createRaid, damageGuardian,
   demoRoom, hashState, hurtHero, isDefaultBuild, isSealed, pointsOfLevel, respecCost, skillModApplies, skillOptions, spentPoints, talentNeighbors, talentNode, talentStatus,
-  unlockedSkills, validateBuild,
+  unlockedSkills, validateBuild, REFUND_GOLD_PER_POINT, refundCostOf, refundTalent,
 } from '@pylfaur/sim'
 import type { HeroBuild, HeroId, SlotIndex } from '@pylfaur/sim'
 import { newRaid } from './helpers.ts'
@@ -279,6 +279,64 @@ describe('compétences débloquées dans l’arbre', () => {
     expect(unlockedSkills('sword', build(path))).toBe(1)
     expect(unlockedSkills('sword', build(['g0L0']))).toBe(0)
     expect(respecCost('sword', build([], [0, 0, 0]))).toBe(0)
+  })
+})
+
+describe('rembourser un nœud', () => {
+  const chain = ['whirlwind.cd', 'whirlwind.p1', 'whirlwind.nA']
+
+  test('une feuille se rembourse : le build rendu est canonique, le prix est de 10 or par point', () => {
+    const result = refundTalent('sword', build(chain), 'whirlwind.nA')
+    expect(result).toEqual({ ok: true, build: build(['whirlwind.cd', 'whirlwind.p1']), cost: 30 })
+    expect(REFUND_GOLD_PER_POINT).toBe(10)
+    expect(refundCostOf('sword', 'whirlwind.cd')).toBe(20)
+    expect(refundCostOf('sword', 'gk0R')).toBe(40)
+    expect(refundCostOf('sword', 'nimporte')).toBe(0)
+  })
+
+  test('un nœud dont d’autres dépendent ne se rembourse pas, tant qu’ils sont là', () => {
+    expect(refundTalent('sword', build(chain), 'whirlwind.cd')).toEqual({ ok: false, reason: 'needed' })
+    expect(refundTalent('sword', build(chain), 'whirlwind.p1')).toEqual({ ok: false, reason: 'needed' })
+    // Une fois la feuille partie, le suivant se rembourse, et ainsi de suite jusqu'au bout.
+    let current = build(chain)
+    for (const id of [...chain].reverse()) {
+      const result = refundTalent('sword', current, id)
+      expect(result.ok, id).toBe(true)
+      current = (result as { build: HeroBuild }).build
+    }
+    expect(current).toEqual(DEFAULT_BUILD)
+  })
+
+  test('avec une échelle entre deux bras, le début d’une branche peut partir : le reste tient par l’autre bras', () => {
+    // g0R2 touche g1L2 : les deux branches se tiennent l'une l'autre.
+    const both = build(['g0R0', 'g0R1', 'g0R2', 'g1L0', 'g1L1', 'g1L2'])
+    const result = refundTalent('sword', both, 'g0R0')
+    expect(result.ok).toBe(true)
+    // Mais dès que l'une des deux attaches reste seule, le maillon qui la porte ne part plus.
+    const after = (result as { build: HeroBuild }).build
+    expect(refundTalent('sword', after, 'g1L1')).toEqual({ ok: false, reason: 'needed' })
+    expect(refundTalent('sword', after, 'g1L0')).toEqual({ ok: false, reason: 'needed' })
+  })
+
+  test('un nœud qu’on n’a pas, ou qui n’existe pas : refusé avec sa raison', () => {
+    expect(refundTalent('sword', build(chain), 'g0R0')).toEqual({ ok: false, reason: 'not-owned' })
+    expect(refundTalent('sword', build(chain), 'nimporte')).toEqual({ ok: false, reason: 'unknown' })
+  })
+
+  test('rembourser la compétence équipée rééquipe celle de base ; une autre reste en place', () => {
+    const owned = ['roll.cd', 'roll.p1', 'retreat', 'disarm.cd', 'disarm.p1', 'huntertrap']
+    const both: HeroBuild = { slots: [1, 0, 1], talents: owned }
+    const result = refundTalent('archer', both, 'retreat') as { ok: true; build: HeroBuild }
+    expect(result.build.slots).toEqual([0, 0, 1])
+    expect(result.build.talents).not.toContain('retreat')
+    expect(validateBuild('archer', result.build, 50).ok).toBe(true)
+  })
+
+  test('rembourser rend les points : le build reste permis', () => {
+    const full = build(chain)
+    const after = (refundTalent('sword', full, 'whirlwind.nA') as { build: HeroBuild }).build
+    expect(spentPoints('sword', after)).toBe(spentPoints('sword', full) - 3)
+    expect(buyTalent('sword', after, 3, 'whirlwind.nA')).toMatchObject({ ok: true })
   })
 })
 

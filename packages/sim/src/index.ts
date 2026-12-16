@@ -45,11 +45,11 @@ export type { HeroProgress, KillCount, RaidOutcome } from './experience.ts'
 export { HERO_SKILLS, SLOTS, SLOT_COUNT, skillOptions } from './skills.ts'
 export type { SlotIndex, SlotSkills } from './skills.ts'
 export {
-  BONUS_COST, DEFAULT_BUILD, KEY_COST, MAX_HERO_LEVEL, POINTS_PER_LEVEL, RESPEC_GOLD_PER_SKILL, SKILL_COST, STRONG_COST, TALENTS, TALENT_EDGES, TALENT_HUB, TALENT_ROOTS, applyBuild,
+  BONUS_COST, DEFAULT_BUILD, KEY_COST, REFUND_GOLD_PER_POINT, MAX_HERO_LEVEL, POINTS_PER_LEVEL, RESPEC_GOLD_PER_SKILL, SKILL_COST, STRONG_COST, TALENTS, TALENT_EDGES, TALENT_HUB, TALENT_ROOTS, applyBuild,
   buildsEqual, buyTalent, canonicalBuild, checkBuildShape, isDefaultBuild, isSealed, pointsOfLevel, respecCost, spentPoints, talentNeighbors, talentNode, talentStatus,
-  skillModApplies, unlockedSkills, validateBuild,
+  refundCostOf, refundTalent, skillModApplies, unlockedSkills, validateBuild,
 } from './talents.ts'
-export type { BuildCheck, BuyRefusal, BuyResult, HeroBuild, HeroStat, NodeData, SkillParam, TalentKind, TalentMod, TalentNode, TalentStatus, TalentTag, TreeData } from './talents.ts'
+export type { BuildCheck, BuyRefusal, BuyResult, HeroBuild, HeroStat, NodeData, RefundRefusal, RefundResult, SkillParam, TalentKind, TalentMod, TalentNode, TalentStatus, TalentTag, TreeData } from './talents.ts'
 export { UNIT, isqrt } from './fixed.ts'
 export { hashState } from './hash.ts'
 export { createRng, nextU32, nextInt } from './rng.ts'

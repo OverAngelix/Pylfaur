@@ -21,6 +21,9 @@ export const KEY_COST = 4
 export const SKILL_COST = 4
 // Remettre l'arbre à zéro coûte 100 or par compétence débloquée en plus des 3 de base, 100 au minimum.
 export const RESPEC_GOLD_PER_SKILL = 100
+// Rembourser un seul nœud (un choix raté, une clé de voûte qui ne plaît pas) coûte 10 or par point rendu : bien moins que tout remettre à zéro,
+// mais pas gratuit, sinon on referait son arbre nœud par nœud sans payer.
+export const REFUND_GOLD_PER_POINT = 10
 
 export const pointsOfLevel = (level: number): number => POINTS_PER_LEVEL * Math.min(Math.max(Math.trunc(level), 0), MAX_HERO_LEVEL)
 
@@ -321,6 +324,26 @@ export function buyTalent(hero: HeroId, build: HeroBuild, level: number, id: str
   if (status === 'locked') return { ok: false, reason: 'not-linked' }
   if (status === 'poor') return { ok: false, reason: 'not-enough-points' }
   return { ok: true, build: canonicalBuild({ slots: build.slots, talents: [...build.talents, id] }) }
+}
+
+export type RefundRefusal = 'unknown' | 'not-owned' | 'needed'
+
+export type RefundResult = { ok: true; build: HeroBuild; cost: number } | { ok: false; reason: RefundRefusal }
+
+// Or à payer pour rembourser ce nœud (0 si le nœud n'existe pas).
+export const refundCostOf = (hero: HeroId, id: string): number => REFUND_GOLD_PER_POINT * (talentNode(hero, id)?.cost ?? 0)
+
+// Rembourse un nœud : permis s'il est acquis et qu'aucun autre nœud acquis n'en dépend (tout ce qui reste doit encore toucher le centre). Si c'était
+// la compétence équipée à son emplacement, la compétence de base se rééquipe.
+export function refundTalent(hero: HeroId, build: HeroBuild, id: string): RefundResult {
+  const node = talentNode(hero, id)
+  if (!node) return { ok: false, reason: 'unknown' }
+  if (!build.talents.includes(id)) return { ok: false, reason: 'not-owned' }
+  const talents = build.talents.filter((t) => t !== id)
+  if (disconnected(hero, new Set(talents)) !== undefined) return { ok: false, reason: 'needed' }
+  const slots: [number, number, number] = [build.slots[0], build.slots[1], build.slots[2]]
+  if (node.unlock && slots[node.unlock.slot] === node.unlock.option) slots[node.unlock.slot] = 0
+  return { ok: true, build: canonicalBuild({ slots, talents }), cost: refundCostOf(hero, id) }
 }
 
 // Compétences débloquées en plus des trois de base.
