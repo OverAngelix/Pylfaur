@@ -122,11 +122,9 @@ describe('TalentScreen : le dessin', () => {
     expect(w.get('[data-test="emblem"]').attributes('data-icon')).toBe('sword')
   })
 
-  test('les bannières d’erreur et de réussite', () => {
+  test('seul un refus s’affiche en bandeau', () => {
     expect(show({ error: 'Refusé' }).get('[data-test="error"]').text()).toContain('Refusé')
-    const ok = show({ done: 'Acheté' })
-    expect(ok.get('[data-test="done"]').text()).toContain('Acheté')
-    expect(ok.find('[data-test="error"]').exists()).toBe(false)
+    expect(show().find('.banner').exists()).toBe(false)
   })
 })
 

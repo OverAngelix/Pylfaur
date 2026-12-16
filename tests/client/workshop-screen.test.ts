@@ -107,9 +107,8 @@ describe('WorkshopScreen : niveau maximum, messages, retour', () => {
     expect(text(wrapper, '[data-test="max"]')).toContain('Niveau maximum')
   })
 
-  test('une erreur ou une réussite s’affiche', () => {
+  test('un refus s’affiche', () => {
     expect(show(profile(), { error: 'Pas assez d’or : il en faut 5500.' }).text()).toContain('Pas assez d’or')
-    expect(text(show(profile(), { done: 'Ton château passe au niveau 6 !' }), '[data-test="done"]')).toContain('niveau 6')
   })
 
   test('chaque niveau de 1 à 9 se présente sans erreur, avec le bon prix', () => {

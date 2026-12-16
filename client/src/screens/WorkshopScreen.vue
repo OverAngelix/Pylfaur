@@ -10,7 +10,7 @@ import Banner from '../components/Banner.vue'
 import LevelGauge from '../components/LevelGauge.vue'
 import Icon from '../ui/Icon.vue'
 
-const props = defineProps<{ profile: Profile; busy?: boolean; error?: string; done?: string }>()
+const props = defineProps<{ profile: Profile; busy?: boolean; error?: string }>()
 defineEmits<{ upgrade: []; back: []; hire: [kind: 'miner' | 'lumberjack']; descend: []; warehouse: [] }>()
 
 const current = computed(() => levelDef(props.profile.level))
@@ -97,7 +97,6 @@ const change = (before: number, after: number | undefined): string => (after ===
     </p>
 
     <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
-    <Banner v-else-if="done" kind="success" class="list-error" data-test="done">{{ done }}</Banner>
 
     <Banner v-if="summary" kind="info" class="list-error" inline data-test="summary">{{ summaryText(summary) }}</Banner>
 

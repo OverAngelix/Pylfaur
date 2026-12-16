@@ -15,7 +15,7 @@ import Icon from '../ui/Icon.vue'
 // L'arbre de talents d'un héros, en sphérier : un réseau de nœuds reliés par des chemins qui s'allument à mesure qu'on les parcourt. On
 // touche un nœud pour le voir, on l'achète s'il touche un nœud déjà acquis. Se déplace au doigt ou à la souris, se zoome (molette, pincement).
 // L'état vient du serveur (`state`) ; chaque action est une demande dont le parent s'occupe (`buy`, `equip`, `reset`).
-const props = defineProps<{ hero: HeroId; state: HeroState; gold: number; busy?: boolean; error?: string; done?: string }>()
+const props = defineProps<{ hero: HeroId; state: HeroState; gold: number; busy?: boolean; error?: string }>()
 const emit = defineEmits<{ back: []; buy: [id: string]; refund: [id: string]; equip: [slots: [number, number, number]]; reset: [] }>()
 
 type Status = TalentStatus | 'root'
@@ -249,7 +249,6 @@ watch(() => props.hero, () => {
     </header>
 
     <Banner v-if="error" kind="error" class="talent-banner" data-test="error">{{ error }}</Banner>
-    <Banner v-else-if="done" kind="success" class="talent-banner" data-test="done">{{ done }}</Banner>
 
     <div class="talent-filters" role="group" aria-label="Allumer une compétence" data-test="filters">
       <span class="talent-filters-label">Allumer :</span>

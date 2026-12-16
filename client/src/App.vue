@@ -305,23 +305,20 @@ async function openHero(): Promise<void> {
 const talentHero = ref<HeroId>(DEFAULT_HERO)
 const talentBusy = ref(false)
 const talentError = ref<string | undefined>(undefined)
-const talentDone = ref<string | undefined>(undefined)
 
 function openTalents(hero: HeroId): void {
   talentHero.value = hero
   talentError.value = undefined
-  talentDone.value = undefined
   screen.value = 'talents'
 }
 
-async function talentAction(action: (token: string, hero: HeroId) => Promise<Profile>, done: string, sound: 'upgrade' | 'select' | 'erase'): Promise<void> {
+// Une action réussie ne s'annonce pas : l'écran se met à jour et le son le dit ; seul un refus s'affiche.
+async function talentAction(action: (token: string, hero: HeroId) => Promise<Profile>, sound: 'upgrade' | 'select' | 'erase'): Promise<void> {
   if (talentBusy.value) return
   talentBusy.value = true
   talentError.value = undefined
-  talentDone.value = undefined
   try {
     profile.value = await withToken((token) => action(token, talentHero.value))
-    talentDone.value = done
     getSoundPlayer().play(sound)
   } catch (error) {
     getSoundPlayer().play('error')
@@ -332,10 +329,10 @@ async function talentAction(action: (token: string, hero: HeroId) => Promise<Pro
   }
 }
 
-const buyTalent = (id: string) => talentAction((token, hero) => buyHeroTalent(token, hero, id), 'Talent acquis.', 'upgrade')
-const refundTalent = (id: string) => talentAction((token, hero) => refundHeroTalent(token, hero, id), 'Talent remboursé : tes points te sont rendus.', 'erase')
-const equipSkills = (slots: [number, number, number]) => talentAction((token, hero) => equipHeroSkills(token, hero, slots), 'Compétence équipée.', 'select')
-const resetTalents = () => talentAction((token, hero) => resetHeroTalents(token, hero), 'Arbre remis à zéro : tes points te sont rendus.', 'erase')
+const buyTalent = (id: string) => talentAction((token, hero) => buyHeroTalent(token, hero, id), 'upgrade')
+const refundTalent = (id: string) => talentAction((token, hero) => refundHeroTalent(token, hero, id), 'erase')
+const equipSkills = (slots: [number, number, number]) => talentAction((token, hero) => equipHeroSkills(token, hero, slots), 'select')
+const resetTalents = () => talentAction((token, hero) => resetHeroTalents(token, hero), 'erase')
 
 // Équipe une compétence depuis « Mon héros » : pour n'importe quel héros, sans passer par l'arbre.
 async function equipFor(hero: HeroId, slots: [number, number, number]): Promise<void> {
@@ -372,25 +369,20 @@ async function chooseHero(hero: HeroId): Promise<void> {
 // de l'amélioration) ; un refus s'affiche tel quel.
 const workshopBusy = ref(false)
 const workshopError = ref<string | undefined>(undefined)
-const workshopDone = ref<string | undefined>(undefined)
 
 async function openWorkshop(): Promise<void> {
   if (!profile.value) return
   workshopError.value = undefined
-  workshopDone.value = undefined
   screen.value = 'workshop'
   await refreshProfile()
 }
 
-async function workshopAction(action: (token: string) => Promise<Profile>, done: (updated: Profile) => string, sound: 'upgrade' | 'hire' | 'descend' | 'warehouse'): Promise<void> {
+async function workshopAction(action: (token: string) => Promise<Profile>, sound: 'upgrade' | 'hire' | 'descend' | 'warehouse'): Promise<void> {
   if (workshopBusy.value) return
   workshopBusy.value = true
   workshopError.value = undefined
-  workshopDone.value = undefined
   try {
-    const updated = await withToken(action)
-    profile.value = updated
-    workshopDone.value = done(updated)
+    profile.value = await withToken(action)
     getSoundPlayer().play(sound)
   } catch (error) {
     getSoundPlayer().play('error')
@@ -401,11 +393,10 @@ async function workshopAction(action: (token: string) => Promise<Profile>, done:
   }
 }
 
-const upgrade = () => workshopAction((token) => upgradeCastle(token), (updated) => `Ton château passe au niveau ${updated.level} !`, 'upgrade')
-const hire = (kind: 'miner' | 'lumberjack') =>
-  workshopAction((token) => hireWorker(token, kind), () => (kind === 'miner' ? 'Un mineur de plus au travail.' : 'Un bûcheron de plus au travail.'), 'hire')
-const descend = () => workshopAction((token) => descendMine(token), (updated) => `Les mineurs descendent à la profondeur ${updated.workshop.mine.depth}.`, 'descend')
-const growWarehouse = () => workshopAction((token) => upgradeWarehouse(token), (updated) => `Entrepôt agrandi : ${updated.workshop.warehouse.cap} de chaque ressource.`, 'warehouse')
+const upgrade = () => workshopAction((token) => upgradeCastle(token), 'upgrade')
+const hire = (kind: 'miner' | 'lumberjack') => workshopAction((token) => hireWorker(token, kind), 'hire')
+const descend = () => workshopAction((token) => descendMine(token), 'descend')
+const growWarehouse = () => workshopAction((token) => upgradeWarehouse(token), 'warehouse')
 
 // Retours des joueurs : le formulaire (tous les comptes) et la page de l'administrateur.
 const feedbackOpen = ref(false)
@@ -602,7 +593,6 @@ async function raidCastle(id: string): Promise<void> {
     :gold="profile.gold"
     :busy="talentBusy"
     :error="talentError"
-    :done="talentDone"
     @buy="buyTalent"
     @refund="refundTalent"
     @equip="equipSkills"
@@ -614,7 +604,6 @@ async function raidCastle(id: string): Promise<void> {
     :profile="profile"
     :busy="workshopBusy"
     :error="workshopError"
-    :done="workshopDone"
     @upgrade="upgrade"
     @hire="hire"
     @descend="descend"
