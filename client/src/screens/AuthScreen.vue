@@ -47,7 +47,7 @@ async function submit(): Promise<void> {
       <h1 class="menu-title">Pylfaur</h1>
       <p class="menu-subtitle">Bâtis · Piège · Pille</p>
     </header>
-    <Banner v-if="props.notice" kind="info" class="auth-notice">{{ props.notice }}</Banner>
+    <Banner v-if="props.notice" kind="info" class="auth-notice" inline>{{ props.notice }}</Banner>
 
     <div class="auth-card card">
     <p class="auth-lead">Connecte-toi pour jouer.</p>

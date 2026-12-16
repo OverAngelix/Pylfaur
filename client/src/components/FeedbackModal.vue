@@ -45,7 +45,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
       <h2 id="feedback-title" class="feedback-title"><Icon name="chat" />Donner mon avis</h2>
 
       <template v-if="done">
-        <Banner kind="success" data-test="thanks">Merci, c’est transmis !</Banner>
+        <Banner kind="success" inline data-test="thanks">Merci, c’est transmis !</Banner>
         <p class="feedback-note">Ton retour sera lu. Tu peux en envoyer un autre plus tard.</p>
         <button type="button" class="btn btn-primary" data-action="close" @click="emit('close')">Fermer</button>
       </template>
@@ -80,7 +80,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
           <span class="feedback-count" data-test="count"><span class="feedback-hint" data-test="hint">{{ hint }}</span><span>{{ message.length }} / {{ FEEDBACK_MAX }}</span></span>
         </label>
 
-        <Banner v-if="error" kind="error" data-test="error">{{ error }}</Banner>
+        <Banner v-if="error" kind="error" inline data-test="error">{{ error }}</Banner>
 
         <div class="feedback-actions">
           <button type="button" class="btn" data-action="cancel" @click="emit('close')">Annuler</button>

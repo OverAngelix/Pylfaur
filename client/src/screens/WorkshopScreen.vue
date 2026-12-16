@@ -99,7 +99,7 @@ const change = (before: number, after: number | undefined): string => (after ===
     <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
     <Banner v-else-if="done" kind="success" class="list-error" data-test="done">{{ done }}</Banner>
 
-    <Banner v-if="summary" kind="info" class="list-error" data-test="summary">{{ summaryText(summary) }}</Banner>
+    <Banner v-if="summary" kind="info" class="list-error" inline data-test="summary">{{ summaryText(summary) }}</Banner>
 
     <div class="workshop-columns">
       <div class="workshop-column" data-test="column-workshop">

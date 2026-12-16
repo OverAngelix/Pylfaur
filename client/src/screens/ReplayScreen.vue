@@ -31,7 +31,7 @@ onBeforeUnmount(() => viewer?.dispose())
   <div class="screen replay-screen themed">
     <div ref="stage" class="replay-stage"></div>
     <div ref="bar" class="replay-bar"></div>
-    <div v-if="error" class="screen-error"><Banner kind="error">{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
+    <div v-if="error" class="screen-error"><Banner kind="error" inline>{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
     <button type="button" class="quit-button btn btn-ghost btn-small" @click="emit('exit')"><Icon name="back" />Retour au journal</button>
     <VolumeButton class="volume-on-game" />
   </div>
