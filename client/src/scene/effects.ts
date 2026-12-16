@@ -1,7 +1,7 @@
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
 import type { PerspectiveCamera } from 'three'
 import { GUARDIANS, TICK_RATE, UNIT } from '@pylfaur/sim'
-import type { RaidState } from '@pylfaur/sim'
+import type { Guardian, RaidState, Zone } from '@pylfaur/sim'
 import type { RaidEvent } from '../game/raid-events.ts'
 import type { SettingsStore } from '../settings.ts'
 import { GUARDIAN_STYLE } from './guardian-style.ts'
@@ -11,6 +11,7 @@ import type { Projectile } from './projectiles.ts'
 import { CHEST_OPEN_MS } from './room-models.ts'
 import { COLORS, SHOT_SPEED, toWorld } from './room-scene.ts'
 import type { SceneRefs } from './room-scene.ts'
+import { ArcherEffects, zoneColor } from './archer-effects.ts'
 import { SkillEffects } from './skill-effects.ts'
 import { BLINK_VANISH_SECONDS } from './hero-view.ts'
 
@@ -25,6 +26,8 @@ const TRAIL_RESERVE = 100
 export const HIT_STOP = { 'enemy-hit': 25, 'wood-break': 40, hurt: 55, 'enemy-down': 80, explosion: 120 } as const
 export const HIT_STOP_REST_MS = 160
 
+// Intervalle entre deux marques de statut sur un gardien (étourdi, immobilisé, ralenti, empoisonné, brûlé), en ms.
+const STATUS_MS = 150
 const SQUASH_MS = 200
 const SLASH_MS = 170
 // Décoche de la salve : au bout de sa demi-seconde de charge (la simulation la fait toucher à ce moment).
@@ -77,6 +80,11 @@ export class RaidEffects {
   private readonly texts: FloatingText[] = []
   private readonly slash: Mesh<RingGeometry, MeshBasicMaterial>
   private readonly skills: SkillEffects
+  private readonly archer: ArcherEffects
+  // Le dernier état vu : les marques de statut et les zones se dessinent à chaque image, pas seulement quand il se passe quelque chose.
+  private state: RaidState | null = null
+  private statusClock = 0
+  private lastZones: readonly Zone[] = []
   // Projectiles en vol à l'image précédente : quand l'un disparaît, il éclate là où il était.
   private readonly flying = new Map<Projectile, { x: number; y: number; z: number; color: number }>()
   private dashMs = 0
@@ -115,6 +123,7 @@ export class RaidEffects {
     this.slash.visible = false
     refs.scene.add(this.slash)
     this.skills = new SkillEffects(refs.scene)
+    this.archer = new ArcherEffects(refs.scene)
   }
 
   get activeParticles(): number {
@@ -129,6 +138,7 @@ export class RaidEffects {
   handle(events: readonly RaidEvent[], state: RaidState): number {
     const reduced = this.options.reducedMotion()
     let stop = 0
+    this.state = state
     for (const event of events) {
       this.show(event, state, reduced)
       stop = Math.max(stop, HIT_STOP[event.kind as keyof typeof HIT_STOP] ?? 0)
@@ -168,6 +178,9 @@ export class RaidEffects {
     const hero = this.refs.hero.position
     this.skills.update(delta, { x: hero.x, z: hero.z }, this.refs.heroView?.facing ?? this.facing, this.refs.barrier.visible)
 
+    this.archer.update(delta)
+    this.syncZones()
+    this.emitStatuses(delta)
     this.updateHero(delta)
     this.updateGuardians(delta)
     this.updateTexts(delta, camera)
@@ -199,6 +212,10 @@ export class RaidEffects {
     this.slashAge = SLASH_MS
     this.slash.visible = false
     this.skills.clear()
+    this.archer.clear()
+    this.state = null
+    this.lastZones = []
+    this.statusClock = 0
     this.flying.clear()
     this.dashMs = 0
     this.heroSquash = 0
@@ -222,6 +239,7 @@ export class RaidEffects {
     this.slash.geometry.dispose()
     this.slash.material.dispose()
     this.skills.dispose()
+    this.archer.dispose()
     this.particles.dispose()
   }
 
@@ -432,6 +450,54 @@ export class RaidEffects {
         burst({ count: 10, colors: [SMOKE], speed: 1.2, up: 1.4, gravity: -0.6, size: 0.45, life: 900, wait, height: 0.4, shape: 'smoke' }, target)
         return
       }
+      case 'retreat': {
+        // Le tir part et le héros bondit en arrière : poussière et étincelles là d'où il s'est élancé.
+        const from = { x: toWorld(hero.fxFromX), z: toWorld(hero.fxFromY) }
+        if (!reduced) this.dashMs = DASH_MS
+        burst({ count: 10, colors: [0xb8a98c, 0x8d8270], speed: 1.5, up: 0.5, gravity: 0, size: 0.3, life: 500, height: 0.12, shape: 'smoke' }, from)
+        burst({ count: 8, colors: [glow, 0xffffff], speed: 2.2, up: 1.2, gravity: 1, size: 0.09, life: 380, height: 0.3, shape: 'spark' }, from)
+        ring(glow, 0.2, 0.9, 280, 0, from)
+        return
+      }
+      case 'camouflage':
+        // Une brume verte l'enveloppe ; le héros reste ensuite à demi effacé (voir `updateHero`).
+        ring(0x7fe0a0, 0.2, 1.2, 520)
+        burst({ count: 18, colors: [0x2f8f57, 0x56f08a, 0x1f4d34], speed: 1.1, up: 1.6, gravity: -0.3, size: 0.38, life: 900, height: 0.3, shape: 'smoke' })
+        return
+      case 'bind':
+        // Les flèches se chargent d'un fil d'ocre : la marque de la prochaine immobilisation.
+        flare(0xd9b27a, 1.1, 220)
+        ring(0xd9b27a, 0.2, 1.4, 360)
+        burst({ count: 10, colors: [0xd9b27a, 0xffffff], speed: 1.8, up: 1.2, gravity: 0.8, size: 0.1, life: 450, height: 0.4, shape: 'spark' })
+        return
+      case 'thunder': {
+        // Un trait de lumière du héros jusqu'au bout de la ligne, une déchirure à l'arrivée.
+        const target = { x: toWorld(hero.fxX), z: toWorld(hero.fxY) }
+        if (!reduced) this.archer.bolt(here, target, glow)
+        shake(0.18)
+        flash('180, 255, 200', 0.35)
+        flare(0xffffff, 1.4, 200, here, 0.5)
+        flare(glow, 1.6, 260, target, 0.5)
+        ring(glow, 0.3, 1.2, 380, 0, target)
+        burst({ count: 20, colors: [glow, 0xffffff], speed: 3.2, up: 2.6, size: 0.12, life: 520, height: 0.4, shape: 'spark' }, target)
+        return
+      }
+      case 'huntertrap':
+        // Chaque piège posé s'ouvre d'une onde ambre ; le disque reste ensuite au sol.
+        for (const zone of state.zones) {
+          if (!zone.trap) continue
+          const where = { x: zone.x / UNIT, z: zone.y / UNIT }
+          ring(0xf5b041, 0.1, zone.radius / UNIT, 420, 0, where)
+          burst({ count: 5, colors: [0xf5b041, 0xffffff], speed: 1.1, up: 1.4, gravity: 1, size: 0.08, life: 380, height: 0.15, shape: 'spark' }, where)
+        }
+        return
+      case 'poison':
+        flare(0x7dff5a, 0.9, 200, here, 0.5)
+        for (const g of state.guardians) {
+          if (g.hp <= 0 || g.poisonTicks <= 0 || g.hitTick !== state.tick - 1) continue
+          burst({ count: 8, colors: [0x7dff5a, 0x2f8f57], speed: 1.4, up: 2, gravity: -0.2, size: 0.14, life: 600, height: 0.5, shape: 'glow' }, { x: toWorld(g.x), z: toWorld(g.y) })
+        }
+        return
       case 'victory': {
         flash('255, 210, 60', 0.6)
         const treasure = { x: this.refs.room.treasure.x + 0.5, z: this.refs.room.treasure.y + 0.5 }
@@ -453,6 +519,45 @@ export class RaidEffects {
         burst({ count: 10, colors: [0x2a1614, SMOKE], speed: 0.8, up: 1, gravity: -0.4, size: 0.5, life: 1400, height: 0.2, shape: 'smoke' })
         return
     }
+  }
+
+  // Les disques posés au sol suivent la simulation ; un piège qui disparaît alors qu'il lui restait du temps s'est déclenché : il claque.
+  private syncZones(): void {
+    const zones = this.state?.zones ?? []
+    this.archer.syncZones(zones)
+    if (!this.options.reducedMotion()) {
+      for (const previous of this.lastZones) {
+        if (!previous.trap || previous.ticks <= 2 || zones.some((z) => z.x === previous.x && z.y === previous.y)) continue
+        const at = { x: previous.x / UNIT, z: previous.y / UNIT }
+        this.skills.ring(at, zoneColor(previous), 0.1, previous.radius / UNIT, 300)
+        this.burst(at, { count: 10, colors: [zoneColor(previous), 0xffffff], speed: 2.4, up: 2, gravity: 1, size: 0.1, life: 420, height: 0.2, shape: 'spark' })
+      }
+    }
+    this.lastZones = zones.map((zone) => ({ ...zone }))
+  }
+
+  // Un gardien frappé d'un statut le montre : étoiles jaunes au-dessus de sa tête (étourdi), poussière brune aux pieds (immobilisé), lueur bleue
+  // au sol (ralenti), gouttes vertes (empoisonné), braises (brûlé).
+  private emitStatuses(delta: number): void {
+    const state = this.state
+    if (!state || this.options.reducedMotion()) return
+    this.statusClock += delta
+    if (this.statusClock < STATUS_MS) return
+    this.statusClock = 0
+    if (this.particles.count >= this.particles.max - TRAIL_RESERVE) return
+    for (const g of state.guardians) if (g.hp > 0) this.markStatus(g)
+  }
+
+  private markStatus(g: Guardian): void {
+    const x = toWorld(g.x)
+    const z = toWorld(g.y)
+    const mark = (shape: Shape, color: number, y: number, vy: number, size: number, life: number, spread: number) =>
+      this.particles.spawn({ shape, color, x: x + (this.random() - 0.5) * spread, y, z: z + (this.random() - 0.5) * spread, vy, size, life })
+    if (g.stunTicks > 0) mark('spark', 0xffe14a, 1.0, 0.3, 0.1, 380, 0.5)
+    if (g.rootTicks > 0) mark('smoke', 0x9a7a52, 0.1, 0, 0.26, 420, 0.4)
+    if (g.slowTicks > 0) mark('glow', 0x7fd8ff, 0.12, 0, 0.3, 420, 0.4)
+    if (g.poisonTicks > 0) mark('glow', 0x7dff5a, 0.4, 0.8, 0.16, 520, 0.3)
+    if (g.burnTicks > 0) mark('spark', 0xff7a1a, 0.4, 1.2, 0.12, 420, 0.3)
   }
 
   private debris(): number[] {
@@ -534,6 +639,9 @@ export class RaidEffects {
     const mesh = this.refs.heroBody
     this.heroSquash = Math.max(0, this.heroSquash - delta)
     if (!mesh) return
+    const camouflaged = (this.state?.hero.camoTicks ?? 0) > 0
+    mesh.material.transparent = camouflaged
+    mesh.material.opacity = camouflaged ? 0.35 : 1
     const squash = this.heroSquash / SQUASH_MS
     mesh.scale.set(1 + 0.4 * squash, 1 - 0.35 * squash, 1 + 0.4 * squash)
     if (this.fallAge === null) return

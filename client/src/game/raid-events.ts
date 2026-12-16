@@ -7,6 +7,8 @@ export const RAID_EVENT_KINDS = [
   // Héros : attaque, compétences, coups reçus
   'swing', 'arrow', 'bolt',
   'whirlwind', 'guard', 'charge', 'roll', 'volley', 'disarm', 'fireball', 'blink', 'barrier',
+  // Compétences de l'archer à débloquer (leur identifiant dans la simulation).
+  'retreat', 'camouflage', 'bind', 'thunder', 'huntertrap', 'poison',
   'hurt', 'barrier-hit',
   // Barricades et gardiens
   'wood-hit', 'wood-break', 'enemy-hit', 'enemy-down', 'alert', 'enemy-swing', 'enemy-arrow', 'enemy-bolt', 'heal',

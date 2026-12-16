@@ -1,5 +1,5 @@
 import { INPUT_AXIS_MAX, TICK_RATE, createRaid, parseRoom, step } from '@pylfaur/sim'
-import type { HeroId, RaidInput, RaidState, Room } from '@pylfaur/sim'
+import type { HeroBuild, HeroId, RaidInput, RaidState, Room } from '@pylfaur/sim'
 import { raidEvents, snapshotRaid } from '../game/raid-events.ts'
 import type { RaidEvent, RaidEventKind } from '../game/raid-events.ts'
 
@@ -12,6 +12,8 @@ export interface EffectDemo {
   label: string
   group: 'Épéiste' | 'Archer' | 'Mage' | 'Pièges' | 'Gardiens' | 'Fin du raid'
   hero: HeroId
+  // Compétences équipées et talents de la démonstration (le build de base sinon).
+  build?: HeroBuild
   rows: readonly string[]
   // Événement que ce raid doit provoquer (vérifié par les tests).
   shows: RaidEventKind
@@ -35,6 +37,12 @@ const skill = (n: number, at = 8): Play => (tick) => ({ skill: tick === at ? n :
 const walk = (mx: number, my: number, ticks: number, from = 8): Play => (tick) => (tick >= from && tick < from + ticks ? { mx, my } : {})
 const east = INPUT_AXIS_MAX
 
+// Un build qui équipe cette compétence de l'archer, sans passer par l'arbre.
+const equip = (slot: 0 | 1 | 2, option: number, talents: string[] = []): HeroBuild => ({
+  slots: [slot === 0 ? option : 0, slot === 1 ? option : 0, slot === 2 ? option : 0],
+  talents,
+})
+
 const hurt = (index: number, hp: number) => (state: RaidState) => void (state.guardians[index]!.hp = hp)
 
 export const EFFECT_DEMOS: readonly EffectDemo[] = [
@@ -46,6 +54,12 @@ export const EFFECT_DEMOS: readonly EffectDemo[] = [
   { id: 'roll', label: 'Roulade', group: 'Archer', hero: 'archer', rows: hall(''), shows: 'roll', seconds: 1.8, play: skill(1) },
   { id: 'volley', label: 'Salve', group: 'Archer', hero: 'archer', rows: hall('..B', '.B', '...B'), shows: 'volley', seconds: 2.5, play: skill(2) },
   { id: 'disarm', label: 'Désamorçage', group: 'Archer', hero: 'archer', rows: hall('.^', '^', '.F'), shows: 'disarm', seconds: 2.5, play: skill(3) },
+  { id: 'retreat', label: 'Repli', group: 'Archer', hero: 'archer', build: equip(0, 1), rows: hall('...5'), shows: 'retreat', seconds: 2.2, play: skill(1) },
+  { id: 'camouflage', label: 'Camouflage', group: 'Archer', hero: 'archer', build: equip(0, 2), rows: hall('..1'), shows: 'camouflage', seconds: 3, play: skill(1) },
+  { id: 'bind', label: 'Flèche entravante', group: 'Archer', hero: 'archer', build: equip(1, 1), rows: hall('...5'), shows: 'bind', seconds: 3, play: (tick) => ({ skill: tick === 8 ? 2 : 0, attack: tick > 14 && tick % 18 < 2 }) },
+  { id: 'thunder', label: 'Colère de foudre', group: 'Archer', hero: 'archer', build: equip(1, 2), rows: hall('..5.5', '', ''), shows: 'thunder', seconds: 2.5, play: skill(2) },
+  { id: 'huntertrap', label: 'Piège de chasseur', group: 'Archer', hero: 'archer', build: equip(2, 1), rows: hall('....5'), shows: 'huntertrap', seconds: 4.5, play: skill(3) },
+  { id: 'poison', label: 'Flèche de poison', group: 'Archer', hero: 'archer', build: equip(2, 2), rows: hall('..5', '.5', '.5'), shows: 'poison', seconds: 4.5, play: skill(3) },
   { id: 'bolt', label: 'Trait magique', group: 'Mage', hero: 'mage', rows: hall('.BB'), shows: 'bolt', seconds: 2, play: attack },
   { id: 'fireball', label: 'Boule de feu', group: 'Mage', hero: 'mage', rows: hall('...B', '...B', '...B'), shows: 'fireball', seconds: 2.5, play: skill(1) },
   { id: 'blink', label: 'Éclair', group: 'Mage', hero: 'mage', rows: hall(''), shows: 'blink', seconds: 2.2, play: skill(2) },
@@ -75,7 +89,7 @@ export class DemoRun {
 
   constructor(readonly demo: EffectDemo) {
     this.room = parseRoom([...demo.rows])
-    this.state = createRaid(this.room, 1, demo.hero)
+    this.state = createRaid(this.room, 1, demo.hero, demo.build)
     demo.setup?.(this.state)
     this.previous = { x: this.state.hero.x, y: this.state.hero.y }
   }

@@ -252,9 +252,13 @@ export class HeroView {
 
     // Touché : clignote en rouge pendant l'invulnérabilité qui suit le coup, comme le cylindre.
     const hurt = state.status === 'running' && hero.invulnTicks > 0 && !hero.invulnFromSkill && state.tick % 4 < 2
+    // Camouflé : le héros s'efface à moitié.
+    const camouflaged = hero.camoTicks > 0
     for (const material of this.glowing) {
       if (hurt) material.emissive.copy(HURT_GLOW).multiplyScalar(0.4)
       else material.emissive.setScalar(0)
+      material.transparent = camouflaged
+      material.opacity = camouflaged ? 0.35 : 1
     }
 
     this.mixer.update(seconds)
