@@ -18,6 +18,42 @@ export const ARCHETYPES: readonly Archetype[] = [
     goals: ['camouflage', 'bind', 'huntertrap', 'bind.nA', 'huntertrap.nA', 'camouflage.nA', 'bind.k1', 'huntertrap.k1', 'g2L2'],
   },
   {
+    id: 'sword-bruiser',
+    hero: 'sword',
+    label: 'Bretteur : frappe fatale, soif de sang, fureur',
+    goals: ['deathblow', 'bloodlust', 'fury', 'deathblow.p1', 'bloodlust.nA', 'fury.p2', 'deathblow.nA', 'fury.nA'],
+  },
+  {
+    id: 'sword-tank',
+    hero: 'sword',
+    label: 'Rempart : séisme, second souffle, territoire divin',
+    goals: ['quake', 'secondwind', 'divine', 'quake.nA', 'secondwind.nA', 'divine.nA', 'quake.nB', 'divine.nB'],
+  },
+  {
+    id: 'sword-classic',
+    hero: 'sword',
+    label: 'Classique : tourbillon, garde, charge améliorés',
+    goals: ['whirlwind.nA', 'guard.nA', 'charge.nA', 'whirlwind.nB', 'guard.s2', 'charge.s1', 'g0R2'],
+  },
+  {
+    id: 'mage-storm',
+    hero: 'mage',
+    label: 'Orage : chaîne d’éclair, faille, brise-temps',
+    goals: ['chainlightning', 'rift', 'timebreak', 'chainlightning.nA', 'rift.nB', 'timebreak.nA', 'chainlightning.nC'],
+  },
+  {
+    id: 'mage-control',
+    hero: 'mage',
+    label: 'Contrôle : nova de givre, emprise, sanctuaire',
+    goals: ['frostnova', 'dominate', 'sanctuary', 'frostnova.nA', 'dominate.nB', 'sanctuary.nA', 'frostnova.p2'],
+  },
+  {
+    id: 'mage-fire',
+    hero: 'mage',
+    label: 'Feu : boule de feu, flash, barrière améliorés',
+    goals: ['fireball.nA', 'fireball.s1', 'blink.nC', 'barrier.nB', 'fireball.nB', 'barrier.nA', 'g0R2'],
+  },
+  {
     id: 'archer-mobile',
     hero: 'archer',
     label: 'Mobile : roulade, salve, désamorçage',

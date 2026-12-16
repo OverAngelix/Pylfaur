@@ -111,6 +111,29 @@ function wantsSkill(effect: SkillEffect, c: SkillContext): boolean {
       return near(6) >= 1 && target.alerted
     case 'poison':
       return near(5) >= 1
+    case 'quake':
+      return near(2.4) > 0
+    case 'deathblow':
+      return c.targetD2 <= tiles(1.7) && (target.hp >= 100 || near(1.7) >= 1)
+    case 'heal':
+      return lowHp
+    case 'bloodlust':
+    case 'fury':
+      return near(1.6) > 0
+    case 'summon':
+      return near(6) >= 1
+    case 'nova':
+      return near(2.3) > 0
+    case 'chain':
+      return near(5) >= 1
+    case 'rift':
+      return near(4) >= 2 || (near(4) >= 1 && target.hp >= 100)
+    case 'dominate':
+      return near(6) >= 2
+    case 'sanctuary':
+      return lowHp && near(3) > 0
+    case 'timebreak':
+      return near(6) >= 2
     default:
       return false
   }
