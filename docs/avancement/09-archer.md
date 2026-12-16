@@ -22,7 +22,7 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 | 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné, brûlé) et zones au sol | Terminé (validé) |
 | 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Terminé (validé en raid) |
 | 4d | Notables et clés de voûte de l'archer (comportements propres) | Terminé (validé) |
-| 4e | Client et rendu, en trois temps : **4e-1** sélecteur de compétences, icônes, filtres de l'arbre ; **4e-2** effets visuels, statuts et zones visibles, sons ; **4e-3** nouveaux gestes (animations) | 4e-1 validée, 4e-2 faite, à valider |
+| 4e | Client et rendu, en trois temps : **4e-1** sélecteur de compétences, icônes, filtres de l'arbre ; **4e-2** effets visuels, statuts et zones visibles, sons ; **4e-3** nouveaux gestes (animations) | 4e-1 et 4e-2 validées, 4e-3 faite, à valider |
 | 4f | Équilibrage de l'archer (`npm run balance`) | À faire |
 
 Validation prévue après 4a, 4c et 4e.
@@ -109,3 +109,15 @@ Reste de 4e : **4e-2** effets visuels des six compétences (éclat propre à cha
 - [x] **Démonstrations** dans `/model/effets` : six nouvelles pour l'archer, jouées avec la compétence équipée.
 - [x] Tests : `archer-effects.test.ts` (10), démonstrations, sons.
 - [ ] Validation par l'utilisateur
+
+## 4e-3 · Nouveaux gestes de l'archer
+
+- [x] **Six clips** composés dans `engine/tools/models/hero_archer.py` (Blender, `npm run models -- e-hero-archer`), sur les poses de tir existantes et quelques clips de la bibliothèque : **repli** (tir, puis bond en arrière sur un saut de ninja), **camouflage** (accroupi sous la capuche, qui se tasse), **flèche entravante** (tir sec, l'arc s'abaisse comme pour clouer), **colère de foudre** (longue visée, buste rejeté en arrière à la décoche), **piège de chasseur** (le geste de la bibliothèque pour planter quelque chose en terre), **flèche de poison** (trois tirs en éventail). Le modèle passe de 2,5 à 2,8 Mo.
+- [x] Les gestes de tir démarrent près de la corde tendue pour que la flèche parte presque tout de suite après l'appui ; chaque geste a sa durée à l'écran (`SKILL_TIMINGS`).
+- [x] Le client joue le clip **de la compétence équipée** ; un modèle qui ne l'aurait pas joue celui de l'emplacement.
+- [x] Le lecteur `/model/e-hero-archer` liste les six gestes, nommés comme leurs compétences, pour les juger un par un.
+- [x] Contrôle : une planche d'images de chaque clip (sept instants) rendue avec le vrai lecteur dans Chrome sans interface, pour vérifier les poses avant de les brancher.
+- [x] Tests : clip propre à chaque compétence, secours, couches (haut du corps en courant), calage de la décoche, translucidité du camouflage ; le modèle a quinze clips.
+- [ ] Validation par l'utilisateur (à juger dans `/model/e-hero-archer`, puis en raid)
+
+À retoucher si un geste déplaît : sa composition dans `hero_archer.py` (puis `npm run models -- e-hero-archer`) ou son passage joué dans `SKILL_TIMINGS`. Retirer une compétence de `SKILL_CLIPS` la remet sur le clip de son emplacement.

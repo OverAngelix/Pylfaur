@@ -91,6 +91,8 @@ Neuf clips : `idle`, `run`, `attack`, `skill1` à `skill3` (dans l'ordre des com
 | `hurt`, `death` | `Hit_Chest`, `Death01` | idem | idem |
 | `victory` | composé | composé | composé |
 
+L'archer a **six clips de plus**, un par compétence à débloquer, nommés comme elle dans la simulation : `retreat` (tir puis bond en arrière sur `NinjaJump_*`), `camouflage` (accroupi, `Crouch_Idle_Loop`), `bind` (tir sec, l'arc s'abaisse), `thunder` (longue visée, buste rejeté en arrière à la décoche), `huntertrap` (`Farm_PlantSeed`), `poison` (trois tirs en éventail). Le client joue le clip de la compétence équipée (`SKILL_CLIPS`, `SKILL_TIMINGS` dans `hero-view.ts`) et, si un modèle ne l'a pas, celui de son emplacement. Pour les voir : `/model/e-hero-archer`.
+
 Dans le lecteur, les héros ont un éclairage de studio (lumière douce, ombre au sol, fond bleu-vert), et « Pose de base », « Squelette » et « Maillage » pour les inspecter. À l'assemblage, les couches des packs que rien n'utilise (cartes de texture et couleurs par sommet en trop) sont retirées : environ 2,4 Mo par héros, 1 Mo compressé.
 
 La salve de l'archer est une seule flèche bandée lentement, un genou à terre, lâchée à l'image 15 : à cet instant, la simulation, qui l'a gardé sur place une demi-seconde, applique les dégâts.

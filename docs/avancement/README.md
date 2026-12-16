@@ -15,7 +15,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | 6 | Ouverture publique (PWA) | — | À faire (manifest et icônes faits en avance, voir ci-dessous) | — |
 | transverse | Direction artistique et modèles 3D | — | En cours (héros validés ; interface « citadelle » : menu, connexion et décor faits, à valider ; gardiens ensuite) | [06-direction-artistique.md](06-direction-artistique.md) |
 | transverse | 4g · La mine et la clairière (bois, pierre, mineurs, bûcherons) | Une grille de mine prend des heures ; l'or reste le nerf de la guerre | Terminé (validé par l'utilisateur) | [07-mine-et-clairiere.md](07-mine-et-clairiere.md) |
-| transverse | Héros : compétences à emplacements, expérience, arbre de talents | Les 3 héros progressent ; l'arbre débloque compétences et bonus | En cours (étapes 1 à 3 faites, 3c finitions ; étape 4 : 4a à 4d validées, 4e-1 faite, à valider) | [08-heros-competences.md](08-heros-competences.md) |
+| transverse | Héros : compétences à emplacements, expérience, arbre de talents | Les 3 héros progressent ; l'arbre débloque compétences et bonus | En cours (étapes 1 à 3 faites, 3c finitions ; étape 4 : 4a à 4e-2 validées, 4e-3 faite, à valider) | [08-heros-competences.md](08-heros-competences.md) |
 | bonus | Déploiement sur le VPS | Le jeu répond en HTTPS sur son domaine | À valider (en ligne, à essayer) | [bonus-deploiement.md](bonus-deploiement.md) |
 | bonus | Renommage en Pylfaur | Comptes et châteaux retrouvés sur la nouvelle adresse | Terminé | [bonus-renommage.md](bonus-renommage.md) |
 
