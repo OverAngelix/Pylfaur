@@ -60,10 +60,18 @@ describe('textes de l’arbre', () => {
     const sealed = describeTalent('sword', 'whirlwind.k1')!
     expect(sealed.text).toContain('pas encore dans le jeu')
     expect(sealed.icon).toBe('lock')
-    const skill = describeTalent('mage', 'frostnova')!
-    expect(skill.title).toBe('Nova de givre')
-    expect(skill.tag).toBe(KIND_LABEL.skill)
-    expect(skill.text).toContain('s’ouvrira quand la compétence sera ajoutée')
+    // Toutes les compétences existent : on en retire une le temps du test.
+    const options = HERO_SKILLS.mage[0] as unknown as unknown[]
+    const removed = options.pop()
+    try {
+      const skill = describeTalent('mage', 'chainlightning')!
+      expect(skill.title).toBe('Chaîne d’éclair')
+      expect(skill.tag).toBe(KIND_LABEL.skill)
+      expect(skill.text).toContain('s’ouvrira quand la compétence sera ajoutée')
+    } finally {
+      options.push(removed)
+    }
+    expect(describeTalent('mage', 'chainlightning')!.text).toContain('Une fois débloquée')
   })
 
   test('le nom d’une compétence, de base ou à débloquer', () => {

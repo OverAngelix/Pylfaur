@@ -49,7 +49,7 @@ describe('fichiers de modèles', () => {
     const extra: Record<string, string[]> = {
       sword: ['bloodlust', 'deathblow', 'divine', 'fury', 'quake', 'secondwind'],
       archer: ['bind', 'camouflage', 'huntertrap', 'poison', 'retreat', 'thunder'],
-      mage: [],
+      mage: ['chainlightning', 'dominate', 'frostnova', 'rift', 'sanctuary', 'timebreak'],
     }
     for (const hero of ['sword', 'archer', 'mage']) {
       const gltf = readGlb(`${id}-hero-${hero}`)

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { HERO_IDS, HEROES } from '@pylfaur/sim'
+import { HERO_IDS, HERO_SKILLS, HEROES } from '@pylfaur/sim'
 import type { HeroId } from '@pylfaur/sim'
 import type { HeroState } from '../../client/src/profile-api.ts'
 import HeroScreen from '../../client/src/screens/HeroScreen.vue'
@@ -218,13 +218,19 @@ describe('HeroScreen : le choix des compétences', () => {
     expect(w.find('[data-test="picker"]').exists()).toBe(false)
   })
 
-  test('une compétence qui n’existe pas encore (mage) est « Bientôt », avec son nom', async () => {
-    const w = await open(show({ hero: 'mage' }), 'mage', 1)
-    const soon = w.findAll('[data-state="soon"]')
-    expect(soon).toHaveLength(2)
-    expect(soon[0]!.text()).toContain('Nova de givre')
-    expect(soon[0]!.find('[data-test="soon"]').text()).toBe('Bientôt')
-    expect(w.find('[data-action="equip"]').exists()).toBe(false)
+  test('une compétence qui n’existe pas encore est « Bientôt », avec son nom', async () => {
+    // Toutes les compétences existent maintenant : on en retire une le temps du test, comme à l'époque où elles arrivaient classe par classe.
+    const options = HERO_SKILLS.mage[0] as unknown as unknown[]
+    const removed = options.pop()
+    try {
+      const w = await open(show({ hero: 'mage' }), 'mage', 1)
+      const soon = w.findAll('[data-state="soon"]')
+      expect(soon).toHaveLength(1)
+      expect(soon[0]!.text()).toContain('Chaîne d’éclair')
+      expect(soon[0]!.find('[data-test="soon"]').text()).toBe('Bientôt')
+    } finally {
+      options.push(removed)
+    }
   })
 
   test('la fenêtre se ferme par « Fermer » ou en touchant à côté', async () => {

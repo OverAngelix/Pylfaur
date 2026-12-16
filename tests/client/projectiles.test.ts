@@ -37,7 +37,7 @@ describe('projectiles', () => {
     const room = parseRoom(['#######', '#S...T#', '#######'])
     const refs = buildRoomScene(room, 'sword')
     const state = createRaid(room, 1)
-    const shot = { x: 2500, y: 1500, vx: 200, vy: 0, ticks: 10, damage: 10 }
+    const shot = { x: 2500, y: 1500, vx: 200, vy: 0, ticks: 10, damage: 10, from: -1 }
     state.projectiles.push({ ...shot, affinity: 'ranged' }, { ...shot, affinity: 'magic' })
     updateRoomScene(refs, state, state.hero, 1)
     expect(refs.projectiles.map((p) => p.userData.shape)).toEqual(['arrow', 'orb'])

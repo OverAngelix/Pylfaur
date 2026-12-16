@@ -26,7 +26,7 @@ beforeAll(async () => {
 })
 
 const guardian = (extra: Partial<Guardian> = {}): Guardian => ({
-  kind: 'soldier', x: 2500, y: 1500, hp: 40, alerted: false, cooldown: 0, stunTicks: 0, rootTicks: 0, slowTicks: 0, poisonTicks: 0, poisonTenths: 0, burnTicks: 0, burnTenths: 0, hitTick: -1, actTick: -1, ...extra,
+  kind: 'soldier', x: 2500, y: 1500, hp: 40, alerted: false, cooldown: 0, stunTicks: 0, rootTicks: 0, slowTicks: 0, poisonTicks: 0, poisonTenths: 0, burnTicks: 0, burnTenths: 0, hitTick: -1, dominateTicks: 0, dominateBlast: 0, dominatePower: 0, actTick: -1, ...extra,
 })
 
 describe('animation d’un gardien selon la simulation', () => {

@@ -25,7 +25,7 @@ describe('page des effets', () => {
     await wrapper.get('[data-effect="blink"]').trigger('click')
     await wrapper.get('[data-effect="blink"]').trigger('click')
     expect(stage.played.slice(1)).toEqual(['blink', 'blink'])
-    expect(wrapper.get('h1').text()).toContain('Éclair')
+    expect(wrapper.get('h1').text()).toContain('Flash')
     expect(wrapper.get('[data-effect="blink"]').attributes('aria-pressed')).toBe('true')
     wrapper.unmount()
     expect(stage.disposed).toBe(1)

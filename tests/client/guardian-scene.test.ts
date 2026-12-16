@@ -70,8 +70,8 @@ describe('gardiens dans la scène', () => {
 
   test('un maillage par projectile en vol, caché ensuite', () => {
     const { state, refs } = setup()
-    state.projectiles.push({ x: tiles(5), y: tiles(2), vx: -200, vy: 0, ticks: 50, damage: 8, affinity: 'ranged' })
-    state.projectiles.push({ x: tiles(6), y: tiles(3), vx: 0, vy: 200, ticks: 50, damage: 8, affinity: 'magic' })
+    state.projectiles.push({ x: tiles(5), y: tiles(2), vx: -200, vy: 0, ticks: 50, damage: 8, affinity: 'ranged', from: -1 })
+    state.projectiles.push({ x: tiles(6), y: tiles(3), vx: 0, vy: 200, ticks: 50, damage: 8, affinity: 'magic', from: -1 })
     updateRoomScene(refs, state, state.hero, 1)
     expect(refs.projectiles).toHaveLength(2)
     const color = (i: number) => (refs.projectiles[i]!.material as unknown as { color: { getHex(): number } }).color.getHex()

@@ -137,7 +137,7 @@ describe('effets des compétences', () => {
 
   test('soin : des « + » montent du mage blanc et, surtout, des gardiens à sa portée', () => {
     const s = setup('sword')
-    const guardian = (kind: 'priest' | 'soldier', x: number) => ({ kind, x, y: 1500, hp: 20, alerted: false, cooldown: 0, stunTicks: 0, rootTicks: 0, slowTicks: 0, poisonTicks: 0, poisonTenths: 0, burnTicks: 0, burnTenths: 0, hitTick: -1, actTick: -1 })
+    const guardian = (kind: 'priest' | 'soldier', x: number) => ({ kind, x, y: 1500, hp: 20, alerted: false, cooldown: 0, stunTicks: 0, rootTicks: 0, slowTicks: 0, poisonTicks: 0, poisonTenths: 0, burnTicks: 0, burnTenths: 0, hitTick: -1, dominateTicks: 0, dominateBlast: 0, dominatePower: 0, actTick: -1 })
     s.state.guardians.push(guardian('priest', 8500), guardian('soldier', 6500), guardian('soldier', 1500))
     s.effects.handle([{ kind: 'heal', guardian: 0, at: { x: 8500, y: 1500 } }], s.state)
     s.run(100)

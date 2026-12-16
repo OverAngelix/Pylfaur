@@ -250,7 +250,7 @@ describe('archer gardien et projectiles', () => {
     const rows = ['###########', '#S.....#..#', '#.....2#..#', '#.......T.#', '###########']
     const { room, state } = setup(rows, 'sword', [1, 1])
     state.guardians[0]!.hp = 0 // seul le projectile compte
-    state.projectiles.push({ x: tiles(6), y: tiles(1), vx: 200, vy: 0, ticks: 90, damage: 8, affinity: 'ranged' })
+    state.projectiles.push({ x: tiles(6), y: tiles(1), vx: 200, vy: 0, ticks: 90, damage: 8, affinity: 'ranged', from: -1 })
     runTicks(room, state, IDLE, 5)
     expect(state.projectiles).toEqual([])
     expect(state.hero.hp).toBe(HEROES.sword.maxHp)
@@ -475,7 +475,7 @@ describe('déterminisme', () => {
     b.state.guardians[0]!.hp -= 1
     expect(hashState(a.state)).not.toBe(hashState(b.state))
     const c = newRaid(rows, 7)
-    c.state.projectiles.push({ x: 1, y: 1, vx: 0, vy: 0, ticks: 5, damage: 1, affinity: 'ranged' })
+    c.state.projectiles.push({ x: 1, y: 1, vx: 0, vy: 0, ticks: 5, damage: 1, affinity: 'ranged', from: -1 })
     expect(hashState(a.state)).not.toBe(hashState(c.state))
   })
 
