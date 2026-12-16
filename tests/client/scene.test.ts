@@ -117,7 +117,7 @@ describe('updateRoomScene', () => {
 
 describe('trapLook', () => {
   test('actif, avertissement juste avant, inactif entre les deux', () => {
-    const trap = { x: 0, y: 0, kind: 'spikes' as const, phase: 0, disabledTicks: 0, spent: false }
+    const trap = { x: 0, y: 0, kind: 'spikes' as const, phase: 0, disabledTicks: 0, spent: false, turnedTicks: 0 }
     expect(trapLook(trap, 10)).toBe('active')
     expect(trapLook(trap, 40)).toBe('inactive')
     expect(trapLook(trap, 55)).toBe('warning')
@@ -127,7 +127,7 @@ describe('trapLook', () => {
 
 describe('trapLook : piège désarmé', () => {
   test('un piège désarmé a son propre aspect, quelle que soit sa phase', () => {
-    for (const tick of [10, 40, 55]) expect(trapLook({ x: 0, y: 0, kind: 'spikes' as const, phase: 0, disabledTicks: 5, spent: false }, tick)).toBe('disarmed')
+    for (const tick of [10, 40, 55]) expect(trapLook({ x: 0, y: 0, kind: 'spikes' as const, phase: 0, disabledTicks: 5, spent: false, turnedTicks: 0 }, tick)).toBe('disarmed')
   })
 })
 

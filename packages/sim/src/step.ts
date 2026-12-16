@@ -1,8 +1,8 @@
-import { BARRICADE_HP, INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT, TRAP_INVULN_TICKS } from './config.ts'
-import { BLADE_HALF, BLADE_REACH, DEFAULT_HERO, GLUE_SLOWDOWN, GUARDIANS, HEROES, TRAPS } from './content.ts'
+import { BARRICADE_HP, INPUT_AXIS_MAX, RAID_MAX_TICKS, SKILL_COUNT, TICK_RATE, TRAP_INVULN_TICKS } from './config.ts'
+import { BLADE_HALF, BLADE_REACH, DEFAULT_HERO, GLUE_SLOWDOWN, GUARDIANS, GUARDIAN_VISION, HEROES, TRAPS } from './content.ts'
 import { DEFAULT_BUILD, applyBuild } from './talents.ts'
 import type { HeroBuild } from './talents.ts'
-import type { HeroDef, HeroId, SkillDef } from './content.ts'
+import type { HeroDef, HeroId, SkillDef, SkillEffect } from './content.ts'
 import { isqrt, UNIT } from './fixed.ts'
 import { ejectFromGates, hasSight, isSolid, isTrapActive, isWall, moveBody, overlapsTile } from './collision.ts'
 import {
@@ -10,7 +10,7 @@ import {
 } from './guardians.ts'
 import { createRng, nextInt } from './rng.ts'
 import { HASTE_TICKS, extraOf, skillExtra } from './extras.ts'
-import { poisonGuardian, rootGuardian, stunGuardian } from './statuses.ts'
+import { poisonGuardian, rootGuardian, slowGuardian, stunGuardian } from './statuses.ts'
 import { spawnZone, updateZones } from './zones.ts'
 import { ROOM_H, ROOM_W } from './rooms.ts'
 import type { Barricade, Guardian, RaidInput, RaidState, Room, Trap } from './types.ts'
@@ -64,6 +64,11 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       hasteTicks: 0,
       hastePercent: 0,
       nextArrow: 0,
+      chargeLeft: [0, 0, 0],
+      chargeWindow: [0, 0, 0],
+      volleyLeft: 0,
+      seen: 0,
+      cooldownRebate: 0,
       bindArrows: 0,
       bindRoot: 0,
       barrier: 0,
@@ -91,6 +96,7 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       phase: TRAPS[t.kind].period > 0 ? nextInt(rng, TRAPS[t.kind].period) : 0,
       disabledTicks: 0,
       spent: false,
+      turnedTicks: 0,
     })),
     guardians: createGuardians(room),
     projectiles: [],
@@ -106,7 +112,8 @@ function moveAxis(room: Room, state: RaidState, axis: 'x' | 'y', delta: number):
   const half = state.def.half
   const before = hero[axis]
   moveBody(room, state, hero, half, axis, delta)
-  if (blockedBySolidGuardian(state, hero.x, hero.y, half)) hero[axis] = before
+  // « Fantôme » : pendant une roulade, le héros passe à travers les gardiens.
+  if (blockedBySolidGuardian(state, hero.x, hero.y, half) && !(hero.dashTicks > 0 && extraOf(state.def, 'ghost') > 0)) hero[axis] = before
 }
 
 function overlapsArea(x: number, y: number, half: number, tile: { x: number; y: number }, area: number): boolean {
@@ -133,7 +140,7 @@ export function bladeCenter(room: Room, trap: Trap, tick: number): { x: number; 
 // Dégâts que ce piège inflige au héros à ce tick (0 s'il ne le touche pas). Les mines sont traitées à part.
 function trapDamage(room: Room, state: RaidState, trap: Trap, half: number): number {
   const def = TRAPS[trap.kind]
-  if (!isTrapActive(trap, state.tick)) return 0
+  if (!isTrapActive(trap, state.tick) || trap.turnedTicks > 0) return 0
   const hero = state.hero
   if (def.behavior === 'cycle') return overlapsArea(hero.x, hero.y, half, trap, def.area) ? def.damage : 0
   if (def.behavior === 'blade') {
@@ -189,6 +196,11 @@ function damageBarricadesAround(state: RaidState, x: number, y: number, radius: 
 
 // Collé au héros, une cible est touchée quel que soit son côté : son centre peut être derrière celui du héros.
 const POINT_BLANK = UNIT / 4
+// Recul explosif : dégâts de la secousse (points).
+const RETREAT_BLAST_DAMAGE = 4
+// Charges d'une compétence : fenêtre pendant laquelle on peut relancer, et délai minimal entre deux lancers.
+const CHARGE_WINDOW = 2 * TICK_RATE
+const CHARGE_GAP = 12
 
 // Dans l'arc de 120° centré sur la direction du regard : angle d'au plus 60°, soit cos ≥ 1/2, en entiers
 // (2·(d·f) ≥ |d|·|f|, élevé au carré ; les valeurs restent bien en deçà de 2^53).
@@ -279,6 +291,33 @@ function blink(room: Room, state: RaidState, distance: number): boolean {
   return hero.x !== startX || hero.y !== startY
 }
 
+// Gardiens que le héros voit : à portée de vue et sans mur entre eux (pour « Chasseur solitaire »).
+function countGuardiansInView(room: Room, state: RaidState): number {
+  const hero = state.hero
+  let seen = 0
+  for (const g of state.guardians) {
+    if (g.hp > 0 && distanceSquared(g.x, g.y, hero.x, hero.y) <= GUARDIAN_VISION * GUARDIAN_VISION && hasSight(room, hero.x, hero.y, g.x, g.y)) seen++
+  }
+  return seen
+}
+
+// Pièges retournés : ils blessent les gardiens qui marchent dessus (un coup toutes les 10 ticks pendant leur fenêtre dangereuse) et ralentissent
+// ceux qui sont sur la toile ; le héros n'en souffre plus.
+function updateTurnedTraps(state: RaidState): void {
+  for (const trap of state.traps) {
+    if (trap.turnedTicks <= 0) continue
+    trap.turnedTicks--
+    const def = TRAPS[trap.kind]
+    const dangerous = def.behavior === 'cycle' && (state.tick + trap.phase) % def.period < def.active && state.tick % 10 === 0
+    if (!dangerous && def.behavior !== 'always') continue
+    for (const g of state.guardians) {
+      if (g.hp <= 0 || !overlapsArea(g.x, g.y, GUARDIANS[g.kind].half, trap, def.area)) continue
+      if (dangerous) damageGuardian(state, g, Math.max(1, Math.trunc(def.damage / 10)))
+      else slowGuardian(g, 30)
+    }
+  }
+}
+
 // Cases libres de la pièce où se trouve le héros : une pièce fait ROOM_W × ROOM_H cases, entourée d'un mur d'une case. On évite le départ, le
 // trésor, les pièges, les barricades et les pièges déjà posés par le héros.
 function freeTilesOfHeroRoom(room: Room, state: RaidState): { x: number; y: number }[] {
@@ -330,13 +369,21 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
     }
     case 'volley': {
       // Rien à portée : la salve ne part pas. Sinon la charge commence ; les dégâts viendront à la décoche (releaseVolley).
+      // Le tireur d'élite ne vise que les gardiens.
+      const sniper = skillExtra(skill, 'sniper') > 0
       const target =
-        state.barricades.some((b) => b.hp > 0 && distanceSquared(center(b).x, center(b).y, hero.x, hero.y) <= effect.range * effect.range) ||
+        (!sniper && state.barricades.some((b) => b.hp > 0 && distanceSquared(center(b).x, center(b).y, hero.x, hero.y) <= effect.range * effect.range)) ||
         anyGuardianAround(room, state, hero.x, hero.y, effect.range, true)
       if (!target) return null
+      breakCamouflage(state)
+      // Salve rapide : pas de charge, la flèche part tout de suite.
+      if (skillExtra(skill, 'volleyInstant') > 0) {
+        fireVolley(room, state, skill)
+        return here
+      }
+      hero.volleyLeft = skillExtra(skill, 'volleyBarrage')
       hero.rootTicks = effect.root
       hero.charging = true
-      breakCamouflage(state)
       return here
     }
     case 'fireball': {
@@ -367,15 +414,24 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
     case 'blink':
       return blink(room, state, effect.distance) ? here : null
     case 'disarm': {
-      let disarmed = false
+      // Pièges retournés : les pièges coupés blessent les gardiens. Reprogrammation : ils ne sont pas coupés mais retournés pour de bon.
+      const turn = skillExtra(skill, 'turnTraps') > 0
+      const reprogram = skillExtra(skill, 'reprogram') > 0
+      let count = 0
       for (const trap of state.traps) {
         const c = center(trap)
-        if (distanceSquared(c.x, c.y, hero.x, hero.y) <= effect.radius * effect.radius) {
+        if (distanceSquared(c.x, c.y, hero.x, hero.y) > effect.radius * effect.radius) continue
+        if (reprogram) trap.turnedTicks = effect.ticks
+        else {
           trap.disabledTicks = effect.ticks
-          disarmed = true
+          if (turn) trap.turnedTicks = effect.ticks
         }
+        count++
       }
-      return disarmed ? here : null
+      if (count === 0) return null
+      // Bricoleur : la recharge baisse quand au moins deux pièges sont coupés.
+      if (count >= 2) hero.cooldownRebate = skillExtra(skill, 'disarmRebate')
+      return here
     }
     case 'barrier':
       hero.barrier = effect.absorb
@@ -386,13 +442,33 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       const barricade = guardian ? null : nearestBarricade(state, effect.range)
       const target = guardian ? { x: guardian.x, y: guardian.y } : barricade ? center(barricade) : null
       if (!target) return null
-      if (guardian) damageGuardian(state, guardian, effect.damage, skill.damagePercent)
-      else if (barricade) damageBarricade(barricade, effect.damage)
-      hero.shotTick = state.tick
-      hero.shotFromX = hero.x
-      hero.shotFromY = hero.y
-      hero.shotToX = target.x
-      hero.shotToY = target.y
+      const blast = skillExtra(skill, 'retreatBlast')
+      if (blast > 0) {
+        // Recul explosif : pas de flèche, une secousse autour du héros.
+        damageGuardiansAround(room, state, hero.x, hero.y, blast, RETREAT_BLAST_DAMAGE, false, undefined, skill.damagePercent)
+      } else {
+        if (guardian) {
+          damageGuardian(state, guardian, effect.damage, skill.damagePercent)
+          // Tir de couverture : la cible est ralentie.
+          const slow = skillExtra(skill, 'retreatSlow')
+          if (slow > 0) slowGuardian(guardian, slow)
+        } else if (barricade) damageBarricade(barricade, effect.damage)
+        hero.shotTick = state.tick
+        hero.shotFromX = hero.x
+        hero.shotFromY = hero.y
+        hero.shotToX = target.x
+        hero.shotToY = target.y
+      }
+      // Piège du fuyard : un piège reste là où il se tenait.
+      if (skillExtra(skill, 'retreatTrap') > 0) {
+        spawnZone(state, { x: hero.x, y: hero.y, radius: 600, ticks: 10 * TICK_RATE, trap: true, damage: 5, damagePercent: skill.damagePercent ?? 0, slow: 3 * TICK_RATE })
+      }
+      // Pas de côté : invulnérable pendant le recul.
+      const dodge = skillExtra(skill, 'retreatInvuln')
+      if (dodge > 0) {
+        hero.invulnTicks = Math.max(hero.invulnTicks, dodge + 1)
+        hero.invulnFromSkill = true
+      }
       // Puis il recule, à l'opposé de la cible (droit derrière lui s'il est dessus).
       let dx = hero.x - target.x
       let dy = hero.y - target.y
@@ -407,10 +483,18 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       breakCamouflage(state)
       return here
     }
-    case 'camouflage':
+    case 'camouflage': {
       hero.camoTicks = effect.ticks
       hero.camoFresh = 1
+      // Disparition : les gardiens déjà alertés perdent le héros de vue un instant.
+      const lose = skillExtra(skill, 'camoLose')
+      if (lose > 0) {
+        for (const g of state.guardians) {
+          if (g.hp > 0 && g.alerted && distanceSquared(g.x, g.y, hero.x, hero.y) <= GUARDIAN_VISION * GUARDIAN_VISION) stunGuardian(g, lose)
+        }
+      }
       return here
+    }
     case 'bind':
       hero.bindArrows = effect.count
       hero.bindRoot = effect.root
@@ -495,8 +579,9 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       for (let i = 0; i < count; i++) {
         const tile = free.splice(nextInt(state.rng, free.length), 1)[0] as { x: number; y: number }
         spawnZone(state, {
-          x: tile.x * UNIT + UNIT / 2, y: tile.y * UNIT + UNIT / 2, radius: effect.radius, ticks: effect.ticks,
-          trap: true, damage: effect.damage, damagePercent: skill.damagePercent ?? 0, slow: effect.slow,
+          x: tile.x * UNIT + UNIT / 2, y: tile.y * UNIT + UNIT / 2, radius: effect.radius + skillExtra(skill, 'trapRadius'), ticks: effect.ticks,
+          trap: true, damage: effect.damage, damagePercent: skill.damagePercent ?? 0, slow: effect.slow + skillExtra(skill, 'trapSlow'),
+          stun: skillExtra(skill, 'trapStun'), net: skillExtra(skill, 'trapNet') > 0,
         })
       }
       return here
@@ -533,8 +618,33 @@ function releaseVolley(room: Room, state: RaidState, def: HeroDef): void {
   hero.charging = false
   for (const skill of def.skills) {
     if (skill.effect.type !== 'volley') continue
-    damageBarricadesAround(state, hero.x, hero.y, skill.effect.range, skill.effect.damage)
-    damageGuardiansAround(room, state, hero.x, hero.y, skill.effect.range, skill.effect.damage, true, undefined, skill.damagePercent)
+    fireVolley(room, state, skill)
+    // Tir de barrage : la salve repart tant qu'il en reste.
+    if (hero.volleyLeft > 0) {
+      hero.volleyLeft--
+      hero.rootTicks = skill.effect.root
+      hero.charging = true
+    }
+  }
+}
+
+// La flèche d'une salve : tout ce qui est à portée, ou, pour le tireur d'élite, un seul gardien et plus fort. Zone persistante : un feu au sol
+// là où elle a frappé.
+function fireVolley(room: Room, state: RaidState, skill: SkillDef): void {
+  const hero = state.hero
+  const effect = skill.effect as Extract<SkillEffect, { type: 'volley' }>
+  const sniper = skillExtra(skill, 'sniper')
+  if (sniper > 0) {
+    const target = nearestGuardian(room, state, effect.range)
+    if (target) damageGuardian(state, target, sniper, skill.damagePercent)
+    return
+  }
+  damageBarricadesAround(state, hero.x, hero.y, effect.range, effect.damage)
+  damageGuardiansAround(room, state, hero.x, hero.y, effect.range, effect.damage, true, undefined, skill.damagePercent)
+  const burn = skillExtra(skill, 'volleyZone')
+  if (burn > 0) {
+    const target = nearestGuardian(room, state, effect.range)
+    if (target) spawnZone(state, { x: target.x, y: target.y, radius: 2000, ticks: burn, period: TICK_RATE / 2, damage: 1, damagePercent: skill.damagePercent ?? 0 })
   }
 }
 
@@ -550,6 +660,14 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   for (const trap of state.traps) if (trap.disabledTicks > 0) trap.disabledTicks--
   if (hero.barrierTicks > 0 && --hero.barrierTicks === 0) hero.barrier = 0
   if (hero.camoTicks > 0) hero.camoTicks--
+  for (let i = 0; i < hero.chargeWindow.length; i++) {
+    if ((hero.chargeWindow[i] as number) > 0 && --(hero.chargeWindow[i] as number) === 0 && (hero.chargeLeft[i] as number) > 0) {
+      // La fenêtre se ferme avec des charges inutilisées : la recharge commence.
+      hero.chargeLeft[i] = 0
+      hero.skillCooldowns[i] = Math.max(hero.skillCooldowns[i] as number, (def.skills[i] as SkillDef).cooldown)
+    }
+  }
+  if (def.soloPercent) hero.seen = countGuardiansInView(room, state)
   if (hero.hasteTicks > 0 && --hero.hasteTicks === 0) hero.hastePercent = 0
   if (hero.rootTicks > 0 && --hero.rootTicks === 0 && hero.charging) releaseVolley(room, state, def)
 
@@ -563,7 +681,27 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
     const skill = def.skills[input.skill - 1] as SkillDef
     const focus = applySkill(room, state, skill)
     if (focus) {
-      hero.skillCooldowns[input.skill - 1] = skill.cooldown
+      const slot = input.skill - 1
+      let cooldown = skill.cooldown
+      if (hero.cooldownRebate > 0) {
+        cooldown = Math.trunc((cooldown * (100 - hero.cooldownRebate)) / 100)
+        hero.cooldownRebate = 0
+      }
+      // Charges : la première ouvre une fenêtre de 2 s pour relancer sans attendre la recharge, qui ne commence qu'avec la dernière.
+      const charges = skillExtra(skill, 'charges')
+      if (charges > 0) {
+        if (hero.chargeLeft[slot] === 0) {
+          hero.chargeLeft[slot] = charges
+          hero.chargeWindow[slot] = CHARGE_WINDOW
+          cooldown = CHARGE_GAP
+        } else {
+          const left = (hero.chargeLeft[slot] as number) - 1
+          hero.chargeLeft[slot] = left
+          if (left === 0) hero.chargeWindow[slot] = 0
+          else cooldown = CHARGE_GAP
+        }
+      }
+      hero.skillCooldowns[slot] = cooldown
       hero.fxSkill = input.skill
       hero.fxTick = state.tick
       hero.fxX = focus.x
@@ -578,6 +716,11 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
       }
       const arrow = skillExtra(skill, 'nextArrow')
       if (arrow > 0) hero.nextArrow = arrow
+      // Poussière : la roulade ralentit les gardiens tout près.
+      const dust = skillExtra(skill, 'dust')
+      if (dust > 0) {
+        for (const g of state.guardians) if (g.hp > 0 && distanceSquared(g.x, g.y, hero.x, hero.y) <= 2000 * 2000) slowGuardian(g, dust)
+      }
     }
   }
 
@@ -587,7 +730,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
     moveAxis(room, state, 'x', hero.dashX)
     moveAxis(room, state, 'y', hero.dashY)
     hero.dashTicks--
-  } else if (hero.rootTicks === 0) {
+  } else if (hero.rootTicks === 0 || (hero.charging && extraOf(def, 'chargeMove') > 0)) {
     const len = isqrt(input.mx * input.mx + input.my * input.my)
     if (len > 0) {
       const magnitude = Math.min(len, INPUT_AXIS_MAX)
@@ -596,9 +739,10 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
       const denominator = INPUT_AXIS_MAX * len
       // La toile collante divise la vitesse de celui qui est dessus (bonds et éclair ne sont pas ralentis).
       const slowed = state.traps.some(
-        (t) => t.kind === 'glue' && t.disabledTicks === 0 && Math.floor(hero.x / UNIT) === t.x && Math.floor(hero.y / UNIT) === t.y,
+        (t) => t.kind === 'glue' && t.disabledTicks === 0 && t.turnedTicks === 0 && Math.floor(hero.x / UNIT) === t.x && Math.floor(hero.y / UNIT) === t.y,
       )
-      const divisor = slowed ? GLUE_SLOWDOWN : 1
+      // Tir en mouvement : pendant la charge d'une salve, le héros avance à demi-vitesse.
+      const divisor = (slowed ? GLUE_SLOWDOWN : 1) * (hero.rootTicks > 0 ? 2 : 1)
       moveAxis(room, state, 'x', Math.trunc(Math.trunc((input.mx * scale) / denominator) / divisor))
       moveAxis(room, state, 'y', Math.trunc(Math.trunc((input.my * scale) / denominator) / divisor))
     }
@@ -613,11 +757,12 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   if (hero.invulnTicks > 0) hero.invulnTicks--
 
   updateZones(room, state)
+  updateTurnedTraps(state)
   updateGuardians(room, state)
 
   // Une mine explose au contact même si le héros est invulnérable : elle est alors gaspillée.
   for (const trap of state.traps) {
-    if (trap.kind !== 'mine' || !isTrapActive(trap, state.tick) || !overlapsTile(hero.x, hero.y, def.half, trap)) continue
+    if (trap.kind !== 'mine' || trap.turnedTicks > 0 || !isTrapActive(trap, state.tick) || !overlapsTile(hero.x, hero.y, def.half, trap)) continue
     trap.spent = true
     if (hero.invulnTicks === 0) {
       hurtHero(state, TRAPS.mine.damage)

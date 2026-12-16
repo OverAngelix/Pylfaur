@@ -16,7 +16,7 @@ const distanceSquared = (ax: number, ay: number, bx: number, by: number) => (ax 
 // Pose une zone. Elle agit tout de suite, puis toutes les `period` ticks. Trop de zones : la plus ancienne disparaît.
 export function spawnZone(state: RaidState, spec: ZoneSpec): Zone {
   const zone: Zone = {
-    period: 30, damage: 0, damagePercent: 0, slow: 0, root: 0, stun: 0, heal: 0, pull: 0, trap: false, ...spec, timer: 0,
+    period: 30, damage: 0, damagePercent: 0, slow: 0, root: 0, stun: 0, heal: 0, pull: 0, trap: false, net: false, ...spec, timer: 0,
   }
   state.zones.push(zone)
   if (state.zones.length > MAX_ZONES) state.zones.shift()
@@ -63,6 +63,7 @@ function pull(room: Room, state: RaidState, g: Guardian, zone: Zone): void {
 // Un tick : chaque zone attire, agit si son heure est venue (ou si un gardien a marché sur le piège), puis vieillit.
 export function updateZones(room: Room, state: RaidState): void {
   if (state.zones.length === 0) return
+  let netFired = false
   for (const zone of state.zones) {
     if (zone.ticks <= 0) continue
     const targets = inside(state, zone)
@@ -71,6 +72,7 @@ export function updateZones(room: Room, state: RaidState): void {
       if (targets.length > 0) {
         act(state, zone, targets)
         zone.ticks = 0
+        if (zone.net) netFired = true
         continue
       }
     } else {
@@ -81,6 +83,14 @@ export function updateZones(room: Room, state: RaidState): void {
       zone.timer--
     }
     zone.ticks--
+  }
+  // Pièges reliés : l'un s'est déclenché, les autres aussi, sur ce qui se trouve chez eux.
+  if (netFired) {
+    for (const zone of state.zones) {
+      if (zone.ticks <= 0 || !zone.trap || !zone.net) continue
+      act(state, zone, inside(state, zone))
+      zone.ticks = 0
+    }
   }
   state.zones = state.zones.filter((zone) => zone.ticks > 0)
 }

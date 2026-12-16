@@ -66,6 +66,14 @@ export interface Hero {
   hasteTicks: number
   hastePercent: number
   nextArrow: number
+  // Charges d'une compétence : combien il en reste à lancer pendant la fenêtre ouverte par la première (par emplacement), et les ticks de cette fenêtre.
+  chargeLeft: [number, number, number]
+  chargeWindow: [number, number, number]
+  // Salves qui restent à tirer dans un tir de barrage.
+  volleyLeft: number
+  // Gardiens en vue du héros (calculé à chaque tick, pas dans l'empreinte) et réduction de recharge de la compétence en train d'être lancée (transitoire).
+  seen: number
+  cooldownRebate: number
   // Flèches entravantes : combien de ses prochaines flèches immobilisent leur cible, et pendant combien de ticks.
   bindArrows: number
   bindRoot: number
@@ -101,6 +109,8 @@ export interface Trap extends RoomTrap {
   disabledTicks: number
   // Mine déjà explosée.
   spent: boolean
+  // Piège retourné par une compétence : ticks restants pendant lesquels il blesse les gardiens et plus le héros.
+  turnedTicks: number
 }
 
 export interface Guardian {
@@ -149,6 +159,8 @@ export interface Zone {
   pull: number
   // Piège : agit une seule fois, au premier gardien qui entre, puis disparaît.
   trap: boolean
+  // Pièges reliés : quand l'un d'eux se déclenche, tous les autres se déclenchent aussi.
+  net: boolean
 }
 
 // Projectile d'un gardien archer : avance en ligne droite jusqu'à toucher le héros, un mur ou la fin de sa course.

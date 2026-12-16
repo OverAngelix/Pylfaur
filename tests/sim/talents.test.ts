@@ -158,10 +158,24 @@ describe('nœuds scellés', () => {
     expect(isSealed('mage', talentNode('mage', 'g2R0')!)).toBe(true)
   })
 
-  test.each(HEROES_LIST)('%s : une part de l’arbre est déjà jouable, tout le reste attend sa compétence', (hero) => {
+  test.each(['sword', 'mage'] as const)('%s : une part de l’arbre est déjà jouable, tout le reste attend sa compétence', (hero) => {
     const open = TALENTS[hero].filter((n) => !isSealed(hero, n))
     expect(open.length).toBeGreaterThan(20)
     expect(open.length).toBeLessThan(TALENTS[hero].length)
+  })
+
+  test('l’arbre de l’archer est entièrement ouvert, et chaque nœud s’atteint depuis le centre', () => {
+    expect(TALENTS.archer.filter((n) => isSealed('archer', n)).map((n) => n.id)).toEqual([])
+    const owned = new Set<string>(TALENT_ROOTS)
+    for (let progress = true; progress; ) {
+      progress = false
+      for (const node of TALENTS.archer) {
+        if (owned.has(node.id) || !talentNeighbors('archer', node.id).some((next) => owned.has(next))) continue
+        owned.add(node.id)
+        progress = true
+      }
+    }
+    expect(owned.size).toBe(TALENT_ROOTS.length + TALENTS.archer.length)
   })
 })
 

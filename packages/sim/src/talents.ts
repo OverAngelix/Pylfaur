@@ -39,7 +39,7 @@ export type TalentTag = 'cd' | 'dmg' | 'rad' | 'dur' | 'hp' | 'spd' | 'heal' | '
 
 // Caractéristiques du héros (en pourcentage) : vie maximale, vitesse, dégâts sur les gardiens, recharge de toutes ses compétences, dégâts reçus,
 // portée (de son attaque et de ses compétences à distance).
-export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range'
+export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range' | 'solo'
 // Ce qu'un nœud change dans la compétence équipée. Les distances et rayons sont en unités (1 000 = 1 case), les durées en ticks.
 export type SkillParam = 'cooldown' | 'damage' | 'radius' | 'range' | 'distance' | 'duration' | 'invuln' | 'root' | 'absorb' | 'count' | 'extra'
 
@@ -346,6 +346,7 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
   let damageTaken = base.damageTakenPercent ?? 0
   let cooldownPercent = 0
   let rangePercent = 0
+  let solo = 0
   for (const node of nodes) {
     for (const mod of node.mods) {
       if (mod.type !== 'hero') continue
@@ -354,6 +355,7 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
       else if (mod.stat === 'damage') damagePercent += mod.percent
       else if (mod.stat === 'damageTaken') damageTaken += mod.percent
       else if (mod.stat === 'cooldown') cooldownPercent += mod.percent
+      else if (mod.stat === 'solo') solo += mod.percent
       else rangePercent += mod.percent
     }
   }
@@ -370,7 +372,7 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
   }) as unknown as HeroDef['skills']
 
   const attack = rangePercent !== 0 ? { ...base.attack, range: scaleSkill(base.attack.range, rangePercent) } : base.attack
-  return { ...base, maxHp, speed, damagePercent, attack, skills, ...(damageTaken !== 0 ? { damageTakenPercent: damageTaken } : {}) }
+  return { ...base, maxHp, speed, damagePercent, attack, skills, ...(damageTaken !== 0 ? { damageTakenPercent: damageTaken } : {}), ...(solo !== 0 ? { soloPercent: solo } : {}) }
 }
 
 // Le héros de base sans talent : ce que jouaient tous les raids avant les builds.

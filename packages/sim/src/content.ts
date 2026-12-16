@@ -77,6 +77,8 @@ export interface HeroDef {
   damagePercent: number
   // Dégâts reçus, en pourcentage (arbre de talents) : négatif = le héros encaisse moins ; absent = 0.
   damageTakenPercent?: number
+  // « Chasseur solitaire » : bonus de dégâts s'il n'y a qu'un gardien en vue, moitié moins de malus sinon ; absent = 0.
+  soloPercent?: number
 }
 
 export const HEROES: Record<HeroId, HeroDef> = {

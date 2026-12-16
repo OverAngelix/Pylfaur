@@ -60,7 +60,9 @@ export function damageGuardian(state: RaidState, g: Guardian, damage: number, sk
   const advantage = matchup(HERO_AFFINITY[state.heroId], GUARDIANS[g.kind].affinity)
   // Un gardien immobilisé ou étourdi est plus fragile avec certains nœuds de l'arbre.
   const weak = (g.rootTicks > 0 ? extraOf(state.def, 'rootedVuln') : 0) + (g.stunTicks > 0 ? extraOf(state.def, 'stunnedVuln') : 0)
-  const percent = state.def.damagePercent + skillPercent + weak
+  // Chasseur solitaire : plus de dégâts quand un seul gardien est en vue, moins sinon.
+  const solo = state.def.soloPercent ? (state.hero.seen === 1 ? state.def.soloPercent : -Math.trunc(state.def.soloPercent / 2)) : 0
+  const percent = state.def.damagePercent + skillPercent + weak + solo
   let tenths = damage * DAMAGE_TENTHS
   if (percent !== 0) {
     const total = tenths * percent + state.hero.damageCarry

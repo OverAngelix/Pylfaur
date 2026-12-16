@@ -51,7 +51,9 @@ describe('TalentScreen : le dessin', () => {
     expect(node(w, 'roll.cd').attributes('data-status')).toBe('owned')
     expect(node(w, 'roll.p2').attributes('data-status')).toBe('available')
     expect(node(w, 'volley.p1').attributes('data-status')).toBe('locked')
-    expect(node(w, 'roll.nA').attributes('data-status')).toBe('sealed')
+    // Tout l'arbre de l'archer est ouvert : Double roulade est achetable, relié à un nœud acquis.
+    expect(node(w, 'roll.nA').attributes('data-status')).toBe('available')
+    expect(node(show({ hero: 'sword' }), 'whirlwind.s1').attributes('data-status')).toBe('sealed')
     // Les compétences de l'archer existent : accrochée à un nœud acquis, la première est achetable, la seconde pas encore reliée.
     expect(node(w, 'retreat').attributes('data-status')).toBe('available')
     expect(node(w, 'camouflage').attributes('data-status')).toBe('locked')
@@ -183,7 +185,7 @@ describe('TalentScreen : le panneau de détail', () => {
   })
 
   test('un nœud sans effet géré, ou une compétence à venir : « Arrive bientôt »', async () => {
-    const w = await pick(show(), 'roll.nA')
+    const w = await pick(show({ hero: 'sword' }), 'whirlwind.s1')
     expect(w.get('[data-test="status"]').text()).toBe('Bientôt')
     expect(w.get('[data-action="buy"]').text()).toBe('Arrive bientôt')
     expect(w.get('[data-action="buy"]').attributes('disabled')).toBeDefined()

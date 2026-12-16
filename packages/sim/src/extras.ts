@@ -14,6 +14,18 @@ export const IMPLEMENTED_EXTRAS: ReadonlySet<string> = new Set([
   'thunderChain', 'thunderBarricade', 'thunderStun', 'stunnedVuln', 'thunderStorm',
   // Flèche de poison.
   'plague', 'noHeal', 'epidemic',
+  // Roulade : charges, poussière, fantôme.
+  'charges', 'dust', 'ghost',
+  // Repli.
+  'retreatInvuln', 'retreatSlow', 'retreatTrap', 'retreatBlast',
+  // Camouflage : les gardiens alertés perdent le héros.
+  'camoLose',
+  // Salve.
+  'volleyZone', 'volleyInstant', 'chargeMove', 'volleyBarrage', 'sniper',
+  // Piège de chasseur.
+  'trapStun', 'trapSlow', 'trapRadius', 'trapNet',
+  // Désamorçage.
+  'turnTraps', 'reprogram', 'disarmRebate',
 ])
 
 // Durée de la vitesse gagnée après une compétence : 2 s.
