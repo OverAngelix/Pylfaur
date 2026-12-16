@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { TALENT_HUB, TALENT_ROOTS, talentNode, talentStatus } from '@pylfaur/sim'
+import { TALENT_HUB, TALENT_ROOTS, refundCostOf, refundTalent, talentNode, talentStatus } from '@pylfaur/sim'
 import type { HeroId, TalentStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import type { HeroState } from '../profile-api.ts'
@@ -16,7 +16,7 @@ import Icon from '../ui/Icon.vue'
 // touche un nœud pour le voir, on l'achète s'il touche un nœud déjà acquis. Se déplace au doigt ou à la souris, se zoome (molette, pincement).
 // L'état vient du serveur (`state`) ; chaque action est une demande dont le parent s'occupe (`buy`, `equip`, `reset`).
 const props = defineProps<{ hero: HeroId; state: HeroState; gold: number; busy?: boolean; error?: string; done?: string }>()
-const emit = defineEmits<{ back: []; buy: [id: string]; equip: [slots: [number, number, number]]; reset: [] }>()
+const emit = defineEmits<{ back: []; buy: [id: string]; refund: [id: string]; equip: [slots: [number, number, number]]; reset: [] }>()
 
 type Status = TalentStatus | 'root'
 
@@ -104,6 +104,17 @@ function equip(): void {
   slots[target.slot] = target.option
   emit('equip', slots)
 }
+
+// Rembourser un nœud acquis : permis tant qu'aucun autre nœud acquis n'en dépend, contre un peu d'or.
+const refund = computed(() => {
+  const id = selected.value
+  if (!id || !selectedNode.value || selectedStatus.value !== 'owned') return null
+  const result = refundTalent(props.hero, props.state.build, id)
+  const cost = refundCostOf(props.hero, id)
+  if (!result.ok) return { cost, blocked: 'Rembourse d’abord les talents qui en dépendent.' }
+  if (props.gold < cost) return { cost, blocked: `Il te manque ${cost - props.gold} or.` }
+  return { cost, blocked: null }
+})
 
 // --- Remise à zéro ---------------------------------------------------------------------------------------------------------------
 const confirming = ref(false)
@@ -293,6 +304,12 @@ watch(() => props.hero, () => {
             {{ busy ? 'Achat…' : selectedStatus === 'available' ? `Acheter · ${cost} point${cost > 1 ? 's' : ''}` : selectedStatus === 'sealed' ? 'Arrive bientôt' : 'Indisponible' }}
           </button>
           <p v-else-if="selectedNode" class="talent-owned" data-test="owned"><Icon name="check" />Acquis</p>
+          <template v-if="refund">
+            <p v-if="refund.blocked" class="talent-reason" data-test="refund-reason">{{ refund.blocked }}</p>
+            <button type="button" class="btn talent-refund" data-action="refund" :disabled="busy || !!refund.blocked" @click="emit('refund', selected as string)">
+              <Icon name="undo" />Rembourser · {{ refund.cost }} or
+            </button>
+          </template>
           <template v-if="equippable">
             <p v-if="equipped" class="talent-owned" data-test="equipped"><Icon name="check" />Équipée à l’emplacement {{ equippable.slot + 1 }}</p>
             <button v-else type="button" class="btn talent-equip" data-action="equip" :disabled="busy" @click="equip">Équiper à l’emplacement {{ equippable.slot + 1 }}</button>

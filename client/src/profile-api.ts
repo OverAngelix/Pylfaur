@@ -170,6 +170,8 @@ async function heroAction(token: string, hero: HeroId, path: string, method: 'PO
 
 export const buyHeroTalent = (token: string, hero: HeroId, id: string, fetchImpl: FetchFn = defaultFetch) =>
   heroAction(token, hero, 'talents', 'POST', { id }, fetchImpl)
+export const refundHeroTalent = (token: string, hero: HeroId, id: string, fetchImpl: FetchFn = defaultFetch) =>
+  heroAction(token, hero, 'refund', 'POST', { id }, fetchImpl)
 export const equipHeroSkills = (token: string, hero: HeroId, slots: readonly number[], fetchImpl: FetchFn = defaultFetch) =>
   heroAction(token, hero, 'slots', 'PUT', { slots }, fetchImpl)
 export const resetHeroTalents = (token: string, hero: HeroId, fetchImpl: FetchFn = defaultFetch) => heroAction(token, hero, 'reset', 'POST', undefined, fetchImpl)

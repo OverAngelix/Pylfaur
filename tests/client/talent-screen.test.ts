@@ -233,6 +233,39 @@ describe('TalentScreen : le panneau de détail', () => {
   })
 })
 
+describe('TalentScreen : rembourser un nœud', () => {
+  test('un nœud acquis dont rien ne dépend : « Rembourser » avec son prix en or', async () => {
+    const w = await pick(show(), 'g0L1')
+    const button = w.get('[data-action="refund"]')
+    expect(button.text()).toBe('Rembourser · 20 or')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(w.find('[data-test="refund-reason"]').exists()).toBe(false)
+    await button.trigger('click')
+    expect(w.emitted('refund')).toEqual([['g0L1']])
+  })
+
+  test('un nœud dont d’autres dépendent : bloqué, avec la raison', async () => {
+    const w = await pick(show(), 'roll.cd')
+    expect(w.get('[data-test="refund-reason"]').text()).toContain('Rembourse d’abord')
+    expect(w.get('[data-action="refund"]').attributes('disabled')).toBeDefined()
+    await w.get('[data-action="refund"]').trigger('click')
+    expect(w.emitted('refund')).toBeUndefined()
+  })
+
+  test('pas assez d’or : bloqué, avec ce qui manque', async () => {
+    const w = await pick(show({ gold: 5 }), 'g0L1')
+    expect(w.get('[data-test="refund-reason"]').text()).toContain('Il te manque 15 or')
+    expect(w.get('[data-action="refund"]').attributes('disabled')).toBeDefined()
+  })
+
+  test('pendant une demande, le bouton est bloqué ; un nœud pas acquis, une racine ou un nœud scellé n’en ont pas', async () => {
+    expect((await pick(show({ busy: true }), 'g0L1')).get('[data-action="refund"]').attributes('disabled')).toBeDefined()
+    expect((await pick(show(), 'roll.p2')).find('[data-action="refund"]').exists()).toBe(false)
+    expect((await pick(show(), 's1')).find('[data-action="refund"]').exists()).toBe(false)
+    expect((await pick(show({ hero: 'sword' }), 'whirlwind.s1')).find('[data-action="refund"]').exists()).toBe(false)
+  })
+})
+
 describe('TalentScreen : équiper une compétence', () => {
   test('la compétence de base déjà équipée est signalée, sans bouton', async () => {
     const w = await pick(show(), 's1')

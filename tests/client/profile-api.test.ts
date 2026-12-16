@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '../../client/src/api.ts'
-import { buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from '../../client/src/profile-api.ts'
+import { buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, refundHeroTalent, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from '../../client/src/profile-api.ts'
 import { HERO_PROGRESS, WORKSHOP } from './profile-fixture.ts'
 
 const base = { username: 'A', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, heroes: HERO_PROGRESS, trophies: 100, level: 1, newRaids: 0 }
@@ -247,6 +247,14 @@ describe('arbre de talents : achats, compétences équipées, remise à zéro', 
     expect(capture.url).toBe('/api/heroes/mage/slots')
     expect(capture.init?.method).toBe('PUT')
     expect(JSON.parse(String(capture.init?.body))).toEqual({ slots: [0, 1, 0] })
+  })
+
+  test('rembourser : POST avec le talent dans le corps', async () => {
+    const capture: { url?: string; init?: RequestInit } = {}
+    await refundHeroTalent('tok', 'archer', 'roll.cd', fakeFetch(200, answer, capture))
+    expect(capture.url).toBe('/api/heroes/archer/refund')
+    expect(capture.init?.method).toBe('POST')
+    expect(JSON.parse(String(capture.init?.body))).toEqual({ id: 'roll.cd' })
   })
 
   test('remettre à zéro : POST sans corps', async () => {

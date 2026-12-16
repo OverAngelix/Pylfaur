@@ -76,7 +76,8 @@
 .talent-cost .chip b { color: var(--hero); }
 .talent-reason { margin: 0; font-size: 14px; font-weight: 700; color: #ffb48f; }
 .talent-dormant { margin: 0; font-size: 13px; font-weight: 700; color: #e4c477; }
-.talent-buy, .talent-equip { min-height: 52px; }
+.talent-buy, .talent-equip, .talent-refund { min-height: 52px; }
+.talent-refund { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .talent-owned { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; color: var(--hero); }
 .talent-owned .icon { width: 20px; height: 20px; }
 .talent-hint { margin: 0; line-height: 1.5; color: var(--ink-faint); }

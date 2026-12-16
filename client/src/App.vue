@@ -12,7 +12,7 @@ import type { ReceivedRaid, SentRaid } from './journal-api.ts'
 import { deleteFeedback, fetchFeedback, sendFeedback, validateFeedback } from './feedback-api.ts'
 import type { FeedbackCategory, FeedbackItem, FeedbackStatus } from './feedback-api.ts'
 import type { FeedbackContext } from './feedback-context.ts'
-import { buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
+import { buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, refundHeroTalent, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
 import { fetchReplay } from './replay-api.ts'
@@ -333,6 +333,7 @@ async function talentAction(action: (token: string, hero: HeroId) => Promise<Pro
 }
 
 const buyTalent = (id: string) => talentAction((token, hero) => buyHeroTalent(token, hero, id), 'Talent acquis.', 'upgrade')
+const refundTalent = (id: string) => talentAction((token, hero) => refundHeroTalent(token, hero, id), 'Talent remboursé : tes points te sont rendus.', 'erase')
 const equipSkills = (slots: [number, number, number]) => talentAction((token, hero) => equipHeroSkills(token, hero, slots), 'Compétence équipée.', 'select')
 const resetTalents = () => talentAction((token, hero) => resetHeroTalents(token, hero), 'Arbre remis à zéro : tes points te sont rendus.', 'erase')
 
@@ -587,6 +588,7 @@ async function raidCastle(id: string): Promise<void> {
     :error="talentError"
     :done="talentDone"
     @buy="buyTalent"
+    @refund="refundTalent"
     @equip="equipSkills"
     @reset="resetTalents"
     @back="screen = 'hero'"
