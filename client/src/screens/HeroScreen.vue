@@ -1,14 +1,69 @@
 <script setup lang="ts">
-import { HERO_IDS, HEROES, MAX_HERO_LEVEL } from '@pylfaur/sim'
-import type { HeroId } from '@pylfaur/sim'
+import { ref } from 'vue'
+import { HERO_IDS, HEROES, MAX_HERO_LEVEL, TALENTS, skillOptions } from '@pylfaur/sim'
+import type { HeroId, SlotIndex } from '@pylfaur/sim'
 import type { HeroState } from '../profile-api.ts'
-import { HERO_INFO, cooldownSeconds, speedInTiles } from '../hero-info.ts'
+import { HERO_INFO, skillInfo, skillSeconds, speedInTiles } from '../hero-info.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
+import type { IconName } from '../ui/icons.ts'
 
 // `hero` : héros actuellement choisi. Choisir un autre l'enregistre tout de suite (le parent s'en charge).
-defineProps<{ hero: HeroId; progress: Record<HeroId, HeroState>; busy?: boolean; error?: string }>()
-defineEmits<{ select: [hero: HeroId]; talents: [hero: HeroId]; back: [] }>()
+const props = defineProps<{ hero: HeroId; progress: Record<HeroId, HeroState>; busy?: boolean; error?: string }>()
+const emit = defineEmits<{ select: [hero: HeroId]; talents: [hero: HeroId]; equip: [hero: HeroId, slots: [number, number, number]]; back: [] }>()
+
+const SLOT_LIST: readonly SlotIndex[] = [0, 1, 2]
+
+// Les compétences équipées de ce héros, une par emplacement.
+function equippedList(id: HeroId) {
+  return SLOT_LIST.map((slot) => {
+    const skill = skillOptions(id, slot)[props.progress[id].build.slots[slot]] ?? skillOptions(id, slot)[0]!
+    const info = skillInfo(id, skill.id)
+    return { slot, skill, info, seconds: skillSeconds(skill.cooldown) }
+  })
+}
+
+// Le choix d'une compétence pour un emplacement : la fenêtre liste les trois, équipée, prête à équiper, à débloquer dans l'arbre, ou pas encore là.
+const picker = ref<{ hero: HeroId; slot: SlotIndex } | null>(null)
+type ChoiceState = 'equipped' | 'ready' | 'locked' | 'soon'
+interface Choice {
+  option: number
+  name: string
+  description: string
+  icon: IconName
+  state: ChoiceState
+}
+
+function choices(id: HeroId, slot: SlotIndex): Choice[] {
+  const build = props.progress[id].build
+  return [0, 1, 2].map((option): Choice => {
+    const skill = skillOptions(id, slot)[option]
+    const unlock = TALENTS[id].find((node) => node.unlock?.slot === slot && node.unlock.option === option)
+    const info = skill ? skillInfo(id, skill.id) : undefined
+    const name = info?.name ?? unlock?.name ?? '—'
+    const description = info?.description ?? unlock?.text ?? ''
+    if (!skill) return { option, name, description, icon: 'lock', state: 'soon' }
+    const icon = info?.icon ?? 'sparkle'
+    if (build.slots[slot] === option) return { option, name, description, icon, state: 'equipped' }
+    const owned = option === 0 || (!!unlock && build.talents.includes(unlock.id))
+    return { option, name, description, icon, state: owned ? 'ready' : 'locked' }
+  })
+}
+
+function choose(option: number): void {
+  const open = picker.value
+  if (!open) return
+  const slots = [...props.progress[open.hero].build.slots] as [number, number, number]
+  slots[open.slot] = option
+  emit('equip', open.hero, slots)
+  picker.value = null
+}
+
+function unlockInTree(): void {
+  const open = picker.value
+  picker.value = null
+  if (open) emit('talents', open.hero)
+}
 
 // La barre d'expérience d'un héros : avancée dans son niveau, et pourquoi il ne monte plus quand le château le retient.
 const percent = (p: HeroState): number => (p.xpForNext > 0 ? Math.round((p.xpInLevel / p.xpForNext) * 100) : 100)
@@ -73,9 +128,9 @@ const free = (p: HeroState): number => p.points.total - p.points.spent
           </span>
           <span class="hero-body">
             <span class="hero-attack"><Icon name="swords" />{{ HERO_INFO[id].attack }}</span>
-            <span v-for="(skill, i) in HERO_INFO[id].skills" :key="skill.name" class="hero-skill">
-              <span class="hero-skill-icon" aria-hidden="true"><Icon :name="skill.icon" /></span>
-              <span class="hero-skill-text"><strong>{{ i + 1 }} · {{ skill.name }}</strong> ({{ cooldownSeconds(id, i) }} s) : {{ skill.description }}</span>
+            <span v-for="e in equippedList(id)" :key="e.slot" class="hero-skill">
+              <span class="hero-skill-icon" aria-hidden="true"><Icon :name="e.info?.icon ?? 'sparkle'" /></span>
+              <span class="hero-skill-text"><strong>{{ e.slot + 1 }} · {{ e.info?.name }}</strong> ({{ e.seconds }} s) : {{ e.info?.description }}</span>
             </span>
             <span class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }}</span>
           </span>
@@ -84,7 +139,42 @@ const free = (p: HeroState): number => p.points.total - p.points.spent
           <Icon name="sparkle" />Arbre de talents
           <span v-if="free(progress[id]) > 0" class="hero-points" data-test="free-points">{{ free(progress[id]) }} point{{ free(progress[id]) > 1 ? 's' : '' }} à dépenser</span>
         </button>
+        <div class="hero-slots" role="group" :aria-label="`Compétences de ${HERO_INFO[id].name}`">
+          <button
+            v-for="e in equippedList(id)"
+            :key="e.slot"
+            type="button"
+            class="hero-slot"
+            :data-hero="id"
+            :data-slot="e.slot + 1"
+            :disabled="busy"
+            :aria-label="`Changer la compétence ${e.slot + 1} : ${e.info?.name}`"
+            @click="picker = { hero: id, slot: e.slot }"
+          >
+            <span class="hero-skill-icon" aria-hidden="true"><Icon :name="e.info?.icon ?? 'sparkle'" /></span>
+            <span class="hero-slot-text"><small>{{ e.slot + 1 }} · Changer</small><strong>{{ e.info?.name }}</strong></span>
+          </button>
+        </div>
       </li>
     </ul>
+
+    <div v-if="picker" class="hero-picker" role="dialog" aria-modal="true" aria-labelledby="hero-picker-title" data-test="picker" @click.self="picker = null">
+      <div class="hero-picker-card card" :data-hero="picker.hero">
+        <h3 id="hero-picker-title">{{ HERO_INFO[picker.hero].name }} · compétence {{ picker.slot + 1 }}</h3>
+        <ul class="hero-picker-list">
+          <li v-for="c in choices(picker.hero, picker.slot)" :key="c.option" class="hero-choice" :data-state="c.state" :data-option="c.option">
+            <span class="hero-skill-icon" aria-hidden="true"><Icon :name="c.icon" /></span>
+            <span class="hero-choice-text"><strong>{{ c.name }}</strong><span>{{ c.description }}</span></span>
+            <span class="hero-choice-action">
+              <span v-if="c.state === 'equipped'" class="hero-choice-mark" data-test="equipped"><Icon name="check" />Équipée</span>
+              <button v-else-if="c.state === 'ready'" type="button" class="btn btn-small" data-action="equip" @click="choose(c.option)">Équiper</button>
+              <button v-else-if="c.state === 'locked'" type="button" class="btn btn-small" data-action="unlock" @click="unlockInTree">À débloquer dans l’arbre</button>
+              <span v-else class="hero-choice-soon" data-test="soon">Bientôt</span>
+            </span>
+          </li>
+        </ul>
+        <button type="button" class="btn" data-action="close" @click="picker = null">Fermer</button>
+      </div>
+    </div>
   </main>
 </template>

@@ -337,6 +337,22 @@ const refundTalent = (id: string) => talentAction((token, hero) => refundHeroTal
 const equipSkills = (slots: [number, number, number]) => talentAction((token, hero) => equipHeroSkills(token, hero, slots), 'Compétence équipée.', 'select')
 const resetTalents = () => talentAction((token, hero) => resetHeroTalents(token, hero), 'Arbre remis à zéro : tes points te sont rendus.', 'erase')
 
+// Équipe une compétence depuis « Mon héros » : pour n'importe quel héros, sans passer par l'arbre.
+async function equipFor(hero: HeroId, slots: [number, number, number]): Promise<void> {
+  if (heroBusy.value) return
+  heroBusy.value = true
+  heroError.value = undefined
+  try {
+    profile.value = await withToken((token) => equipHeroSkills(token, hero, slots))
+    getSoundPlayer().play('select')
+  } catch (error) {
+    getSoundPlayer().play('error')
+    heroError.value = errorText(error)
+  } finally {
+    heroBusy.value = false
+  }
+}
+
 async function chooseHero(hero: HeroId): Promise<void> {
   const current = profile.value
   if (!current || hero === current.hero || heroBusy.value) return
@@ -578,7 +594,7 @@ async function raidCastle(id: string): Promise<void> {
     @logout="signOut"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" :hero="chosenHero" @test="startTest" @back="screen = 'menu'" />
-  <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :progress="profile.heroes" :busy="heroBusy" :error="heroError" @select="chooseHero" @talents="openTalents" @back="screen = 'menu'" />
+  <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :progress="profile.heroes" :busy="heroBusy" :error="heroError" @select="chooseHero" @talents="openTalents" @equip="equipFor" @back="screen = 'menu'" />
   <TalentScreen
     v-else-if="screen === 'talents' && profile"
     :hero="talentHero"

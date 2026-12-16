@@ -164,3 +164,86 @@ describe('HeroScreen : arbre de talents', () => {
     expect(badge('mage').exists()).toBe(false)
   })
 })
+
+describe('HeroScreen : le choix des compétences', () => {
+  const OWNED = ['roll.cd', 'roll.p1', 'retreat']
+  const withArcher = (build: { slots: [number, number, number]; talents: string[] }): Record<HeroId, HeroState> => ({
+    ...HERO_PROGRESS,
+    archer: { ...HERO_PROGRESS.archer, build },
+  })
+  const slot = (w: ReturnType<typeof show>, hero: HeroId, n: number) => w.get(`[data-hero="${hero}"][data-slot="${n}"].hero-slot`)
+  const open = async (w: ReturnType<typeof show>, hero: HeroId, n: number) => {
+    await slot(w, hero, n).trigger('click')
+    return w
+  }
+
+  test('chaque carte a ses trois emplacements, avec la compétence équipée', () => {
+    const w = show({ hero: 'archer' })
+    for (const id of HERO_IDS) {
+      expect(w.findAll(`[data-hero="${id}"].hero-slot`)).toHaveLength(3)
+      expect(slot(w, id, 1).text()).toContain(HERO_INFO[id].skills[0].name)
+    }
+    expect(w.find('[data-test="picker"]').exists()).toBe(false)
+  })
+
+  test('la carte et l’emplacement montrent la compétence équipée, pas celle de base', () => {
+    const w = show({ hero: 'archer', progress: withArcher({ slots: [1, 0, 0], talents: OWNED }) })
+    expect(slot(w, 'archer', 1).text()).toContain('Repli')
+    expect(w.get('[data-hero="archer"].hero-card').text()).toContain('Repli')
+    expect(w.get('[data-hero="archer"].hero-card').text()).not.toContain('Roulade')
+  })
+
+  test('toucher un emplacement ouvre le choix des trois compétences, avec l’état de chacune', async () => {
+    const w = await open(show({ hero: 'archer', progress: withArcher({ slots: [0, 0, 0], talents: OWNED }) }), 'archer', 1)
+    const picker = w.get('[data-test="picker"]')
+    expect(picker.attributes('role')).toBe('dialog')
+    expect(picker.text()).toContain('Archer · compétence 1')
+    const choices = picker.findAll('.hero-choice')
+    expect(choices.map((c) => c.attributes('data-state'))).toEqual(['equipped', 'ready', 'locked'])
+    expect(choices.map((c) => c.get('strong').text())).toEqual(['Roulade', 'Repli', 'Camouflage'])
+  })
+
+  test('équiper une compétence débloquée demande au parent de changer l’emplacement, et ferme la fenêtre', async () => {
+    const w = await open(show({ hero: 'archer', progress: withArcher({ slots: [0, 1, 2], talents: OWNED }) }), 'archer', 1)
+    await w.get('[data-option="1"] [data-action="equip"]').trigger('click')
+    expect(w.emitted('equip')).toEqual([['archer', [1, 1, 2]]])
+    expect(w.find('[data-test="picker"]').exists()).toBe(false)
+  })
+
+  test('une compétence pas débloquée renvoie à l’arbre de ce héros', async () => {
+    const w = await open(show({ hero: 'sword' }), 'archer', 2)
+    await w.get('[data-option="1"] [data-action="unlock"]').trigger('click')
+    expect(w.emitted('talents')).toEqual([['archer']])
+    expect(w.emitted('equip')).toBeUndefined()
+    expect(w.find('[data-test="picker"]').exists()).toBe(false)
+  })
+
+  test('une compétence qui n’existe pas encore (épéiste, mage) est « Bientôt », avec son nom', async () => {
+    const w = await open(show({ hero: 'sword' }), 'sword', 1)
+    const soon = w.findAll('[data-state="soon"]')
+    expect(soon).toHaveLength(2)
+    expect(soon[0]!.text()).toContain('Séisme')
+    expect(soon[0]!.find('[data-test="soon"]').text()).toBe('Bientôt')
+    expect(w.find('[data-action="equip"]').exists()).toBe(false)
+  })
+
+  test('la fenêtre se ferme par « Fermer » ou en touchant à côté', async () => {
+    const w = await open(show({ hero: 'archer' }), 'archer', 3)
+    await w.get('[data-action="close"]').trigger('click')
+    expect(w.find('[data-test="picker"]').exists()).toBe(false)
+    await open(w, 'archer', 3)
+    await w.get('[data-test="picker"]').trigger('click')
+    expect(w.find('[data-test="picker"]').exists()).toBe(false)
+  })
+
+  test('pendant une demande, les emplacements sont bloqués', () => {
+    const w = show({ hero: 'archer', busy: true })
+    expect(slot(w, 'archer', 1).attributes('disabled')).toBeDefined()
+  })
+
+  test('choisir une compétence ne choisit pas le héros', async () => {
+    const w = await open(show({ hero: 'sword', progress: withArcher({ slots: [0, 0, 0], talents: OWNED }) }), 'archer', 1)
+    await w.get('[data-option="1"] [data-action="equip"]').trigger('click')
+    expect(w.emitted('select')).toBeUndefined()
+  })
+})

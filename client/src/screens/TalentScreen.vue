@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { TALENT_HUB, TALENT_ROOTS, refundCostOf, refundTalent, talentNode, talentStatus } from '@pylfaur/sim'
+import { HEROES, TALENTS, TALENT_HUB, TALENT_ROOTS, refundCostOf, refundTalent, talentNode, talentStatus } from '@pylfaur/sim'
 import type { HeroId, TalentStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import type { HeroState } from '../profile-api.ts'
 import { talentLayout, talentLinks } from '../talent-layout.ts'
 import type { Point } from '../talent-layout.ts'
-import { describe, HERO_EMBLEM, isDormant, STATUS_LABEL } from '../talent-text.ts'
+import { describe, HERO_EMBLEM, isDormant, skillName, STATUS_LABEL } from '../talent-text.ts'
 import { DRAG_THRESHOLD, fitView, keepInside, panBy, pinch, zoomAt } from '../talent-view.ts'
 import type { View } from '../talent-view.ts'
 import Banner from '../components/Banner.vue'
@@ -63,6 +63,29 @@ function linkClass(a: string, b: string): string {
   if (owned.value.has(a) && owned.value.has(b)) return 'lit'
   const reachable = (owned.value.has(a) && statusOf(b) === 'available') || (owned.value.has(b) && statusOf(a) === 'available')
   return reachable ? 'reach' : ''
+}
+
+// --- Filtre : n'allumer qu'une compétence ----------------------------------------------------------------------------------------
+// Un arbre de 117 nœuds se lit mal d'un bloc : un bouton par compétence (et un pour les bonus généraux) éteint tout le reste.
+const filter = ref<string | null>(null)
+const filters = computed(() => {
+  const arms = [0, 1, 2].flatMap((arm) => {
+    const unlocks = TALENTS[props.hero].filter((node) => node.unlock?.slot === arm).sort((a, b) => (a.unlock?.option ?? 0) - (b.unlock?.option ?? 0))
+    const base = HEROES[props.hero].skills[arm]!.id
+    return [base, ...unlocks.map((node) => node.skill)].map((id) => ({ id, name: skillName(props.hero, id), arm }))
+  })
+  return [...arms, { id: 'gen', name: 'Bonus généraux', arm: -1 }]
+})
+// À quelle compétence appartient ce nœud : sa propre compétence, ou celle de base du bras pour une racine.
+function skillOf(id: string): string | null {
+  if (id === TALENT_HUB) return null
+  const root = /^s([1-3])$/.exec(id)
+  if (root) return HEROES[props.hero].skills[Number(root[1]) - 1]!.id
+  return talentNode(props.hero, id)?.skill ?? null
+}
+const dimmed = (id: string): boolean => !!filter.value && skillOf(id) !== null && skillOf(id) !== filter.value
+const toggleFilter = (id: string): void => {
+  filter.value = filter.value === id ? null : id
 }
 
 // --- Sélection et panneau -------------------------------------------------------------------------------------------------------
@@ -199,6 +222,7 @@ onBeforeUnmount(() => {
 // Après un achat ou une remise à zéro, le nœud choisi reste choisi : le panneau montre son nouvel état.
 watch(() => props.hero, () => {
   selected.value = null
+  filter.value = null
   recenter()
 })
 </script>
@@ -227,6 +251,22 @@ watch(() => props.hero, () => {
     <Banner v-if="error" kind="error" class="talent-banner" data-test="error">{{ error }}</Banner>
     <Banner v-else-if="done" kind="success" class="talent-banner" data-test="done">{{ done }}</Banner>
 
+    <div class="talent-filters" role="group" aria-label="Allumer une compétence" data-test="filters">
+      <span class="talent-filters-label">Allumer :</span>
+      <button
+        v-for="f in filters"
+        :key="f.id"
+        type="button"
+        class="talent-filter"
+        :data-skill="f.id"
+        :data-arm="f.arm"
+        :aria-pressed="filter === f.id"
+        @click="toggleFilter(f.id)"
+      >
+        {{ f.name }}
+      </button>
+    </div>
+
     <div class="talent-main">
       <section ref="stage" class="talent-stage" data-test="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
         <svg class="talent-tree" role="group" :aria-label="`Arbre de talents : ${info.name}`">
@@ -235,7 +275,7 @@ watch(() => props.hero, () => {
             <line v-for="(spoke, i) in SPOKES" :key="i" x1="0" y1="0" :x2="spoke.x" :y2="spoke.y" class="talent-spoke" />
             <g class="talent-links">
               <template v-for="link in links" :key="`${link.a}-${link.b}`">
-                <path :d="link.d" class="talent-link" :class="linkClass(link.a, link.b)" data-test="link" />
+                <path :d="link.d" class="talent-link" :class="[linkClass(link.a, link.b), { dim: dimmed(link.a) && dimmed(link.b) }]" data-test="link" />
                 <path v-if="linkClass(link.a, link.b) === 'lit'" :d="link.d" class="talent-link talent-flow" />
               </template>
             </g>
@@ -243,7 +283,7 @@ watch(() => props.hero, () => {
               v-for="n in nodes"
               :key="n.id"
               class="talent-node"
-              :class="[`kind-${n.kind}`, { selected: n.id === selected }]"
+              :class="[`kind-${n.kind}`, { selected: n.id === selected, dim: dimmed(n.id) }]"
               :data-id="n.id"
               :data-status="n.status"
               :transform="`translate(${n.at.x} ${n.at.y})`"

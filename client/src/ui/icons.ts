@@ -110,6 +110,14 @@ export const ICONS = {
   volley: { fill: ['M5 4l3 4.500H6V21H4V8.500H2z', 'M12 2l3 4.500h-2V21h-2V6.500H9z', 'M19 4l3 4.500h-2V21h-2V8.500h-2z'] },
   disarm: { fill: ['M3 21l3-10 3 10z', 'M9 21l3-10 3 10z', 'M15 21l3-10 3 10z'], stroke: ['M4 3.500l16 16'] },
   flame: { fill: ['M12.500 1.500L14 7l4 4.500 1 4.500-2.500 4.500-2.500 1.500h-4l-3-2-2-4.500 1-4 2.500-3.500L9.500 11l2.500-2zM12 13l-3 4v1.500l2 2h2l2-2V17z'] },
+  // Compétences de l'archer : repli (tir vers l'avant, recul), camouflage (œil barré), flèche entravante (flèche clouée contre un mur),
+  // colère de foudre (flèche et éclair), piège de chasseur (mâchoires), flèche de poison (goutte creuse).
+  retreat: { stroke: ['M9 7h12', 'M17 3l4 4-4 4', 'M15 17H3', 'M7 13l-4 4 4 4'] },
+  camouflage: { stroke: ['M2 12l5-5h10l5 5-5 5H7z', 'M4 4l16 16'], fill: [dia(12, 12, 2.8)] },
+  bind: { stroke: ['M2 12h12', 'M10 8l4 4-4 4'], fill: ['M17 4h4v16h-4z'] },
+  thunder: { stroke: ['M2 12h5', 'M17 12h5'], fill: ['M13.500 2L7 13h4.500l-1 9L17 11h-4.500z'] },
+  trap: { stroke: ['M2.500 18.500h19'], fill: ['M3 18.500l2.500-9 2.500 9z', 'M8.500 18.500l3.500-12 3.500 12z', 'M16 18.500l2.500-9 2.500 9z'] },
+  poison: { fill: ['M12 1.500l6 9v5.500l-3 4.500H9l-3-4.500V10.500zM12 11l3 4-3 4-3-4z'] },
   barrier: { stroke: [oct(12, 12, 10)], fill: ['M12 6l1.700 4.300L18 12l-4.300 1.700L12 18l-1.700-4.300L6 12l4.300-1.700z'] },
 } as const satisfies Record<string, IconShape>
 

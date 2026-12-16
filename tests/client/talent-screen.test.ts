@@ -233,6 +233,54 @@ describe('TalentScreen : le panneau de détail', () => {
   })
 })
 
+describe('TalentScreen : allumer une compétence', () => {
+  const chip = (w: ReturnType<typeof show>, skill: string) => w.get(`[data-skill="${skill}"].talent-filter`)
+
+  test('un bouton par compétence de l’héros (base et deux à débloquer, par emplacement), plus les bonus généraux', () => {
+    const w = show()
+    expect(w.findAll('.talent-filter').map((c) => c.attributes('data-skill'))).toEqual([
+      'roll', 'retreat', 'camouflage', 'volley', 'bind', 'thunder', 'disarm', 'huntertrap', 'poison', 'gen',
+    ])
+    expect(chip(w, 'retreat').text()).toBe('Repli')
+    expect(chip(w, 'roll').text()).toBe('Roulade')
+    expect(chip(w, 'gen').text()).toBe('Bonus généraux')
+  })
+
+  test('un bouton éteint tout ce qui n’est pas à cette compétence ; le centre reste allumé ; un second appui rallume tout', async () => {
+    const w = show()
+    expect(w.findAll('.talent-node.dim')).toHaveLength(0)
+    await chip(w, 'retreat').trigger('click')
+    expect(chip(w, 'retreat').attributes('aria-pressed')).toBe('true')
+    expect(node(w, 'retreat.cd').classes()).not.toContain('dim')
+    expect(node(w, 'retreat').classes()).not.toContain('dim')
+    expect(node(w, 'poison.cd').classes()).toContain('dim')
+    expect(node(w, 'g0L0').classes()).toContain('dim')
+    expect(node(w, 'hub').classes()).not.toContain('dim')
+    // La compétence de base d'un bras est allumée avec sa propre grappe.
+    await chip(w, 'volley').trigger('click')
+    expect(node(w, 's2').classes()).not.toContain('dim')
+    expect(node(w, 's1').classes()).toContain('dim')
+    await chip(w, 'volley').trigger('click')
+    expect(w.findAll('.talent-node.dim')).toHaveLength(0)
+  })
+
+  test('les bonus généraux ont leur filtre, et un autre héros le remet à zéro', async () => {
+    const w = show()
+    await chip(w, 'gen').trigger('click')
+    expect(node(w, 'g0L0').classes()).not.toContain('dim')
+    expect(node(w, 'roll.cd').classes()).toContain('dim')
+    await w.setProps({ hero: 'mage' })
+    expect(w.findAll('.talent-node.dim')).toHaveLength(0)
+    expect(chip(w, 'fireball').text()).toBe('Boule de feu')
+  })
+
+  test('les chemins entre deux nœuds éteints le sont aussi', async () => {
+    const w = show()
+    await chip(w, 'poison').trigger('click')
+    expect(w.findAll('[data-test="link"].dim').length).toBeGreaterThan(50)
+  })
+})
+
 describe('TalentScreen : rembourser un nœud', () => {
   test('un nœud acquis dont rien ne dépend : « Rembourser » avec son prix en or', async () => {
     const w = await pick(show(), 'g0L1')
