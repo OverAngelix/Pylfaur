@@ -70,7 +70,7 @@ npm run test:watch     # idem en continu
 npm run typecheck      # vue-tsc sur chaque paquet et sur /tests (TypeScript 6 : vue-tsc ne supporte pas la version 7)
 npm run build          # build du client (dist/)
 npm run seed           # faux joueurs avec leur château (ajoute ou rafraîchit, ne touche pas au reste de la base)
-npm run seed:reset     # sauvegarde la base, la remet à zéro : compte OverAngelix niveau 5 avec un château neuf en version 6 + faux joueurs (niveaux de 1 à 10)
+npm run seed:reset     # sauvegarde la base, la remet à zéro : compte OverAngelix au maximum (château de niveau 10, les trois héros au niveau 50, 20 000 or) avec un château neuf en version 6 + faux joueurs (niveaux de 1 à 10)
 npm run economy        # jours pour atteindre chaque niveau selon le rythme de jeu (--win=, --fill=) : tableau Markdown pour le suivi
 npm run sounds         # fabrique les fichiers son manquants (client/public/sounds/), voir docs/sons.md
 npm run models         # fabrique les modèles 3D manquants (client/public/models/, Blender requis), voir docs/modeles.md

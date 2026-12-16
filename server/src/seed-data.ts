@@ -1,13 +1,12 @@
-import { MODULAR_COLS, MODULAR_SLOTS, ROOM_H, ROOM_W, TILE_COSTS, emptyModularCastle, limitsForLevel, planCost, roomLayout, slotOrigin } from '@pylfaur/sim'
+import { MAX_HERO_LEVEL, MODULAR_COLS, MODULAR_SLOTS, ROOM_H, ROOM_W, TILE_COSTS, emptyModularCastle, limitsForLevel, planCost, roomLayout, slotOrigin, xpForLevel } from '@pylfaur/sim'
 import type { CastlePlan, RoomSlot, RoomTemplateId } from '@pylfaur/sim'
 
 // Compte du propriétaire du projet : recréé à chaque remise à zéro avec son château (OWNER_PLAN) et son mot de passe conservé.
 export const OWNER_USERNAME = 'OverAngelix'
-// Niveau 5 avec de quoi essayer l'amélioration.
+// Tout au maximum pour essayer les trois héros : château de niveau 10 (le seul qui permet le niveau de héros 50) et de l'or pour remettre les arbres à zéro.
 export const OWNER_STATE = {
-  level: 5, gold: 20000, wood: 300, stone: 500,
-  // De quoi voir des héros à des niveaux différents (le château de niveau 5 permet jusqu'au niveau 25).
-  heroXp: { sword: 2000, archer: 600, mage: 0 },
+  level: 10, gold: 20000, wood: 300, stone: 500,
+  heroXp: { sword: xpForLevel(MAX_HERO_LEVEL), archer: xpForLevel(MAX_HERO_LEVEL), mage: xpForLevel(MAX_HERO_LEVEL) },
 } as const
 
 export interface Tester {

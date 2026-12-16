@@ -208,9 +208,10 @@ describe('seedDatabase', () => {
       expect(db.prepare('SELECT wood, stone FROM workshops WHERE account_id = ?').get(fresh.id)).toEqual({ wood: OWNER_STATE.wood, stone: OWNER_STATE.stone })
       expect(db.prepare('SELECT hero, xp FROM hero_xp WHERE account_id = ? ORDER BY hero').all(fresh.id)).toEqual([
         { hero: 'archer', xp: OWNER_STATE.heroXp.archer },
+        { hero: 'mage', xp: OWNER_STATE.heroXp.mage },
         { hero: 'sword', xp: OWNER_STATE.heroXp.sword },
       ])
-      // Le château neuf a le trésor plein de son niveau (6 000 au niveau 5).
+      // Le château neuf a le trésor plein de son niveau (celui du niveau du compte).
       expect(db.prepare('SELECT treasure FROM castles WHERE owner_id = ?').get(fresh.id)).toEqual({ treasure: treasureCapOf(OWNER_STATE.level) })
       expect(count(db, 'accounts')).toBe(TESTERS.length + 1)
       expect(count(db, 'castles')).toBe(TESTERS.length + 1)

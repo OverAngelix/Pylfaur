@@ -20,7 +20,7 @@ db.close()
 console.log(`Base : ${dbPath}`)
 if (report.backup) console.log(`Sauvegarde de l'ancienne base : ${report.backup}`)
 if (reset) {
-  console.log(`Compte ${OWNER_USERNAME} recréé niveau ${OWNER_STATE.level} avec un château en version 5 (${report.ownerPasswordKept ? 'ton mot de passe est conservé' : `mot de passe : ${password}`}).`)
+  console.log(`Compte ${OWNER_USERNAME} recréé : château de niveau ${OWNER_STATE.level}, trois héros au niveau maximal (${report.ownerPasswordKept ? 'ton mot de passe est conservé' : `mot de passe : ${password}`}).`)
 }
 console.log(`Faux joueurs (mot de passe : ${password}) :`)
 for (const t of TESTERS) {

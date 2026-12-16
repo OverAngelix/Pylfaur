@@ -86,7 +86,7 @@ Règles retenues :
   - Tests : disposition (positions, pas de chevauchement), vue, textes, écran (états, panneau, achat, équiper, remise à zéro, glissement, pincement, démontage), API du profil (build, points, routes d'achat)
   - Vérifié en rendu réel (Chrome sans interface) sur ordinateur et à 500 px de large ; pas encore essayé sur un vrai téléphone
   - Au centre de l'arbre : la tête de la classe (`tokens/hero-<classe>.webp`, le jeton de l'éditeur)
-- [ ] 3c · finitions
+- [~] 3c · finitions : pastille « des points à dépenser » sur « Mon héros » faite (un nœud doit être réellement achetable) ; reste l'essai de l'arbre sur téléphone et les ajustements d'étiquettes
 
 ## Catalogue des compétences (décidé avec l'utilisateur)
 
