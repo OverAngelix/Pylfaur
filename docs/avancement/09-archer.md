@@ -21,7 +21,7 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 | 4a | Moteur d'arbre : nœuds en données, modificateurs, scellement automatique, 4 points par niveau, écran adapté | Terminé (validé) |
 | 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné, brûlé) et zones au sol | Terminé (validé) |
 | 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Terminé (validé en raid) |
-| 4d | Notables et clés de voûte de l'archer (comportements propres) | Fait, à valider |
+| 4d | Notables et clés de voûte de l'archer (comportements propres) | Terminé (validé) |
 | 4e | Client et rendu : icônes, textes, barre de compétences par compétence équipée, effets, sons, statuts visibles, animations | À faire |
 | 4f | Équilibrage de l'archer (`npm run balance`) | À faire |
 
@@ -79,6 +79,13 @@ Les 49 nœuds qui restaient scellés sont ouverts : **l'arbre de l'archer est en
 - [x] Nouveaux états dans la simulation, dans l'empreinte seulement quand actifs : charges de compétence, salves de barrage restantes, vitesse temporaire, prochaine flèche, camouflage frais, pièges retournés. Les gardiens en vue sont comptés à chaque tick (hors empreinte).
 - [x] Deux textes de nœuds ajustés pour coller au comportement : dernière flèche (Chasseur de têtes), recharge du Bricoleur ; le nœud « coupe aussi les lames » du désamorçage devient « +10 % de rayon » (le désamorçage coupait déjà les lames).
 - [x] Tests : `archer-notables.test.ts` (33) et `archer-notables-2.test.ts` (32) : chaque comportement, les replays rejoués avec empreinte identique ; arbre de l'archer entièrement ouvert et atteignable ; 2 879 tests verts, type-check propre
-- [ ] Validation par l'utilisateur
+- [x] Validation par l'utilisateur, avec une demande : **rembourser un talent à l'unité** (voir ci-dessous)
 
 Points d'attention : plusieurs de ces nœuds sont forts (Tempête, Jugement, Tir de barrage) ; leur réglage fin se fait en 4f avec `npm run balance`. Les pièges retournés frappent les gardiens par petits coups pendant la fenêtre dangereuse du piège (un dégât toutes les 10 ticks) : à juger au jeu.
+
+### Remboursement d'un talent à l'unité (demandé à la validation de 4d)
+
+- [x] `refundTalent` (simulation) : permis pour un nœud acquis dont aucun autre nœud acquis ne dépend ; le build rendu est canonique ; si le nœud débloquait la compétence équipée à son emplacement, la compétence de base se rééquipe. Prix : `REFUND_GOLD_PER_POINT` = 10 or par point rendu (20 pour un petit bonus, 30 un notable, 40 une clé de voûte ou une compétence), bien moins cher que la remise à zéro mais pas gratuit.
+- [x] Serveur : `POST /api/heroes/:hero/refund` `{ id }`, dans une transaction (or débité une seule fois si deux demandes arrivent ensemble) ; 409 si d'autres talents en dépendent (`needed`), si le talent n'est pas acquis ou s'il manque de l'or.
+- [x] Écran : bouton « Rembourser · N or » sur un nœud acquis, bloqué avec sa raison (« Rembourse d'abord les talents qui en dépendent », « Il te manque N or »).
+- [x] Tests : règle (feuille, chaîne remboursée de bout en bout, échelle entre bras, refus, compétence équipée), route serveur (or, dépendances, concurrence), appel client et écran.
