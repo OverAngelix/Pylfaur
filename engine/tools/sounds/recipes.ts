@@ -64,6 +64,36 @@ export const RECIPES: Record<SoundId, readonly Layer[]> = {
     { wave: 'sine', freq: 495, dur: 0.6, gain: 0.35, attack: 0.2, curve: 1 },
     { wave: 'triangle', freq: 990, to: 1320, dur: 0.45, gain: 0.15, attack: 0.1 },
   ],
+  // Archer : un tir qui part avec un bond en arrière, une brume qui se referme, un clou qui cloue, la foudre, des mâchoires qui claquent, du poison qui bouillonne.
+  retreat: [
+    { wave: 'triangle', freq: 360, to: 160, dur: 0.1, gain: 0.6, curve: 3 },
+    { wave: 'noise', at: 0.02, dur: 0.24, gain: 0.9, attack: 0.03, lowpass: 3000, lowpassTo: 600, highpass: 300 },
+  ],
+  camouflage: [
+    { wave: 'sine', freq: 880, to: 330, dur: 0.7, gain: 0.35, attack: 0.15, curve: 1, vibrato: { rate: 7, depth: 0.03 } },
+    { wave: 'noise', dur: 0.7, gain: 0.35, attack: 0.25, lowpass: 1800, lowpassTo: 300, tremolo: 6 },
+  ],
+  bind: [
+    ...struck(760, 0, 0.18, 0.55),
+    { wave: 'noise', dur: 0.03, gain: 0.8, highpass: 2000, curve: 3 },
+    { wave: 'triangle', at: 0.04, freq: 140, to: 70, dur: 0.12, gain: 0.5, curve: 2 },
+  ],
+  thunder: [
+    { wave: 'sine', freq: 2400, to: 160, dur: 0.14, gain: 0.7, curve: 1.2 },
+    { wave: 'noise', dur: 0.12, gain: 1, highpass: 1500, curve: 3 },
+    { wave: 'noise', at: 0.05, dur: 0.75, gain: 0.8, attack: 0.05, curve: 1.4, lowpass: 900, lowpassTo: 120 },
+    { wave: 'saw', at: 0.04, freq: 110, to: 38, dur: 0.7, gain: 0.45, lowpass: 400 },
+  ],
+  huntertrap: [
+    { wave: 'square', freq: 900, dur: 0.025, gain: 0.45, lowpass: 3500 },
+    { wave: 'square', at: 0.07, freq: 700, dur: 0.025, gain: 0.45, lowpass: 3500 },
+    { wave: 'square', at: 0.14, freq: 500, dur: 0.025, gain: 0.45, lowpass: 3500 },
+    ...struck(1300, 0.19, 0.2, 0.4),
+  ],
+  poison: [
+    { wave: 'noise', dur: 0.55, gain: 0.8, attack: 0.1, lowpass: 3200, lowpassTo: 700, highpass: 500, tremolo: 24 },
+    { wave: 'sine', freq: 420, to: 180, dur: 0.5, gain: 0.35, vibrato: { rate: 18, depth: 0.12 } },
+  ],
   hurt: [
     { wave: 'square', freq: 220, to: 80, dur: 0.22, gain: 0.55, lowpass: 1400 },
     { wave: 'noise', dur: 0.09, gain: 0.8, lowpass: 1800, curve: 3 },
