@@ -146,13 +146,35 @@ describe('MenuScreen', () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: profile('mage') })
       const button = wrapper.get('[data-action="hero"]')
       expect(button.get('.menu-button-label').text()).toBe('Mon héros')
-      expect(button.get('.menu-button-desc').text()).toBe('Mage')
+      expect(button.get('.menu-button-desc').text()).toContain('Mage')
       await button.trigger('click')
       expect(wrapper.emitted('hero')).toHaveLength(1)
     })
 
     test.each([['sword', 'Épéiste'], ['archer', 'Archer']] as const)('héros %s : « %s »', (hero, name) => {
-      expect(buttons({ canEdit: true, canRaidOthers: true, profile: profile(hero) }).get('[data-action="hero"] .menu-button-desc').text()).toBe(name)
+      expect(buttons({ canEdit: true, canRaidOthers: true, profile: profile(hero) }).get('[data-action="hero"] .menu-button-desc').text()).toContain(name)
+    })
+
+    // Les points d'un niveau 1 (4) tous dépensés : deux petits bonus par héros.
+    const SPENT = { sword: ['g0L0', 'whirlwind.cd'], archer: ['g0L0', 'roll.cd'], mage: ['g0L0', 'fireball.cd'] }
+    const spent = (except?: 'sword' | 'archer' | 'mage') =>
+      Object.fromEntries(Object.entries(HERO_PROGRESS).map(([id, state]) => [
+        id, id === except ? state : { ...state, build: { slots: [0, 0, 0], talents: SPENT[id as keyof typeof SPENT] } },
+      ])) as Profile['heroes']
+    const show = (heroes: Profile['heroes']) => buttons({ canEdit: true, canRaidOthers: true, profile: { ...profile('sword'), heroes } }).get('[data-action="hero"]')
+
+    test('une pastille signale des points à dépenser, quel que soit le héros qui les a', () => {
+      for (const heroes of [HERO_PROGRESS, spent('mage')]) {
+        const button = show(heroes)
+        expect(button.find('[data-test="talent-badge"]').exists()).toBe(true)
+        expect(button.get('.menu-button-desc').text()).toBe('Épéiste · des points à dépenser')
+      }
+    })
+
+    test('pas de pastille quand plus aucun héros ne peut rien acheter', () => {
+      const button = show(spent())
+      expect(button.find('[data-test="talent-badge"]').exists()).toBe(false)
+      expect(button.get('.menu-button-desc').text()).toBe('Épéiste')
     })
 
     test('tant que le profil n’est pas chargé, le bouton est grisé et n’envoie rien', async () => {

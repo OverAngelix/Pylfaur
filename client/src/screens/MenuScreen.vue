@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { canUpgrade } from '@pylfaur/sim'
+import { HERO_IDS, TALENTS, canUpgrade, talentStatus } from '@pylfaur/sim'
 import { formatDuration } from '../format.ts'
 import { HERO_INFO } from '../hero-info.ts'
 import type { Profile } from '../profile-api.ts'
@@ -35,6 +35,12 @@ const workshopText = computed(() => {
 
 const hero = computed(() => (props.profile ? HERO_INFO[props.profile.hero] : null))
 const pending = computed(() => props.profile?.pendingFeedback ?? 0)
+// Au moins un héros peut acheter un talent : un point isolé qui ne suffit à rien ne compte pas. La règle est celle de la simulation.
+const canSpend = computed(() => {
+  const heroes = props.profile?.heroes
+  if (!heroes) return false
+  return HERO_IDS.some((id) => TALENTS[id].some((node) => talentStatus(id, heroes[id].build, heroes[id].level, node.id) === 'available'))
+})
 </script>
 
 <template>
@@ -108,9 +114,10 @@ const pending = computed(() => props.profile?.pendingFeedback ?? 0)
           <span class="menu-button-icon"><Icon name="hero" /></span>
           <span class="menu-button-text">
             <span class="menu-button-label">Mon héros</span>
-            <span class="menu-button-desc">{{ hero ? hero.name : 'Choisis ta classe.' }}</span>
+            <span class="menu-button-desc">{{ hero ? (canSpend ? `${hero.name} · des points à dépenser` : hero.name) : 'Choisis ta classe.' }}</span>
           </span>
           <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
+          <span v-if="canSpend" class="menu-badge menu-badge-talent" data-test="talent-badge" aria-hidden="true"><Icon name="sparkle" /></span>
         </button>
         <button type="button" class="menu-button" data-action="journal" data-tone="violet" @click="$emit('journal')">
           <span class="menu-button-icon"><Icon name="scroll" /></span>
