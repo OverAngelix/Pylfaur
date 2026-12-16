@@ -3,6 +3,7 @@ import {
   DAMAGE_TENTHS, GUARDIANS, GUARDIAN_VISION, HERO_AFFINITY, PROJECTILE_HALF, PROJECTILE_SPEED, PROJECTILE_TICKS, matchup, scaleDamage,
 } from './content.ts'
 import type { GuardianDef } from './content.ts'
+import { extraOf } from './extras.ts'
 import { tickStatuses } from './statuses.ts'
 import { boxesOverlap, ejectFromGates, hasSight, isSolid, moveBody, pathClear } from './collision.ts'
 import { isqrt, UNIT } from './fixed.ts'
@@ -57,7 +58,9 @@ export function blockedBySolidGuardian(state: RaidState, x: number, y: number, h
 // Les bonus de dégâts du héros et de la compétence (en pourcentage) s'ajoutent avant le triangle.
 export function damageGuardian(state: RaidState, g: Guardian, damage: number, skillPercent = 0): void {
   const advantage = matchup(HERO_AFFINITY[state.heroId], GUARDIANS[g.kind].affinity)
-  const percent = state.def.damagePercent + skillPercent
+  // Un gardien immobilisé ou étourdi est plus fragile avec certains nœuds de l'arbre.
+  const weak = (g.rootTicks > 0 ? extraOf(state.def, 'rootedVuln') : 0) + (g.stunTicks > 0 ? extraOf(state.def, 'stunnedVuln') : 0)
+  const percent = state.def.damagePercent + skillPercent + weak
   let tenths = damage * DAMAGE_TENTHS
   if (percent !== 0) {
     const total = tenths * percent + state.hero.damageCarry
@@ -208,6 +211,8 @@ export function updateGuardians(room: Room, state: RaidState): void {
         let healed = false
         for (const ally of state.guardians) {
           if (ally === g || ally.hp <= 0 || ally.hp >= GUARDIANS[ally.kind].hp) continue
+          // Un poison mortel ne se soigne pas.
+          if (ally.poisonTicks > 0 && extraOf(state.def, 'noHeal') > 0) continue
           if (distanceSquared(ally.x, ally.y, g.x, g.y) > def.healRadius * def.healRadius) continue
           ally.hp = Math.min(GUARDIANS[ally.kind].hp, ally.hp + def.healAmount)
           healed = true

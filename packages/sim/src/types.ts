@@ -60,6 +60,12 @@ export interface Hero {
   damageCarry: number
   // Camouflage : ticks restants pendant lesquels les gardiens qui n'ont pas vu le héros ne le voient pas. Absent de l'empreinte tant qu'il est nul.
   camoTicks: number
+  // Le camouflage n'a pas encore servi à tirer : le premier tir sous camouflage peut avoir un bonus.
+  camoFresh: number
+  // Vitesse en plus (pourcentage) pendant `hasteTicks` ticks après une compétence ; dégâts de la prochaine flèche en plus (points).
+  hasteTicks: number
+  hastePercent: number
+  nextArrow: number
   // Flèches entravantes : combien de ses prochaines flèches immobilisent leur cible, et pendant combien de ticks.
   bindArrows: number
   bindRoot: number

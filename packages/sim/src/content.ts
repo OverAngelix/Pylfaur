@@ -60,6 +60,8 @@ export interface SkillDef {
   fxRadius: number
   // Bonus de dégâts de cette compétence sur les gardiens, en pourcentage (amélioration de l'arbre de talents) ; absent = 0.
   damagePercent?: number
+  // Bonus propres posés par l'arbre de talents (voir `extras.ts`) ; absent = aucun.
+  extra?: Readonly<Record<string, number>>
 }
 
 export interface HeroDef {

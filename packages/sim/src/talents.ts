@@ -2,6 +2,7 @@ import { HEROES } from './content.ts'
 import type { HeroDef, HeroId, SkillDef, SkillEffect } from './content.ts'
 import { HERO_SKILLS, SLOTS, SLOT_COUNT, skillOptions } from './skills.ts'
 import type { SlotIndex } from './skills.ts'
+import { IMPLEMENTED_EXTRAS } from './extras.ts'
 import { ARCHER_TREE } from './trees/archer.ts'
 import { MAGE_TREE } from './trees/mage.ts'
 import { SWORD_TREE } from './trees/sword.ts'
@@ -40,12 +41,13 @@ export type TalentTag = 'cd' | 'dmg' | 'rad' | 'dur' | 'hp' | 'spd' | 'heal' | '
 // portée (de son attaque et de ses compétences à distance).
 export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range'
 // Ce qu'un nœud change dans la compétence équipée. Les distances et rayons sont en unités (1 000 = 1 case), les durées en ticks.
-export type SkillParam = 'cooldown' | 'damage' | 'radius' | 'range' | 'distance' | 'duration' | 'invuln' | 'root' | 'absorb' | 'count'
+export type SkillParam = 'cooldown' | 'damage' | 'radius' | 'range' | 'distance' | 'duration' | 'invuln' | 'root' | 'absorb' | 'count' | 'extra'
 
 export type TalentMod =
   | { type: 'hero'; stat: HeroStat; percent: number }
   // Un pourcentage ou un ajout, pas les deux.
-  | { type: 'skill'; param: SkillParam; percent?: number; add?: number }
+  // `extra` : un bonus propre à la compétence, nommé par `key` (voir `extras.ts`), toujours en `add`.
+  | { type: 'skill'; param: SkillParam; percent?: number; add?: number; key?: string }
 
 export interface TalentNode {
   id: string
@@ -144,7 +146,7 @@ function skillById(hero: HeroId, id: string): SkillDef | undefined {
 }
 
 // Ce changement a-t-il un sens pour cette compétence ?
-export function skillModApplies(effect: SkillEffect, mod: { param: SkillParam }): boolean {
+export function skillModApplies(effect: SkillEffect, mod: { param: SkillParam; key?: string }): boolean {
   switch (mod.param) {
     case 'cooldown': return true
     case 'damage':
@@ -157,6 +159,7 @@ export function skillModApplies(effect: SkillEffect, mod: { param: SkillParam })
     case 'root': return effect.type === 'volley' || effect.type === 'bind'
     case 'absorb': return effect.type === 'barrier'
     case 'count': return effect.type === 'bind' || effect.type === 'huntertrap' || effect.type === 'poison'
+    case 'extra': return mod.key !== undefined && IMPLEMENTED_EXTRAS.has(mod.key)
   }
 }
 
@@ -182,11 +185,12 @@ const scaleSkill = (value: number, percent: number): number =>
 const change = (value: number, mod: { percent?: number; add?: number }): number =>
   mod.percent !== undefined ? scaleSkill(value, mod.percent) : Math.max(1, value + (mod.add ?? 0))
 
-function applySkillMod(skill: SkillDef, mod: { param: SkillParam; percent?: number; add?: number }): SkillDef {
+function applySkillMod(skill: SkillDef, mod: { param: SkillParam; percent?: number; add?: number; key?: string }): SkillDef {
   const effect: SkillEffect = { ...skill.effect }
   const numbers = effect as unknown as Record<string, number>
   let cooldown = skill.cooldown
   let damagePercent = skill.damagePercent ?? 0
+  let extra = skill.extra
   switch (mod.param) {
     case 'cooldown': cooldown = change(cooldown, mod); break
     case 'damage': damagePercent += mod.percent ?? 0; break
@@ -202,8 +206,9 @@ function applySkillMod(skill: SkillDef, mod: { param: SkillParam; percent?: numb
     case 'root': numbers.root = change(numbers.root as number, mod); break
     case 'absorb': numbers.absorb = change(numbers.absorb as number, mod); break
     case 'count': numbers.count = change(numbers.count as number, mod); break
+    case 'extra': if (mod.key) extra = { ...extra, [mod.key]: (extra?.[mod.key] ?? 0) + (mod.add ?? 0) }; break
   }
-  return { ...skill, cooldown, effect, ...(damagePercent !== 0 ? { damagePercent } : {}) }
+  return { ...skill, cooldown, effect, ...(damagePercent !== 0 ? { damagePercent } : {}), ...(extra ? { extra } : {}) }
 }
 
 // --- Builds -----------------------------------------------------------------------------------------------------------------

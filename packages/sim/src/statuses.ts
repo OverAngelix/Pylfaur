@@ -1,3 +1,4 @@
+import { extraOf } from './extras.ts'
 import type { Guardian, RaidState } from './types.ts'
 
 // Statuts des gardiens : des minuteurs en ticks sur chaque gardien. Une compétence les pose, `tickStatuses` les décompte à chaque tick, et
@@ -32,6 +33,19 @@ export function burnGuardian(g: Guardian, ticks: number, tenths: number): void {
 
 export const hasStatus = (g: Guardian): boolean => g.stunTicks > 0 || g.rootTicks > 0 || g.slowTicks > 0 || g.poisonTicks > 0 || g.burnTicks > 0
 
+// Contagion et épidémie : le poison passe aux gardiens voisins (à 2 cases).
+const SPREAD_RADIUS = 2000
+const PLAGUE_TICKS = 4 * POISON_PERIOD
+
+function spreadPoison(state: RaidState, from: Guardian, ticks: number, maxTargets: number): void {
+  const neighbours = state.guardians
+    .map((g, index) => ({ g, index, d: (g.x - from.x) * (g.x - from.x) + (g.y - from.y) * (g.y - from.y) }))
+    .filter(({ g, d }) => g !== from && g.hp > 0 && g.poisonTicks === 0 && d <= SPREAD_RADIUS * SPREAD_RADIUS)
+    .sort((a, b) => a.d - b.d || a.index - b.index)
+    .slice(0, maxTargets)
+  for (const { g } of neighbours) poisonGuardian(g, ticks, from.poisonTenths)
+}
+
 // Décompte d'un tick, et coup de poison à chaque seconde écoulée. Le poison ignore le triangle : c'est un mal qui ronge, pas un coup.
 export function tickStatuses(state: RaidState, g: Guardian): void {
   if (g.stunTicks > 0) g.stunTicks--
@@ -43,6 +57,10 @@ export function tickStatuses(state: RaidState, g: Guardian): void {
       g.hp = Math.max(0, g.hp - g.poisonTenths)
       g.alerted = true
       g.hitTick = state.tick
+      // Épidémie : à chaque seconde, le poison saute à un voisin avec ce qu'il lui reste à courir.
+      if (g.hp > 0 && g.poisonTicks > 0 && extraOf(state.def, 'epidemic') > 0) spreadPoison(state, g, g.poisonTicks, 1)
+      // Contagion : un gardien qui meurt du poison empoisonne ses voisins.
+      if (g.hp === 0 && extraOf(state.def, 'plague') > 0) spreadPoison(state, g, PLAGUE_TICKS, Infinity)
     }
     if (g.poisonTicks === 0) g.poisonTenths = 0
   }

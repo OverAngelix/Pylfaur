@@ -9,10 +9,11 @@ import {
   anyGuardianAround, blockedBySolidGuardian, createGuardians, damageGuardian, damageGuardiansAround, hurtHero, nearestGuardian, updateGuardians,
 } from './guardians.ts'
 import { createRng, nextInt } from './rng.ts'
-import { poisonGuardian, rootGuardian } from './statuses.ts'
+import { HASTE_TICKS, extraOf, skillExtra } from './extras.ts'
+import { poisonGuardian, rootGuardian, stunGuardian } from './statuses.ts'
 import { spawnZone, updateZones } from './zones.ts'
 import { ROOM_H, ROOM_W } from './rooms.ts'
-import type { Barricade, RaidInput, RaidState, Room, Trap } from './types.ts'
+import type { Barricade, Guardian, RaidInput, RaidState, Room, Trap } from './types.ts'
 
 export { isTrapActive }
 
@@ -59,6 +60,10 @@ export function createRaid(room: Room, seed: number, heroId: HeroId = DEFAULT_HE
       charging: false,
       damageCarry: 0,
       camoTicks: 0,
+      camoFresh: 0,
+      hasteTicks: 0,
+      hastePercent: 0,
+      nextArrow: 0,
       bindArrows: 0,
       bindRoot: 0,
       barrier: 0,
@@ -197,9 +202,17 @@ export function inFront(hero: { x: number; y: number; faceX: number; faceY: numb
 }
 
 // Attaque du héros. À distance, le tir est enregistré pour le rendu (flèche ou trait magique) ; les dégâts sont immédiats.
+// Un tir, une salve ou une foudre brisent le camouflage, sauf « Ombre longue » ; le camouflage n'a plus de premier tir à donner.
+function breakCamouflage(state: RaidState): void {
+  if (extraOf(state.def, 'camoKeep') === 0) state.hero.camoTicks = 0
+  state.hero.camoFresh = 0
+}
+
 function performAttack(room: Room, state: RaidState, def: HeroDef): void {
   const attack = def.attack
   const hero = state.hero
+  // « Chasseur invisible » : sous camouflage, le héros ne tire plus.
+  if (hero.camoTicks > 0 && extraOf(def, 'noShootCamo') > 0) return
   if (attack.targets === 'front') {
     const ahead = (x: number, y: number) => inFront(hero, x, y)
     damageBarricadesAround(state, hero.x, hero.y, attack.range, attack.damage, ahead)
@@ -207,24 +220,40 @@ function performAttack(room: Room, state: RaidState, def: HeroDef): void {
     return
   }
   // Un gardien en vue passe avant une barricade.
-  const guardian = nearestGuardian(room, state, attack.range)
-  const barricade = guardian ? null : nearestBarricade(state, attack.range)
+  const range = hero.bindArrows > 0 ? Math.trunc((attack.range * (100 + extraOf(def, 'bindRange'))) / 100) : attack.range
+  const guardian = nearestGuardian(room, state, range)
+  const barricade = guardian ? null : nearestBarricade(state, range)
   const c = guardian ? { x: guardian.x, y: guardian.y } : barricade ? center(barricade) : null
   if (!c) return
+  // Bonus de cette flèche : celle que la roulade prépare, et le premier tir sous un camouflage tout neuf.
+  const fresh = hero.camoTicks > 0 && hero.camoFresh > 0
+  const damage = attack.damage + hero.nextArrow + (fresh ? extraOf(def, 'camoFirstBonus') : 0)
+  const firstShotPercent = fresh ? extraOf(def, 'camoFirstPercent') : 0
+  hero.nextArrow = 0
   // Un tir sort : le camouflage se brise.
-  state.hero.camoTicks = 0
+  breakCamouflage(state)
   // La cible est touchée, et avec elle ce qui est à moins de `splash` autour d'elle.
   if (attack.splash > 0) {
     damageBarricadesAround(state, c.x, c.y, attack.splash, attack.damage)
     damageGuardiansAround(room, state, c.x, c.y, attack.splash, attack.damage, false)
   } else if (guardian) {
-    damageGuardian(state, guardian, attack.damage)
-    // Une flèche entravante : la cible est clouée sur place.
-    if (state.hero.bindArrows > 0) {
-      rootGuardian(guardian, state.hero.bindRoot)
-      state.hero.bindArrows--
+    const binding = hero.bindArrows > 0
+    damageGuardian(state, guardian, damage + (binding ? extraOf(def, 'bindDamage') : 0), firstShotPercent)
+    // Une flèche entravante : la cible est clouée sur place (et ses voisins avec le filet).
+    if (binding) {
+      rootGuardian(guardian, hero.bindRoot)
+      const net = extraOf(def, 'bindNet')
+      if (net > 0) {
+        for (const other of state.guardians) {
+          if (other !== guardian && other.hp > 0 && distanceSquared(other.x, other.y, guardian.x, guardian.y) <= net * net) rootGuardian(other, hero.bindRoot)
+        }
+      }
+      hero.bindArrows--
+      // La dernière flèche frappe d'un coup en plus.
+      const finisher = extraOf(def, 'bindFinisher')
+      if (hero.bindArrows === 0 && finisher > 0) damageGuardian(state, guardian, finisher)
     }
-  } else if (barricade) damageBarricade(barricade, attack.damage)
+  } else if (barricade) damageBarricade(barricade, damage)
   hero.shotTick = state.tick
   hero.shotFromX = hero.x
   hero.shotFromY = hero.y
@@ -271,14 +300,17 @@ function freeTilesOfHeroRoom(room: Room, state: RaidState): { x: number; y: numb
 }
 
 // La flèche de la colère de foudre : droit devant le héros par pas de 250 unités, jusqu'à `range` ou au premier obstacle plein.
-function thunderReach(room: Room, state: RaidState, range: number, fx: number, fy: number, len: number): number {
+function thunderReach(room: Room, state: RaidState, range: number, fx: number, fy: number, len: number, pierce: boolean): number {
   const hero = state.hero
   let reach = 0
   while (reach < range) {
     const next = reach + 250
     const x = hero.x + Math.trunc((fx * next) / len)
     const y = hero.y + Math.trunc((fy * next) / len)
-    if (isSolid(room, state, Math.floor(x / UNIT), Math.floor(y / UNIT))) break
+    const tx = Math.floor(x / UNIT)
+    const ty = Math.floor(y / UNIT)
+    // Avec « touche aussi les barricades », la flèche les traverse (en les frappant) : seuls les murs l'arrêtent.
+    if (pierce ? isWall(room, tx, ty) : isSolid(room, state, tx, ty)) break
     reach = next
   }
   return reach
@@ -304,7 +336,7 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       if (!target) return null
       hero.rootTicks = effect.root
       hero.charging = true
-      hero.camoTicks = 0
+      breakCamouflage(state)
       return here
     }
     case 'fireball': {
@@ -372,36 +404,89 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       hero.dashTicks = effect.ticks
       hero.dashX = Math.trunc((dx * effect.speed) / len)
       hero.dashY = Math.trunc((dy * effect.speed) / len)
-      hero.camoTicks = 0
+      breakCamouflage(state)
       return here
     }
     case 'camouflage':
       hero.camoTicks = effect.ticks
+      hero.camoFresh = 1
       return here
     case 'bind':
       hero.bindArrows = effect.count
       hero.bindRoot = effect.root
       return here
     case 'thunder': {
-      const fx = hero.faceX
-      const fy = hero.faceY
-      const len = isqrt(fx * fx + fy * fy)
-      const reach = thunderReach(room, state, effect.range, fx, fy, len)
-      let hit = false
-      for (const g of state.guardians) {
-        if (g.hp <= 0) continue
-        const half = GUARDIANS[g.kind].half
-        const rx = g.x - hero.x
-        const ry = g.y - hero.y
-        const along = Math.trunc((rx * fx + ry * fy) / len)
-        const across = Math.abs(Math.trunc((rx * fy - ry * fx) / len))
-        if (along < 0 || along > reach + half || across > effect.radius + half) continue
-        damageGuardian(state, g, effect.damage, skill.damagePercent)
-        hit = true
+      const stun = extraOf(state.def, 'thunderStun')
+      const storm = extraOf(state.def, 'thunderStorm')
+      const hits: { g: Guardian; along: number }[] = []
+      let end = here
+      if (storm > 0) {
+        // Tempête : des éclairs au hasard dans la pièce, 4 dégâts chacun à ceux qui sont tout près de l'impact.
+        const free = freeTilesOfHeroRoom(room, state)
+        for (let i = 0; i < storm && free.length > 0; i++) {
+          const tile = free.splice(nextInt(state.rng, free.length), 1)[0] as { x: number; y: number }
+          const x = tile.x * UNIT + UNIT / 2
+          const y = tile.y * UNIT + UNIT / 2
+          if (i === 0) end = { x, y }
+          for (const g of state.guardians) {
+            if (g.hp > 0 && distanceSquared(g.x, g.y, x, y) <= 1500 * 1500) {
+              damageGuardian(state, g, 4, skill.damagePercent)
+              hits.push({ g, along: 0 })
+            }
+          }
+        }
+      } else {
+        const fx = hero.faceX
+        const fy = hero.faceY
+        const len = isqrt(fx * fx + fy * fy)
+        const pierce = extraOf(state.def, 'thunderBarricade') > 0
+        const reach = thunderReach(room, state, effect.range, fx, fy, len, pierce)
+        for (const g of state.guardians) {
+          if (g.hp <= 0) continue
+          const half = GUARDIANS[g.kind].half
+          const rx = g.x - hero.x
+          const ry = g.y - hero.y
+          const along = Math.trunc((rx * fx + ry * fy) / len)
+          const across = Math.abs(Math.trunc((rx * fy - ry * fx) / len))
+          if (along < 0 || along > reach + half || across > effect.radius + half) continue
+          damageGuardian(state, g, effect.damage, skill.damagePercent)
+          hits.push({ g, along })
+        }
+        if (pierce) {
+          for (const b of state.barricades) {
+            if (b.hp <= 0) continue
+            const c = center(b)
+            const rx = c.x - hero.x
+            const ry = c.y - hero.y
+            const along = Math.trunc((rx * fx + ry * fy) / len)
+            const across = Math.abs(Math.trunc((rx * fy - ry * fx) / len))
+            if (along >= 0 && along <= reach + UNIT / 2 && across <= effect.radius + UNIT / 2) damageBarricade(b, effect.damage)
+          }
+        }
+        // Foudre en chaîne : l'éclair saute du dernier gardien touché au plus proche qui ne l'a pas été.
+        const last = hits.reduce<{ g: Guardian; along: number } | null>((best, h) => (best === null || h.along > best.along ? h : best), null)
+        if (last && extraOf(state.def, 'thunderChain') > 0) {
+          let next: Guardian | null = null
+          let nextDistance = 3000 * 3000 + 1
+          for (const g of state.guardians) {
+            if (g.hp <= 0 || hits.some((h) => h.g === g)) continue
+            const d = distanceSquared(g.x, g.y, last.g.x, last.g.y)
+            if (d < nextDistance) {
+              next = g
+              nextDistance = d
+            }
+          }
+          if (next) {
+            damageGuardian(state, next, effect.damage, skill.damagePercent)
+            hits.push({ g: next, along: last.along })
+          }
+        }
+        end = { x: hero.x + Math.trunc((fx * reach) / len), y: hero.y + Math.trunc((fy * reach) / len) }
       }
-      if (!hit) return null
-      hero.camoTicks = 0
-      return { x: hero.x + Math.trunc((fx * reach) / len), y: hero.y + Math.trunc((fy * reach) / len) }
+      if (hits.length === 0) return null
+      if (stun > 0) for (const { g } of hits) stunGuardian(g, stun)
+      breakCamouflage(state)
+      return end
     }
     case 'huntertrap': {
       const free = freeTilesOfHeroRoom(room, state)
@@ -436,7 +521,7 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       hero.shotFromY = hero.y
       hero.shotToX = first.x
       hero.shotToY = first.y
-      hero.camoTicks = 0
+      breakCamouflage(state)
       return here
     }
   }
@@ -465,6 +550,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   for (const trap of state.traps) if (trap.disabledTicks > 0) trap.disabledTicks--
   if (hero.barrierTicks > 0 && --hero.barrierTicks === 0) hero.barrier = 0
   if (hero.camoTicks > 0) hero.camoTicks--
+  if (hero.hasteTicks > 0 && --hero.hasteTicks === 0) hero.hastePercent = 0
   if (hero.rootTicks > 0 && --hero.rootTicks === 0 && hero.charging) releaseVolley(room, state, def)
 
   if (input.mx !== 0 || input.my !== 0) {
@@ -484,6 +570,14 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
       hero.fxY = focus.y
       hero.fxFromX = hero.x
       hero.fxFromY = hero.y
+      // Ce que la compétence prépare pour la suite : de la vitesse, une flèche plus forte.
+      const haste = skillExtra(skill, 'haste')
+      if (haste > 0) {
+        hero.hasteTicks = HASTE_TICKS
+        hero.hastePercent = Math.max(hero.hastePercent, haste)
+      }
+      const arrow = skillExtra(skill, 'nextArrow')
+      if (arrow > 0) hero.nextArrow = arrow
     }
   }
 
@@ -497,7 +591,8 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
     const len = isqrt(input.mx * input.mx + input.my * input.my)
     if (len > 0) {
       const magnitude = Math.min(len, INPUT_AXIS_MAX)
-      const scale = def.speed * magnitude
+      const bonus = (hero.hasteTicks > 0 ? hero.hastePercent : 0) + (hero.camoTicks > 0 ? extraOf(def, 'camoHaste') : 0)
+      const scale = (bonus > 0 ? Math.trunc((def.speed * (100 + bonus)) / 100) : def.speed) * magnitude
       const denominator = INPUT_AXIS_MAX * len
       // La toile collante divise la vitesse de celui qui est dessus (bonds et éclair ne sont pas ralentis).
       const slowed = state.traps.some(
