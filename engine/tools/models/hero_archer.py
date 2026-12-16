@@ -1,7 +1,8 @@
 """Archer : tenue de rôdeur verte à capuche, peau foncée et barbe, arc dont la corde se tend, carquois.
 
 Attente, course, roulade, désamorçage, coup reçu et mort viennent des bibliothèques ; le tir, la salve et la victoire,
-absents, sont composés ici.
+absents, sont composés ici, ainsi que les gestes des six compétences à débloquer (repli, camouflage, flèche entravante,
+colère de foudre, piège de chasseur, flèche de poison), bâtis sur les mêmes poses de tir et sur quelques clips de la bibliothèque.
 """
 
 import math
@@ -111,6 +112,60 @@ def shot_clip(rig, hands):
                                    (20, idle, loosed), (28, idle, loosed), (34, idle, rising), (40, idle, HOLDING)], hands)
 
 
+def moment(name, share):
+    """Une image d'un clip de la bibliothèque, à une fraction de sa durée (0 à 1)."""
+    start, end = q.action(name).frame_range
+    return (name, int(start + share * (end - start)))
+
+
+def gestures(rig, hands):
+    """Les six gestes des compétences à débloquer. Les clips de tir démarrent près de la corde tendue : la flèche part presque
+    tout de suite après l'appui, au tick où la simulation la fait toucher."""
+    idle = ('Idle_Loop', 0)
+    level = (0, -1, 0)
+    loosed = archer(level, arrow=False, hold=False)
+
+    # Repli : tir à l'horizontale, puis bond en arrière sur un saut de ninja (le héros recule de trois cases en 0,2 s).
+    leaning = {'lean': {'spine_01': -14, 'spine_02': -10}}
+    retreat = q.compose(rig, 'retreat', [
+        (0, idle, HOLDING), *pull(2, 6, level, idle), (7, idle, loosed),
+        (9, moment('NinjaJump_Start', 0.6), {**loosed, **leaning}), (14, moment('NinjaJump_Idle_Loop', 0.4), {**loosed, **leaning}),
+        (20, moment('NinjaJump_Land', 0.5), HOLDING), (26, idle, HOLDING),
+    ], hands)
+
+    # Camouflage : il s'accroupit et se tasse sous sa capuche, le temps que la brume le gagne.
+    camouflage = q.compose(rig, 'camouflage', [
+        (0, idle, HOLDING), (6, moment('Crouch_Idle_Loop', 0.0), HOLDING), (14, moment('Crouch_Idle_Loop', 0.5), {**HOLDING, 'lean': {'spine_02': 8}}),
+        (22, moment('Crouch_Idle_Loop', 0.0), HOLDING), (30, idle, HOLDING),
+    ], hands)
+
+    # Flèche entravante : un tir sec, l'arc s'abaisse comme pour clouer la cible au sol.
+    pinning = {'lean': {'spine_01': 8, 'spine_02': 8}}
+    bind = q.compose(rig, 'bind', [
+        (0, idle, HOLDING), *pull(2, 6, level, idle), (7, idle, archer(level, draw=1.0)), (8, idle, loosed), (11, idle, {**loosed, **pinning}),
+        (17, idle, HOLDING),
+    ], hands)
+
+    # Colère de foudre : une longue visée, tout le buste rejeté en arrière à la décoche, puis le retour au calme.
+    recoil = {'lean': {'spine_01': -18, 'spine_02': -12}}
+    thunder = q.compose(rig, 'thunder', [
+        (0, idle, HOLDING), (4, idle, archer(level, draw=0.2)), *pull(6, 15, level, idle), (17, idle, archer(level, draw=1.0)),
+        (18, idle, {**loosed, **recoil}), (26, idle, {**loosed, **recoil}), (34, idle, loosed), (42, idle, HOLDING),
+    ], hands)
+
+    # Piège de chasseur : le geste de la bibliothèque pour planter quelque chose en terre.
+    huntertrap = q.action('Farm_PlantSeed')
+
+    # Flèche de poison : trois tirs en éventail, à gauche, devant, à droite.
+    left, right = (0.55, -0.83, 0), (-0.55, -0.83, 0)
+    keys = [(0, idle, HOLDING), *pull(2, 4, left, idle), (5, idle, archer(left, draw=1.0)), (6, idle, archer(left, arrow=False, hold=False)),
+            *pull(8, 10, level, idle), (11, idle, archer(level, draw=1.0)), (12, idle, loosed),
+            *pull(14, 16, right, idle), (17, idle, archer(right, draw=1.0)), (18, idle, archer(right, arrow=False, hold=False)),
+            (22, idle, HOLDING), (28, idle, HOLDING)]
+    poison = q.compose(rig, 'poison', keys, hands)
+    return {'retreat': retreat, 'camouflage': camouflage, 'bind': bind, 'thunder': thunder, 'huntertrap': huntertrap, 'poison': poison}
+
+
 def animations(rig, hands):
     idle = ('Idle_Loop', 0)
     holding = HOLDING
@@ -146,6 +201,7 @@ def animations(rig, hands):
         'hurt': q.action('Hit_Chest'),
         'death': q.action('Death01'),
         'victory': victory,
+        **gestures(rig, hands),
     }, hidden=('arrow',))
 
 
