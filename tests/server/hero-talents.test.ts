@@ -82,7 +82,7 @@ describe('POST /api/heroes/:hero/talents : acheter', () => {
     levelUp(BOB, 'sword', 2000)
     await buy(BOB, 'sword', 'g0R0')
     expect(json(await buy(BOB, 'sword', 'g0R0')).code).toBe('owned')
-    const sealed = await buy(BOB, 'sword', 'quake')
+    const sealed = await buy(BOB, 'sword', 'whirlwind.k1')
     expect([sealed.statusCode, json(sealed).code]).toEqual([409, 'sealed'])
     expect((await buy(BOB, 'sword', 'nope')).statusCode).toBe(404)
     expect((await buy(BOB, 'sword', undefined)).statusCode).toBe(400)

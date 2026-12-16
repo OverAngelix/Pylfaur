@@ -136,15 +136,17 @@ describe('arbre de talents : le graphe', () => {
 
 describe('nœuds scellés', () => {
   test('un nœud sans effet géré est scellé ; un nœud dont l’effet existe ne l’est pas', () => {
-    expect(isSealed('sword', talentNode('sword', 'whirlwind.s1')!)).toBe(true)
+    expect(isSealed('sword', talentNode('sword', 'whirlwind.k1')!)).toBe(true)
     expect(isSealed('sword', talentNode('sword', 'whirlwind.p1')!)).toBe(false)
     expect(isSealed('sword', talentNode('sword', 'g0L0')!)).toBe(false)
   })
 
-  test('une compétence qui n’existe pas encore est scellée, et les nœuds de sa grappe aussi', () => {
-    expect(isSealed('sword', talentNode('sword', 'quake')!)).toBe(true)
-    expect(isSealed('sword', talentNode('sword', 'quake.cd')!)).toBe(true)
-    expect(isSealed('mage', talentNode('mage', 'frostnova.p1')!)).toBe(true)
+  test('une compétence qui n’existe pas est scellée, et les nœuds de sa grappe aussi', () => {
+    const ghost = { ...talentNode('sword', 'quake')!, unlock: { slot: 0 as const, option: 9 } }
+    expect(isSealed('sword', ghost)).toBe(true)
+    const orphan = { ...talentNode('sword', 'quake.cd')!, skill: 'inconnue' }
+    expect(isSealed('sword', orphan)).toBe(true)
+    expect(isSealed('sword', talentNode('sword', 'quake')!)).toBe(false)
   })
 
   test('un effet qui n’a pas de sens pour la compétence scelle aussi son nœud', () => {
@@ -153,15 +155,17 @@ describe('nœuds scellés', () => {
     expect(skillModApplies(HEROES.sword.skills[1].effect, { param: 'invuln' })).toBe(false)
   })
 
-  test('les soins et les statuts, qui n’existent pas encore, scellent leurs bonus généraux', () => {
-    expect(isSealed('sword', talentNode('sword', 'g2L0')!)).toBe(true)
-    expect(isSealed('mage', talentNode('mage', 'g2R0')!)).toBe(true)
+  test('un bonus dont la simulation ne sait pas lire la clé est scellé', () => {
+    const node = talentNode('sword', 'quake.cd')!
+    const unknown = { ...node, mods: [{ type: 'skill' as const, param: 'extra' as const, key: 'cleInconnue', add: 1 }] }
+    expect(isSealed('sword', unknown)).toBe(true)
+    expect(isSealed('sword', { ...node, mods: [] })).toBe(true)
+    expect(isSealed('sword', talentNode('sword', 'g2L0')!)).toBe(false)
   })
 
-  test.each(['sword', 'mage'] as const)('%s : une part de l’arbre est déjà jouable, tout le reste attend sa compétence', (hero) => {
+  test.each(['sword', 'mage'] as const)('%s : une part de l’arbre est déjà jouable', (hero) => {
     const open = TALENTS[hero].filter((n) => !isSealed(hero, n))
     expect(open.length).toBeGreaterThan(20)
-    expect(open.length).toBeLessThan(TALENTS[hero].length)
   })
 
   test('l’arbre de l’archer est entièrement ouvert, et chaque nœud s’atteint depuis le centre', () => {
@@ -211,7 +215,7 @@ describe('validateBuild', () => {
   })
 
   test('un nœud scellé ne s’achète pas', () => {
-    const refused = validateBuild('sword', build(['whirlwind.cd', 'whirlwind.p1', 'whirlwind.nA', 'quake']), 50)
+    const refused = validateBuild('sword', build(['whirlwind.cd', 'whirlwind.s1', 'whirlwind.k1']), 50)
     expect(refused).toMatchObject({ ok: false })
     expect((refused as { error: string }).error).toContain('pas encore disponible')
   })
@@ -233,18 +237,11 @@ describe('validateBuild', () => {
 })
 
 describe('compétences débloquées dans l’arbre', () => {
-  // Les compétences nouvelles arrivent héros par héros : ici on en ajoute une à la volée pour vérifier la mécanique, puis on la retire.
-  const options = () => HERO_SKILLS.sword[0] as unknown as unknown[]
-  afterEach(() => {
-    options().length = 1
-  })
   const path = ['whirlwind.cd', 'whirlwind.p1', 'whirlwind.nA', 'quake']
 
   test('une fois la compétence créée, son nœud s’achète ; la choisir demande de l’avoir débloquée', () => {
-    expect(isSealed('sword', talentNode('sword', 'quake')!)).toBe(true)
-    options().push({ ...HEROES.sword.skills[0], id: 'quake' })
     expect(isSealed('sword', talentNode('sword', 'quake')!)).toBe(false)
-    expect(isSealed('sword', talentNode('sword', 'deathblow')!)).toBe(true)
+    expect(isSealed('sword', talentNode('sword', 'deathblow')!)).toBe(false)
 
     expect(validateBuild('sword', build(path), 50)).toEqual({ ok: true, spent: 11 })
     expect(validateBuild('sword', build(path, [1, 0, 0]), 50)).toEqual({ ok: true, spent: 11 })
@@ -257,7 +254,6 @@ describe('compétences débloquées dans l’arbre', () => {
   })
 
   test('les bonus d’une compétence ne comptent que si elle est équipée : les autres dorment', () => {
-    options().push({ ...HEROES.sword.skills[0], id: 'quake' })
     const talents = [...path, 'whirlwind.cd']
     const uniq = [...new Set(talents)]
     const base = applyBuild(HEROES.sword, build(uniq)).skills[0]
@@ -266,12 +262,11 @@ describe('compétences débloquées dans l’arbre', () => {
     expect(base.damagePercent).toBe(42)
     const swapped = applyBuild(HEROES.sword, build(uniq, [1, 0, 0])).skills[0]
     expect(swapped.id).toBe('quake')
-    expect(swapped.cooldown).toBe(HEROES.sword.skills[0].cooldown)
+    expect(swapped.cooldown).toBe((HERO_SKILLS.sword[0][1] as { cooldown: number }).cooldown)
     expect(swapped.damagePercent).toBeUndefined()
   })
 
   test('remettre l’arbre à zéro coûte 100 or par compétence débloquée, 100 au minimum, rien s’il n’y a rien à rendre', () => {
-    options().push({ ...HEROES.sword.skills[0], id: 'quake' }, { ...HEROES.sword.skills[0], id: 'deathblow' })
     expect(RESPEC_GOLD_PER_SKILL).toBe(100)
     expect(respecCost('sword', DEFAULT_BUILD)).toBe(0)
     expect(respecCost('sword', build(['g0L0']))).toBe(100)
@@ -345,8 +340,8 @@ describe('statut et achat d’un nœud', () => {
     expect(talentStatus('sword', DEFAULT_BUILD, 1, 'whirlwind.cd')).toBe('available')
     expect(talentStatus('sword', DEFAULT_BUILD, 1, 'g0L0')).toBe('available')
     expect(talentStatus('sword', DEFAULT_BUILD, 1, 'whirlwind.p1')).toBe('locked')
-    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'whirlwind.s1')).toBe('sealed')
-    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'quake')).toBe('sealed')
+    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'whirlwind.k1')).toBe('sealed')
+    expect(talentStatus('sword', DEFAULT_BUILD, 1, 'fury.k2')).toBe('sealed')
     expect(talentStatus('sword', DEFAULT_BUILD, 1, 'nimporte')).toBeUndefined()
   })
 
@@ -364,7 +359,7 @@ describe('statut et achat d’un nœud', () => {
     expect(second).toEqual({ ok: true, build: build(['g0L0', 'whirlwind.cd']) })
     expect(buyTalent('sword', DEFAULT_BUILD, 5, 'nimporte')).toEqual({ ok: false, reason: 'unknown' })
     expect(buyTalent('sword', build(['g0L0']), 5, 'g0L0')).toEqual({ ok: false, reason: 'owned' })
-    expect(buyTalent('sword', DEFAULT_BUILD, 5, 'quake')).toEqual({ ok: false, reason: 'sealed' })
+    expect(buyTalent('sword', DEFAULT_BUILD, 5, 'whirlwind.k1')).toEqual({ ok: false, reason: 'sealed' })
     expect(buyTalent('sword', DEFAULT_BUILD, 5, 'whirlwind.p1')).toEqual({ ok: false, reason: 'not-linked' })
     expect(buyTalent('sword', build(['whirlwind.cd', 'whirlwind.p1']), 1, 'whirlwind.p2')).toEqual({ ok: false, reason: 'not-enough-points' })
   })

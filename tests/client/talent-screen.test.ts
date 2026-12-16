@@ -53,12 +53,12 @@ describe('TalentScreen : le dessin', () => {
     expect(node(w, 'volley.p1').attributes('data-status')).toBe('locked')
     // Tout l'arbre de l'archer est ouvert : Double roulade est achetable, relié à un nœud acquis.
     expect(node(w, 'roll.nA').attributes('data-status')).toBe('available')
-    expect(node(show({ hero: 'sword' }), 'whirlwind.s1').attributes('data-status')).toBe('sealed')
+    expect(node(show({ hero: 'sword' }), 'whirlwind.k1').attributes('data-status')).toBe('sealed')
     // Les compétences de l'archer existent : accrochée à un nœud acquis, la première est achetable, la seconde pas encore reliée.
     expect(node(w, 'retreat').attributes('data-status')).toBe('available')
     expect(node(w, 'camouflage').attributes('data-status')).toBe('locked')
     const sword = show({ hero: 'sword' })
-    expect(node(sword, 'quake').attributes('data-status')).toBe('sealed')
+    expect(node(sword, 'fury.k2').attributes('data-status')).toBe('sealed')
   })
 
   test('sans point restant, un nœud relié est « pas assez de points »', () => {
@@ -184,15 +184,14 @@ describe('TalentScreen : le panneau de détail', () => {
     expect(w.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
   })
 
-  test('un nœud sans effet géré, ou une compétence à venir : « Arrive bientôt »', async () => {
-    const w = await pick(show({ hero: 'sword' }), 'whirlwind.s1')
+  test('un nœud dont l’effet n’est pas encore géré : « Arrive bientôt »', async () => {
+    const w = await pick(show({ hero: 'sword' }), 'whirlwind.k1')
     expect(w.get('[data-test="status"]').text()).toBe('Bientôt')
     expect(w.get('[data-action="buy"]').text()).toBe('Arrive bientôt')
     expect(w.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
-    const sword = await pick(show({ hero: 'sword' }), 'quake')
-    expect(sword.get('.talent-name').text()).toContain('Séisme')
-    expect(sword.get('[data-action="buy"]').text()).toBe('Arrive bientôt')
-    expect(sword.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
+    const other = await pick(show({ hero: 'sword' }), 'fury.k2')
+    expect(other.get('[data-action="buy"]').text()).toBe('Arrive bientôt')
+    expect(other.get('[data-action="buy"]').attributes('disabled')).toBeDefined()
   })
 
   test('un nœud acquis : « Acquis », sans bouton d’achat', async () => {

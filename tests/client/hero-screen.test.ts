@@ -218,11 +218,11 @@ describe('HeroScreen : le choix des compétences', () => {
     expect(w.find('[data-test="picker"]').exists()).toBe(false)
   })
 
-  test('une compétence qui n’existe pas encore (épéiste, mage) est « Bientôt », avec son nom', async () => {
-    const w = await open(show({ hero: 'sword' }), 'sword', 1)
+  test('une compétence qui n’existe pas encore (mage) est « Bientôt », avec son nom', async () => {
+    const w = await open(show({ hero: 'mage' }), 'mage', 1)
     const soon = w.findAll('[data-state="soon"]')
     expect(soon).toHaveLength(2)
-    expect(soon[0]!.text()).toContain('Séisme')
+    expect(soon[0]!.text()).toContain('Nova de givre')
     expect(soon[0]!.find('[data-test="soon"]').text()).toBe('Bientôt')
     expect(w.find('[data-action="equip"]').exists()).toBe(false)
   })

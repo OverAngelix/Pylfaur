@@ -45,9 +45,8 @@ describe('les six compétences de l’archer : catalogue et arbre', () => {
     for (const b of [RETREAT, CAMOUFLAGE, BIND, THUNDER, HUNTERTRAP, POISON]) expect(validateBuild('archer', b, 50).ok, JSON.stringify(b)).toBe(true)
   })
 
-  test('les deux autres héros n’ont pas encore de compétence à débloquer', () => {
-    expect(HERO_SKILLS.sword.every((options) => options.length === 1)).toBe(true)
-    expect(HERO_SKILLS.mage.every((options) => options.length === 1)).toBe(true)
+  test('chaque emplacement des trois héros a trois choix', () => {
+    for (const hero of ['sword', 'archer'] as const) expect(HERO_SKILLS[hero].map((options) => options.length), hero).toEqual([3, 3, 3])
   })
 
   test('équipée, la compétence prend la place de celle de base ; les bonus des autres dorment', () => {

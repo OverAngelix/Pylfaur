@@ -57,11 +57,11 @@ describe('textes de l’arbre', () => {
   })
 
   test('un nœud sans effet géré est « pas encore dans le jeu » ; une compétence à venir est scellée avec un cadenas', () => {
-    const sealed = describeTalent('sword', 'whirlwind.s1')!
+    const sealed = describeTalent('sword', 'whirlwind.k1')!
     expect(sealed.text).toContain('pas encore dans le jeu')
     expect(sealed.icon).toBe('lock')
-    const skill = describeTalent('sword', 'quake')!
-    expect(skill.title).toBe('Séisme')
+    const skill = describeTalent('mage', 'frostnova')!
+    expect(skill.title).toBe('Nova de givre')
     expect(skill.tag).toBe(KIND_LABEL.skill)
     expect(skill.text).toContain('s’ouvrira quand la compétence sera ajoutée')
   })
