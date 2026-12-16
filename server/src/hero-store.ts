@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { DEFAULT_BUILD, buyTalent, canonicalBuild, heroLevel, heroProgress, isDefaultBuild, pointsOfLevel, respecCost, spentPoints, validateBuild } from '@pylfaur/sim'
-import type { BuyRefusal, HeroBuild, HeroId, HeroProgress } from '@pylfaur/sim'
+import { DEFAULT_BUILD, buyTalent, canonicalBuild, heroLevel, heroProgress, isDefaultBuild, pointsOfLevel, refundTalent, respecCost, spentPoints, validateBuild } from '@pylfaur/sim'
+import type { BuyRefusal, HeroBuild, HeroId, HeroProgress, RefundRefusal } from '@pylfaur/sim'
 import { inTransaction } from './db.ts'
 
 // Ce qui fait un héros pour un compte : son expérience, et son build (compétences choisies à chaque emplacement, talents achetés).
@@ -91,6 +91,23 @@ export class HeroStore {
   // Choisit la compétence de chaque emplacement parmi celles qu'on a débloquées.
   setSlots(accountId: string, hero: HeroId, slots: unknown): { ok: true } | { ok: false; error: string } {
     return inTransaction(this.db, () => this.set(accountId, hero, { slots, talents: this.get(accountId, hero).talents } as HeroBuild))
+  }
+
+  // Rembourse un seul nœud contre de l'or (10 par point rendu) : permis tant qu'aucun autre nœud acquis n'en dépend.
+  refund(
+    accountId: string, hero: HeroId, id: string,
+  ): { ok: true; cost: number } | { ok: false; reason: RefundRefusal | 'not-enough-gold'; needed?: number } {
+    return inTransaction(this.db, () => {
+      const refunded = refundTalent(hero, this.get(accountId, hero), id)
+      if (!refunded.ok) return refunded
+      const row = this.db.prepare('SELECT gold FROM accounts WHERE id = ?').get(accountId) as { gold: number } | undefined
+      if (!row) throw new Error(`compte ${accountId} introuvable`)
+      if (row.gold < refunded.cost) return { ok: false, reason: 'not-enough-gold', needed: refunded.cost }
+      const saved = this.set(accountId, hero, refunded.build)
+      if (!saved.ok) throw new Error(`remboursement permis par l'arbre mais refusé à l'enregistrement : ${saved.error}`)
+      this.db.prepare('UPDATE accounts SET gold = gold - ? WHERE id = ?').run(refunded.cost, accountId)
+      return { ok: true, cost: refunded.cost }
+    })
   }
 
   // Remet l'arbre à zéro contre de l'or : tous les points sont rendus, les compétences de base se rééquipent.

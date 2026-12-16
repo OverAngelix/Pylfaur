@@ -127,6 +127,73 @@ describe('POST /api/heroes/:hero/talents : acheter', () => {
   })
 })
 
+describe('POST /api/heroes/:hero/refund : rembourser un nœud', () => {
+  const refund = (who: string | null, hero: string, id: unknown) => call(who, 'POST', `/api/heroes/${hero}/refund`, { id })
+
+  test('le nœud est rendu : 10 or par point, les points reviennent, le profil est à jour', async () => {
+    levelUp(BOB, 'sword', 60)
+    await buy(BOB, 'sword', 'g0R0')
+    await buy(BOB, 'sword', 'g0R1')
+    setGold(BOB, 100)
+    const res = await refund(BOB, 'sword', 'g0R1')
+    expect(res.statusCode).toBe(200)
+    expect(json(res).gold).toBe(80)
+    expect(json(res).heroes.sword).toMatchObject({ build: { talents: ['g0R0'] }, points: { total: 8, spent: 2 } })
+    expect(heroes.get(idOf(BOB), 'sword').talents).toEqual(['g0R0'])
+    expect((await buy(BOB, 'sword', 'g0R1')).statusCode).toBe(200)
+  })
+
+  test('un nœud dont d’autres dépendent : 409, rien n’est débité', async () => {
+    levelUp(BOB, 'sword', 60)
+    await buy(BOB, 'sword', 'g0R0')
+    await buy(BOB, 'sword', 'g0R1')
+    setGold(BOB, 500)
+    const res = await refund(BOB, 'sword', 'g0R0')
+    expect(res.statusCode).toBe(409)
+    expect(json(res).code).toBe('needed')
+    expect(gold(BOB)).toBe(500)
+    expect(heroes.get(idOf(BOB), 'sword').talents).toEqual(['g0R0', 'g0R1'])
+  })
+
+  test('pas assez d’or : 409 avec le prix, rien n’est changé', async () => {
+    await buy(BOB, 'sword', 'g0R0')
+    setGold(BOB, 19)
+    const res = await refund(BOB, 'sword', 'g0R0')
+    expect(res.statusCode).toBe(409)
+    expect(json(res)).toMatchObject({ code: 'not-enough-gold', needed: 20 })
+    expect(gold(BOB)).toBe(19)
+    expect(heroes.get(idOf(BOB), 'sword').talents).toEqual(['g0R0'])
+  })
+
+  test('un nœud qu’on n’a pas : 409 ; inconnu : 404 ; sans identifiant : 400 ; héros inconnu : 404 ; sans compte : 401', async () => {
+    setGold(BOB, 500)
+    expect((await refund(BOB, 'sword', 'g0R0')).statusCode).toBe(409)
+    expect((await refund(BOB, 'sword', 'nope')).statusCode).toBe(404)
+    expect((await refund(BOB, 'sword', undefined)).statusCode).toBe(400)
+    expect((await refund(BOB, 'dragon', 'g0R0')).statusCode).toBe(404)
+    expect((await refund(null, 'sword', 'g0R0')).statusCode).toBe(401)
+    expect(gold(BOB)).toBe(500)
+  })
+
+  test('rembourser la compétence équipée rééquipe celle de base', async () => {
+    levelUp(BOB, 'archer', 1100)
+    for (const id of ['roll.cd', 'roll.p1', 'retreat']) expect((await buy(BOB, 'archer', id)).statusCode, id).toBe(200)
+    expect((await call(BOB, 'PUT', '/api/heroes/archer/slots', { slots: [1, 0, 0] })).statusCode).toBe(200)
+    setGold(BOB, 100)
+    const res = await refund(BOB, 'archer', 'retreat')
+    expect(res.statusCode).toBe(200)
+    expect(heroes.get(idOf(BOB), 'archer')).toEqual({ slots: [0, 0, 0], talents: ['roll.cd', 'roll.p1'] })
+  })
+
+  test('deux demandes en même temps pour le même nœud ne coûtent qu’une fois', async () => {
+    await buy(BOB, 'sword', 'g0R0')
+    setGold(BOB, 100)
+    const answers = await Promise.all([refund(BOB, 'sword', 'g0R0'), refund(BOB, 'sword', 'g0R0')])
+    expect(answers.map((a) => a.statusCode).sort()).toEqual([200, 409])
+    expect(gold(BOB)).toBe(80)
+  })
+})
+
 describe('PUT /api/heroes/:hero/slots : équiper', () => {
   // Les compétences nouvelles arrivent héros par héros : on en ajoute une à la volée pour vérifier la route, puis on la retire.
   const options = () => HERO_SKILLS.sword[0] as unknown as unknown[]
