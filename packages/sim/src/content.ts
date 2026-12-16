@@ -138,8 +138,8 @@ export const HERO_EXTRA_SKILLS: Record<HeroId, SlotExtras> = {
       { id: 'camouflage', cooldown: seconds(14), effect: { type: 'camouflage', ticks: seconds(4) }, fxRadius: 0.8 * UNIT },
     ],
     [
-      { id: 'bind', cooldown: seconds(12), effect: { type: 'bind', count: 5, root: seconds(1) }, fxRadius: 0.8 * UNIT },
-      { id: 'thunder', cooldown: seconds(30), effect: { type: 'thunder', range: 24 * UNIT, radius: 500, damage: 10 }, fxRadius: UNIT },
+      { id: 'bind', cooldown: seconds(12), effect: { type: 'bind', count: 5, root: seconds(2) }, fxRadius: 0.8 * UNIT },
+      { id: 'thunder', cooldown: seconds(40), effect: { type: 'thunder', range: 24 * UNIT, radius: 500, damage: 6 }, fxRadius: UNIT },
     ],
     [
       { id: 'huntertrap', cooldown: seconds(14), effect: { type: 'huntertrap', count: 3, ticks: seconds(10), damage: 5, slow: seconds(3), radius: 600 }, fxRadius: 0.8 * UNIT },

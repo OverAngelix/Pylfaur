@@ -267,7 +267,7 @@ describe('colère de foudre : barricades, étourdissement, chaîne, tempête, ju
   test('+10 % de dégâts sur un gardien étourdi', () => {
     const { room, state } = bolt('..5', ['thunder.s2'])
     runTicks(room, state, skill(2), 1)
-    expect(dmg(state, 0)).toBe(110)
+    expect(dmg(state, 0)).toBe(66)
   })
 
   test('sans ce nœud, une barricade arrête l’éclair ; avec « touche aussi les barricades », il la détruit et continue', () => {
@@ -277,7 +277,7 @@ describe('colère de foudre : barricades, étourdissement, chaîne, tempête, ju
     expect(dmg(plain.state, 0)).toBe(0)
     const pierce = bolt('', ['thunder.s1'], rows)
     runTicks(pierce.room, pierce.state, skill(2), 1)
-    expect(dmg(pierce.state, 0)).toBe(100)
+    expect(dmg(pierce.state, 0)).toBe(60)
     expect(pierce.state.barricades.every((b) => b.hp <= 0)).toBe(true)
   })
 
@@ -289,8 +289,8 @@ describe('colère de foudre : barricades, étourdissement, chaîne, tempête, ju
     const other = { ...side, x: side.x + 1000, y: tiles(3) + 1500 > 3500 ? tiles(3) : tiles(3) }
     state.guardians.push(other)
     runTicks(room, state, skill(2), 1)
-    expect(dmg(state, 0)).toBe(100)
-    expect(GUARDIANS.chief.hp - other.hp).toBe(100)
+    expect(dmg(state, 0)).toBe(60)
+    expect(GUARDIANS.chief.hp - other.hp).toBe(60)
   })
 
   test('Jugement : dégâts ×3 mais recharge doublée', () => {

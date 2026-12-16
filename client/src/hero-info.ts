@@ -58,8 +58,8 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
 const EXTRA_SKILLS: Record<string, SkillInfo> = {
   retreat: { name: 'Repli', icon: 'retreat', description: 'Tire une grosse flèche (5 dégâts) sur la cible la plus proche, puis recule de 3 cases.' },
   camouflage: { name: 'Camouflage', icon: 'camouflage', description: 'Pendant 4 s, les gardiens qui ne t’ont pas encore vu ne te voient pas. Un tir le brise.' },
-  bind: { name: 'Flèche entravante', icon: 'bind', description: 'Tes 5 prochaines flèches immobilisent leur cible 1 s.' },
-  thunder: { name: 'Colère de foudre', icon: 'thunder', description: 'Une flèche en ligne droite jusqu’au premier mur : 10 dégâts à chaque gardien touché.' },
+  bind: { name: 'Flèche entravante', icon: 'bind', description: 'Tes 5 prochaines flèches immobilisent leur cible 2 s.' },
+  thunder: { name: 'Colère de foudre', icon: 'thunder', description: 'Une flèche en ligne droite jusqu’au premier mur : 6 dégâts à chaque gardien touché.' },
   huntertrap: { name: 'Piège de chasseur', icon: 'trap', description: 'Pose 3 pièges dans la pièce pendant 10 s : 5 dégâts et ralentissement à chaque gardien piégé.' },
   poison: { name: 'Flèche de poison', icon: 'poison', description: 'Empoisonne les 3 gardiens les plus proches : 1 dégât par seconde pendant 4 s.' },
 }

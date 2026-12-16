@@ -188,16 +188,16 @@ describe('Flèche entravante : les prochaines flèches immobilisent', () => {
   test('la compétence donne 5 flèches, même sans cible', () => {
     const { room, state } = bound()
     runTicks(room, state, skill(2), 1)
-    expect([state.hero.bindArrows, state.hero.bindRoot]).toEqual([5, sec(1)])
+    expect([state.hero.bindArrows, state.hero.bindRoot]).toEqual([5, sec(2)])
   })
 
-  test('chaque flèche immobilise sa cible 1 s ; la sixième ne le fait plus', () => {
+  test('chaque flèche immobilise sa cible 2 s ; la sixième ne le fait plus', () => {
     const { room, state, g } = bound()
     runTicks(room, state, skill(2), 1)
     for (let i = 0; i < 5; i++) {
       g.rootTicks = 0
       runTicks(room, state, ATTACK, 1)
-      expect(g.rootTicks, `flèche ${i + 1}`).toBeGreaterThanOrEqual(sec(1) - 1)
+      expect(g.rootTicks, `flèche ${i + 1}`).toBeGreaterThanOrEqual(sec(2) - 1)
       expect(state.hero.bindArrows).toBe(4 - i)
       runTicks(room, state, IDLE, 20)
     }
@@ -218,7 +218,7 @@ describe('Flèche entravante : les prochaines flèches immobilisent', () => {
   test('des flèches et une immobilisation plus longue avec l’arbre', () => {
     const { room, state } = bound(build(['volley.cd', 'volley.p1', 'bind', 'bind.cd', 'bind.p1', 'bind.p2'], [0, 1, 0]))
     runTicks(room, state, skill(2), 1)
-    expect([state.hero.bindArrows, state.hero.bindRoot]).toEqual([6, sec(1) + 6])
+    expect([state.hero.bindArrows, state.hero.bindRoot]).toEqual([6, sec(2) + 6])
   })
 })
 
@@ -230,12 +230,12 @@ describe('Colère de foudre : une flèche à travers la salle', () => {
   }
   const chiefs = (row: string) => bolt(row, THUNDER)
 
-  test('10 dégâts à chaque gardien sur la ligne, loin ou près', () => {
+  test('6 dégâts à chaque gardien sur la ligne, loin ou près', () => {
     const { room, state } = chiefs('..5..5..5')
     const hp = state.guardians.map((g) => g.hp)
     runTicks(room, state, skill(2), 1)
-    expect(state.guardians.map((g, i) => (hp[i] as number) - g.hp)).toEqual([100, 100, 100])
-    expect(state.hero.skillCooldowns[1]).toBeGreaterThan(sec(28))
+    expect(state.guardians.map((g, i) => (hp[i] as number) - g.hp)).toEqual([60, 60, 60])
+    expect(state.hero.skillCooldowns[1]).toBeGreaterThan(sec(38))
   })
 
   test('un gardien à côté de la ligne n’est pas touché', () => {
@@ -280,7 +280,7 @@ describe('Colère de foudre : une flèche à travers la salle', () => {
     const { room, state } = bolt('..5', plus)
     const hp = state.guardians[0]!.hp
     runTicks(room, state, skill(2), 1)
-    expect(hp - state.guardians[0]!.hp).toBe(115)
+    expect(hp - state.guardians[0]!.hp).toBe(69)
   })
 })
 
