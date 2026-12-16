@@ -22,8 +22,8 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 | 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné, brûlé) et zones au sol | Terminé (validé) |
 | 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Terminé (validé en raid) |
 | 4d | Notables et clés de voûte de l'archer (comportements propres) | Terminé (validé) |
-| 4e | Client et rendu, en trois temps : **4e-1** sélecteur de compétences, icônes, filtres de l'arbre ; **4e-2** effets visuels, statuts et zones visibles, sons ; **4e-3** nouveaux gestes (animations) | 4e-1 et 4e-2 validées, 4e-3 faite, à valider |
-| 4f | Équilibrage de l'archer (`npm run balance`) | À faire |
+| 4e | Client et rendu, en trois temps : **4e-1** sélecteur de compétences, icônes, filtres de l'arbre ; **4e-2** effets visuels, statuts et zones visibles, sons ; **4e-3** nouveaux gestes (animations) | Terminé (validé) |
+| 4f | Équilibrage de l'archer (`npm run balance`) | Faite, à valider |
 
 Validation prévue après 4a, 4c et 4e.
 
@@ -121,3 +121,26 @@ Reste de 4e : **4e-2** effets visuels des six compétences (éclat propre à cha
 - [ ] Validation par l'utilisateur (à juger dans `/model/e-hero-archer`, puis en raid)
 
 À retoucher si un geste déplaît : sa composition dans `hero_archer.py` (puis `npm run models -- e-hero-archer`) ou son passage joué dans `SKILL_TIMINGS`. Retirer une compétence de `SKILL_CLIPS` la remet sur le clip de son emplacement.
+
+
+## 4f · Équilibrage de l'archer
+
+Travail fait pendant que l'utilisateur dormait, avec son accord (« je te laisse prévoir le reste »). Rien de poussé.
+
+- [x] **Les robots jouent un build.** `playStyled(room, seed, hero, style, build)` : le robot choisit ses compétences d'après le **type d'effet de la compétence équipée** (plus d'après le numéro d'emplacement) : désarmer devant un piège, se camoufler avant des gardiens qui ne l'ont pas vu, se tourner vers la cible pour la foudre, etc. Sans build, les résultats sont **identiques** à ceux d'avant (86 / 79 / 86 %).
+- [x] **`planBuild(hero, niveau, objectifs)`** (dans `balance.ts`) fabrique le build d'un joueur type : plus court chemin vers chaque objectif dans l'arbre, puis le reste des points sur les bonus généraux et ceux des compétences équipées (jamais ceux d'une compétence qui dort, jamais une clé de voûte à compromis). Trois archétypes de l'archer dans `archetypes.ts` : **Chasseur** (foudre, poison, repli), **Piégeur** (camouflage, entrave, pièges), **Mobile** (roulade, salve, désamorçage), à trois niveaux de héros : 10, 25 et 50 (soit les niveaux 2, 5 et 10 du château).
+- [x] **Trois châteaux « durs »** (`HARD_SCENARIOS` : bastion, couloir de la mort, citadelle), réservés à la mesure des builds : le héros de base ne bat aucun des trois.
+- [x] **`npm run balance -- --builds`** : tableau des archétypes à chaque niveau (combat, rush, durs).
+- [x] **Réglages décidés** : Colère de foudre **6 dégâts, recharge 40 s** (10 et 30 s avant : une seule foudre dans un couloir faisait basculer à elle seule la Forteresse dès le niveau 10) ; Flèche entravante **2 s d'immobilisation** par flèche (1 s ne compensait pas la Salve qu'elle remplace) ; **Salve inchangée** (un seul nœud de Salve suffit déjà à faire basculer la Forteresse à 8/10).
+- [x] Tests : `tests/sim/archer-balance.test.ts` (builds valides, rejeu identique, châteaux durs hors de portée du héros de base et du niveau 10, progression par niveau, foncer ne gagne pas).
+
+Résultats (10 graines par cas) :
+
+| Build | Niveau | Points | Combat | Rush | Durs |
+|---|---|---|---|---|---|
+| archer sans build | 1 | 0 | 79 % | 29 % | 0 % |
+| Chasseur | 10 / 25 / 50 | 40 / 99 / 147 | 100 / 92 / 100 % | 29 / 21 / 29 % | 0 / 0 / 50 % |
+| Piégeur | 10 / 25 / 50 | 40 / 100 / 136 | 93 / 100 / 100 % | 29 % | 0 / 27 / 70 % |
+| Mobile | 10 / 25 / 50 | 39 / 100 / 111 | 86 / 95 / 100 % | 29 % | 0 / 3 / 23 % |
+
+Limites connues : les robots sont déterministes, un scénario bascule d'un bloc (10/10 ou 0/10), donc la mesure est grossière ; ils jouent le Chasseur moins bien que le Piégeur (le Chasseur passe de 100 % au niveau 10 à 92 % au niveau 25, parce qu'il n'exploite pas bien les nœuds de foudre et de poison). À l'équilibrage global (étape 7), il faudra juger au jeu. Les points du Mobile ne sont pas tous dépensés (111 sur 200) : les bonus utiles aux compétences de base s'épuisent, il faudra des nœuds supplémentaires ou un autre chemin.
