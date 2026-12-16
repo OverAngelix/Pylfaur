@@ -21,7 +21,7 @@ Catalogue de l'archer : Roulade · Repli · Camouflage ; Salve · Flèche entrav
 | 4a | Moteur d'arbre : nœuds en données, modificateurs, scellement automatique, 4 points par niveau, écran adapté | Terminé (validé) |
 | 4b | Statuts de gardien (immobilisé, ralenti, étourdi, empoisonné, brûlé) et zones au sol | Terminé (validé) |
 | 4c | Les 6 compétences de l'archer et leurs nœuds numériques | Terminé (validé en raid) |
-| 4d | Notables et clés de voûte de l'archer (comportements propres) | À faire |
+| 4d | Notables et clés de voûte de l'archer (comportements propres) | Fait, à valider |
 | 4e | Client et rendu : icônes, textes, barre de compétences par compétence équipée, effets, sons, statuts visibles, animations | À faire |
 | 4f | Équilibrage de l'archer (`npm run balance`) | À faire |
 
@@ -67,3 +67,18 @@ Les statuts et les zones ne sont pas encore dessinés : teinte et icône sur le 
 Pas encore de rendu propre : les compétences utilisent l'éclat générique, le clip d'animation de leur emplacement et des icônes provisoires ; effets, sons, statuts visibles et nouveaux gestes viennent en 4e. Pour les essayer : `npm run seed:reset`, « Mon héros » → archer → arbre, débloquer une compétence (par exemple Repli : Recharge, Dégâts, puis Repli) et l'équiper, puis un raid sur un château de la liste ou le test de son propre château.
 
 À faire en 4e : sélecteur de compétences sur « Mon héros » (les 3 compétences équipées, un bouton « Changer » par emplacement).
+
+## 4d · Notables et clés de voûte de l'archer
+
+Les 49 nœuds qui restaient scellés sont ouverts : **l'arbre de l'archer est entièrement jouable** (117 nœuds, tous atteignables depuis le centre). Livré en deux lots.
+
+**Mécanisme** : un nœud peut poser un « bonus propre » à sa compétence (`param: 'extra'` avec une clé, voir `extras.ts`), que la simulation lit là où il compte ; il ne compte que si la compétence est équipée. Un nœud dont la clé n'est pas dans `IMPLEMENTED_EXTRAS` reste scellé : c'est ce qui a permis de livrer par lots.
+
+- [x] **Lot 1 (27 nœuds)** : vitesse en plus 2 s après une roulade, un repli ou un désamorçage ; prochaine flèche plus forte après une roulade ; camouflage (tir sans le briser, vitesse en plus, premier tir ×2 / +1 dégât / ×4, Chasseur invisible : 8 s mais plus de tir) ; flèche entravante (+1 dégât, gardien immobilisé +20 % de dégâts, dernière flèche +8, +10 % de portée, filet : 3 flèches qui immobilisent aussi les voisins) ; Salve +10 % ; colère de foudre (barricades traversées et détruites, étourdissement, bonus sur un gardien étourdi, chaîne, Jugement ×3, Tempête : 5 éclairs au hasard) ; poison (contagion, poison mortel qui ne se soigne plus, épidémie) ; Maître des pièges, rayon du désamorçage.
+- [x] **Lot 2 (22 nœuds)** : roulade à charges (Double roulade, Danse du vent : 3 roulades, recharge et distance divisées par deux), poussière qui ralentit, Fantôme (traverse les gardiens, recharge ×1,5) ; repli (invulnérable pendant le recul, cible ralentie, piège laissé sur place, recul explosif de 6 cases sans flèche) ; Disparition (les gardiens alertés perdent le héros 1 s) ; salve (zone persistante au sol, instantanée −30 %, tir en mouvement à demi-vitesse, tir de barrage ×3 à moitié, tireur d'élite : une flèche de 10 dégâts à portée doublée, sans barricades) ; pièges de chasseur (étourdissement, ralentissement plus long, Chasseur de primes : un seul piège énorme, Réseau : tous se déclenchent ensemble) ; désamorçage (pièges retournés : ils blessent les gardiens et plus le héros, Bricoleur : −30 % de recharge s'il coupe au moins 2 pièges, Reprogrammation : pièges à 1,5 case retournés 10 s) ; Chasseur solitaire (+20 % de dégâts s'il n'y a qu'un gardien en vue, −10 % sinon).
+- [x] Nouveaux états dans la simulation, dans l'empreinte seulement quand actifs : charges de compétence, salves de barrage restantes, vitesse temporaire, prochaine flèche, camouflage frais, pièges retournés. Les gardiens en vue sont comptés à chaque tick (hors empreinte).
+- [x] Deux textes de nœuds ajustés pour coller au comportement : dernière flèche (Chasseur de têtes), recharge du Bricoleur ; le nœud « coupe aussi les lames » du désamorçage devient « +10 % de rayon » (le désamorçage coupait déjà les lames).
+- [x] Tests : `archer-notables.test.ts` (33) et `archer-notables-2.test.ts` (32) : chaque comportement, les replays rejoués avec empreinte identique ; arbre de l'archer entièrement ouvert et atteignable ; 2 879 tests verts, type-check propre
+- [ ] Validation par l'utilisateur
+
+Points d'attention : plusieurs de ces nœuds sont forts (Tempête, Jugement, Tir de barrage) ; leur réglage fin se fait en 4f avec `npm run balance`. Les pièges retournés frappent les gardiens par petits coups pendant la fenêtre dangereuse du piège (un dégât toutes les 10 ticks) : à juger au jeu.
