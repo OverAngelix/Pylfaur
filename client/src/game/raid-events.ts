@@ -11,6 +11,8 @@ export const RAID_EVENT_KINDS = [
   'retreat', 'camouflage', 'bind', 'thunder', 'huntertrap', 'poison',
   // Compétences de l'épéiste à débloquer.
   'quake', 'deathblow', 'secondwind', 'bloodlust', 'fury', 'divine',
+  // Compétences du mage à débloquer.
+  'frostnova', 'chainlightning', 'rift', 'dominate', 'sanctuary', 'timebreak',
   'hurt', 'barrier-hit',
   // Barricades et gardiens
   'wood-hit', 'wood-break', 'enemy-hit', 'enemy-down', 'alert', 'enemy-swing', 'enemy-arrow', 'enemy-bolt', 'heal',

@@ -125,6 +125,38 @@ export const RECIPES: Record<SoundId, readonly Layer[]> = {
     { wave: 'sine', freq: 784, dur: 0.9, gain: 0.25, attack: 0.2, curve: 1 },
     { wave: 'triangle', at: 0.25, freq: 1568, to: 1760, dur: 0.5, gain: 0.12, attack: 0.1 },
   ],
+  // Mage : le givre qui se fige, la foudre qui saute, une aspiration, une voix qui s'impose, un chant apaisant, un temps qui se fige.
+  frostnova: [
+    { wave: 'sine', freq: 1800, to: 700, dur: 0.5, gain: 0.35, curve: 1.3, vibrato: { rate: 14, depth: 0.04 } },
+    { wave: 'noise', dur: 0.45, gain: 0.5, attack: 0.04, highpass: 3000, curve: 1.8 },
+    { wave: 'triangle', at: 0.05, freq: 520, to: 260, dur: 0.35, gain: 0.3, curve: 2 },
+  ],
+  chainlightning: [
+    { wave: 'saw', freq: 2600, to: 400, dur: 0.12, gain: 0.5, curve: 1.2 },
+    { wave: 'noise', dur: 0.08, gain: 0.9, highpass: 2000, curve: 3 },
+    { wave: 'saw', at: 0.1, freq: 2200, to: 300, dur: 0.1, gain: 0.45, curve: 1.2 },
+    { wave: 'noise', at: 0.1, dur: 0.08, gain: 0.8, highpass: 2000, curve: 3 },
+    { wave: 'saw', at: 0.2, freq: 1800, to: 250, dur: 0.1, gain: 0.4, curve: 1.2 },
+  ],
+  rift: [
+    { wave: 'sine', freq: 90, to: 400, dur: 0.9, gain: 0.5, attack: 0.1, curve: 1.6 },
+    { wave: 'noise', dur: 0.9, gain: 0.45, attack: 0.3, lowpass: 400, lowpassTo: 2400, curve: 1 },
+  ],
+  dominate: [
+    { wave: 'sine', freq: 196, dur: 0.8, gain: 0.4, attack: 0.1, curve: 1, vibrato: { rate: 6, depth: 0.03 } },
+    { wave: 'sine', freq: 207, dur: 0.8, gain: 0.35, attack: 0.1, curve: 1, vibrato: { rate: 6.5, depth: 0.03 } },
+    { wave: 'noise', at: 0.15, dur: 0.5, gain: 0.2, lowpass: 900, tremolo: 10 },
+  ],
+  sanctuary: [
+    { wave: 'sine', freq: 440, dur: 0.9, gain: 0.3, attack: 0.2, curve: 1 },
+    { wave: 'sine', at: 0.15, freq: 554, dur: 0.85, gain: 0.25, attack: 0.2, curve: 1 },
+    { wave: 'sine', at: 0.3, freq: 659, dur: 0.8, gain: 0.2, attack: 0.2, curve: 1 },
+  ],
+  timebreak: [
+    { wave: 'sine', freq: 880, to: 55, dur: 0.9, gain: 0.5, curve: 1.8 },
+    { wave: 'noise', dur: 0.5, gain: 0.5, attack: 0.02, lowpass: 3000, lowpassTo: 200, curve: 1.5 },
+    ...struck(2100, 0.0, 0.5, 0.25),
+  ],
   hurt: [
     { wave: 'square', freq: 220, to: 80, dur: 0.22, gain: 0.55, lowpass: 1400 },
     { wave: 'noise', dur: 0.09, gain: 0.8, lowpass: 1800, curve: 3 },

@@ -7,7 +7,7 @@ import type { Spot } from './skill-effects.ts'
 // Les formes propres aux compétences de l'archer : le trait de la colère de foudre et les disques posés au sol (pièges, zones de feu, de soin,
 // d'attraction). Des lueurs additives, sans image à charger. Du rendu seulement : la simulation ne sait rien de ce fichier.
 
-const BOLTS = 4
+const BOLTS = 8
 export const BOLT_MS = 460
 const BOLT_HEIGHT = 0.5
 

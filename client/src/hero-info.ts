@@ -47,7 +47,7 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
     attack: 'Lance un éclat (3 cases) qui touche aussi les barricades voisines.',
     skills: [
       { name: 'Boule de feu', icon: 'flame', description: '3 dégâts en zone sur la barricade la plus proche.' },
-      { name: 'Éclair', icon: 'bolt', description: 'Se téléporte de 4 cases devant lui.' },
+      { name: 'Flash', icon: 'bolt', description: 'Se téléporte de 4 cases devant lui.' },
       { name: 'Barrière', icon: 'barrier', description: 'Absorbe 30 dégâts pendant 5 s.' },
     ],
     strongAgainst: 'archer',
@@ -67,6 +67,12 @@ const EXTRA_SKILLS: Record<string, SkillInfo> = {
   secondwind: { name: 'Second souffle', icon: 'heal', description: 'Rend 30 % de tes points de vie.' },
   bloodlust: { name: 'Soif de sang', icon: 'drop', description: 'Pendant 8 s, chaque coup donné te rend 2 PV.' },
   fury: { name: 'Fureur', icon: 'fury', description: 'Pendant 6 s : attaque 60 % plus rapide et +1 dégât par coup.' },
+  frostnova: { name: 'Nova de givre', icon: 'snow', description: 'Onde de 2,5 cases autour de toi : 2 dégâts et gardiens ralentis de moitié 3 s.' },
+  chainlightning: { name: 'Chaîne d’éclair', icon: 'chain', description: 'Foudroie le gardien le plus proche (4 dégâts) puis rebondit sur 2 voisins (3, puis 2).' },
+  rift: { name: 'Faille', icon: 'rift', description: 'Attire pendant 2 s les gardiens à moins de 4,5 cases vers toi.' },
+  dominate: { name: 'Emprise', icon: 'mind', description: 'Prend le contrôle d’un gardien en vue pendant 10 s : il combat les autres.' },
+  sanctuary: { name: 'Sanctuaire', icon: 'sanctuary', description: 'Zone de 2 cases pendant 5 s : tu t’y soignes (1 PV toutes les 0,5 s) et les gardiens y sont ralentis.' },
+  timebreak: { name: 'Brise-temps', icon: 'clock', description: 'Fige les gardiens de la pièce pendant 3 s ; ils peuvent encore subir des dégâts.' },
   divine: { name: 'Territoire divin', icon: 'halo', description: 'Invoque un petit allié qui combat à tes côtés pendant 10 s.' },
 }
 

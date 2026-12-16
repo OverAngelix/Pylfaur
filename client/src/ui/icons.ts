@@ -125,6 +125,13 @@ export const ICONS = {
   drop: { fill: ['M12 2l6 9 1.500 4.500-3 5H7.500l-3-5L6 11z'] },
   fury: { stroke: ['M3.500 21L12 3l8.500 18', 'M8 21l4-9 4 9'] },
   halo: { stroke: ['M7 4.500l2-2h6l2 2-2 2H9z'], fill: ['M12 9.500l5 5V21H7v-6.500z'] },
+  // Compétences du mage : nova (flocon), chaîne d'éclair (zigzag), faille (tirée vers le centre), emprise (œil couronné), sanctuaire (croix dans un octogone), brise-temps (cadran).
+  snow: { stroke: ['M12 2v20', 'M3.500 7l17 10', 'M3.500 17l17-10'], fill: [dia(12, 12, 2.4)] },
+  chain: { stroke: ['M2.500 12h4l3.500-7 4 14 3.500-7h4'] },
+  rift: { stroke: ['M3 3l5 5', 'M21 3l-5 5', 'M3 21l5-5', 'M21 21l-5-5'], fill: [dia(12, 12, 3.200)] },
+  mind: { stroke: ['M2 13l5-5h10l5 5-5 5H7z', 'M12 2v4'], fill: [dia(12, 13, 2.800)] },
+  sanctuary: { stroke: [oct(12, 12, 9.500)], fill: ['M10.500 7h3v3.500H17v3h-3.500V17h-3v-3.500H7v-3h3.500z'] },
+  clock: { stroke: [oct(12, 12, 9.500), 'M12 6.500V12l4 3'] },
   barrier: { stroke: [oct(12, 12, 10)], fill: ['M12 6l1.700 4.300L18 12l-4.300 1.700L12 18l-1.700-4.300L6 12l4.300-1.700z'] },
 } as const satisfies Record<string, IconShape>
 

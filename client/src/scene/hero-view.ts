@@ -21,7 +21,7 @@ const HURT_GLOW = new Color(0xff2a1a)
 
 export const HERO_CLIPS = ['idle', 'run', 'attack', 'skill1', 'skill2', 'skill3', 'hurt', 'death', 'victory'] as const
 // Un geste propre à chaque compétence à débloquer de l'archer, nommé comme elle ; les autres compétences jouent le clip de leur emplacement.
-export const SKILL_CLIPS = ['retreat', 'camouflage', 'bind', 'thunder', 'huntertrap', 'poison', 'quake', 'deathblow', 'secondwind', 'bloodlust', 'fury', 'divine'] as const
+export const SKILL_CLIPS = ['retreat', 'camouflage', 'bind', 'thunder', 'huntertrap', 'poison', 'quake', 'deathblow', 'secondwind', 'bloodlust', 'fury', 'divine', 'frostnova', 'chainlightning', 'rift', 'dominate', 'sanctuary', 'timebreak'] as const
 export type SkillClip = (typeof SKILL_CLIPS)[number]
 export type HeroClip = (typeof HERO_CLIPS)[number] | SkillClip
 type ActionClip = 'attack' | 'skill1' | 'skill2' | 'skill3' | 'hurt'
@@ -94,6 +94,13 @@ const SKILL_TIMINGS: Readonly<Record<SkillClip, ActionTiming>> = {
   bloodlust: { segments: [[0, 1.5, 0.9]], upper: true },
   fury: { segments: [[0, 1.5, 0.9]], upper: true },
   divine: { segments: [[0.2, 1.4, 0.8]], upper: true },
+  // Mage : les bras qui se lèvent (nova), le geste de lancer (chaîne), la main tendue qui tire (faille), la main qui saisit (emprise), à genoux (sanctuaire), le bras levé (brise-temps).
+  frostnova: { segments: [[0, 0.53, 0.5]], upper: true },
+  chainlightning: { segments: [[0, 0.5, 0.4]], upper: true },
+  rift: { segments: [[0, 1.2, 0.9]], upper: true },
+  dominate: { segments: [[0, 1.3, 0.9]], upper: true },
+  sanctuary: { segments: [[0, 1.5, 1]], upper: true },
+  timebreak: { segments: [[0, 1.5, 0.9]], upper: true },
 }
 
 const totalSeconds = (timing: ActionTiming) => timing.segments.reduce((sum, [, , seconds]) => sum + seconds, 0)

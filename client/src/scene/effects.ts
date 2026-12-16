@@ -551,6 +551,67 @@ export class RaidEffects {
         ring(0xffd86a, 0.2, 1.8, 560)
         burst({ count: 20, colors: [0xffd86a, 0xffffff], speed: 1, up: 4, gravity: -0.5, size: 0.12, life: 900, height: 0.1, shape: 'glow' })
         return
+      case 'frostnova': {
+        // Un souffle de givre qui s'étend : anneau bleu pâle, flocons, brume froide.
+        const radius = toWorld(skillRadius(state, 'nova'))
+        flash('180, 225, 255', 0.25)
+        ring(0x9fe0ff, 0.2, radius, 460)
+        ring(0xffffff, 0.1, radius * 0.7, 540, 80)
+        burst({ count: 26, colors: [0xcff1ff, 0x7fd8ff, 0xffffff], speed: 3, up: 1.4, gravity: 0.4, size: 0.12, life: 700, height: 0.3, shape: 'spark' })
+        burst({ count: 10, colors: [0xbfe8ff], speed: 1.2, up: 0.8, gravity: -0.2, size: 0.5, life: 900, height: 0.15, shape: 'smoke' })
+        return
+      }
+      case 'chainlightning': {
+        // Des traits de foudre du héros au premier gardien, puis de saut en saut.
+        const path = hero.fxPath
+        for (let i = 0; i + 3 < path.length; i += 2) {
+          const from = { x: toWorld(path[i] as number), z: toWorld(path[i + 1] as number) }
+          const to = { x: toWorld(path[i + 2] as number), z: toWorld(path[i + 3] as number) }
+          if (!reduced) this.archer.bolt(from, to, 0xb6a8ff, 360)
+          flare(0xffffff, 0.9, 180, to, 0.5)
+          burst({ count: 8, colors: [0xb6a8ff, 0xffffff], speed: 2.6, up: 1.8, size: 0.1, life: 380, height: 0.45, shape: 'spark' }, to)
+        }
+        shake(0.1)
+        return
+      }
+      case 'rift': {
+        // Un anneau violet qui se resserre, des étincelles aspirées vers le centre.
+        const radius = toWorld(skillRadius(state, 'rift'))
+        ring(0xc99bff, radius, 0.3, 700)
+        ring(0xe6d0ff, radius * 0.6, 0.2, 700, 120)
+        flare(0xc99bff, 1.3, 260, here, 0.4)
+        burst({ count: 22, colors: [0xc99bff, 0xe6d0ff, 0x6a3fb0], speed: 0.6, up: 1.5, gravity: 0, size: 0.12, life: 800, height: 0.3, shape: 'glow' })
+        return
+      }
+      case 'dominate':
+        // Un halo violet autour des gardiens pris sous contrôle.
+        flare(0xc99bff, 1.2, 240, here, 0.5)
+        for (const g of state.guardians) {
+          if (g.hp <= 0 || g.dominateTicks <= 0) continue
+          const at = { x: toWorld(g.x), z: toWorld(g.y) }
+          ring(0xc99bff, 0.2, 1.1, 520, 0, at)
+          flare(0xe6d0ff, 1.1, 300, at, 0.6)
+          burst({ count: 12, colors: [0xc99bff, 0xe6d0ff], speed: 1, up: 2.4, gravity: -0.3, size: 0.12, life: 800, height: 0.3, shape: 'glow' }, at)
+        }
+        return
+      case 'sanctuary': {
+        // Un cercle de lumière claire au sol (la zone elle-même reste dessinée), des particules qui montent.
+        const radius = toWorld(skillRadius(state, 'sanctuary'))
+        flare(0xd8ffe8, 1.4, 320, here, 0.4)
+        ring(0x56f08a, 0.2, radius, 560)
+        burst({ count: 18, colors: [0x56f08a, 0xd8ffe8, 0xffffff], speed: 0.7, up: 2.8, gravity: -0.4, size: 0.12, life: 900, height: 0.15, shape: 'glow' })
+        return
+      }
+      case 'timebreak': {
+        // Le temps se fige : un flash pâle, un grand anneau, des éclats suspendus.
+        const radius = toWorld(skillRadius(state, 'timebreak'))
+        flash('210, 220, 255', 0.45)
+        shake(0.12)
+        ring(0xe0e8ff, 0.3, Math.min(radius, 9), 820)
+        ring(0xffffff, 0.2, Math.min(radius, 9) * 0.6, 820, 120)
+        burst({ count: 28, colors: [0xe0e8ff, 0xffffff, 0xb6c8ff], speed: 0.5, up: 0.8, gravity: 0, size: 0.14, life: 1400, height: 0.9, shape: 'spark' })
+        return
+      }
       case 'victory': {
         flash('255, 210, 60', 0.6)
         const treasure = { x: this.refs.room.treasure.x + 0.5, z: this.refs.room.treasure.y + 0.5 }
@@ -611,6 +672,11 @@ export class RaidEffects {
     if (g.slowTicks > 0) mark('glow', 0x7fd8ff, 0.12, 0, 0.3, 420, 0.4)
     if (g.poisonTicks > 0) mark('glow', 0x7dff5a, 0.4, 0.8, 0.16, 520, 0.3)
     if (g.burnTicks > 0) mark('spark', 0xff7a1a, 0.4, 1.2, 0.12, 420, 0.3)
+    // Sous l'emprise du mage : un halo violet à ses pieds et une volute au-dessus de la tête.
+    if (g.dominateTicks > 0) {
+      mark('glow', 0xc99bff, 0.1, 0, 0.42, 420, 0.3)
+      mark('spark', 0xe6d0ff, 1.0, 0.6, 0.1, 460, 0.3)
+    }
   }
 
   private debris(): number[] {
@@ -769,7 +835,7 @@ export class RaidEffects {
 }
 
 // Valeurs de la compétence jouée, lues dans la simulation : les effets ont la portée réelle.
-function skillRadius(state: RaidState, type: 'sweep' | 'volley' | 'disarm' | 'fireball' | 'quake'): number {
+function skillRadius(state: RaidState, type: 'sweep' | 'volley' | 'disarm' | 'fireball' | 'quake' | 'nova' | 'rift' | 'sanctuary' | 'timebreak'): number {
   for (const skill of state.def.skills) {
     const effect = skill.effect
     if (effect.type !== type) continue

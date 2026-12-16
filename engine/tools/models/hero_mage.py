@@ -131,6 +131,13 @@ def animations(rig, hands):
         'hurt': q.action('Hit_Chest'),
         'death': q.action('Death01'),
         'victory': victory,
+        # Les compétences à débloquer : un geste de la bibliothèque chacune, nommé comme elle.
+        'frostnova': q.action('Spell_Simple_Enter'),
+        'chainlightning': q.action('Spell_Simple_Shoot'),
+        'rift': q.action('Spell_Simple_Idle_Loop'),
+        'dominate': q.action('Interact'),
+        'sanctuary': q.action('Fixing_Kneeling'),
+        'timebreak': q.action('Idle_Rail_Call'),
     }, hidden=('orb', 'orb_r'))
 
 
