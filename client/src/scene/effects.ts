@@ -12,6 +12,7 @@ import { CHEST_OPEN_MS } from './room-models.ts'
 import { COLORS, SHOT_SPEED, toWorld } from './room-scene.ts'
 import type { SceneRefs } from './room-scene.ts'
 import { ArcherEffects, zoneColor } from './archer-effects.ts'
+import { SwordEffects } from './sword-effects.ts'
 import { SkillEffects } from './skill-effects.ts'
 import { BLINK_VANISH_SECONDS } from './hero-view.ts'
 
@@ -81,6 +82,7 @@ export class RaidEffects {
   private readonly slash: Mesh<RingGeometry, MeshBasicMaterial>
   private readonly skills: SkillEffects
   private readonly archer: ArcherEffects
+  private readonly sword: SwordEffects
   // Le dernier état vu : les marques de statut et les zones se dessinent à chaque image, pas seulement quand il se passe quelque chose.
   private state: RaidState | null = null
   private statusClock = 0
@@ -124,6 +126,7 @@ export class RaidEffects {
     refs.scene.add(this.slash)
     this.skills = new SkillEffects(refs.scene)
     this.archer = new ArcherEffects(refs.scene)
+    this.sword = new SwordEffects(refs.scene)
   }
 
   get activeParticles(): number {
@@ -179,6 +182,8 @@ export class RaidEffects {
     this.skills.update(delta, { x: hero.x, z: hero.z }, this.refs.heroView?.facing ?? this.facing, this.refs.barrier.visible)
 
     this.archer.update(delta)
+    this.sword.update(delta)
+    this.sword.syncAllies(this.state?.allies ?? [])
     this.syncZones()
     this.emitStatuses(delta)
     this.updateHero(delta)
@@ -213,6 +218,7 @@ export class RaidEffects {
     this.slash.visible = false
     this.skills.clear()
     this.archer.clear()
+    this.sword.clear()
     this.state = null
     this.lastZones = []
     this.statusClock = 0
@@ -240,6 +246,7 @@ export class RaidEffects {
     this.slash.material.dispose()
     this.skills.dispose()
     this.archer.dispose()
+    this.sword.dispose()
     this.particles.dispose()
   }
 
@@ -498,6 +505,52 @@ export class RaidEffects {
           burst({ count: 8, colors: [0x7dff5a, 0x2f8f57], speed: 1.4, up: 2, gravity: -0.2, size: 0.14, life: 600, height: 0.5, shape: 'glow' }, { x: toWorld(g.x), z: toWorld(g.y) })
         }
         return
+      case 'quake': {
+        // Le sol cède autour de lui : une onde, de la poussière, des éclats de pierre.
+        const radius = toWorld(skillRadius(state, 'quake'))
+        shake(0.22)
+        ring(0xc9a46a, 0.3, radius, 440)
+        ring(glow, 0.2, radius * 0.7, 520, 90)
+        burst({ count: 22, colors: [0xb8a98c, 0x8d8270], speed: 2.2, up: 1, gravity: 0, size: 0.4, life: 700, height: 0.12, shape: 'smoke' })
+        burst({ count: 14, colors: this.debris(), speed: 3.2, up: 3.2, size: 0.14, life: 600, height: 0.2 })
+        return
+      }
+      case 'deathblow': {
+        // Un coup de lame immense devant lui : un éclat blanc, une gerbe d'étincelles au point d'impact.
+        const tip = { x: here.x + Math.sin(this.facing) * 1.4, z: here.z + Math.cos(this.facing) * 1.4 }
+        shake(0.28)
+        flash('255, 255, 255', 0.3)
+        flare(0xffffff, 1.8, 220, tip, 0.5)
+        ring(glow, 0.2, 1.3, 360, 0, tip)
+        burst({ count: 24, colors: [0xffffff, glow, 0xffd23c], speed: 4.2, up: 2.4, size: 0.12, life: 480, height: 0.45, shape: 'spark' }, tip)
+        return
+      }
+      case 'secondwind':
+        // Une lumière verte monte autour de lui.
+        flare(0x56f08a, 1.4, 320, here, 0.5)
+        ring(0x56f08a, 0.2, 1.1, 520)
+        burst({ count: 16, colors: [0x56f08a, 0xffffff, 0xb6ffd0], speed: 0.8, up: 3.2, gravity: -0.4, size: 0.12, life: 900, height: 0.2, shape: 'glow' })
+        return
+      case 'bloodlust':
+        // Un halo rouge sombre, des braises qui montent.
+        flare(0xd63a30, 1.3, 300, here, 0.5)
+        ring(0xd63a30, 0.2, 1.2, 480)
+        burst({ count: 14, colors: [0xff5a4a, 0xa01818, 0xffc2b0], speed: 1.2, up: 2.8, gravity: -0.2, size: 0.12, life: 760, height: 0.25, shape: 'glow' })
+        return
+      case 'fury':
+        // Des flammes orange autour de lui, un cri visible.
+        shake(0.12)
+        flare(0xff8a2a, 1.5, 260, here, 0.5)
+        ring(0xff8a2a, 0.2, 1.4, 420)
+        burst({ count: 20, colors: [0xff8a2a, 0xffd23c, 0xff4a1a], speed: 2.2, up: 3, gravity: -0.3, size: 0.14, life: 700, height: 0.2, shape: 'spark' })
+        return
+      case 'divine':
+        // Une colonne de lumière dorée, un anneau, les sbires apparaissent dedans.
+        flash('255, 230, 150', 0.25)
+        flare(0xffd86a, 1.8, 360, here, 0.5)
+        ring(0xffd86a, 0.2, 1.8, 560)
+        burst({ count: 20, colors: [0xffd86a, 0xffffff], speed: 1, up: 4, gravity: -0.5, size: 0.12, life: 900, height: 0.1, shape: 'glow' })
+        return
       case 'victory': {
         flash('255, 210, 60', 0.6)
         const treasure = { x: this.refs.room.treasure.x + 0.5, z: this.refs.room.treasure.y + 0.5 }
@@ -716,7 +769,7 @@ export class RaidEffects {
 }
 
 // Valeurs de la compétence jouée, lues dans la simulation : les effets ont la portée réelle.
-function skillRadius(state: RaidState, type: 'sweep' | 'volley' | 'disarm' | 'fireball'): number {
+function skillRadius(state: RaidState, type: 'sweep' | 'volley' | 'disarm' | 'fireball' | 'quake'): number {
   for (const skill of state.def.skills) {
     const effect = skill.effect
     if (effect.type !== type) continue

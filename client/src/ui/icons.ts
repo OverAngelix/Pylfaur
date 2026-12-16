@@ -118,6 +118,13 @@ export const ICONS = {
   thunder: { stroke: ['M2 12h5', 'M17 12h5'], fill: ['M13.500 2L7 13h4.500l-1 9L17 11h-4.500z'] },
   trap: { stroke: ['M2.500 18.500h19'], fill: ['M3 18.500l2.500-9 2.500 9z', 'M8.500 18.500l3.500-12 3.500 12z', 'M16 18.500l2.500-9 2.500 9z'] },
   poison: { fill: ['M12 1.500l6 9v5.500l-3 4.500H9l-3-4.500V10.500zM12 11l3 4-3 4-3-4z'] },
+  // Compétences de l'épéiste : séisme (sol fissuré), frappe fatale (épée dressée), soin (croix), soif de sang (goutte), fureur (flammes), territoire divin (halo).
+  quake: { stroke: ['M2 19h20', 'M4 19l3-6 3 4 3-9 3 7 4-3'], fill: [dia(12, 5, 2.2)] },
+  deathblow: { fill: ['M11 2h2v13h-2z', 'M6 15h12v2.500H6z', 'M10.500 17.500h3V22h-3z'], stroke: ['M3.500 8l3 3', 'M20.500 8l-3 3'] },
+  heal: { fill: ['M9.500 3h5v6.500H21v5h-6.500V21h-5v-6.500H3v-5h6.500z'] },
+  drop: { fill: ['M12 2l6 9 1.500 4.500-3 5H7.500l-3-5L6 11z'] },
+  fury: { stroke: ['M3.500 21L12 3l8.500 18', 'M8 21l4-9 4 9'] },
+  halo: { stroke: ['M7 4.500l2-2h6l2 2-2 2H9z'], fill: ['M12 9.500l5 5V21H7v-6.500z'] },
   barrier: { stroke: [oct(12, 12, 10)], fill: ['M12 6l1.700 4.300L18 12l-4.300 1.700L12 18l-1.700-4.300L6 12l4.300-1.700z'] },
 } as const satisfies Record<string, IconShape>
 

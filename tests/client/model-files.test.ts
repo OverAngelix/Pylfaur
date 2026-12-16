@@ -44,13 +44,17 @@ describe('fichiers de modèles', () => {
     for (const material of gltf.materials) expect(material.doubleSided ?? false).toBe(false)
   })
 
-  test.each(STYLES)('style $id : chaque héros a un squelette et ses animations (neuf, plus un geste par compétence à débloquer de l’archer)', ({ id }) => {
+  test.each(STYLES)('style $id : chaque héros a un squelette et ses animations (neuf, plus un geste par compétence à débloquer)', ({ id }) => {
     const base = ['attack', 'death', 'hurt', 'idle', 'run', 'skill1', 'skill2', 'skill3', 'victory']
-    const archer = [...base, 'bind', 'camouflage', 'huntertrap', 'poison', 'retreat', 'thunder'].sort()
+    const extra: Record<string, string[]> = {
+      sword: ['bloodlust', 'deathblow', 'divine', 'fury', 'quake', 'secondwind'],
+      archer: ['bind', 'camouflage', 'huntertrap', 'poison', 'retreat', 'thunder'],
+      mage: [],
+    }
     for (const hero of ['sword', 'archer', 'mage']) {
       const gltf = readGlb(`${id}-hero-${hero}`)
       expect(gltf.skins, hero).toHaveLength(1)
-      expect(clips(gltf), hero).toEqual(hero === 'archer' ? archer : base)
+      expect(clips(gltf), hero).toEqual([...base, ...(extra[hero] as string[])].sort())
       // Pièces fusionnées par matière : très peu d'appels de dessin, même animées.
       expect(primitives(gltf).length, hero).toBeLessThanOrEqual(8)
     }

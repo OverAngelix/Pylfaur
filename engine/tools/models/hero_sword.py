@@ -111,6 +111,13 @@ def animations(rig, hands):
         'hurt': q.action('Hit_Chest'),
         'death': q.action('Death01'),
         'victory': victory,
+        # Les compétences à débloquer : un geste de la bibliothèque chacune, nommé comme elle.
+        'quake': q.action('Jump_Land'),
+        'deathblow': q.action('Sword_Heavy_Combo'),
+        'secondwind': q.action('Consume'),
+        'bloodlust': q.action('Idle_Rail_Call'),
+        'fury': q.action('Sword_Regular_Combo'),
+        'divine': q.action('Yes'),
     })
 
 

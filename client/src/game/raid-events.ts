@@ -9,6 +9,8 @@ export const RAID_EVENT_KINDS = [
   'whirlwind', 'guard', 'charge', 'roll', 'volley', 'disarm', 'fireball', 'blink', 'barrier',
   // Compétences de l'archer à débloquer (leur identifiant dans la simulation).
   'retreat', 'camouflage', 'bind', 'thunder', 'huntertrap', 'poison',
+  // Compétences de l'épéiste à débloquer.
+  'quake', 'deathblow', 'secondwind', 'bloodlust', 'fury', 'divine',
   'hurt', 'barrier-hit',
   // Barricades et gardiens
   'wood-hit', 'wood-break', 'enemy-hit', 'enemy-down', 'alert', 'enemy-swing', 'enemy-arrow', 'enemy-bolt', 'heal',

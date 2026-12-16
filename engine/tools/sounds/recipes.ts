@@ -94,6 +94,37 @@ export const RECIPES: Record<SoundId, readonly Layer[]> = {
     { wave: 'noise', dur: 0.55, gain: 0.8, attack: 0.1, lowpass: 3200, lowpassTo: 700, highpass: 500, tremolo: 24 },
     { wave: 'sine', freq: 420, to: 180, dur: 0.5, gain: 0.35, vibrato: { rate: 18, depth: 0.12 } },
   ],
+  // Épéiste : le sol qui tremble, un coup de lame immense, un souffle qui rend la vie, un grondement de sang, une montée de rage, un chœur de lumière.
+  quake: [
+    { wave: 'sine', freq: 90, to: 38, dur: 0.7, gain: 0.9, curve: 1.2 },
+    { wave: 'noise', dur: 0.6, gain: 0.8, attack: 0.02, curve: 1.6, lowpass: 700, lowpassTo: 140 },
+    { wave: 'triangle', at: 0.05, freq: 160, to: 60, dur: 0.3, gain: 0.5, curve: 2 },
+  ],
+  deathblow: [
+    { wave: 'noise', dur: 0.2, gain: 0.7, attack: 0.15, highpass: 600, lowpass: 3500, lowpassTo: 1200 },
+    { wave: 'saw', freq: 220, to: 50, dur: 0.25, gain: 0.4, lowpass: 900 },
+    ...struck(520, 0.22, 0.4, 0.8),
+    { wave: 'noise', at: 0.22, dur: 0.35, gain: 0.7, curve: 2, lowpass: 1500, lowpassTo: 200 },
+  ],
+  secondwind: [
+    { wave: 'sine', freq: 392, dur: 0.7, gain: 0.35, attack: 0.1, curve: 1 },
+    { wave: 'sine', at: 0.1, freq: 523, dur: 0.6, gain: 0.3, attack: 0.1, curve: 1 },
+    { wave: 'sine', at: 0.2, freq: 659, dur: 0.55, gain: 0.25, attack: 0.1, curve: 1 },
+  ],
+  bloodlust: [
+    { wave: 'saw', freq: 70, to: 55, dur: 0.7, gain: 0.5, lowpass: 500, vibrato: { rate: 12, depth: 0.08 } },
+    { wave: 'noise', dur: 0.6, gain: 0.35, attack: 0.2, lowpass: 900, lowpassTo: 300, tremolo: 14 },
+  ],
+  fury: [
+    { wave: 'saw', freq: 110, to: 330, dur: 0.5, gain: 0.45, attack: 0.05, lowpass: 1800, curve: 1.4 },
+    { wave: 'square', freq: 220, to: 440, dur: 0.4, gain: 0.25, attack: 0.05, lowpass: 2200 },
+    { wave: 'noise', at: 0.35, dur: 0.15, gain: 0.7, highpass: 1200, curve: 3 },
+  ],
+  divine: [
+    { wave: 'sine', freq: 523, dur: 0.9, gain: 0.3, attack: 0.15, curve: 1, vibrato: { rate: 5, depth: 0.01 } },
+    { wave: 'sine', freq: 784, dur: 0.9, gain: 0.25, attack: 0.2, curve: 1 },
+    { wave: 'triangle', at: 0.25, freq: 1568, to: 1760, dur: 0.5, gain: 0.12, attack: 0.1 },
+  ],
   hurt: [
     { wave: 'square', freq: 220, to: 80, dur: 0.22, gain: 0.55, lowpass: 1400 },
     { wave: 'noise', dur: 0.09, gain: 0.8, lowpass: 1800, curve: 3 },

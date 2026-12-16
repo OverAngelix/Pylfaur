@@ -59,7 +59,9 @@ export { REPLAY_VERSION, InvalidReplayError, assertValidReplay, createInputRecor
 export type { InputChange, RaidResult, Replay, ReplayPlayer } from './replay.ts'
 export { DEMO_ROOM_ROWS, demoRoom, parseRoom } from './room.ts'
 export { IDLE_INPUT, bladeCenter, createRaid, inFront, isTrapActive, normalizeInput, step } from './step.ts'
-export type { Barricade, Cell, Guardian, Hero, Projectile, RaidInput, RaidState, RaidStatus, Room, RoomGuardian, RoomTrap, Trap, Zone } from './types.ts'
+export type { Ally, Barricade, Cell, Guardian, Hero, Projectile, RaidInput, RaidState, RaidStatus, Room, RoomGuardian, RoomTrap, Trap, Zone } from './types.ts'
+export { BUFF_KEYS, emptyBuffs } from './types.ts'
+export type { BuffKey, HeroBuffs } from './types.ts'
 export {
   DEFAULT_MODULAR_ROOMS, DEFAULT_ROOMS, DEFAULT_TREASURE_CELL, DOOR_CLOSE_COST, ROOM_CASTLE_HEIGHT, ROOM_CASTLE_WIDTH, ROOM_COLS, ROOM_H, ROOM_ROWS, ROOM_SLOTS, ROOM_TEMPLATES,
   ROOM_TEMPLATE_IDS, ROOM_W, START_CELL, WALL_COST, MODULAR_COLS, MODULAR_ROWS, MODULAR_SLOTS, V5_ROWS, V5_SLOTS, defaultTreasureCellOf, emptyRoomRows, freeCellsPerRoom, gridOf, isRoomTemplateId, occupiedSlots, roomFloorCells,

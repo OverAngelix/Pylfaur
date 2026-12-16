@@ -62,6 +62,12 @@ const EXTRA_SKILLS: Record<string, SkillInfo> = {
   thunder: { name: 'Colère de foudre', icon: 'thunder', description: 'Une flèche en ligne droite jusqu’au premier mur : 6 dégâts à chaque gardien touché.' },
   huntertrap: { name: 'Piège de chasseur', icon: 'trap', description: 'Pose 3 pièges dans la pièce pendant 10 s : 5 dégâts et ralentissement à chaque gardien piégé.' },
   poison: { name: 'Flèche de poison', icon: 'poison', description: 'Empoisonne les 3 gardiens les plus proches : 1 dégât par seconde pendant 4 s.' },
+  quake: { name: 'Séisme', icon: 'quake', description: 'Onde de choc de 3 cases autour de toi : 2 dégâts et gardiens étourdis 1,5 s.' },
+  deathblow: { name: 'Frappe fatale', icon: 'deathblow', description: 'Un coup d’épée immense sur le gardien en face (0,4 s de charge) : 12 dégâts, seul le chef y survit.' },
+  secondwind: { name: 'Second souffle', icon: 'heal', description: 'Rend 30 % de tes points de vie.' },
+  bloodlust: { name: 'Soif de sang', icon: 'drop', description: 'Pendant 8 s, chaque coup donné te rend 2 PV.' },
+  fury: { name: 'Fureur', icon: 'fury', description: 'Pendant 6 s : attaque 60 % plus rapide et +1 dégât par coup.' },
+  divine: { name: 'Territoire divin', icon: 'halo', description: 'Invoque un petit allié qui combat à tes côtés pendant 10 s.' },
 }
 
 // Nom, icône et description d'une compétence, de base ou à débloquer.
