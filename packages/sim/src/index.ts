@@ -7,8 +7,9 @@ export type { CastleError, CastleErrorCode, CastleLimits, CastlePlan, CastleVali
 export { playBot } from './bot.ts'
 export { playStyled } from './bots.ts'
 export type { BotStyle } from './bots.ts'
-export { SCENARIOS, benchmark, winRate } from './balance.ts'
-export type { Report, Scenario, Tally } from './balance.ts'
+export { HARD_SCENARIOS, SCENARIOS, benchmark, planBuild, winRate } from './balance.ts'
+export type { Archetype, Report, Scenario, Tally } from './balance.ts'
+export { ARCHETYPES, BUILD_LEVELS } from './archetypes.ts'
 export type { BotRaid } from './bot.ts'
 export * from './config.ts'
 export {

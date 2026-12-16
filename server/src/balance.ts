@@ -1,4 +1,4 @@
-import { HERO_IDS, HEROES, PLAYABLE_LIMITS, SCENARIOS, benchmark, validateCastle, winRate } from '@pylfaur/sim'
+import { ARCHETYPES, BUILD_LEVELS, HARD_SCENARIOS, HERO_IDS, HEROES, PLAYABLE_LIMITS, SCENARIOS, benchmark, planBuild, spentPoints, validateCastle, winRate } from '@pylfaur/sim'
 import type { BotStyle, Report, Scenario } from '@pylfaur/sim'
 import { TESTERS } from './seed-data.ts'
 
@@ -26,6 +26,27 @@ function table(title: string, scenarios: readonly Scenario[], style: BotStyle): 
 console.log(`Points de vie : ${HERO_IDS.map((h) => `${h} ${HEROES[h].maxHp}`).join(', ')} · ${seeds.length} graines par cas`)
 table('Robots « combat »', SCENARIOS, 'fight')
 table('Robots « rush » (ignorent les gardiens)', SCENARIOS, 'rush')
+
+// Builds types : le taux de victoire de chaque archétype à chaque niveau de héros, avec le build de base en repère.
+// « Durs » : trois châteaux de haut niveau (bastion, couloir de la mort, citadelle) que seul un héros bien monté doit battre.
+function buildTable(): void {
+  const pct = (r: Report, hero: (typeof HERO_IDS)[number]) => `${Math.round(100 * winRate(r, hero))} %`
+  console.log('\n### Builds types (robots « combat », « rush » sur les châteaux ordinaires, « combat » sur les durs)\n')
+  console.log('| Build | Niveau | Points | Combat | Rush | Durs |')
+  console.log('|---|---|---|---|---|---|')
+  for (const hero of HERO_IDS) {
+    const row = (label: string, level: number, build?: ReturnType<typeof planBuild>) => {
+      const b = build ? { [hero]: build } : {}
+      const fight = benchmark(SCENARIOS, seeds, 'fight', [hero], b)
+      const rush = benchmark(SCENARIOS, seeds, 'rush', [hero], b)
+      const hard = benchmark(HARD_SCENARIOS, seeds, 'fight', [hero], b)
+      console.log(`| ${label} | ${level} | ${build ? spentPoints(hero, build) : 0} | ${pct(fight, hero)} | ${pct(rush, hero)} | ${pct(hard, hero)} |`)
+    }
+    row(`${hero} sans build`, 1)
+    for (const a of ARCHETYPES.filter((x) => x.hero === hero)) for (const level of BUILD_LEVELS) row(a.label, level, planBuild(hero, level, a.goals))
+  }
+}
+if (process.argv.includes('--builds')) buildTable()
 
 if (withTesters) {
   const testers: Scenario[] = []

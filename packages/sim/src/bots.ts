@@ -1,6 +1,6 @@
 import { INPUT_AXIS_MAX } from './config.ts'
 import { GUARDIANS } from './content.ts'
-import type { HeroId, TrapKind } from './content.ts'
+import type { HeroId, SkillEffect, TrapKind } from './content.ts'
 import { hasSight } from './collision.ts'
 import { UNIT } from './fixed.ts'
 import { hashState } from './hash.ts'
@@ -9,6 +9,8 @@ import type { BotRaid } from './bot.ts'
 import { REPLAY_VERSION, createInputRecorder } from './replay.ts'
 import type { RaidResult } from './replay.ts'
 import { createRaid, step } from './step.ts'
+import { DEFAULT_BUILD } from './talents.ts'
+import type { HeroBuild } from './talents.ts'
 import type { Guardian, RaidInput, RaidState, Room } from './types.ts'
 
 // Robots d'équilibrage : chacun joue sa classe comme un joueur correct (pas comme un expert), sans hasard.
@@ -35,6 +37,13 @@ const TACTICS: Record<HeroId, Tactics> = {
   sword: { engage: 3, kite: 0 },
   archer: { engage: 4, kite: 2.6 },
   mage: { engage: 3, kite: 2.2 },
+}
+
+// Ordre dans lequel le robot envisage ses emplacements : le premier qui est prêt et utile part.
+const SLOT_ORDER: Record<HeroId, readonly (1 | 2 | 3)[]> = {
+  sword: [2, 1, 3],
+  archer: [1, 2, 3],
+  mage: [1, 3, 2],
 }
 
 function direct(state: RaidState, tx: number, ty: number): RaidInput {
@@ -64,6 +73,49 @@ function retreatCell(room: Room, state: RaidState, from: Guardian): readonly [nu
   return best
 }
 
+interface SkillContext {
+  state: RaidState
+  target: Guardian
+  targetD2: number
+  lowHp: boolean
+  retreating: boolean
+  near: (radiusTiles: number) => number
+  seen: readonly Guardian[]
+}
+
+// Une compétence vaut-elle la peine d'être lancée maintenant ? Un joueur correct : au contact pour la mêlée, de loin pour les tirs, en fuite pour les bonds.
+function wantsSkill(effect: SkillEffect, c: SkillContext): boolean {
+  const { near, target, lowHp, retreating } = c
+  switch (effect.type) {
+    case 'sweep':
+      return near(1.5) > 0
+    case 'guard':
+      return lowHp && near(1.5) > 0
+    case 'dash':
+      return c.state.heroId === 'archer' && retreating && near(1.3) > 0 && lowHp
+    case 'volley':
+      return near(5) >= 2 || (near(5) >= 1 && target.hp >= 100)
+    case 'fireball':
+      return near(4.5) > 0
+    case 'blink':
+      return retreating && near(1.4) > 0 && lowHp
+    case 'barrier':
+      return near(3) > 0 && target.alerted
+    case 'backshot':
+      return near(4) > 0 && target.alerted
+    case 'bind':
+      return near(5) >= 1
+    case 'thunder':
+      return near(8) >= 2 || (near(8) >= 1 && target.hp >= 100)
+    case 'huntertrap':
+      return near(6) >= 1 && target.alerted
+    case 'poison':
+      return near(5) >= 1
+    default:
+      return false
+  }
+}
+
 function decideFight(room: Room, state: RaidState, field: readonly number[]): RaidInput {
   const hero = state.hero
   const def = state.def
@@ -88,10 +140,17 @@ function decideFight(room: Room, state: RaidState, field: readonly number[]): Ra
     const { input, next } = followField(room, state, field)
     const blocking = state.barricades.some((b) => b.hp > 0 && b.x === next[0] && b.y === next[1])
     let skill = 0
-    // L'archer désarme les pièges qui se dressent devant lui.
-    if (state.heroId === 'archer' && ready(3)) {
-      const trapAhead = state.traps.some((t) => DANGEROUS_TRAPS.has(t.kind) && !t.spent && t.disabledTicks === 0 && d2(hero.x, hero.y, t.x * UNIT + UNIT / 2, t.y * UNIT + UNIT / 2) <= tiles(2))
-      if (trapAhead) skill = 3
+    for (const n of [1, 2, 3] as const) {
+      if (!ready(n)) continue
+      const effect = def.skills[n - 1]!.effect
+      // L'archer désarme les pièges qui se dressent devant lui.
+      if (effect.type === 'disarm') {
+        const trapAhead = state.traps.some((t) => DANGEROUS_TRAPS.has(t.kind) && !t.spent && t.disabledTicks === 0 && d2(hero.x, hero.y, t.x * UNIT + UNIT / 2, t.y * UNIT + UNIT / 2) <= tiles(2))
+        if (trapAhead) skill = n
+      }
+      // Il se camoufle avant de croiser des gardiens qui ne l'ont pas encore vu.
+      if (effect.type === 'camouflage' && hero.camoTicks === 0 && seen.some((g) => !g.alerted)) skill = n
+      if (skill) break
     }
     return { ...input, attack: blocking, skill }
   }
@@ -112,21 +171,15 @@ function decideFight(room: Room, state: RaidState, field: readonly number[]): Ra
   }
 
   let skill = 0
-  switch (state.heroId) {
-    case 'sword':
-      if (ready(2) && lowHp && near(1.5) > 0) skill = 2
-      else if (ready(1) && near(1.5) > 0) skill = 1
-      break
-    case 'archer':
-      if (ready(1) && retreating && near(1.3) > 0 && lowHp) skill = 1
-      else if (ready(2) && near(5) >= 2) skill = 2
-      else if (ready(2) && near(5) >= 1 && target.hp >= 100) skill = 2
-      break
-    case 'mage':
-      if (ready(1) && near(4.5) > 0) skill = 1
-      else if (ready(3) && near(3) > 0 && target.alerted) skill = 3
-      else if (ready(2) && retreating && near(1.4) > 0 && lowHp) skill = 2
-      break
+  const ctx: SkillContext = { state, target, targetD2, lowHp, retreating, near, seen }
+  for (const n of SLOT_ORDER[state.heroId]) {
+    if (!ready(n)) continue
+    const effect = def.skills[n - 1]!.effect
+    if (!wantsSkill(effect, ctx)) continue
+    skill = n
+    // La foudre part tout droit : on se tourne vers la cible le temps d'un tick.
+    if (effect.type === 'thunder') input = { ...direct(state, target.x, target.y), attack: true }
+    break
   }
   return { ...input, skill }
 }
@@ -138,8 +191,8 @@ function decideRush(state: RaidState, room: Room, field: readonly number[]): Rai
 }
 
 // Joue un raid complet avec la politique demandée. Déterministe : même salle, graine, héros et style, même replay.
-export function playStyled(room: Room, seed: number, hero: HeroId, style: BotStyle = 'fight'): BotRaid {
-  const state = createRaid(room, seed, hero)
+export function playStyled(room: Room, seed: number, hero: HeroId, style: BotStyle = 'fight', build: HeroBuild = DEFAULT_BUILD): BotRaid {
+  const state = createRaid(room, seed, hero, build)
   const recorder = createInputRecorder()
   let field = distanceField(room, state)
   let liveBarricades = state.barricades.filter((b) => b.hp > 0).length
@@ -156,7 +209,7 @@ export function playStyled(room: Room, seed: number, hero: HeroId, style: BotSty
   }
 
   return {
-    replay: { version: REPLAY_VERSION, hero, seed, inputs: recorder.changes() },
+    replay: { version: REPLAY_VERSION, hero, seed, inputs: recorder.changes(), ...(build === DEFAULT_BUILD ? {} : { build }) },
     result: { status: state.status as RaidResult['status'], ticks: state.tick, hp: state.hero.hp, hash: hashState(state) },
   }
 }
