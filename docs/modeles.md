@@ -147,7 +147,7 @@ La lumière et le fond viennent du `mood` du style dans `model-catalog.ts`, sans
 
 Fabriqués par le code, sans fichier. `scene/particles.ts` : six formes (éclat, étincelle, halo, fumée, pièce, « + »), chacune dessinée en une fois (InstancedMesh), 360 particules au plus. `scene/projectiles.ts` : flèches et orbes à halo, de la couleur du tireur. `scene/skill-effects.ts` : les formes propres aux compétences (lames, bouclier, dôme, déchirures, onde au sol, flèche de la salve). `scene/effects.ts` associe un effet à chaque événement du raid (le même que les sons) ; « Animations réduites » ne garde que le bouclier et le dôme, qui disent une protection.
 
-La page **`/model/effets`** montre chaque effet en situation : `models/effect-demos.ts` décrit un petit raid scripté par effet (salle, héros, entrées), joué par la vraie simulation ; un test vérifie que chacun provoque bien son événement.
+La page **`/model/effets`** montre chaque effet en situation, avec son bruitage (au volume des Réglages) : `models/effect-demos.ts` décrit un petit raid scripté par effet (salle, héros, entrées), joué par la vraie simulation ; un test vérifie que chacun provoque bien son événement.
 
 ## Décor des menus
 

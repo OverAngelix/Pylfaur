@@ -1,5 +1,7 @@
 import { PerspectiveCamera, WebGLRenderer } from 'three'
 import { TICK_RATE } from '@pylfaur/sim'
+import { RaidAudio } from '../audio/raid-audio.ts'
+import { getSoundPlayer } from '../audio/sound-player.ts'
 import { FixedStepClock } from '../game/loop.ts'
 import { fitCamera } from '../scene/camera.ts'
 import { RaidEffects } from '../scene/effects.ts'
@@ -7,6 +9,7 @@ import { modelSet, preloadModels } from '../scene/game-models.ts'
 import { heroModel, loadHero } from '../scene/hero-models.ts'
 import { buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import type { SceneRefs } from '../scene/room-scene.ts'
+import { getSettings } from '../settings.ts'
 import { DemoRun } from './effect-demos.ts'
 import type { EffectDemo } from './effect-demos.ts'
 
@@ -20,6 +23,8 @@ export class EffectsStage {
   private frameId = 0
   private last = performance.now()
   private disposed = false
+  private readonly audio: RaidAudio
+  private readonly stopListening: () => void
 
   constructor(private readonly container: HTMLElement) {
     // Lève une erreur si WebGL est indisponible : la page l'affiche.
@@ -27,6 +32,10 @@ export class EffectsStage {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     container.append(this.renderer.domElement)
     window.addEventListener('resize', this.resize)
+    // Les mêmes sons que dans un raid ; le navigateur ne les autorise qu'après un premier clic ou appui.
+    const sounds = getSoundPlayer()
+    this.stopListening = sounds.listenForGesture()
+    this.audio = new RaidAudio({ sounds, settings: getSettings() })
     this.frameId = requestAnimationFrame(this.frame)
   }
 
@@ -53,7 +62,11 @@ export class EffectsStage {
       let alpha = 1
       if (!run.done) {
         const advance = this.clock.advance(delta)
-        for (let i = 0; i < advance.steps && !run.done; i++) effects.handle(run.tick(), run.state)
+        for (let i = 0; i < advance.steps && !run.done; i++) {
+          const events = run.tick()
+          this.audio.handle(events, run.state.hero)
+          effects.handle(events, run.state)
+        }
         alpha = advance.alpha
       }
       updateRoomScene(refs, run.state, run.previous, alpha, delta / 1000)
@@ -82,6 +95,7 @@ export class EffectsStage {
     this.disposed = true
     cancelAnimationFrame(this.frameId)
     window.removeEventListener('resize', this.resize)
+    this.stopListening()
     this.clear()
     this.renderer.dispose()
     this.renderer.forceContextLoss()

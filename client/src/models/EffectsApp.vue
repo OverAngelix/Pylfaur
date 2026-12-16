@@ -37,7 +37,7 @@ onBeforeUnmount(() => stage?.dispose())
       <a href="/model" @click.prevent="$emit('back')">← Modèles</a>
       <h1>Effets — {{ label }}</h1>
       <p v-if="error" role="alert">{{ error }}</p>
-      <p v-else>Chaque bouton joue un petit raid avec la vraie simulation.</p>
+      <p v-else>Chaque bouton joue un petit raid avec la vraie simulation, son compris.</p>
     </header>
     <div ref="container" class="models-stage effects-stage"></div>
     <footer>
