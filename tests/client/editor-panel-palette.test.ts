@@ -4,7 +4,8 @@ import { CastleEditor } from '../../client/src/editor/castle-editor.ts'
 import { readEditorState } from '../../client/src/editor/editor-ui-state.ts'
 import EditorPanel from '../../client/src/screens/EditorPanel.vue'
 
-// Sur ordinateur, le tiroir d'un sous-menu flotte par-dessus la grille : un clic ailleurs doit le refermer.
+// Sur ordinateur, le tiroir d'un sous-menu flotte par-dessus la grille : il doit rester ouvert pendant qu'on peint,
+// pour changer de piège ou de gardien d'un clic sans le rouvrir.
 const panel = () => mount(EditorPanel, { props: { state: readEditorState(new CastleEditor()), handMode: false }, attachTo: document.body })
 const drawer = (wrapper: ReturnType<typeof panel>, group: 'trap' | 'guardian') => wrapper.get(`#drawer-${group}`)
 const pointerDown = (target: Element) => target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
@@ -14,28 +15,30 @@ afterEach(() => {
 })
 
 describe('EditorPanel : palettes flottantes', () => {
-  test('un clic hors du sous-menu referme la palette ouverte', async () => {
+  test('un clic sur la grille (peindre) ne referme pas la palette', async () => {
     const wrapper = panel()
     await wrapper.get('[data-category="trap"]').trigger('click')
-    expect(drawer(wrapper, 'trap').isVisible()).toBe(true)
     pointerDown(document.body)
     await wrapper.vm.$nextTick()
-    expect(drawer(wrapper, 'trap').isVisible()).toBe(false)
+    expect(drawer(wrapper, 'trap').isVisible()).toBe(true)
     wrapper.unmount()
   })
 
-  test('un clic dans le sous-menu la laisse ouverte', async () => {
+  test('on change de piège sans rouvrir la palette', async () => {
+    const wrapper = panel()
+    await wrapper.get('[data-category="trap"]').trigger('click')
+    await wrapper.get('[data-tool="spikes"]').trigger('click')
+    await wrapper.get('[data-tool="fire"]').trigger('click')
+    expect(wrapper.emitted('selectTool')).toEqual([['spikes'], ['fire']])
+    expect(drawer(wrapper, 'trap').isVisible()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('la palette se referme par sa ligne', async () => {
     const wrapper = panel()
     await wrapper.get('[data-category="guardian"]').trigger('click')
-    pointerDown(wrapper.get('[data-category="guardian"]').element)
-    await wrapper.vm.$nextTick()
-    expect(drawer(wrapper, 'guardian').isVisible()).toBe(true)
+    await wrapper.get('[data-category="guardian"]').trigger('click')
+    expect(drawer(wrapper, 'guardian').isVisible()).toBe(false)
     wrapper.unmount()
-  })
-
-  test('une fois le panneau retiré, plus d’écouteur : rien ne plante', () => {
-    const wrapper = panel()
-    wrapper.unmount()
-    expect(() => pointerDown(document.body)).not.toThrow()
   })
 })

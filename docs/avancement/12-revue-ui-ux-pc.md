@@ -53,7 +53,7 @@ Finitions :
 - **Textes** : l'éditeur, l'arbre de talents et les réglages parlent de clic et de molette sur ordinateur ; la version tactile est gardée quand le pointeur principal est tactile (`client/src/input/pointer.ts`). Le réglage « Vibrations » n'est plus proposé sur un appareil sans écran tactile.
 
 - **Menu en fenêtre peu haute** (`client/src/menu.css`) : sur un écran large, la colonne de gauche se resserre quand la hauteur descend sous 840 px (titre plus petit, boutons plus bas), puis passe en deux colonnes de boutons sous 640 px, au lieu de déborder sous la barre du joueur. Vérifié sans chevauchement de 1024×560 à 1920×1080, avec le compte administrateur (le plus de boutons).
-- **Éditeur sans défilement** (`client/src/editor-panel.css`, `screens/EditorPanel.vue`) : sur ordinateur (au moins 641 px de haut), le panneau ne défile plus et se tasse selon la hauteur. Les sous-menus Pièges et Gardiens s'ouvrent en palette flottante à gauche du panneau, par-dessus la grille, au lieu d'allonger le panneau ; un clic ailleurs la referme. Sous 641 px de haut (et sur téléphone), l'ancien accordéon qui défile est conservé.
+- **Éditeur sans défilement** (`client/src/editor-panel.css`, `screens/EditorPanel.vue`) : sur ordinateur (au moins 641 px de haut), le panneau ne défile plus et se tasse selon la hauteur. Les sous-menus Pièges et Gardiens s'ouvrent en palette flottante à gauche du panneau, par-dessus la grille, au lieu d'allonger le panneau. Elle reste ouverte tant qu'on peint avec ses outils (on change de piège ou de gardien d'un clic) ; elle se referme par sa ligne ou en choisissant un outil de base. Sous 641 px de haut (et sur téléphone), l'ancien accordéon qui défile est conservé.
 
 ## Captures
 
