@@ -15,9 +15,9 @@ Priorité 1 (casse l'expérience) :
 
 - [ ] **Les murs cachent le héros et les gardiens** en raid, surtout dans un couloir (rendre le mur de devant transparent ou baissé, ou afficher la silhouette à travers).
 - [ ] **Quitter un raid coûte 10 trophées sans prévenir** : « Retour à la liste » sort en un clic, la pénalité tombe plus tard (« Raid abandonné −10 » dans le journal). Demander confirmation.
-- [ ] **Menu : la barre du joueur recouvre le titre** en 1280×720 et 1440×780 (fenêtre de portable avec la barre du navigateur) ; en 720 de haut, l'état du château est coupé.
+- [x] **Menu : la barre du joueur recouvrait le titre** en 1280×720 et 1440×780 (fenêtre de portable avec la barre du navigateur) ; en 720 de haut, l'état du château est coupé.
 - [x] **« Mon héros » cassait en hauteur** : « Arbre de talents » et « Changer » hors écran même en 1440×900, titre par-dessus les portraits en défilant, noms coupés (« Tourbillo-n »), compétences listées deux fois. Refait en écran de sélection de héros sans défilement (voir plus bas).
-- [ ] **Éditeur : « Tester mon château » recouvre Annuler / Refaire** quand le tiroir des pièges est ouvert ; en 720 de haut, la dernière trappe est cachée.
+- [x] **Éditeur : « Tester mon château » recouvrait Annuler / Refaire** quand le tiroir des pièges est ouvert ; en 720 de haut, la dernière trappe est cachée.
 
 Priorité 2 :
 
@@ -41,7 +41,7 @@ Finitions :
 
 | Lot | Contenu | Statut |
 |---|---|---|
-| A | Écran héros, FPS, textes pour ordinateur (puis menu et éditeur en petite hauteur) | En cours : héros, FPS et textes faits ; menu et éditeur à faire |
+| A | Écran héros, FPS, textes pour ordinateur, menu et éditeur en petite hauteur | Fait (à essayer en jeu) |
 | B | Confirmation d'abandon, commandes en raid, écran de fin, Échap et raccourcis | À faire |
 | C | Murs qui masquent l'action | À faire (à essayer visuellement) |
 | D | Liste des châteaux avec difficulté | À faire |
@@ -52,6 +52,15 @@ Finitions :
 - **FPS** : `showFps` faux par défaut (`client/src/settings.ts`). Les joueurs qui ont déjà enregistré leurs réglages gardent leur choix.
 - **Textes** : l'éditeur, l'arbre de talents et les réglages parlent de clic et de molette sur ordinateur ; la version tactile est gardée quand le pointeur principal est tactile (`client/src/input/pointer.ts`). Le réglage « Vibrations » n'est plus proposé sur un appareil sans écran tactile.
 
+- **Menu en fenêtre peu haute** (`client/src/menu.css`) : sur un écran large, la colonne de gauche se resserre quand la hauteur descend sous 840 px (titre plus petit, boutons plus bas), puis passe en deux colonnes de boutons sous 640 px, au lieu de déborder sous la barre du joueur. Vérifié sans chevauchement de 1024×560 à 1920×1080, avec le compte administrateur (le plus de boutons).
+- **Éditeur sans défilement** (`client/src/editor-panel.css`, `screens/EditorPanel.vue`) : sur ordinateur (au moins 641 px de haut), le panneau ne défile plus et se tasse selon la hauteur. Les sous-menus Pièges et Gardiens s'ouvrent en palette flottante à gauche du panneau, par-dessus la grille, au lieu d'allonger le panneau ; un clic ailleurs la referme. Sous 641 px de haut (et sur téléphone), l'ancien accordéon qui défile est conservé.
+
 ## Captures
 
 Prises le 17 décembre 2026 sur une base de test jetable, non gardées dans le dépôt.
+
+## PV et touche d’attaque
+
+- [x] La fiche « Mon héros » affiche les PV maximum avec les talents achetés.
+- [x] Le message avant le premier geste du raid indique la touche d’attaque sur PC.
+- [x] Sur PC, une tuile Attaque à côté des compétences indique sa touche et permet d’attaquer à la souris.
