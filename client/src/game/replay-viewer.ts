@@ -32,6 +32,7 @@ export interface ReplayViewerOptions {
   room: Room
   raid: RaidReplay
   // Sortie sonore ; par défaut celle de l'application.
+  onFinished?: () => void
   sounds?: SoundOutput
 }
 
@@ -153,6 +154,8 @@ export class ReplayViewer {
     this.effects.shaken(this.camera, () => this.renderer.render(this.refs.scene, this.camera))
   }
 
+  private reported = false
+
   private showOutcome(finished: boolean): void {
     if (!finished) {
       this.controls.setResult(null)
@@ -163,6 +166,10 @@ export class ReplayViewer {
     if (this.playback.hash !== raid.result.hash) {
       this.controls.setResult('Ce replay ne correspond pas au raid enregistré : recharge la page.', 'bad')
       return
+    }
+    if (!this.reported && raid.role === 'defender') {
+      this.reported = true
+      this.options.onFinished?.()
     }
     const outcome = replayOutcome(raid.role, raid.result.status)
     this.controls.setResult(outcome.text, outcome.tone)

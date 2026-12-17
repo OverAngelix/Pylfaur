@@ -8,7 +8,7 @@ import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 
 const props = defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }>()
-defineEmits<{ edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; help: []; feedback: []; admin: []; logout: [] }>()
+defineEmits<{ achievements: []; edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; help: []; feedback: []; admin: []; logout: [] }>()
 
 const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const satisfies Record<string, IconName>
 
@@ -127,6 +127,11 @@ const canSpend = computed(() => {
           </span>
           <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
           <span v-if="newRaids > 0" class="menu-badge" aria-hidden="true">{{ newRaids > 9 ? '9+' : newRaids }}</span>
+        </button>
+        <button type="button" class="menu-button" data-action="achievements" @click="$emit('achievements')">
+          <span class="menu-button-icon"><Icon name="trophy" /></span>
+          <span class="menu-button-text"><span class="menu-button-label">Succès</span><span class="menu-button-desc">Progression et récompenses en or.</span></span>
+          <span class="menu-button-go"><Icon name="chevron" /></span>
         </button>
         <button v-if="profile?.isAdmin" type="button" class="menu-button" data-action="admin" data-tone="red" @click="$emit('admin')">
           <span class="menu-button-icon"><Icon name="chat" /></span>

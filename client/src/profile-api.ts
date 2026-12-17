@@ -44,6 +44,7 @@ export interface HeroState extends HeroProgress {
 }
 
 export interface Profile {
+  achievements?: import('@pylfaur/sim').AchievementBook
   username: string
   // Héros choisi pour les prochains raids.
   hero: HeroId
@@ -120,7 +121,7 @@ export function parseProfile(body: unknown, status?: number): Profile {
     throw unexpected(status)
   }
   // Champ absent (serveur d'avant) : on n'impose pas le tutoriel.
-  const base = { username: p.username, hero: p.hero, tutorialSeen: p.tutorialSeen !== false, newRaids: p.newRaids, gold: p.gold, wood: p.wood, stone: p.stone, workshop: parseWorkshop(p.workshop, status), heroes: parseHeroes(p.heroes, status), trophies: p.trophies, level: p.level }
+  const base = { ...(p.achievements ? { achievements: p.achievements } : {}), username: p.username, hero: p.hero, tutorialSeen: p.tutorialSeen !== false, newRaids: p.newRaids, gold: p.gold, wood: p.wood, stone: p.stone, workshop: parseWorkshop(p.workshop, status), heroes: parseHeroes(p.heroes, status), trophies: p.trophies, level: p.level }
   const admin = p.isAdmin === true ? { isAdmin: true, pendingFeedback: typeof p.pendingFeedback === 'number' ? p.pendingFeedback : 0 } : {}
   const c = p.castle
   if (c === null || c === undefined) return { ...base, ...admin, castle: null }
@@ -190,4 +191,10 @@ export async function setHero(token: string, hero: HeroId, fetchImpl: FetchFn = 
 
 export async function markTutorialSeen(token: string, fetchImpl: FetchFn = defaultFetch): Promise<void> {
   await callApi(fetchImpl, '/api/profile/tutorial', { method: 'PUT', headers: bearer(token) })
+}
+
+export async function achievementAction(token: string, action: 'claim' | 'watched', id: string): Promise<Profile> {
+  const path = action === 'claim' ? '/api/achievements/' + encodeURIComponent(id) + '/claim' : '/api/raids/' + encodeURIComponent(id) + '/watched'
+  const { status, body } = await callApi(defaultFetch, path, { method: 'POST', headers: bearer(token) })
+  return parseProfile(body, status)
 }

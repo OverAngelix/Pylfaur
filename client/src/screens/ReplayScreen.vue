@@ -8,7 +8,7 @@ import VolumeButton from '../components/VolumeButton.vue'
 import Icon from '../ui/Icon.vue'
 
 const props = defineProps<{ room: Room; raid: RaidReplay }>()
-const emit = defineEmits<{ exit: [] }>()
+const emit = defineEmits<{ exit: []; watched: [] }>()
 
 const stage = ref<HTMLElement | null>(null)
 const bar = ref<HTMLElement | null>(null)
@@ -18,7 +18,7 @@ let viewer: ReplayViewer | null = null
 onMounted(() => {
   if (!stage.value || !bar.value) return
   try {
-    viewer = new ReplayViewer(stage.value, bar.value, { room: props.room, raid: props.raid })
+    viewer = new ReplayViewer(stage.value, bar.value, { room: props.room, raid: props.raid, onFinished: () => emit('watched') })
   } catch {
     error.value = 'WebGL est indisponible sur cet appareil.'
   }

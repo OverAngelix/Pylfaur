@@ -38,7 +38,7 @@ function capture(action: Action, event: KeyboardEvent) {
 }
 
 interface Option {
-  key: 'vibration' | 'showFps' | 'reduceMotion' | 'backdrop3d'
+  key: 'achievementNotices' | 'vibration' | 'showFps' | 'reduceMotion' | 'backdrop3d'
   label: string
   description: string
   icon: IconName
@@ -57,6 +57,7 @@ const ALL_GROUPS: readonly { title: string; options: readonly Option[] }[] = [
   {
     title: 'Affichage',
     options: [
+      { key: 'achievementNotices', label: 'Afficher les annonces de succès', description: 'Affiche les succès débloqués en bas à droite.', icon: 'trophy' },
       { key: 'reduceMotion', label: 'Animations réduites', description: 'Fige le décor, coupe les animations, la secousse et les éclats du raid.', icon: 'sparkle' },
       { key: 'backdrop3d', label: 'Décor animé', description: 'Désactive-le pour économiser la batterie : la citadelle reste, sans braises ni lumières qui bougent.', icon: 'castle' },
     ],

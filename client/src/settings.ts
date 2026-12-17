@@ -2,6 +2,7 @@ import { parseBindings, type Bindings } from './input/bindings.ts'
 
 // Réglages du joueur, conservés dans le navigateur ; l'écran Réglages les modifie avec `set`.
 export interface Settings {
+  achievementNotices: boolean
   bindings: Bindings
   // Compteur d'images par seconde dans le raid (coupé par défaut : c'est un outil de diagnostic).
   showFps: boolean
@@ -16,7 +17,7 @@ export interface Settings {
   vibration: boolean
 }
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = { bindings: {}, showFps: false, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true }
+export const DEFAULT_SETTINGS: Readonly<Settings> = { achievementNotices: true, bindings: {}, showFps: false, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true }
 
 const STORAGE_KEY = 'pylfaur:settings'
 

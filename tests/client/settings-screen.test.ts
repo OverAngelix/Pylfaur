@@ -5,7 +5,7 @@ import type { Settings } from '../../client/src/settings.ts'
 import SettingsScreen from '../../client/src/screens/SettingsScreen.vue'
 
 const show = (settings: Settings = DEFAULT_SETTINGS) => mount(SettingsScreen, { props: { settings } })
-const KEYS = ['vibration', 'showFps', 'reduceMotion', 'backdrop3d'] as const
+const KEYS = ['vibration', 'showFps', 'achievementNotices', 'reduceMotion', 'backdrop3d'] as const
 
 // Les vibrations ne sont proposées que sur un appareil tactile : les tests de base simulent un téléphone.
 const stubPointer = (coarse: boolean) => vi.stubGlobal('matchMedia', (query: string) => ({ matches: coarse && query === '(pointer: coarse)' }))
@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals())
 test('sur ordinateur, le réglage des vibrations n’est pas proposé', () => {
   stubPointer(false)
   const wrapper = show()
-  expect(wrapper.findAll('[role="switch"]').map((s) => s.attributes('data-setting'))).toEqual(['showFps', 'reduceMotion', 'backdrop3d'])
+  expect(wrapper.findAll('[role="switch"]').map((s) => s.attributes('data-setting'))).toEqual(['showFps', 'achievementNotices', 'reduceMotion', 'backdrop3d'])
 })
 
 describe('SettingsScreen', () => {
@@ -89,7 +89,7 @@ describe('SettingsScreen : groupes', () => {
     const keys = (i: number) => groups[i]!.findAll('[role="switch"]').map((s) => s.attributes('data-setting'))
     expect(keys(0)).toEqual([])
     expect(keys(1)).toEqual(['vibration', 'showFps'])
-    expect(keys(2)).toEqual(['reduceMotion', 'backdrop3d'])
+    expect(keys(2)).toEqual(['achievementNotices', 'reduceMotion', 'backdrop3d'])
     expect(groups[0]!.find('.settings-volumes').exists()).toBe(true)
   })
 })

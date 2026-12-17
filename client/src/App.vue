@@ -12,7 +12,7 @@ import type { ReceivedRaid, SentRaid } from './journal-api.ts'
 import { deleteFeedback, fetchFeedback, sendFeedback, validateFeedback } from './feedback-api.ts'
 import type { FeedbackCategory, FeedbackItem, FeedbackStatus } from './feedback-api.ts'
 import type { FeedbackContext } from './feedback-context.ts'
-import { buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, refundHeroTalent, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
+import { achievementAction, buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, refundHeroTalent, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
 import { finishRaid, startRaid } from './raids-api.ts'
 import { fetchReplay } from './replay-api.ts'
@@ -43,7 +43,10 @@ import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 import ReplayScreen from './screens/ReplayScreen.vue'
 
-type Screen = 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'replay' | 'hero' | 'settings' | 'workshop' | 'admin' | 'talents'
+import AchievementScreen from './screens/AchievementScreen.vue'
+import AchievementNotice from './components/AchievementNotice.vue'
+
+type Screen = 'achievements' | 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'replay' | 'hero' | 'settings' | 'workshop' | 'admin' | 'talents'
 const screen = ref<Screen>('menu')
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
@@ -61,6 +64,20 @@ watch(
 )
 // Or, trophées et état de mon château, affichés dans le menu.
 const profile = ref<Profile | null>(null)
+const achievementBusy = ref(false)
+const achievementError = ref<string>()
+async function updateAchievement(action: 'claim' | 'watched', id: string) {
+  const current = session.value
+  if (!current || achievementBusy.value) return
+  achievementBusy.value = true
+  achievementError.value = undefined
+  try {
+    const next = await withToken(token => achievementAction(token, action, id))
+    if (session.value === current) profile.value = next
+  } catch (error) {
+    achievementError.value = errorText(error)
+  } finally { achievementBusy.value = false }
+}
 const testRoom = ref<Room | null>(null)
 // Plan testé : c'est lui, et non l'état de l'éditeur à la fin du test, que la publication enverra avec sa preuve.
 let testPlan: CastlePlan | null = null
@@ -125,9 +142,11 @@ onMounted(async () => {
 
 // Le menu montre un profil à jour : relu à chaque retour au menu. Une erreur ne bloque rien (le profil reste celui d'avant).
 async function refreshProfile(): Promise<void> {
-  if (!session.value) return
+  const current = session.value
+  if (!current) return
   try {
-    profile.value = await withToken((token) => fetchProfile(token))
+    const next = await withToken((token) => fetchProfile(token))
+    if (session.value === current) profile.value = next
   } catch {
     // serveur injoignable ou session expirée (déjà gérée par withToken)
   }
@@ -573,6 +592,7 @@ async function raidCastle(id: string): Promise<void> {
     :can-raid-others="true"
     :username="session.username"
     :profile="profile"
+    @achievements="achievementError = undefined; screen = 'achievements'; refreshProfile()"
     @edit="openEditor"
     @raid-others="openList"
     @workshop="openWorkshop"
@@ -623,6 +643,7 @@ async function raidCastle(id: string): Promise<void> {
     @validate="validateOne"
     @delete="deleteOne"
   />
+  <AchievementScreen v-else-if="screen === 'achievements'" :book="profile?.achievements" :error="achievementError" :busy="achievementBusy" @claim="updateAchievement('claim', $event)" @retry="refreshProfile" @back="screen = 'menu'" />
   <SettingsScreen v-else-if="screen === 'settings'" :settings="settings" @change="updateSettings" @back="screen = 'menu'" />
   <JournalScreen
     v-else-if="screen === 'journal'"
@@ -641,6 +662,7 @@ async function raidCastle(id: string): Promise<void> {
     :key="`replay-${watching.raid.raidId}`"
     :room="watching.room"
     :raid="watching.raid"
+    @watched="updateAchievement('watched', watching.raid.raidId)"
     @exit="screen = 'journal'"
   />
   <RaidListScreen
@@ -661,7 +683,7 @@ async function raidCastle(id: string): Promise<void> {
     :seed="() => target!.seed"
     :replayable="false"
     exit-label="Retour à la liste"
-    :verify="(replay, claimed) => withToken((token) => finishRaid(token, target!.raidId, replay, claimed))"
+    :verify="(replay, claimed) => withToken((token) => finishRaid(token, target!.raidId, replay, claimed)).then(result => { void refreshProfile(); return result })"
     @exit="openList"
   />
   <RaidScreen
@@ -676,6 +698,7 @@ async function raidCastle(id: string): Promise<void> {
     @exit="screen = 'editor'"
   />
   </Transition>
+  <AchievementNotice v-if="session" :key="session.username" :username="session.username" :book="profile?.achievements" :enabled="settings.achievementNotices" :ready="bootFinished" />
   <TutorialModal v-if="tutorialOpen && session" @close="closeTutorial" />
   <FeedbackModal
     v-if="feedbackOpen && session"
