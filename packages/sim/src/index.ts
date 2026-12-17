@@ -68,3 +68,4 @@ export {
   roomLayout, roomSlotAt, roomsConnected, slotOrigin, startCellOf,
 } from './rooms.ts'
 export type { CellInfo, CellKind, RoomGrid, RoomSlot, RoomTemplate, RoomTemplateId } from './rooms.ts'
+export * from './achievements.ts'

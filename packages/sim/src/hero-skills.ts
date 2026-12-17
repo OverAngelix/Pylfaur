@@ -173,7 +173,10 @@ export function afterStrike(state: RaidState, hit: number, killed: number, first
   if (b.lustTicks > 0) {
     let amount = b.lustHeal
     if (first && first.hp * 2 < GUARDIANS[first.kind].hp && extraOf(def, 'lustHalf') > 0) amount *= 2
-    if (extraOf(def, 'lustPain') > 0) state.hero.hp = Math.max(1, state.hero.hp - 1)
+    if (extraOf(def, 'lustPain') > 0 && state.hero.hp > 1) {
+      if (state.report) state.report.damaged = true
+      state.hero.hp--
+    }
     heal(state, amount + killed * extraOf(def, 'lustKill'), extraOf(def, 'lustBarrier') > 0 ? 15 : 0)
   }
 }

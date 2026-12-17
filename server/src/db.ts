@@ -172,6 +172,17 @@ const MIGRATIONS: { name: string; sql: string }[] = [
    );
    ALTER TABLE raids ADD COLUMN xp INTEGER NOT NULL DEFAULT 0;`,
   },
+  {
+    name: 'add-achievements',
+    sql: `CREATE TABLE achievement_facts (
+      account_id TEXT NOT NULL REFERENCES accounts(id), metric TEXT NOT NULL, detail TEXT NOT NULL,
+      PRIMARY KEY(account_id, metric, detail)
+    );
+    CREATE TABLE achievement_claims (
+      account_id TEXT NOT NULL REFERENCES accounts(id), achievement TEXT NOT NULL,
+      PRIMARY KEY(account_id, achievement)
+    );`,
+  },
 ]
 
 // Exécute `fn` dans une transaction (écriture immédiate : deux raids qui se règlent en même temps passent l'un après l'autre).

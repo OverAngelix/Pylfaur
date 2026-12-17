@@ -1,3 +1,4 @@
+import { recordFact } from './achievements.ts'
 import { randomBytes } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
@@ -288,8 +289,11 @@ export class RaidStore {
 
       const validation = validateCastle(JSON.parse(row.plan), PLAYABLE_LIMITS)
       if (!validation.ok) throw new Error(`plan du raid ${row.id} illisible`)
-      const { result, kills } = runRaidReport(validation.room as Room, replay)
+      const { result, kills, damaged, cast, trapKinds } = runRaidReport(validation.room as Room, replay)
       const won = result.status === 'won'
+      if (won && !damaged) recordFact(this.db, attackerId, 'untouched')
+      if (won && !cast) recordFact(this.db, attackerId, 'basic')
+      for (let n = 1; n <= Math.min(3, trapKinds); n++) recordFact(this.db, row.defender_id, 'traps', String(n))
       const nowMs = this.now().getTime()
       const now = new Date(nowMs).toISOString()
 

@@ -228,6 +228,7 @@ export interface Projectile {
 }
 
 export interface RaidState {
+  report?: { damaged: boolean; cast: boolean; traps: Set<string> }
   // Classe jouée ; ses valeurs viennent de HEROES. Absent de l'empreinte : le replay l'annonce.
   heroId: HeroId
   // Le héros tel qu'il joue ce raid (compétences choisies et améliorées, bonus de l'arbre de talents) : c'est lui, pas la table de base, que lit la simulation.

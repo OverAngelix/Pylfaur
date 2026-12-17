@@ -109,9 +109,10 @@ export function createReplayPlayer(room: Room, replay: Replay): ReplayPlayer {
 }
 
 // Rejoue un raid entier et dit aussi combien d'ennemis de chaque type le héros a vaincus (de quoi calculer l'expérience).
-export function runRaidReport(room: Room, replay: Replay): { result: RaidResult; kills: KillCount } {
+export function runRaidReport(room: Room, replay: Replay): { result: RaidResult; kills: KillCount; damaged: boolean; cast: boolean; trapKinds: number } {
   const player = createReplayPlayer(room, replay)
   const { state } = player
+  state.report = { damaged: false, cast: false, traps: new Set() }
   while (state.status === 'running') player.step()
 
   return {
@@ -122,6 +123,7 @@ export function runRaidReport(room: Room, replay: Replay): { result: RaidResult;
       hash: hashState(state),
     },
     kills: raidKills(state),
+    damaged: state.report.damaged, cast: state.report.cast, trapKinds: state.report.traps.size,
   }
 }
 

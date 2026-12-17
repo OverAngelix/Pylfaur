@@ -57,6 +57,7 @@ export function hurtHero(state: RaidState, amount: number): void {
       if (mend > 0) hero.hp = Math.min(state.def.maxHp, hero.hp + mend)
     }
   }
+  if (remaining > 0 && state.report) state.report.damaged = true
   hero.hp = Math.max(0, hero.hp - remaining)
   // « Acharnement » : une fois par raid, un coup mortel laisse le héros à 1 PV.
   if (hero.hp === 0 && state.def.surviveOnce && hero.buffs.savedOnce === 0) {

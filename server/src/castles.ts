@@ -120,6 +120,7 @@ export function registerCastleRoutes(
     const next = nextUpgrade(level)
     const workshop = accounts.workshop.view(account.id, level)
     return {
+      achievements: accounts.achievements.book(account.id),
       username: account.username,
       newRaids: raids.unreadCount(account.id),
       hero: accounts.hero(account.id),
@@ -142,6 +143,19 @@ export function registerCastleRoutes(
       castle: castle && economy ? { id: castle.id, treasure: economy.treasure, treasureCap: economy.treasureCap, shieldUntil: economy.shieldUntil } : null,
     }
   }
+
+  app.post<{ Params: { id: string } }>('/api/achievements/:id/claim', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    if (!accounts.achievements.claim(account.id, request.params.id)) return reply.code(409).send({ error: 'Ce succès est encore en cours.' })
+    return profileBody(account)
+  })
+  app.post<{ Params: { id: string } }>('/api/raids/:id/watched', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    if (!accounts.achievements.watched(account.id, request.params.id)) return reply.code(404).send({ error: 'Replay indisponible.' })
+    return profileBody(account)
+  })
 
   app.get('/api/profile', async (request, reply) => {
     const account = requireAccount(request, reply, accounts)

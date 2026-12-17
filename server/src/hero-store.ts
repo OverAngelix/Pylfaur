@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { DEFAULT_BUILD, buyTalent, canonicalBuild, heroLevel, heroProgress, isDefaultBuild, pointsOfLevel, refundTalent, respecCost, spentPoints, validateBuild } from '@pylfaur/sim'
 import type { BuyRefusal, HeroBuild, HeroId, HeroProgress, RefundRefusal } from '@pylfaur/sim'
+import { recordSkills } from './achievements.ts'
 import { inTransaction } from './db.ts'
 
 // Ce qui fait un héros pour un compte : son expérience, et son build (compétences choisies à chaque emplacement, talents achetés).
@@ -62,6 +63,7 @@ export class HeroStore {
          ON CONFLICT (account_id, hero) DO UPDATE SET slots = excluded.slots, talents = excluded.talents`,
       )
       .run(accountId, hero, JSON.stringify(slots), JSON.stringify(talents))
+    recordSkills(this.db, accountId, hero, build)
     return { ok: true }
   }
 

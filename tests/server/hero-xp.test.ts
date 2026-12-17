@@ -203,3 +203,18 @@ function garrison(): CastlePlan {
     ],
   }
 }
+
+test('les succès du raid validé sont attribués au bon joueur et le visionnage au défenseur', async () => {
+  const started = await start(await publish())
+  const played = playLikeClient(roomOf(started.plan), started.seed, go)
+  await call(BOB, 'POST', '/api/raids/' + started.raidId + '/finish', { replay: played.replay })
+  const attacker = json(await call(BOB, 'GET', '/api/profile')).achievements
+  expect(attacker['wins-1'].value).toBe(1)
+  expect(attacker['basic-1'].value).toBe(1)
+  expect(attacker['classes-3'].value).toBe(1)
+  const watched = '/api/raids/' + started.raidId + '/watched'
+  expect((await call(BOB, 'POST', watched)).statusCode).toBe(404)
+  const defender = json(await call(ALICE, 'POST', watched)).achievements
+  expect(defender['watched-1'].value).toBe(1)
+  expect(defender['wins-1'].value).toBe(0)
+})

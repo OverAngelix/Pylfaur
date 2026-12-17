@@ -856,6 +856,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
           else cooldown = CHARGE_GAP
         }
       }
+      if (state.report) state.report.cast = true
       hero.skillCooldowns[slot] = cooldown
       hero.fxSkill = input.skill
       hero.fxTick = state.tick
@@ -906,6 +907,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
       const slowed = state.traps.some(
         (t) => t.kind === 'glue' && t.disabledTicks === 0 && t.turnedTicks === 0 && Math.floor(hero.x / UNIT) === t.x && Math.floor(hero.y / UNIT) === t.y,
       )
+      if (slowed) state.report?.traps.add('glue')
       // Tir en mouvement : pendant la charge d'une salve, le héros avance à demi-vitesse.
       const divisor = (slowed ? GLUE_SLOWDOWN : 1) * (hero.rootTicks > 0 ? 2 : 1)
       moveAxis(room, state, 'x', Math.trunc(Math.trunc((input.mx * scale) / denominator) / divisor))
@@ -928,6 +930,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   // Une mine explose au contact même si le héros est invulnérable : elle est alors gaspillée.
   for (const trap of state.traps) {
     if (trap.kind !== 'mine' || trap.turnedTicks > 0 || !isTrapActive(trap, state.tick) || !overlapsTile(hero.x, hero.y, def.half, trap)) continue
+    state.report?.traps.add('mine')
     trap.spent = true
     if (hero.invulnTicks === 0) {
       hurtHero(state, TRAPS.mine.damage)
@@ -937,6 +940,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
   }
 
   if (crushed && hero.invulnTicks === 0) {
+    state.report?.traps.add('gate')
     hurtHero(state, TRAPS.gate.damage)
     hero.invulnTicks = TRAP_INVULN_TICKS
     hero.invulnFromSkill = false
@@ -946,6 +950,7 @@ export function step(room: Room, state: RaidState, rawInput: RaidInput): void {
     for (const trap of state.traps) {
       const damage = trapDamage(room, state, trap, def.half)
       if (damage > 0) {
+        state.report?.traps.add(trap.kind.startsWith('blade-') ? 'blade' : trap.kind)
         hurtHero(state, damage)
         hero.invulnTicks = TRAP_INVULN_TICKS
         hero.invulnFromSkill = false
