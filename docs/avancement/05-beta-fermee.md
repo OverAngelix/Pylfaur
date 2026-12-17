@@ -227,3 +227,7 @@ Ma suggestion pour rester dans une étape courte : 5h-1 à 5h-3 telles que décr
 #### Points ouverts
 - Aucun bloquant. L'utilisateur a validé 5h avec trois changements au plan : pas de case à cocher (le contexte part toujours), rien d'affiché à ce sujet dans la fenêtre, et pas d'écran d'origine dans le contexte. Les options peu coûteuses (note interne, statut « refusé », export) ne sont pas faites.
 - Mise en ligne : après le code, ajouter `ADMIN_USERNAMES=OverAngelix` côté VPS (par SSH), puis vérifier le bouton admin en production.
+
+## Commandes clavier sur PC
+
+- [x] Les réglages permettent de réassigner l’attaque et les trois compétences, de conserver les touches sur l’appareil et de rétablir les valeurs par défaut. Le raid et le tutoriel affichent les touches choisies.

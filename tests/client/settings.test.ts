@@ -13,7 +13,7 @@ function memoryStorage(initial?: string) {
 
 describe('parseSettings', () => {
   test('par défaut : FPS affichés, animations et décor 3D actifs', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ showFps: true, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true })
+    expect(DEFAULT_SETTINGS).toEqual({ bindings: {}, showFps: true, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true })
     expect(parseSettings(undefined)).toEqual(DEFAULT_SETTINGS)
   })
 
@@ -101,4 +101,14 @@ describe('getSettings', () => {
   test('renvoie toujours la même instance, partagée par tous les écrans', () => {
     expect(getSettings()).toBe(getSettings())
   })
+})
+
+test('conserve les touches de combat après rechargement et permet de les réinitialiser', () => {
+  const storage = memoryStorage()
+  const bindings = { attack: { code: 'KeyF', label: 'F' }, skill1: { code: 'Space', label: 'Espace' } }
+  new SettingsStore(storage).set({ bindings })
+  const reloaded = new SettingsStore(storage)
+  expect(reloaded.get().bindings).toEqual(bindings)
+  reloaded.set({ bindings: {} })
+  expect(new SettingsStore(storage).get().bindings).toEqual({})
 })

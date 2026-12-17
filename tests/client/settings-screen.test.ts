@@ -69,8 +69,8 @@ describe('SettingsScreen : volumes', () => {
 })
 
 describe('SettingsScreen : groupes', () => {
-  test('trois groupes titrés : Son, Jeu, Affichage', () => {
-    expect(show().findAll('.settings-group-title').map((t) => t.text())).toEqual(['Son', 'Jeu', 'Affichage'])
+  test('les groupes de réglages', () => {
+    expect(show().findAll('.settings-group-title').map((t) => t.text())).toEqual(['Son', 'Jeu', 'Affichage', 'Commandes clavier'])
   })
 
   test('chaque interrupteur est dans le bon groupe', () => {
@@ -81,4 +81,21 @@ describe('SettingsScreen : groupes', () => {
     expect(keys(2)).toEqual(['reduceMotion', 'backdrop3d'])
     expect(groups[0]!.find('.settings-volumes').exists()).toBe(true)
   })
+})
+
+test('réassigner une action refuse les combinaisons et les conflits avant de sauvegarder', async () => {
+  const wrapper = show()
+  const button = wrapper.get('[data-binding="attack"]')
+  await button.trigger('click')
+  await button.trigger('keydown', { code: 'KeyF', key: 'f', ctrlKey: true })
+  expect(wrapper.get('[role="status"]').text()).toContain('sans combinaison')
+  await button.trigger('keydown', { code: 'KeyW', key: 'z' })
+  expect(wrapper.get('[role="status"]').text()).toContain('déplacement')
+  await button.trigger('keydown', { code: 'Numpad2', key: '2' })
+  expect(wrapper.get('[role="status"]').text()).toContain('Compétence 2')
+  expect(wrapper.emitted('change')).toBeUndefined()
+  await button.trigger('keydown', { code: 'KeyF', key: 'f' })
+  expect(wrapper.emitted('change')).toEqual([[{ bindings: { attack: { code: 'KeyF', label: 'F' } } }]])
+  await wrapper.get('.settings-group:last-of-type .panel-back').trigger('click')
+  expect(wrapper.emitted('change')?.at(-1)).toEqual([{ bindings: {} }])
 })

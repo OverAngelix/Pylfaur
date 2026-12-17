@@ -152,3 +152,17 @@ describe('KeyboardInput', () => {
     expect(input.read().mx).toBe(0)
   })
 })
+
+test('les nouvelles touches remplacent les anciennes en raid, y compris le raccourci du pavé', () => {
+  const input = new KeyboardInput(window, { attack: { code: 'KeyF', label: 'F' }, skill1: { code: 'Space', label: 'Espace' } })
+  try {
+    for (const code of ['Digit1', 'Numpad1', 'Space']) window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    expect(input.read()).toMatchObject({ attack: false, skill: 1 })
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }))
+    input.acknowledge()
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }))
+    expect(input.read()).toMatchObject({ attack: true, skill: 0 })
+  } finally {
+    input.dispose()
+  }
+})

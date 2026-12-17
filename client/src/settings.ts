@@ -1,5 +1,8 @@
+import { parseBindings, type Bindings } from './input/bindings.ts'
+
 // Réglages du joueur, conservés dans le navigateur ; l'écran Réglages les modifie avec `set`.
 export interface Settings {
+  bindings: Bindings
   // Compteur d'images par seconde dans le raid.
   showFps: boolean
   // Coupe les animations de l'interface et fige le décor, en plus du réglage du système.
@@ -13,7 +16,7 @@ export interface Settings {
   vibration: boolean
 }
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = { showFps: true, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true }
+export const DEFAULT_SETTINGS: Readonly<Settings> = { bindings: {}, showFps: true, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true }
 
 const STORAGE_KEY = 'pylfaur:settings'
 
@@ -29,8 +32,9 @@ export function parseSettings(raw: unknown): Settings {
     const value = record[key]
     if (typeof fallback === 'boolean') {
       if (typeof value === 'boolean') target[key] = value
-    } else if (typeof value === 'number' && Number.isFinite(value)) target[key] = Math.round(Math.min(100, Math.max(0, value)))
+    } else if (typeof fallback === 'number' && typeof value === 'number' && Number.isFinite(value)) target[key] = Math.round(Math.min(100, Math.max(0, value)))
   }
+  settings.bindings = parseBindings(record.bindings)
   // Ancien interrupteur « Sons » coupé : le volume des effets reste à zéro.
   if (record.sound === false && record.sfxVolume === undefined) settings.sfxVolume = 0
   return settings

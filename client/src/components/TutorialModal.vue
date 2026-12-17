@@ -6,6 +6,8 @@ import {
 import type { HeroId } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import { GUARDIAN_LABEL } from '../scene/guardian-style.ts'
+import { useSettings } from '../use-settings.ts'
+import { keyLabel, SKILLS } from '../input/bindings.ts'
 import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
 
@@ -21,6 +23,7 @@ const go = (to: number) => {
   page.value = Math.max(0, Math.min(last, to))
 }
 
+const { settings } = useSettings()
 const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 const minutes = `${Math.floor(RAID_MAX_SECONDS / 60)} min ${RAID_MAX_SECONDS % 60 || ''}`.trim()
 const first = levelDef(1)
@@ -94,7 +97,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
           </ul>
           <p class="tutorial-note">
             <template v-if="touch">Joystick pour bouger, bouton rouge pour frapper, trois boutons pour les pouvoirs.</template>
-            <template v-else>ZQSD ou les flèches pour bouger, espace pour frapper, touches 1 à 3 pour les pouvoirs.</template>
+            <template v-else>ZQSD ou les flèches pour bouger, {{ keyLabel(settings.bindings, 'attack') }} pour frapper, {{ SKILLS.map(action => keyLabel(settings.bindings, action)).join(' / ') }} pour les pouvoirs.</template>
             Tu choisis ton héros dans « Mon héros ».
           </p>
         </template>

@@ -1,28 +1,21 @@
 import { INPUT_AXIS_MAX } from '@pylfaur/sim'
 import type { RaidInput } from '@pylfaur/sim'
 
-// `code` désigne la touche physique : WASD ici correspond à ZQSD sur un clavier AZERTY.
-const LEFT = ['KeyA', 'ArrowLeft']
-const RIGHT = ['KeyD', 'ArrowRight']
-const UP = ['KeyW', 'ArrowUp']
-const DOWN = ['KeyS', 'ArrowDown']
-const ATTACK = ['Space']
-// Compétences 1, 2, 3 : rangée de chiffres (la touche physique, donc aussi sur AZERTY) et pavé numérique.
-const SKILL_KEYS = [['Digit1', 'Numpad1'], ['Digit2', 'Numpad2'], ['Digit3', 'Numpad3']]
-const HANDLED = [...LEFT, ...RIGHT, ...UP, ...DOWN, ...ATTACK, ...SKILL_KEYS.flat()]
+import { getSettings } from '../settings.ts'
+import { matches, movement, movementCodes, SKILLS, type Bindings } from './bindings.ts'
 
 // Numéro de compétence (1 à 3) d'une touche, ou 0.
-export function skillOfKey(code: string): number {
-  return SKILL_KEYS.findIndex((codes) => codes.includes(code)) + 1
+export function skillOfKey(code: string, bindings: Bindings = {}): number {
+  return SKILLS.findIndex(action => matches(bindings, action, code)) + 1
 }
 
-export function axesFromKeys(pressed: ReadonlySet<string>): RaidInput {
+export function axesFromKeys(pressed: ReadonlySet<string>, bindings: Bindings = {}): RaidInput {
   const any = (codes: string[]) => codes.some((c) => pressed.has(c))
   const axis = (negative: string[], positive: string[]) =>
     (any(positive) ? INPUT_AXIS_MAX : 0) - (any(negative) ? INPUT_AXIS_MAX : 0)
   // Plusieurs compétences tenues : la première par numéro (KeyboardInput, lui, retient la dernière appuyée).
-  const skill = SKILL_KEYS.findIndex((codes) => any(codes)) + 1
-  return { mx: axis(LEFT, RIGHT), my: axis(UP, DOWN), attack: any(ATTACK), skill }
+  const skill = SKILLS.findIndex(action => Array.from(pressed).some(code => matches(bindings, action, code))) + 1
+  return { mx: axis(movement.left, movement.right), my: axis(movement.up, movement.down), attack: Array.from(pressed).some(code => matches(bindings, 'attack', code)), skill }
 }
 
 export class KeyboardInput {
@@ -32,9 +25,11 @@ export class KeyboardInput {
   // Dernière compétence appuyée et pas encore vue par la simulation : un appui plus court qu'un tick ne se perd pas.
   private pendingSkill = 0
   private readonly onDown = (e: KeyboardEvent) => {
-    if (HANDLED.includes(e.code)) e.preventDefault()
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const skill = skillOfKey(e.code, this.bindings)
+    if (!skill && !movementCodes.includes(e.code) && !matches(this.bindings, 'attack', e.code)) return
+    e.preventDefault()
     this.pressed.add(e.code)
-    const skill = skillOfKey(e.code)
     if (skill > 0) {
       this.skillOrder = [...this.skillOrder.filter((s) => s !== skill), skill]
       if (!e.repeat) this.pendingSkill = skill
@@ -42,9 +37,9 @@ export class KeyboardInput {
   }
   private readonly onUp = (e: KeyboardEvent) => {
     this.pressed.delete(e.code)
-    const skill = skillOfKey(e.code)
+    const skill = skillOfKey(e.code, this.bindings)
     // Deux touches pour une même compétence (chiffre et pavé) : elle reste tenue tant que l'une des deux l'est.
-    if (skill > 0 && axesFromKeys(this.pressed).skill !== skill && !SKILL_KEYS[skill - 1]?.some((c) => this.pressed.has(c))) {
+    if (skill > 0 && !Array.from(this.pressed).some(code => skillOfKey(code, this.bindings) === skill)) {
       this.skillOrder = this.skillOrder.filter((s) => s !== skill)
     }
   }
@@ -54,14 +49,14 @@ export class KeyboardInput {
     this.pendingSkill = 0
   }
 
-  constructor(private readonly target: Window = window) {
+  constructor(private readonly target: Window = window, private readonly bindings = getSettings().get().bindings) {
     target.addEventListener('keydown', this.onDown)
     target.addEventListener('keyup', this.onUp)
     target.addEventListener('blur', this.onBlur)
   }
 
   read(): RaidInput {
-    return { ...axesFromKeys(this.pressed), skill: this.skillOrder[this.skillOrder.length - 1] ?? this.pendingSkill }
+    return { ...axesFromKeys(this.pressed, this.bindings), skill: this.skillOrder[this.skillOrder.length - 1] ?? this.pendingSkill }
   }
 
   // La simulation a traité au moins un tick avec ce qui a été lu : l'appui en attente est consommé.

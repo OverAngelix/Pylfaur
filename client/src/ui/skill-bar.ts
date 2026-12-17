@@ -1,3 +1,5 @@
+import { getSettings } from '../settings.ts'
+import { keyLabel, SKILLS } from '../input/bindings.ts'
 import { SKILL_COUNT, TICK_RATE } from '@pylfaur/sim'
 import type { HeroId, RaidState } from '@pylfaur/sim'
 import { HERO_INFO, skillInfo } from '../hero-info.ts'
@@ -29,7 +31,7 @@ export class SkillBar {
       button.dataset.ready = 'true'
       const key = document.createElement('span')
       key.className = 'skill-key'
-      key.textContent = String(i + 1)
+      key.textContent = keyLabel(getSettings().get().bindings, SKILLS[i]!)
       const info = HERO_INFO[hero].skills[i]
       const icon = document.createElement('span')
       icon.className = 'skill-icon'
