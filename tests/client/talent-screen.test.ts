@@ -131,7 +131,7 @@ describe('TalentScreen : le dessin', () => {
 describe('TalentScreen : le panneau de détail', () => {
   test('rien de choisi : une aide pour se servir de l’arbre', () => {
     const w = show()
-    expect(w.get('[data-test="hint"]').text()).toContain('Touche un nœud')
+    expect(w.get('[data-test="hint"]').text()).toContain('Clique sur un nœud')
     expect(w.find('[data-action="buy"]').exists()).toBe(false)
   })
 

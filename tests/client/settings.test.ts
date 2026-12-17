@@ -13,7 +13,7 @@ function memoryStorage(initial?: string) {
 
 describe('parseSettings', () => {
   test('par défaut : FPS affichés, animations et décor 3D actifs', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ bindings: {}, showFps: true, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true })
+    expect(DEFAULT_SETTINGS).toEqual({ bindings: {}, showFps: false, reduceMotion: false, backdrop3d: true, musicVolume: 80, sfxVolume: 80, vibration: true })
     expect(parseSettings(undefined)).toEqual(DEFAULT_SETTINGS)
   })
 
@@ -65,11 +65,11 @@ describe('SettingsStore', () => {
     const store = new SettingsStore(memoryStorage())
     const seen: boolean[] = []
     const unsubscribe = store.subscribe((s) => seen.push(s.showFps))
-    store.set({ showFps: false })
     store.set({ showFps: true })
-    unsubscribe()
     store.set({ showFps: false })
-    expect(seen).toEqual([false, true])
+    unsubscribe()
+    store.set({ showFps: true })
+    expect(seen).toEqual([true, false])
   })
 
   test('set d’un seul réglage garde les autres', () => {
@@ -90,9 +90,9 @@ describe('SettingsStore', () => {
     }
     for (const storage of [null, broken]) {
       const store = new SettingsStore(storage)
-      expect(store.get().showFps).toBe(true)
-      store.set({ showFps: false })
       expect(store.get().showFps).toBe(false)
+      store.set({ showFps: true })
+      expect(store.get().showFps).toBe(true)
     }
   })
 })

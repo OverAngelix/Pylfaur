@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { HEROES, TALENTS, TALENT_HUB, TALENT_ROOTS, refundCostOf, refundTalent, talentNode, talentStatus } from '@pylfaur/sim'
 import type { HeroId, TalentStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
+import { isTouchPrimary } from '../input/pointer.ts'
 import type { HeroState } from '../profile-api.ts'
 import { talentLayout, talentLinks } from '../talent-layout.ts'
 import type { Point } from '../talent-layout.ts'
@@ -20,6 +21,7 @@ const emit = defineEmits<{ back: []; buy: [id: string]; refund: [id: string]; eq
 
 type Status = TalentStatus | 'root'
 
+const touch = isTouchPrimary()
 const layout = computed(() => talentLayout(props.hero))
 const links = computed(() => talentLinks(props.hero))
 const info = computed(() => HERO_INFO[props.hero])
@@ -354,7 +356,7 @@ watch(() => props.hero, () => {
             <button v-else type="button" class="btn talent-equip" data-action="equip" :disabled="busy" @click="equip">Équiper à l’emplacement {{ equippable.slot + 1 }}</button>
           </template>
         </template>
-        <p v-else class="talent-hint" data-test="hint">Touche un nœud pour voir ce qu’il apporte. Glisse pour te déplacer, pince ou fais tourner la molette pour zoomer.</p>
+        <p v-else class="talent-hint" data-test="hint">{{ touch ? 'Touche un nœud pour voir ce qu’il apporte. Glisse pour te déplacer, pince pour zoomer.' : 'Clique sur un nœud pour voir ce qu’il apporte. Glisse pour te déplacer, molette pour zoomer.' }}</p>
       </aside>
     </div>
 

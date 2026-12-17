@@ -15,8 +15,8 @@ describe('useSettings', () => {
     expect(settings.value).toEqual(DEFAULT_SETTINGS)
     update({ backdrop3d: false })
     expect(settings.value.backdrop3d).toBe(false)
-    store.set({ showFps: false })
-    expect(settings.value).toEqual({ ...DEFAULT_SETTINGS, backdrop3d: false, showFps: false })
+    store.set({ showFps: true })
+    expect(settings.value).toEqual({ ...DEFAULT_SETTINGS, backdrop3d: false, showFps: true })
     scope.stop()
   })
 
@@ -25,15 +25,15 @@ describe('useSettings', () => {
     const scope = effectScope()
     const { settings } = scope.run(() => useSettings(store))!
     scope.stop()
-    store.set({ showFps: false })
-    expect(settings.value.showFps).toBe(true)
+    store.set({ showFps: true })
+    expect(settings.value.showFps).toBe(false)
   })
 
   test('les réglages exposés sont en lecture seule', () => {
     const scope = effectScope()
     const { settings } = scope.run(() => useSettings(memoryStore()))!
-    ;(settings.value as { showFps: boolean }).showFps = false
-    expect(settings.value.showFps).toBe(true)
+    ;(settings.value as { showFps: boolean }).showFps = true
+    expect(settings.value.showFps).toBe(false)
     scope.stop()
   })
 })

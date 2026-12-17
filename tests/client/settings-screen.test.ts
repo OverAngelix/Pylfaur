@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { DEFAULT_SETTINGS } from '../../client/src/settings.ts'
 import type { Settings } from '../../client/src/settings.ts'
@@ -6,6 +6,17 @@ import SettingsScreen from '../../client/src/screens/SettingsScreen.vue'
 
 const show = (settings: Settings = DEFAULT_SETTINGS) => mount(SettingsScreen, { props: { settings } })
 const KEYS = ['vibration', 'showFps', 'reduceMotion', 'backdrop3d'] as const
+
+// Les vibrations ne sont proposées que sur un appareil tactile : les tests de base simulent un téléphone.
+const stubPointer = (coarse: boolean) => vi.stubGlobal('matchMedia', (query: string) => ({ matches: coarse && query === '(pointer: coarse)' }))
+beforeEach(() => stubPointer(true))
+afterEach(() => vi.unstubAllGlobals())
+
+test('sur ordinateur, le réglage des vibrations n’est pas proposé', () => {
+  stubPointer(false)
+  const wrapper = show()
+  expect(wrapper.findAll('[role="switch"]').map((s) => s.attributes('data-setting'))).toEqual(['showFps', 'reduceMotion', 'backdrop3d'])
+})
 
 describe('SettingsScreen', () => {
   test('un interrupteur par réglage, avec libellé, explication et icône', () => {
@@ -22,7 +33,7 @@ describe('SettingsScreen', () => {
   test('l’état affiché suit les réglages (accessible et visuel)', () => {
     const wrapper = show({ ...DEFAULT_SETTINGS, backdrop3d: false })
     const state = (key: string) => [wrapper.get(`[data-setting="${key}"]`).attributes('aria-checked'), wrapper.get(`[data-setting="${key}"] .switch`).attributes('data-on')]
-    expect(state('showFps')).toEqual(['true', 'true'])
+    expect(state('showFps')).toEqual(['false', 'false'])
     expect(state('reduceMotion')).toEqual(['false', 'false'])
     expect(state('backdrop3d')).toEqual(['false', 'false'])
   })
@@ -33,10 +44,10 @@ describe('SettingsScreen', () => {
     expect(wrapper.emitted('change')).toEqual([[{ [key]: !DEFAULT_SETTINGS[key] }]])
   })
 
-  test('un réglage coupé se rallume au clic suivant', async () => {
-    const wrapper = show({ ...DEFAULT_SETTINGS, showFps: false })
+  test('un réglage allumé s’éteint au clic suivant', async () => {
+    const wrapper = show({ ...DEFAULT_SETTINGS, showFps: true })
     await wrapper.get('[data-setting="showFps"]').trigger('click')
-    expect(wrapper.emitted('change')).toEqual([[{ showFps: true }]])
+    expect(wrapper.emitted('change')).toEqual([[{ showFps: false }]])
   })
 
   test('le bouton Menu revient en arrière', async () => {

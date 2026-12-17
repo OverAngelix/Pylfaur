@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { isTouchPrimary } from '../input/pointer.ts'
 import { ACTIONS, ACTION_NAMES, captureKey, conflict, keyLabel, type Action } from '../input/bindings.ts'
 import VolumeSliders from '../components/VolumeSliders.vue'
 import type { Settings } from '../settings.ts'
@@ -41,13 +42,15 @@ interface Option {
   label: string
   description: string
   icon: IconName
+  // Sans écran tactile, l'option n'a pas de sens : elle n'est pas proposée.
+  touchOnly?: boolean
 }
 
-const GROUPS: readonly { title: string; options: readonly Option[] }[] = [
+const ALL_GROUPS: readonly { title: string; options: readonly Option[] }[] = [
   {
     title: 'Jeu',
     options: [
-      { key: 'vibration', label: 'Vibrations', description: 'Le téléphone vibre quand ton héros est touché. Sans effet sur iPhone.', icon: 'vibrate' },
+      { key: 'vibration', label: 'Vibrations', description: 'Le téléphone vibre quand ton héros est touché. Sans effet sur iPhone.', icon: 'vibrate', touchOnly: true },
       { key: 'showFps', label: 'Afficher les FPS', description: 'Compteur d’images par seconde pendant un raid, utile pour repérer un appareil trop lent.', icon: 'bolt' },
     ],
   },
@@ -59,6 +62,9 @@ const GROUPS: readonly { title: string; options: readonly Option[] }[] = [
     ],
   },
 ]
+
+const touch = isTouchPrimary()
+const GROUPS = ALL_GROUPS.map((group) => ({ ...group, options: group.options.filter((option) => touch || !option.touchOnly) }))
 </script>
 
 <template>

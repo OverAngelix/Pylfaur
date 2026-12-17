@@ -17,7 +17,7 @@ export interface ToolInfo {
 }
 
 export const TOOL_LIST: readonly ToolInfo[] = [
-  { tool: 'room', label: 'Salle', hint: 'Touche une salle pour changer son modèle', cost: 0, group: 'base', unlockLevel: 1 },
+  { tool: 'room', label: 'Salle', hint: 'Choisis une salle pour changer son modèle', cost: 0, group: 'base', unlockLevel: 1 },
   { tool: 'wall', label: 'Mur', hint: `Ajoute un mur : ${WALL_COST} pts, ${DOOR_CLOSE_COST} pts pour fermer une porte`, cost: WALL_COST, group: 'base', unlockLevel: 1 },
   { tool: 'barricade', label: 'Barricade', hint: 'Se détruit en deux coups', cost: TILE_COSTS.B ?? 0, group: 'base', unlockLevel: CONTENT_UNLOCKS.B?.level ?? 1 },
   { tool: 'treasure', label: 'Trésor', hint: 'Ce qu’il vient chercher (pas dans la première salle)', cost: 0, group: 'base', unlockLevel: 1 },

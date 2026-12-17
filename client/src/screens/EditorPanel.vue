@@ -4,6 +4,7 @@ import { ROOM_CHOICES, TOOL_LIST, slotName } from '../editor/editor-ui-state.ts'
 import type { EditorUiState, ToolInfo } from '../editor/editor-ui-state.ts'
 import type { Tool } from '../editor/castle-editor.ts'
 import { TOOL_ICON } from '../editor/tool-icons.ts'
+import { isTouchPrimary } from '../input/pointer.ts'
 import type { RoomTemplateId } from '@pylfaur/sim'
 import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
@@ -42,6 +43,7 @@ const activeTool = computed<Tool | null>(() => (props.handMode ? null : props.st
 const collapsed = ref(false)
 
 const open = ref<Group | null>(null)
+const touch = isTouchPrimary()
 const toggle = (group: Group): void => {
   open.value = open.value === group ? null : group
 }
@@ -98,7 +100,7 @@ function pick(tool: Tool, fromDrawer = false): void {
     <section class="panel-rooms panel-card" aria-label="Salles">
       <h3 class="panel-subtitle">Salles <span class="room-count" data-test="room-count">{{ state.roomCount }} / {{ state.maxRooms }}</span></h3>
       <p v-if="activeTool === 'room' && state.focusSlot === null" class="panel-room-hint" data-test="room-hint">
-        Touche une salle pour la modifier, ou une case verte + pour en ajouter une.
+        {{ touch ? 'Touche' : 'Clique sur' }} une salle pour la modifier, ou {{ touch ? 'une' : 'sur une' }} case verte + pour en ajouter une.
       </p>
       <p v-else-if="activeTool !== 'room' && state.focusSlot === null" class="panel-room-hint">
         Choisis l’outil « Salle » pour ajouter, déplacer ou retirer des salles.
@@ -144,7 +146,7 @@ function pick(tool: Tool, fromDrawer = false): void {
             <span class="tool-label">Retirer</span>
           </button>
         </div>
-        <p v-if="state.movingSlot !== null" class="panel-room-hint" data-test="move-hint">Touche une case bleue pour y poser la salle avec son contenu.</p>
+        <p v-if="state.movingSlot !== null" class="panel-room-hint" data-test="move-hint">{{ touch ? 'Touche' : 'Clique sur' }} une case bleue pour y poser la salle avec son contenu.</p>
       </div>
     </section>
 
@@ -230,7 +232,8 @@ function pick(tool: Tool, fromDrawer = false): void {
       <button type="button" data-action="clear" title="Tout effacer" @click="$emit('clear')"><Icon name="trash" /><span class="action-label">Tout effacer</span></button>
     </section>
 
-    <p class="panel-help">Main : glisse pour déplacer la vue. Autre outil : un doigt peint, deux doigts zooment et déplacent. Souris : molette pour zoomer, clic droit pour déplacer ; en 3D, clic droit pour tourner et incliner (deux doigts qui tournent au tactile).</p>
+    <p v-if="touch" class="panel-help">Main : glisse pour déplacer la vue. Autre outil : un doigt peint, deux doigts zooment.</p>
+    <p v-else class="panel-help">Clic gauche : poser avec l’outil (glisse pour peindre). Molette : zoom. Clic droit : déplacer la vue (en 3D, la tourner). Main : glisse pour déplacer la vue.</p>
 
     <p v-if="state.refusal" class="panel-refusal" role="status">{{ state.refusal }}</p>
     <ul v-if="!state.valid" class="panel-errors" role="alert">
