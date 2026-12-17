@@ -64,3 +64,7 @@ Prises le 17 décembre 2026 sur une base de test jetable, non gardées dans le d
 - [x] La fiche « Mon héros » affiche les PV maximum avec les talents achetés.
 - [x] Le message avant le premier geste du raid indique la touche d’attaque sur PC.
 - [x] Sur PC, une tuile Attaque à côté des compétences indique sa touche et permet d’attaquer à la souris.
+
+## Navigation des réglages
+
+- [x] Une colonne d’icônes à gauche ouvre une catégorie à la fois. Sur téléphone, les mêmes boutons restent accessibles dans une colonne compacte.

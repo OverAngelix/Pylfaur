@@ -5,6 +5,7 @@ import type { Settings } from '../../client/src/settings.ts'
 import SettingsScreen from '../../client/src/screens/SettingsScreen.vue'
 
 const show = (settings: Settings = DEFAULT_SETTINGS) => mount(SettingsScreen, { props: { settings } })
+const select = (wrapper: ReturnType<typeof show>, category: string) => wrapper.get('[data-category="' + category + '"]').trigger('click')
 const KEYS = ['vibration', 'showFps', 'achievementNotices', 'reduceMotion', 'backdrop3d'] as const
 
 // Les vibrations ne sont proposées que sur un appareil tactile : les tests de base simulent un téléphone.
@@ -12,40 +13,49 @@ const stubPointer = (coarse: boolean) => vi.stubGlobal('matchMedia', (query: str
 beforeEach(() => stubPointer(true))
 afterEach(() => vi.unstubAllGlobals())
 
-test('sur ordinateur, le réglage des vibrations n’est pas proposé', () => {
+test('sur ordinateur, le réglage des vibrations n’est pas proposé', async () => {
   stubPointer(false)
   const wrapper = show()
-  expect(wrapper.findAll('[role="switch"]').map((s) => s.attributes('data-setting'))).toEqual(['showFps', 'achievementNotices', 'reduceMotion', 'backdrop3d'])
+  await select(wrapper, 'game')
+  expect(wrapper.findAll('[role="switch"]').map((s) => s.attributes('data-setting'))).toEqual(['showFps'])
 })
 
 describe('SettingsScreen', () => {
-  test('un interrupteur par réglage, avec libellé, explication et icône', () => {
+  test('un interrupteur par réglage, avec libellé, explication et icône', async () => {
     const wrapper = show()
-    const switches = wrapper.findAll('[role="switch"]')
-    expect(switches.map((s) => s.attributes('data-setting'))).toEqual(KEYS)
-    for (const s of switches) {
-      expect(s.get('.setting-label').text().length).toBeGreaterThan(3)
-      expect(s.get('.setting-desc').text().length).toBeGreaterThan(10)
-      expect(s.find('svg.icon').exists()).toBe(true)
+    const keys = []
+    for (const category of ['game', 'display']) {
+      await select(wrapper, category)
+      for (const control of wrapper.findAll('[role="switch"]')) {
+        keys.push(control.attributes('data-setting'))
+        expect(control.get('.setting-label').text().length).toBeGreaterThan(3)
+        expect(control.get('.setting-desc').text().length).toBeGreaterThan(10)
+        expect(control.find('svg.icon').exists()).toBe(true)
+      }
     }
+    expect(keys).toEqual(KEYS)
   })
 
-  test('l’état affiché suit les réglages (accessible et visuel)', () => {
+  test('l’état affiché suit les réglages (accessible et visuel)', async () => {
     const wrapper = show({ ...DEFAULT_SETTINGS, backdrop3d: false })
     const state = (key: string) => [wrapper.get(`[data-setting="${key}"]`).attributes('aria-checked'), wrapper.get(`[data-setting="${key}"] .switch`).attributes('data-on')]
+    await select(wrapper, 'game')
     expect(state('showFps')).toEqual(['false', 'false'])
+    await select(wrapper, 'display')
     expect(state('reduceMotion')).toEqual(['false', 'false'])
     expect(state('backdrop3d')).toEqual(['false', 'false'])
   })
 
   test.each(KEYS)('cliquer « %s » demande l’inverse de sa valeur, sans toucher aux autres', async (key) => {
     const wrapper = show()
+    await select(wrapper, key === 'vibration' || key === 'showFps' ? 'game' : 'display')
     await wrapper.get(`[data-setting="${key}"]`).trigger('click')
     expect(wrapper.emitted('change')).toEqual([[{ [key]: !DEFAULT_SETTINGS[key] }]])
   })
 
   test('un réglage allumé s’éteint au clic suivant', async () => {
     const wrapper = show({ ...DEFAULT_SETTINGS, showFps: true })
+    await select(wrapper, 'game')
     await wrapper.get('[data-setting="showFps"]').trigger('click')
     expect(wrapper.emitted('change')).toEqual([[{ showFps: false }]])
   })
@@ -79,23 +89,22 @@ describe('SettingsScreen : volumes', () => {
   })
 })
 
-describe('SettingsScreen : groupes', () => {
-  test('les groupes de réglages', () => {
-    expect(show().findAll('.settings-group-title').map((t) => t.text())).toEqual(['Son', 'Jeu', 'Affichage', 'Commandes clavier'])
-  })
-
-  test('chaque interrupteur est dans le bon groupe', () => {
-    const groups = show().findAll('.settings-group')
-    const keys = (i: number) => groups[i]!.findAll('[role="switch"]').map((s) => s.attributes('data-setting'))
-    expect(keys(0)).toEqual([])
-    expect(keys(1)).toEqual(['vibration', 'showFps'])
-    expect(keys(2)).toEqual(['achievementNotices', 'reduceMotion', 'backdrop3d'])
-    expect(groups[0]!.find('.settings-volumes').exists()).toBe(true)
-  })
+test('sélectionne une catégorie à la fois et garde les boutons accessibles sur téléphone', async () => {
+  const wrapper = show()
+  expect(wrapper.findAll('.settings-category').map(button => button.attributes('aria-label'))).toEqual(['Son', 'Jeu', 'Affichage'])
+  expect(wrapper.get('[aria-pressed="true"]').attributes('data-category')).toBe('sound')
+  expect(wrapper.find('.settings-volumes').exists()).toBe(true)
+  await select(wrapper, 'display')
+  expect(wrapper.findAll('.settings-group-title').map(title => title.text())).toEqual(['Affichage'])
+  expect(wrapper.get('[aria-pressed="true"]').attributes('data-category')).toBe('display')
+  expect(wrapper.find('.settings-volumes').exists()).toBe(false)
+  expect(wrapper.find('[data-setting="vibration"]').exists()).toBe(false)
 })
 
 test('réassigner une action refuse les combinaisons et les conflits avant de sauvegarder', async () => {
+  stubPointer(false)
   const wrapper = show()
+  await select(wrapper, 'keyboard')
   const button = wrapper.get('[data-binding="attack"]')
   await button.trigger('click')
   await button.trigger('keydown', { code: 'KeyF', key: 'f', ctrlKey: true })
