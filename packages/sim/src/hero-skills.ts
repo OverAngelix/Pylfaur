@@ -9,7 +9,7 @@ import { stunGuardian } from './statuses.ts'
 import { healHero } from './zones.ts'
 import type { Ally, Guardian, RaidState, Room } from './types.ts'
 
-// Les compétences de l'épéiste qui durent ou qui ont un état : Frappe fatale (charge), Second souffle, Soif de sang, Fureur, Territoire divin.
+// Les compétences de l'épéiste qui durent ou qui ont un état : Frappe fatale (charge), Second souffle, Soif de sang, Fureur, Éveil des sentinelles.
 // Les effets de durée vivent dans `hero.buffs` (nul au départ, absent de l'empreinte tant qu'il l'est) et les alliés dans `state.allies`.
 
 const d2 = (ax: number, ay: number, bx: number, by: number) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by)
@@ -181,7 +181,7 @@ export function afterStrike(state: RaidState, hit: number, killed: number, first
   }
 }
 
-// --- Territoire divin --------------------------------------------------------------------------------------------------------
+// --- Éveil des sentinelles --------------------------------------------------------------------------------------------------------
 
 export function castSummon(state: RaidState, skill: SkillDef, effect: Extract<SkillEffect, { type: 'summon' }>): { x: number; y: number } {
   const hero = state.hero

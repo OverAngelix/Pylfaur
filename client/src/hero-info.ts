@@ -73,7 +73,7 @@ const EXTRA_SKILLS: Record<string, SkillInfo> = {
   dominate: { name: 'Emprise', icon: 'mind', description: 'Prend le contrôle d’un gardien en vue pendant 10 s : il combat les autres.' },
   sanctuary: { name: 'Sanctuaire', icon: 'sanctuary', description: 'Zone de 2 cases pendant 5 s : tu t’y soignes (1 PV toutes les 0,5 s) et les gardiens y sont ralentis.' },
   timebreak: { name: 'Brise-temps', icon: 'clock', description: 'Fige les gardiens de la pièce pendant 3 s ; ils peuvent encore subir des dégâts.' },
-  divine: { name: 'Territoire divin', icon: 'halo', description: 'Invoque un petit allié qui combat à tes côtés pendant 10 s.' },
+  divine: { name: 'Éveil des sentinelles', icon: 'halo', description: 'Éveille une petite sentinelle de béton qui combat à tes côtés pendant 10 s.' },
 }
 
 // Nom, icône et description d'une compétence, de base ou à débloquer.

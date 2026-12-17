@@ -42,11 +42,11 @@ export const IMPLEMENTED_EXTRAS: ReadonlySet<string> = new Set([
   'chargeDamage', 'chargeStun', 'chargeBoom',
   // Fureur.
   'furySpeed', 'furyStun', 'furyKill', 'furyThird', 'furyLock', 'furyMove', 'furyPercent',
-  // Territoire divin.
+  // Éveil des sentinelles.
   'allyBoss', 'allyBlast', 'allySpeed', 'allyHeal', 'allyBuff',
   // Garde.
   'guardRoot', 'guardWave',
-  // Territoire divin.
+  // Éveil des sentinelles.
   'allyPercent',
   // Boule de feu.
   'fireZone', 'fireBurn', 'fireVsSlowed', 'fireBurst',

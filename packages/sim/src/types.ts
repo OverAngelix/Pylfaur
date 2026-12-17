@@ -60,7 +60,7 @@ export type BuffKey = (typeof BUFF_KEYS)[number]
 export type HeroBuffs = Record<BuffKey, number>
 export const emptyBuffs = (): HeroBuffs => Object.fromEntries(BUFF_KEYS.map((k) => [k, 0])) as HeroBuffs
 
-// Un petit allié invoqué (Territoire divin) : il marche vers le gardien le plus proche et le frappe, puis disparaît.
+// Un petit allié invoqué (Éveil des sentinelles) : il marche vers le gardien le plus proche et le frappe, puis disparaît.
 export interface Ally {
   x: number
   y: number

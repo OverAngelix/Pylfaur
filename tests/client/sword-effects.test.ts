@@ -64,7 +64,7 @@ describe('compétences de l’épéiste : rendu', () => {
   })
 })
 
-describe('Territoire divin : les alliés', () => {
+describe('Éveil des sentinelles : les alliés', () => {
   test('un allié de la simulation est dessiné à sa place, puis disparaît avec lui', () => {
     const s = setup()
     expect(allies(s)).toHaveLength(6)

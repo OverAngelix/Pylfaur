@@ -55,7 +55,7 @@ export const EFFECT_DEMOS: readonly EffectDemo[] = [
   { id: 'secondwind', label: 'Second souffle', group: 'Épéiste', hero: 'sword', build: equip(1, 1), rows: hall(''), shows: 'secondwind', seconds: 2.2, play: skill(2), setup: (state) => void (state.hero.hp = 40) },
   { id: 'bloodlust', label: 'Soif de sang', group: 'Épéiste', hero: 'sword', build: equip(1, 2), rows: hall('1'), shows: 'bloodlust', seconds: 3, play: (tick) => ({ skill: tick === 8 ? 2 : 0, attack: tick > 20 && tick % 18 < 2 }) },
   { id: 'fury', label: 'Fureur', group: 'Épéiste', hero: 'sword', build: equip(2, 1), rows: hall('1'), shows: 'fury', seconds: 3, play: (tick) => ({ skill: tick === 8 ? 3 : 0, attack: tick > 20 && tick % 10 < 2 }) },
-  { id: 'divine', label: 'Territoire divin', group: 'Épéiste', hero: 'sword', build: equip(2, 2), rows: hall('...1'), shows: 'divine', seconds: 5, play: skill(3) },
+  { id: 'divine', label: 'Éveil des sentinelles', group: 'Épéiste', hero: 'sword', build: equip(2, 2), rows: hall('...1'), shows: 'divine', seconds: 5, play: skill(3) },
   { id: 'arrow', label: 'Flèche', group: 'Archer', hero: 'archer', rows: hall('..B'), shows: 'arrow', seconds: 2, play: attack },
   { id: 'roll', label: 'Roulade', group: 'Archer', hero: 'archer', rows: hall(''), shows: 'roll', seconds: 1.8, play: skill(1) },
   { id: 'volley', label: 'Salve', group: 'Archer', hero: 'archer', rows: hall('..B', '.B', '...B'), shows: 'volley', seconds: 2.5, play: skill(2) },

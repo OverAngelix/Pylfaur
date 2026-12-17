@@ -26,7 +26,7 @@ export const ARCHETYPES: readonly Archetype[] = [
   {
     id: 'sword-tank',
     hero: 'sword',
-    label: 'Rempart : séisme, second souffle, territoire divin',
+    label: 'Rempart : séisme, second souffle, éveil des sentinelles',
     goals: ['quake', 'secondwind', 'divine', 'quake.nA', 'secondwind.nA', 'divine.nA', 'quake.nB', 'divine.nB'],
   },
   {

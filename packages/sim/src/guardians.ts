@@ -79,7 +79,7 @@ export function damageGuardian(state: RaidState, g: Guardian, damage: number, sk
   const weak = (g.rootTicks > 0 ? extraOf(state.def, 'rootedVuln') : 0) + (g.stunTicks > 0 ? extraOf(state.def, 'stunnedVuln') : 0)
   // Chasseur solitaire : plus de dégâts quand un seul gardien est en vue, moins sinon.
   const solo = state.def.soloPercent ? (state.hero.seen === 1 ? state.def.soloPercent : -Math.trunc(state.def.soloPercent / 2)) : 0
-  // Territoire divin : tant que le sbire est là, le héros frappe plus fort.
+  // Éveil des sentinelles : tant que la sentinelle est là, le héros frappe plus fort.
   const buddy = state.allies.length > 0 ? extraOf(state.def, 'allyBuff') : 0
   const percent = state.def.damagePercent + skillPercent + weak + solo + buddy
   let tenths = damage * DAMAGE_TENTHS

@@ -342,7 +342,7 @@ describe('Charge', () => {
 
 const DEFAULT_PLAIN: HeroBuild = { slots: [0, 0, 0], talents: [] }
 
-describe('Territoire divin', () => {
+describe('Éveil des sentinelles', () => {
   test('invoque un allié qui frappe un gardien, puis disparaît au bout de 10 s', () => {
     const raid = sword(HALL('.....1'), DIVINE)
     runTicks(raid.room, raid.state, skill(3), 1)
@@ -353,7 +353,7 @@ describe('Territoire divin', () => {
     expect(raid.state.allies.length).toBe(0)
   })
 
-  test('deux sbires avec « Renfort », quatre avec le dernier choix', () => {
+  test('deux sentinelles avec « Renfort », quatre avec le dernier choix', () => {
     const two = sword(HALL(''), made(['divine.nA'], [0, 0, 2]))
     runTicks(two.room, two.state, skill(3), 1)
     expect(two.state.allies.length).toBe(2)
@@ -362,7 +362,7 @@ describe('Territoire divin', () => {
     expect(four.state.allies.length).toBe(4)
   })
 
-  test('un seul sbire 4 fois plus fort', () => {
+  test('une seule sentinelle 4 fois plus forte', () => {
     const raid = sword(HALL(''), made(['divine.k1'], [0, 0, 2]))
     runTicks(raid.room, raid.state, skill(3), 1)
     expect(raid.state.allies.length).toBe(1)
@@ -419,7 +419,7 @@ describe('Acharnement', () => {
 })
 
 describe('déterminisme', () => {
-  const builds: [string, HeroBuild][] = [['séisme', QUAKE], ['frappe fatale', DEATHBLOW], ['second souffle', WIND], ['soif de sang', LUST], ['fureur', FURY], ['territoire', DIVINE]]
+  const builds: [string, HeroBuild][] = [['séisme', QUAKE], ['frappe fatale', DEATHBLOW], ['second souffle', WIND], ['soif de sang', LUST], ['fureur', FURY], ['éveil', DIVINE]]
   test.each(builds)('%s : le rejeu donne le même résultat que le direct, deux fois de suite', (_name, b) => {
     const room = parseRoom(HALL('.1..2.1'))
     const state = createRaid(room, 5, 'sword', b)
