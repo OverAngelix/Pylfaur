@@ -4,6 +4,7 @@ import { HERO_IDS, HEROES, MAX_HERO_LEVEL, TALENTS, skillOptions } from '@pylfau
 import type { HeroId, SlotIndex } from '@pylfaur/sim'
 import type { HeroState } from '../profile-api.ts'
 import { HERO_INFO, skillInfo, skillSeconds, speedInTiles } from '../hero-info.ts'
+import { isTouchPrimary } from '../input/pointer.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
 import type { IconName } from '../ui/icons.ts'
@@ -12,6 +13,7 @@ import type { IconName } from '../ui/icons.ts'
 const props = defineProps<{ hero: HeroId; progress: Record<HeroId, HeroState>; busy?: boolean; error?: string }>()
 const emit = defineEmits<{ select: [hero: HeroId]; talents: [hero: HeroId]; equip: [hero: HeroId, slots: [number, number, number]]; back: [] }>()
 
+const touch = isTouchPrimary()
 const SLOT_LIST: readonly SlotIndex[] = [0, 1, 2]
 
 // Les compétences équipées de ce héros, une par emplacement.
@@ -81,28 +83,20 @@ const free = (p: HeroState): number => p.points.total - p.points.spent
       <span></span>
     </header>
 
-    <p class="list-note hero-note">Le héros choisi sert pour tous tes prochains raids. Tu peux en changer à tout moment.</p>
     <Banner v-if="error" kind="error" class="list-error">{{ error }}</Banner>
 
-    <ul class="list-items hero-cards">
-      <li v-for="id in HERO_IDS" :key="id">
-        <button
-          type="button"
-          class="hero-card"
-          :class="{ 'hero-card-chosen': id === hero }"
-          :data-hero="id"
-          :data-chosen="id === hero"
-          :disabled="busy"
-          @click="$emit('select', id)"
-        >
+    <ul class="hero-cards">
+      <li v-for="id in HERO_IDS" :key="id" class="hero-card" :class="{ 'hero-card-chosen': id === hero }" :data-hero="id" :data-chosen="id === hero">
+        <button type="button" class="hero-select" :disabled="busy" :aria-label="`Choisir ${HERO_INFO[id].name}`" @click="$emit('select', id)">
           <span class="hero-figure" aria-hidden="true">
             <img class="hero-portrait" :src="`/portraits/${id}.webp`" alt="" width="560" height="720" loading="lazy" decoding="async" />
           </span>
+          <span v-if="id === hero" class="hero-chosen-mark"><Icon name="check" />choisi</span>
+          <span v-else class="hero-choose-mark">Choisir</span>
           <span class="hero-head">
             <span class="hero-card-title">
               <span class="hero-name">{{ HERO_INFO[id].name }}</span>
               <span class="hero-role">{{ HERO_INFO[id].role }}</span>
-              <span v-if="id === hero" class="hero-chosen-mark"><Icon name="check" />choisi</span>
             </span>
             <span class="hero-stats">
               <span class="chip chip-hp"><Icon name="heart" />{{ HEROES[id].maxHp }} PV</span>
@@ -122,24 +116,17 @@ const free = (p: HeroState): number => p.points.total - p.points.spent
               </span>
               <span class="hero-xp-text" data-test="xp-text">{{ barText(progress[id]) }}</span>
             </span>
-            <span v-if="held(progress[id])" class="hero-xp-note" data-test="held">
-              Niveau maximal du château ({{ progress[id].cap }}) : améliore-le à l’Atelier pour continuer à monter.
-            </span>
-          </span>
-          <span class="hero-body">
-            <span class="hero-attack"><Icon name="swords" />{{ HERO_INFO[id].attack }}</span>
-            <span v-for="e in equippedList(id)" :key="e.slot" class="hero-skill">
-              <span class="hero-skill-icon" aria-hidden="true"><Icon :name="e.info?.icon ?? 'sparkle'" /></span>
-              <span class="hero-skill-text"><strong>{{ e.slot + 1 }} · {{ e.info?.name }}</strong> ({{ e.seconds }} s) : {{ e.info?.description }}</span>
-            </span>
-            <span class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }}</span>
           </span>
         </button>
-        <button type="button" class="btn hero-talents" :data-hero="id" data-action="talents" @click="$emit('talents', id)">
-          <Icon name="sparkle" />Arbre de talents
-          <span v-if="free(progress[id]) > 0" class="hero-points" data-test="free-points">{{ free(progress[id]) }} point{{ free(progress[id]) > 1 ? 's' : '' }} à dépenser</span>
-        </button>
+
+        <div class="hero-body">
+          <p v-if="held(progress[id])" class="hero-xp-note" data-test="held">Niveau maximal du château ({{ progress[id].cap }}) : améliore-le à l’Atelier pour monter.</p>
+          <p class="hero-attack"><Icon name="swords" />{{ HERO_INFO[id].attack }}</p>
+          <p class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }}</p>
+        </div>
+
         <div class="hero-slots" role="group" :aria-label="`Compétences de ${HERO_INFO[id].name}`">
+          <p class="hero-section" aria-hidden="true">Compétences <span>{{ touch ? 'Touche' : 'Clique' }} pour changer</span></p>
           <button
             v-for="e in equippedList(id)"
             :key="e.slot"
@@ -148,13 +135,20 @@ const free = (p: HeroState): number => p.points.total - p.points.spent
             :data-hero="id"
             :data-slot="e.slot + 1"
             :disabled="busy"
-            :aria-label="`Changer la compétence ${e.slot + 1} : ${e.info?.name}`"
+            :title="e.info?.description"
+            :aria-label="`Changer la compétence ${e.slot + 1} : ${e.info?.name}. ${e.info?.description ?? ''}`"
             @click="picker = { hero: id, slot: e.slot }"
           >
             <span class="hero-skill-icon" aria-hidden="true"><Icon :name="e.info?.icon ?? 'sparkle'" /></span>
-            <span class="hero-slot-text"><small>{{ e.slot + 1 }} · Changer</small><strong>{{ e.info?.name }}</strong></span>
+            <strong class="hero-slot-name">{{ e.info?.name }}</strong>
+            <span class="hero-slot-cooldown">{{ e.seconds }} s</span>
           </button>
         </div>
+
+        <button type="button" class="btn hero-talents" :data-hero="id" data-action="talents" @click="$emit('talents', id)">
+          <Icon name="sparkle" />Arbre de talents
+          <span v-if="free(progress[id]) > 0" class="hero-points" data-test="free-points">{{ free(progress[id]) }} point{{ free(progress[id]) > 1 ? 's' : '' }} à dépenser</span>
+        </button>
       </li>
     </ul>
 

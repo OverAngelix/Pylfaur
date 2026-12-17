@@ -24,14 +24,15 @@ describe('HeroScreen', () => {
     }
   })
 
-  test('chaque compétence est précédée de son icône, la même que dans le raid', () => {
+  test('chaque compétence est précédée de son icône, la même que dans le raid, et décrite au survol', () => {
     const wrapper = show({ hero: 'sword' })
     for (const id of HERO_IDS) {
-      const lines = wrapper.get(`[data-hero="${id}"].hero-card`).findAll('.hero-skill')
+      const lines = wrapper.get(`[data-hero="${id}"].hero-card`).findAll('.hero-slot')
       expect(lines).toHaveLength(3)
       lines.forEach((line, i) => {
         expect(line.find('.hero-skill-icon svg').attributes('data-icon')).toBe(HERO_INFO[id].skills[i]!.icon)
         expect(line.text()).toContain(HERO_INFO[id].skills[i]!.name)
+        expect(line.attributes('title')).toBe(HERO_INFO[id].skills[i]!.description)
       })
     }
   })
@@ -39,8 +40,22 @@ describe('HeroScreen', () => {
   test('les temps de recharge sont affichés en secondes', () => {
     const text = show({ hero: 'archer' }).get('[data-hero="archer"].hero-card').text()
     expect(text).toContain('Roulade')
-    expect(text).toContain('(6 s)')
-    expect(text).toContain('(14 s)')
+    expect(text).toContain('6 s')
+    expect(text).toContain('14 s')
+    expect(text).not.toMatch(/\d · \d+ s/)
+  })
+
+  test('la carte dit que les compétences se changent', () => {
+    const card = show({ hero: 'sword' }).get('[data-hero="mage"].hero-card')
+    expect(card.get('.hero-section').text()).toBe('Compétences Clique pour changer')
+  })
+
+  test('tout ce qui sert à jouer tient sur la carte : arbre, trois compétences, expérience et attaque', () => {
+    const card = show({ hero: 'sword' }).get('[data-hero="mage"].hero-card')
+    expect(card.find('[data-action="talents"]').exists()).toBe(true)
+    expect(card.findAll('.hero-slot')).toHaveLength(3)
+    expect(card.find('[data-test="xp"]').exists()).toBe(true)
+    expect(card.get('.hero-attack').text()).toContain(HERO_INFO.mage.attack)
   })
 
   test('le héros choisi est marqué, pas les autres', () => {
@@ -51,16 +66,16 @@ describe('HeroScreen', () => {
     expect(wrapper.findAll('.hero-chosen-mark')).toHaveLength(1)
   })
 
-  test('cliquer sur une carte envoie le héros', async () => {
+  test('cliquer sur le portrait d’une carte envoie le héros', async () => {
     const wrapper = show({ hero: 'sword' })
-    await wrapper.get('[data-hero="archer"].hero-card').trigger('click')
+    await wrapper.get('[data-hero="archer"].hero-card .hero-select').trigger('click')
     expect(wrapper.emitted('select')).toEqual([['archer']])
   })
 
   test('occupé : les cartes sont grisées et n’envoient rien', async () => {
     const wrapper = show({ hero: 'sword', busy: true })
-    expect(wrapper.get('.hero-card').attributes('disabled')).toBeDefined()
-    await wrapper.get('[data-hero="mage"].hero-card').trigger('click')
+    expect(wrapper.get('.hero-select').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-hero="mage"].hero-card .hero-select').trigger('click')
     expect(wrapper.emitted('select')).toBeUndefined()
   })
 
