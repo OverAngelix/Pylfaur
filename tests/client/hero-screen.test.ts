@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { HERO_IDS, HERO_SKILLS, HEROES } from '@pylfaur/sim'
+import { HERO_IDS, HERO_SKILLS, HEROES, createRaid, demoRoom } from '@pylfaur/sim'
 import type { HeroId } from '@pylfaur/sim'
 import type { HeroState } from '../../client/src/profile-api.ts'
 import HeroScreen from '../../client/src/screens/HeroScreen.vue'
@@ -22,6 +22,17 @@ describe('HeroScreen', () => {
       expect(card.text()).toContain(`${HEROES[id].maxHp} PV`)
       for (const skill of HERO_INFO[id].skills) expect(card.text()).toContain(skill.name)
     }
+  })
+
+  test('les PV affichés suivent les talents et correspondent à ceux du raid', async () => {
+    const wrapper = show({ hero: 'sword' })
+    const build = { ...HERO_PROGRESS.sword.build, talents: ['g0R0'] }
+    const hp = createRaid(demoRoom(), 1, 'sword', build).hero.hp
+    expect(hp).toBeGreaterThan(HEROES.sword.maxHp)
+    await wrapper.setProps({ progress: { ...HERO_PROGRESS, sword: { ...HERO_PROGRESS.sword, build } } })
+    expect(wrapper.get('[data-hero="sword"] .chip-hp').text()).toBe(`${hp} PV`)
+    await wrapper.setProps({ progress: HERO_PROGRESS })
+    expect(wrapper.get('[data-hero="sword"] .chip-hp').text()).toBe(`${HEROES.sword.maxHp} PV`)
   })
 
   test('chaque compétence est précédée de son icône, la même que dans le raid, et décrite au survol', () => {

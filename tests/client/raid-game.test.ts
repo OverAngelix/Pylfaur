@@ -28,8 +28,7 @@ let game: Game | undefined
 
 let played: string[] = []
 
-function start(hero?: HeroId): Game {
-  const settings = new SettingsStore(null)
+function start(hero?: HeroId, settings = new SettingsStore(null)): Game {
   played = []
   const sounds = { load: () => {}, play: (id: string) => void played.push(id) }
   game = new RaidGame(container, { room: demoRoom(), hero, settings, sounds, seed: () => 5, exitLabel: 'Retour', onExit: () => {} })
@@ -74,6 +73,41 @@ describe('RaidGame : héros', () => {
     expect(inner(g).session).not.toBe(before)
     expect(inner(g).session.state.heroId).toBe('mage')
     expect(inner(g).session.replay().hero).toBe('mage')
+  })
+})
+
+describe('RaidGame : aide au départ', () => {
+  test('indique Espace sur PC avec les réglages par défaut', () => {
+    start()
+    expect(text('.hint')).toContain('Espace pour attaquer')
+  })
+
+  test('indique la touche personnalisée et masque l’aide au premier geste', () => {
+    const settings = new SettingsStore(null)
+    settings.set({ bindings: { attack: { code: 'KeyF', label: 'F' } } })
+    const g = start(undefined, settings)
+    expect(text('.hint')).toContain('F pour attaquer')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }))
+    inner(g).frame(inner(g).last + 16)
+    expect(container.querySelector('.hint')?.hasAttribute('hidden')).toBe(true)
+  })
+
+  test('la tuile Espace déclenche l’attaque à la souris', () => {
+    const g = start()
+    const tile = container.querySelector<HTMLButtonElement>('.raid-attack-tile')!
+    expect(tile.querySelector('kbd')?.textContent).toBe('Espace')
+    for (const type of ['pointerdown', 'pointerup']) {
+      tile.dispatchEvent(new MouseEvent(type, { cancelable: true }))
+    }
+    inner(g).frame(inner(g).last + 100)
+    inner(g).frame(inner(g).last + 100)
+    expect(inner(g).session.state.hero.attackCooldown).toBeGreaterThan(0)
+  })
+
+  test('garde une consigne adaptée au tactile', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }))
+    start()
+    expect(text('.hint')).toBe('Déplace-toi pour commencer')
   })
 })
 
@@ -173,7 +207,7 @@ describe('RaidGame : compétences', () => {
 
   test('la barre des compétences est montée, suit les recharges et disparaît avec le jeu', () => {
     const g = start('mage')
-    expect(container.querySelectorAll('.skill-button')).toHaveLength(3)
+    expect(container.querySelectorAll('.skill-button[data-skill]')).toHaveLength(3)
     g.dispose()
     expect(container.querySelector('.skills')).toBeNull()
     game = undefined

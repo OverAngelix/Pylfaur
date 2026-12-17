@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { HERO_IDS, HEROES, MAX_HERO_LEVEL, TALENTS, skillOptions } from '@pylfaur/sim'
+import { HERO_IDS, HEROES, MAX_HERO_LEVEL, TALENTS, applyBuild, skillOptions } from '@pylfaur/sim'
 import type { HeroId, SlotIndex } from '@pylfaur/sim'
 import type { HeroState } from '../profile-api.ts'
 import { HERO_INFO, skillInfo, skillSeconds, speedInTiles } from '../hero-info.ts'
@@ -99,7 +99,7 @@ const free = (p: HeroState): number => p.points.total - p.points.spent
               <span class="hero-role">{{ HERO_INFO[id].role }}</span>
             </span>
             <span class="hero-stats">
-              <span class="chip chip-hp"><Icon name="heart" />{{ HEROES[id].maxHp }} PV</span>
+              <span class="chip chip-hp"><Icon name="heart" />{{ applyBuild(HEROES[id], progress[id].build).maxHp }} PV</span>
               <span class="chip chip-speed"><Icon name="bolt" />{{ speedInTiles(id) }} cases/s</span>
             </span>
             <span class="hero-xp" :data-blocked="progress[id].blocked" data-test="xp">

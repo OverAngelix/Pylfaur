@@ -6,7 +6,7 @@ import { SkillBar } from '../../client/src/ui/skill-bar.ts'
 const EXTRA = { retreat: skillInfo('archer', 'retreat')!.icon, poison: skillInfo('archer', 'poison')!.icon }
 let root: HTMLElement
 let bar: SkillBar
-const buttons = () => [...root.querySelectorAll<HTMLButtonElement>('.skill-button')]
+const buttons = () => [...root.querySelectorAll<HTMLButtonElement>('[data-skill]')]
 
 function press(button: HTMLElement, pointerId: number, type: 'pointerdown' | 'pointerup' | 'pointercancel' | 'pointerleave' = 'pointerdown') {
   const event = new Event(type, { bubbles: true, cancelable: true }) as Event & { pointerId: number }
@@ -54,7 +54,7 @@ describe('SkillBar', () => {
 
   test.each(HERO_IDS)('les noms suivent la classe (%s)', (hero) => {
     const other = new SkillBar(root, hero)
-    const names = [...other.element.querySelectorAll('.skill-name')].map((n) => n.textContent)
+    const names = [...other.element.querySelectorAll('[data-skill] .skill-name')].map((n) => n.textContent)
     expect(names).toEqual(HERO_INFO[hero].skills.map((s) => s.name))
     other.dispose()
   })
@@ -126,4 +126,19 @@ describe('SkillBar', () => {
     bar.dispose()
     expect(root.querySelector('.skills')).toBeNull()
   })
+})
+
+test('la tuile Attaque affiche la touche choisie et un clic bref reste lu jusqu’au prochain tick', () => {
+  const other = new SkillBar(root, 'sword', { attack: { code: 'KeyF', label: 'F' } })
+  try {
+    const attack = other.element.querySelector<HTMLElement>('.raid-attack-tile')!
+    expect(attack.querySelector('kbd')?.textContent).toBe('F')
+    expect(attack.querySelector('.skill-name')?.textContent).toBe('Attaque')
+    press(attack, 1)
+    press(attack, 1, 'pointerup')
+    expect(other.readAttack()).toBe(true)
+    expect(other.read()).toBe(0)
+    other.acknowledge()
+    expect(other.readAttack()).toBe(false)
+  } finally { other.dispose() }
 })

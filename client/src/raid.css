@@ -173,6 +173,7 @@ body.force-touch .touch-controls { display: flex; }
 .skill-button[data-ready='true'] { box-shadow: inset 0 0 0 2px var(--amber), inset 0 0 14px rgba(245, 176, 65, 0.3); }
 .skill-button[data-ready='false'] { filter: saturate(0.4) brightness(0.85); }
 .skill-key {
+  font-family: inherit;
   position: absolute; top: 3px; left: 3px; z-index: 1; display: grid; place-items: center; min-width: 17px; max-width: calc(100% - 6px); padding: 0 2px; box-sizing: border-box; height: 17px;
   background: #0a090c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); color: #fff; font-size: 11px; font-weight: 700;
 }
@@ -196,12 +197,12 @@ body.force-touch .touch-controls { display: flex; }
 @media (pointer: coarse) {
   .skills { left: auto; right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 108px); transform: none; }
   .skill-button { width: 58px; height: 62px; }
-  .skill-name { display: none; }
+  .skill-name, .raid-attack-tile { display: none; }
   .skill-icon { width: 38px; height: 38px; font-size: 24px; margin-top: 8px; }
 }
 body.force-touch .skills { left: auto; right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 108px); transform: none; }
 body.force-touch .skill-button { width: 58px; height: 62px; }
-body.force-touch .skill-name { display: none; }
+body.force-touch .skill-name, body.force-touch .raid-attack-tile { display: none; }
 body.force-touch .skill-icon { width: 38px; height: 38px; font-size: 24px; margin-top: 8px; }
 
 /* Écran peu haut : verdict compact. */

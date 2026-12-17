@@ -7,6 +7,8 @@ import { RaidAudio, browserVibrate } from '../audio/raid-audio.ts'
 import { getSoundPlayer } from '../audio/sound-player.ts'
 import type { SoundOutput } from '../audio/sound-player.ts'
 import type { VerifyResponse } from '../api.ts'
+import { keyLabel } from '../input/bindings.ts'
+import { isTouchPrimary } from '../input/pointer.ts'
 import { combineInputs, TouchControls } from '../input/joystick.ts'
 import { KeyboardInput } from '../input/keyboard.ts'
 import { createCamera, fitFollowCamera, followHero } from '../scene/camera.ts'
@@ -70,7 +72,7 @@ export class RaidGame {
   private freezeMs = 0
   private alpha = 1
   private counting: { settlement: Settlement; elapsed: number } | null = null
-  private readonly keyboard = new KeyboardInput()
+  private readonly keyboard: KeyboardInput
   private readonly touch: TouchControls
   private readonly clock = new FixedStepClock(1000 / TICK_RATE)
   private readonly unsubscribeSettings: () => void
@@ -110,7 +112,8 @@ export class RaidGame {
     this.hud = new Hud(container, options.exitLabel)
     this.hud.setReplayVisible(options.replayable !== false)
     this.fps = new FpsCounter(container)
-    this.skills = new SkillBar(container, options.hero ?? DEFAULT_HERO)
+    this.skills = new SkillBar(container, options.hero ?? DEFAULT_HERO, options.settings.get().bindings)
+    this.keyboard = new KeyboardInput(window, options.settings.get().bindings)
     this.touch = new TouchControls(container)
     this.session = new RaidSession(options.room, options.seed(), options.hero, options.build)
     this.audio = new RaidAudio({ sounds: options.sounds ?? getSoundPlayer(), settings: options.settings, vibrate: browserVibrate() })
@@ -165,7 +168,9 @@ export class RaidGame {
     this.effects.reset()
     this.clock.reset()
     this.hud.hideVerdict()
-    this.hud.setHint('Déplace-toi pour commencer')
+    const touch = isTouchPrimary() || document.body.classList.contains('force-touch')
+    const attackKey = keyLabel(this.options.settings.get().bindings, 'attack')
+    this.hud.setHint(touch ? 'Déplace-toi pour commencer' : `Déplace-toi pour commencer · ${attackKey} pour attaquer`)
   }
 
   private onFinished(finished: RaidSession): void {
@@ -239,7 +244,8 @@ export class RaidGame {
     if (this.disposed) return
     const delta = now - this.last
     this.last = now
-    const input = combineInputs(this.keyboard.read(), { ...this.touch.read(), skill: this.skills.read() })
+    const touch = this.touch.read()
+    const input = combineInputs(this.keyboard.read(), { ...touch, attack: touch.attack || this.skills.readAttack(), skill: this.skills.read() })
 
     // Le raid ne démarre qu'au premier geste : la simulation compte en ticks, pas en temps réel.
     if (!this.started && (input.mx !== 0 || input.my !== 0 || input.attack || input.skill)) {
