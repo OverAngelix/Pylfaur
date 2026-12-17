@@ -1,0 +1,57 @@
+# Revue UI/UX n° 1 · ordinateur
+
+Chantier transverse. Première revue de l'interface faite **pour l'ordinateur** (17 décembre 2026) : le mobile viendra plus tard, mais l'interface reste adaptable (responsive). Revue faite en jouant réellement, en nouveau joueur puis avec le compte de test, à 1440×900, 1920×1080, 1440×780, 1280×720 et 900×700.
+
+## Principes retenus
+
+- **Penser comme un jeu vidéo** : une composition posée sur une grille, qui occupe l'écran sans le saturer, pas une page web qui défile.
+- **Pas de défilement pour ce qui se joue ou se règle en partie** : héros, compétences, arbre de talents, éditeur, raid. Le défilement reste acceptable pour les listes longues (réglages, journal, liste des châteaux).
+- Une fenêtre trop petite pour tout afficher doit faire défiler proprement plutôt que d'écraser ou de chevaucher.
+- Les textes parlent de souris et de clavier sur ordinateur (« Clique », « molette »), et gardent la version tactile sur un appareil tactile.
+
+## Constats
+
+Priorité 1 (casse l'expérience) :
+
+- [ ] **Les murs cachent le héros et les gardiens** en raid, surtout dans un couloir (rendre le mur de devant transparent ou baissé, ou afficher la silhouette à travers).
+- [ ] **Quitter un raid coûte 10 trophées sans prévenir** : « Retour à la liste » sort en un clic, la pénalité tombe plus tard (« Raid abandonné −10 » dans le journal). Demander confirmation.
+- [ ] **Menu : la barre du joueur recouvre le titre** en 1280×720 et 1440×780 (fenêtre de portable avec la barre du navigateur) ; en 720 de haut, l'état du château est coupé.
+- [x] **« Mon héros » cassait en hauteur** : « Arbre de talents » et « Changer » hors écran même en 1440×900, titre par-dessus les portraits en défilant, noms coupés (« Tourbillo-n »), compétences listées deux fois. Refait en écran de sélection de héros sans défilement (voir plus bas).
+- [ ] **Éditeur : « Tester mon château » recouvre Annuler / Refaire** quand le tiroir des pièges est ouvert ; en 720 de haut, la dernière trappe est cachée.
+
+Priorité 2 :
+
+- [ ] **Le raid n'explique pas ses commandes** : seules les touches 1, 2, 3 sont visibles ; ZQSD et Espace ne sont qu'en petit, page 2 du tutoriel.
+- [ ] **Le clavier manque hors raid** : Échap ne fait pas « retour », l'éditeur n'a ni Ctrl/Cmd+Z ni raccourcis d'outils.
+- [x] **Textes tactiles sur ordinateur** : « Touche une salle », « un doigt peint », « pince », vibrations du téléphone.
+- [x] **Le compteur FPS était affiché par défaut** (« min 3 · retard ×1 » ressemble à du débogage) : désactivé par défaut.
+- [ ] **L'écran de défaite n'aide pas à progresser** : pas de cause de la mort, pas de « Revoir » ; « Le serveur a rejoué le raid : résultat identique » est technique (à n'afficher qu'en cas d'écart).
+- [ ] **Liste des châteaux** : une colonne étroite même en 1920, « 224 pts » ne parle pas à un débutant. Grille sur 2 ou 3 colonnes avec un niveau de difficulté.
+
+Finitions :
+
+- [ ] Points de vie « 120 / 120 » écrits par-dessus les segments de la barre.
+- [ ] Menu : icônes du bois et de la pierre peu reconnaissables sans survol ; barre du joueur sans alignement avec la colonne.
+- [ ] Arbre de talents : noms des nœuds très petits.
+- [ ] En-tête collant des écrans en liste (journal, châteaux) sans fond : le contenu passe dessous en défilant.
+
+À garder : le bouton « Piller un château » domine le menu ; l'Atelier sur deux colonnes avec « Il te manque… » ; le replay ; l'éditeur vu de dessus ; l'arbre de talents.
+
+## Ordre de travail
+
+| Lot | Contenu | Statut |
+|---|---|---|
+| A | Écran héros, FPS, textes pour ordinateur (puis menu et éditeur en petite hauteur) | En cours : héros, FPS et textes faits ; menu et éditeur à faire |
+| B | Confirmation d'abandon, commandes en raid, écran de fin, Échap et raccourcis | À faire |
+| C | Murs qui masquent l'action | À faire (à essayer visuellement) |
+| D | Liste des châteaux avec difficulté | À faire |
+
+## Lot A · ce qui a été fait
+
+- **Écran « Mon héros »** : trois colonnes qui remplissent la fenêtre, sans défilement dès 1280×720. Chaque colonne montre le portrait (qui prend la place restante), le nom, le rôle, les PV, la vitesse, l'expérience, l'attaque, les trois compétences équipées (le nom en gros et le temps de recharge, rien d'autre) et le bouton « Arbre de talents » toujours visibles. Cliquer sur le portrait choisit le héros, dont la carte prend un liseré doré tout autour ; cliquer sur une compétence ouvre le choix (avec les descriptions) ; la description d'une compétence équipée apparaît aussi au survol. En dessous d'environ 900 px de large ou 600 px de haut, l'écran passe en une colonne qui défile (version téléphone, à revoir avec le mobile).
+- **FPS** : `showFps` faux par défaut (`client/src/settings.ts`). Les joueurs qui ont déjà enregistré leurs réglages gardent leur choix.
+- **Textes** : l'éditeur, l'arbre de talents et les réglages parlent de clic et de molette sur ordinateur ; la version tactile est gardée quand le pointeur principal est tactile (`client/src/input/pointer.ts`). Le réglage « Vibrations » n'est plus proposé sur un appareil sans écran tactile.
+
+## Captures
+
+Prises le 17 décembre 2026 sur une base de test jetable, non gardées dans le dépôt.
