@@ -141,6 +141,30 @@
   .menu-badge { top: 50%; right: 48px; transform: translateY(-50%); }
 }
 
+/* Écran large mais peu haut (portable, fenêtre avec la barre du navigateur) : la colonne se resserre pour tenir sous la barre du joueur
+   au lieu de déborder dessus. « safe center » : si malgré tout elle ne tient pas, elle s'aligne en haut et ne remonte pas sous la barre. */
+@media (min-width: 860px) and (min-aspect-ratio: 1/1) {
+  .menu-column { justify-content: safe center; }
+}
+@media (min-width: 860px) and (min-aspect-ratio: 1/1) and (max-height: 840px) {
+  .menu { padding-top: clamp(12px, 2.5vh, 24px); padding-bottom: clamp(12px, 2.5vh, 24px); }
+  .menu-column { gap: 10px; }
+  .menu .menu-header { gap: 4px; margin-bottom: 6px; }
+  .menu .menu-title { font-size: clamp(48px, 7.2vh, 72px); }
+  .menu-buttons { gap: 6px; }
+  .menu-button { min-height: 56px; padding-block: 6px; }
+  .menu-button-main { min-height: 76px; }
+  .menu-button-main .menu-button-label { font-size: 24px; }
+  .menu-castle { padding-block: 8px; }
+}
+@media (min-width: 860px) and (min-aspect-ratio: 1/1) and (max-height: 640px) and (min-height: 521px) {
+  .menu-button-desc { display: none; }
+  .menu-buttons { grid-template-columns: 1fr 1fr; }
+  .menu-button { min-height: 48px; }
+  .menu-button-main { grid-column: 1 / -1; min-height: 60px; }
+  .menu .menu-title { font-size: 44px; }
+}
+
 /* Écran peu haut (téléphone en paysage) : tout tient sans défiler, la citadelle à droite. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .menu {
