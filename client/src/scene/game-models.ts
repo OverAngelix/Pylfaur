@@ -12,7 +12,7 @@ import type { Mood, ObjectId } from '../models/model-catalog.ts'
 export const GAME_STYLE = 'e'
 export const guardianModelId = (kind: GuardianKind) => `guardian-${kind}` as const
 export const GAME_OBJECTS = [
-  'wall', 'floor', 'entrance', 'chest', 'barricade', 'barricade-broken', ...TRAP_KINDS, ...GUARDIAN_KINDS.map(guardianModelId),
+  'wall', 'floor', 'entrance', 'chest', 'barricade', 'barricade-broken', 'ally-sentinel', ...TRAP_KINDS, ...GUARDIAN_KINDS.map(guardianModelId),
 ] as const satisfies readonly ObjectId[]
 export type GameObjectId = (typeof GAME_OBJECTS)[number]
 

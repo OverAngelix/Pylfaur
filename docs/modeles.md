@@ -117,6 +117,10 @@ Script `engine/tools/models/guardians.py`, mêmes packs que les héros. Un corps
 
 Cinq clips : `idle`, `move` (course, marche pour le bouclier), `attack`, `hurt` (`Hit_Chest`), `death` (`Death01`). Environ 4 300 à 5 600 triangles contour compris, 3 à 5 appels de dessin, 250 à 320 Ko compressés chacun. Dans le lecteur, comme les héros : une animation à la fois, éclairage de studio. Les autres modèles n'y jouent au départ que leur ambiance.
 
+## Sentinelle (allié de l'Éveil des sentinelles)
+
+Script `engine/tools/models/ally.py`, modèle `e-ally-sentinel`, fabriqué à la main (pas de pack Quaternius, pas de squelette) : une stèle de béton chanfreinée sur deux piliers, sans visage, un trait doré pour regard et un losange doré sur la poitrine, un bras-lame d'acier, un halo octogonal tenu par deux potences dans le dos (rien ne flotte). Le doré est la couleur du divin. Environ 0,7 case de haut, quelques centaines de triangles, contour encré. Trois clips : `idle`, `move` (marche lourde), `attack` (coup de lame). Dans le jeu (`scene/ally-view.ts`, appelé par `sword-effects.ts`) : le geste suit la simulation (marche si elle se déplace, `attack` quand sa recharge repart de son maximum, tournée vers le gardien le plus proche), elle surgit du sol à son invocation et s'y enfonce pendant la dernière demi-seconde, le halo tourne lentement. Sans le modèle, l'ancien corps de lumière sert de secours.
+
 ## Dans le jeu
 
 Le raid, le replay et l'éditeur dessinent ces modèles ; le raid et le replay, les héros et les gardiens animés. L'éditeur, vu de dessus, montre les pièges, les gardiens et le départ en jetons (voir plus bas).

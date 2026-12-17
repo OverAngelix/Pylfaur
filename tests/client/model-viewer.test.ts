@@ -57,7 +57,7 @@ describe('lecteur de modèles', () => {
     const wrapper = await open('/model')
     expect(wrapper.findAll('.models-style')).toHaveLength(STYLES.length)
     expect(wrapper.findAll('.models-style nav a')).toHaveLength(MODELS.length)
-    expect(wrapper.findAll('h3').map((h) => h.text())).toEqual(['Château', 'Pièges', 'Héros', 'Gardiens'])
+    expect(wrapper.findAll('h3').map((h) => h.text())).toEqual(['Château', 'Pièges', 'Héros', 'Alliés', 'Gardiens'])
     expect(viewer.thumbnails).toHaveBeenCalledTimes(1)
     expect(viewer.load).not.toHaveBeenCalled()
   })

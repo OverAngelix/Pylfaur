@@ -113,3 +113,4 @@ from hero_mage import build as hero_mage  # noqa: E402,F401
 from hero_sword import build as hero_sword  # noqa: E402,F401
 from guardians import bowman as guardian_bowman, chief as guardian_chief, darkmage as guardian_darkmage  # noqa: E402,F401
 from guardians import priest as guardian_priest, shield as guardian_shield, soldier as guardian_soldier  # noqa: E402,F401
+from ally import build as ally_sentinel  # noqa: E402,F401

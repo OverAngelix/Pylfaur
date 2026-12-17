@@ -183,7 +183,7 @@ export class RaidEffects {
 
     this.archer.update(delta)
     this.sword.update(delta)
-    this.sword.syncAllies(this.state?.allies ?? [])
+    this.sword.syncAllies(this.state?.allies ?? [], this.state?.guardians ?? [])
     this.syncZones()
     this.emitStatuses(delta)
     this.updateHero(delta)
@@ -545,7 +545,7 @@ export class RaidEffects {
         burst({ count: 20, colors: [0xff8a2a, 0xffd23c, 0xff4a1a], speed: 2.2, up: 3, gravity: -0.3, size: 0.14, life: 700, height: 0.2, shape: 'spark' })
         return
       case 'divine':
-        // Une colonne de lumière dorée, un anneau, les sbires apparaissent dedans.
+        // Une colonne de lumière dorée, un anneau, les sentinelles apparaissent dedans.
         flash('255, 230, 150', 0.25)
         flare(0xffd86a, 1.8, 360, here, 0.5)
         ring(0xffd86a, 0.2, 1.8, 560)

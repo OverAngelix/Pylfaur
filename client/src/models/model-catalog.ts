@@ -6,6 +6,7 @@ export type ObjectId =
   | 'room' | 'chest' | 'wall' | 'floor' | 'entrance' | 'barricade' | 'barricade-broken'
   | 'spikes' | 'fire' | 'glue' | 'gate' | 'blade-h' | 'blade-v' | 'mine'
   | 'hero-sword' | 'hero-archer' | 'hero-mage'
+  | 'ally-sentinel'
   | 'guardian-soldier' | 'guardian-bowman' | 'guardian-priest' | 'guardian-shield' | 'guardian-chief' | 'guardian-darkmage'
 export type ModelId = `${StyleId}-${ObjectId}`
 
@@ -24,12 +25,13 @@ export interface ModelStyle {
   mood: Mood
 }
 
-export type ObjectGroup = 'castle' | 'trap' | 'hero' | 'guardian'
+export type ObjectGroup = 'castle' | 'trap' | 'hero' | 'ally' | 'guardian'
 
 export const GROUPS: readonly { id: ObjectGroup; name: string }[] = [
   { id: 'castle', name: 'Château' },
   { id: 'trap', name: 'Pièges' },
   { id: 'hero', name: 'Héros' },
+  { id: 'ally', name: 'Alliés' },
   { id: 'guardian', name: 'Gardiens' },
 ]
 
@@ -75,6 +77,7 @@ export const OBJECTS: readonly ModelObject[] = [
   { id: 'hero-sword', name: 'Épéiste', group: 'hero', maxTriangles: 30_000 },
   { id: 'hero-archer', name: 'Archer', group: 'hero', maxTriangles: 30_000 },
   { id: 'hero-mage', name: 'Mage', group: 'hero', maxTriangles: 30_000 },
+  { id: 'ally-sentinel', name: 'Sentinelle', group: 'ally', maxTriangles: 3_000 },
   { id: 'guardian-soldier', name: 'Soldat', group: 'guardian', maxTriangles: 6_000 },
   { id: 'guardian-bowman', name: 'Archer', group: 'guardian', maxTriangles: 6_000 },
   { id: 'guardian-priest', name: 'Mage blanc', group: 'guardian', maxTriangles: 6_000 },
@@ -93,4 +96,4 @@ export const MODELS: readonly ModelEntry[] = STYLES.flatMap((style) =>
 export const findModel = (id: string): ModelEntry | undefined => MODELS.find((m) => m.id === id)
 
 // Personnages (héros et gardiens) : une animation à la fois, cadrés et éclairés comme en studio.
-export const isCharacter = (object: ModelObject): boolean => object.group === 'hero' || object.group === 'guardian'
+export const isCharacter = (object: ModelObject): boolean => object.group === 'hero' || object.group === 'ally' || object.group === 'guardian'

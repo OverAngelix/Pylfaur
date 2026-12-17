@@ -67,6 +67,10 @@ describe('fichiers de modèles', () => {
     expect(clips(readGlb(`${id}-glue`))).toEqual(['idle'])
   })
 
+  test.each(STYLES)('style $id : la Sentinelle marche, attend et frappe', ({ id }) => {
+    expect(clips(readGlb(`${id}-ally-sentinel`))).toEqual(['attack', 'idle', 'move'])
+  })
+
   test.each(STYLES)('style $id : le coffre s’ouvre, seul comme dans la salle', ({ id }) => {
     expect(clips(readGlb(`${id}-chest`))).toContain('open')
     expect(clips(readGlb(`${id}-room`))).toContain('open')

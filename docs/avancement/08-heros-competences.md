@@ -94,7 +94,7 @@ Règle : **les trois compétences d'un emplacement répondent au même besoin de
 
 | Héros | Emplacement 1 | Emplacement 2 | Emplacement 3 |
 | --- | --- | --- | --- |
-| **Épéiste** · casser et tenir | **Frapper** : Tourbillon · Séisme (onde qui étourdit) · Frappe fatale (un gros coup d'épée) | **Tenir** : Garde · Second souffle (soin) · Soif de sang (les coups donnés rendent de la vie) | **Engager** : Charge · Fureur (attaque plus rapide et plus forte, sur une durée) · Territoire divin (invoque un petit allié temporaire) |
+| **Épéiste** · casser et tenir | **Frapper** : Tourbillon · Séisme (onde qui étourdit) · Frappe fatale (un gros coup d'épée) | **Tenir** : Garde · Second souffle (soin) · Soif de sang (les coups donnés rendent de la vie) | **Engager** : Charge · Fureur (attaque plus rapide et plus forte, sur une durée) · Éveil des sentinelles (invoque un petit allié temporaire) |
 | **Archer** · voir, tirer, piéger | **Se déplacer** : Roulade · Repli (grosse flèche puis recul) · Camouflage | **Tirer** : Salve · Flèche entravante (les 5 prochaines flèches immobilisent) · Colère de foudre (flèche à travers la salle, très long temps de recharge) | **Pièges et poisons** : Désamorçage · Piège de chasseur (3 pièges posés dans la pièce, jusqu'à 6) · Flèche de poison (X flèches sur X gardiens proches, dégâts sur la durée) |
 | **Mage** · feu, givre, foudre | **Frapper** : Boule de feu · Nova de givre (ralentit) · Chaîne d'éclair (rebondit sur X gardiens selon la distance) | **Manœuvrer** : Flash (téléportation de X cases devant lui, X grandit) · Faille (attire les gardiens à moins de 4,5 cases pendant 2 s, combo avec la Boule de feu) · Emprise (contrôle un gardien de la pièce, 10 s au début) | **Se protéger** : Barrière · Sanctuaire (zone qui soigne et ralentit) · Brise-temps (fige les gardiens X secondes, ils peuvent subir des dégâts) |
 
@@ -111,7 +111,7 @@ Le téléport du mage s'appelle **Flash** (ancien « Éclair », renommé pour n
 
 1. **Statuts de gardien** (minuteurs en ticks, dans l'empreinte) : étourdi, ralenti, brûlé, immobilisé (il ne bouge plus mais attaque encore), empoisonné (dégâts sur la durée), figé (Brise-temps, il subit les dégâts), contrôlé (Emprise).
 2. **Zone au sol** : un disque posé (centre, rayon, durée, effet) : dégâts sur le temps (Salve améliorée, Brasier), soin et ralentissement (Sanctuaire), attraction (Faille).
-3. **Autres** : soin et vol de vie temporaire, cadence et dégâts temporaires (Fureur), camouflage, renvoi de coups (Riposte) et de projectiles (Reflet), invocation d'un allié (Territoire divin), contrôle d'un gardien (Emprise), tir qui traverse la salle (Colère de foudre), chaîne avec rebonds, pièges posés par le héros, téléportation sur une distance variable.
+3. **Autres** : soin et vol de vie temporaire, cadence et dégâts temporaires (Fureur), camouflage, renvoi de coups (Riposte) et de projectiles (Reflet), invocation d'un allié (Éveil des sentinelles), contrôle d'un gardien (Emprise), tir qui traverse la salle (Colère de foudre), chaîne avec rebonds, pièges posés par le héros, téléportation sur une distance variable.
 
 ### Forme de l'arbre
 
