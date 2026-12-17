@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ROOM_CHOICES, TOOL_LIST, slotName } from '../editor/editor-ui-state.ts'
 import type { EditorUiState, ToolInfo } from '../editor/editor-ui-state.ts'
 import type { Tool } from '../editor/castle-editor.ts'
@@ -44,6 +44,12 @@ const collapsed = ref(false)
 
 const open = ref<Group | null>(null)
 const touch = isTouchPrimary()
+// Un clic ailleurs que sur un sous-menu referme la palette ouverte (elle flotte par-dessus la grille sur ordinateur).
+function closeOutside(event: PointerEvent): void {
+  if (open.value && !(event.target as Element | null)?.closest?.('.panel-category')) open.value = null
+}
+onMounted(() => window.addEventListener('pointerdown', closeOutside))
+onBeforeUnmount(() => window.removeEventListener('pointerdown', closeOutside))
 const toggle = (group: Group): void => {
   open.value = open.value === group ? null : group
 }
