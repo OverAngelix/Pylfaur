@@ -189,6 +189,9 @@ describe('seedDatabase', () => {
       db.prepare("INSERT INTO castles (id, owner_id, plan, cost, proof, created_at, updated_at) VALUES ('old', ?, '{}', 0, '{}', 't', 't')").run(owner.id)
       accounts.createSession(owner.id)
       accounts.recordFailure('AutreJoueur')
+      // Les tables ajoutées par les migrations (succès) pointent aussi vers les comptes : la remise à zéro doit les vider.
+      db.prepare("INSERT INTO achievement_facts (account_id, metric, detail) VALUES (?, 'raids', 'x')").run(other.id)
+      db.prepare("INSERT INTO achievement_claims (account_id, achievement) VALUES (?, 'premier-raid')").run(owner.id)
       db.prepare(
         "INSERT INTO raids (id, attacker_id, defender_id, castle_id, seed, plan, status, started_at, expires_at) VALUES ('r', ?, ?, 'old', 1, '{}', 'started', 't', 't')",
       ).run(other.id, owner.id)
@@ -196,7 +199,7 @@ describe('seedDatabase', () => {
       const report = await seedDatabase(db, { reset: true, password: PASSWORD })
 
       expect(report.ownerPasswordKept).toBe(true)
-      for (const table of ['raids', 'sessions', 'login_failures']) expect(count(db, table), table).toBe(0)
+      for (const table of ['raids', 'sessions', 'login_failures', 'achievement_facts', 'achievement_claims']) expect(count(db, table), table).toBe(0)
       expect(db.prepare('SELECT id FROM accounts WHERE username = ?').get('AutreJoueur')).toBeUndefined()
       const fresh = accounts.findByUsername(OWNER_USERNAME)
       if (!fresh) throw new Error('OverAngelix aurait dû être recréé')

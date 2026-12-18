@@ -61,8 +61,12 @@ export async function seedDatabase(db: DatabaseSync, options: SeedOptions): Prom
       report.backup = options.backupPath
     }
     keptHash = accounts.findByUsername(OWNER_USERNAME)?.passwordHash ?? null
+    // Toutes les tables, y compris celles que les prochaines migrations ajouteront : une table oubliée garderait des lignes qui pointent vers
+    // les comptes effacés, et la remise à zéro échouerait (clé étrangère). Les clés sont vérifiées à la fin de la transaction.
     inTransaction(db, () => {
-      for (const table of ['raids', 'sessions', 'login_failures', 'castles', 'workshops', 'feedback', 'hero_builds', 'hero_xp', 'accounts']) db.exec(`DELETE FROM ${table}`)
+      db.exec('PRAGMA defer_foreign_keys = ON')
+      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]
+      for (const { name } of tables) db.exec(`DELETE FROM "${name}"`)
     })
     report.ownerPasswordKept = keptHash !== null
     const owner = accounts.create(OWNER_USERNAME, keptHash ?? (await hashPassword(options.password)))
