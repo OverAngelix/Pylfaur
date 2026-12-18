@@ -50,11 +50,12 @@ describe('points', () => {
 })
 
 describe('arbre de talents : le graphe', () => {
-  test.each(HEROES_LIST)('%s : 117 nœuds (57 petits, 33 notables, 21 clés de voûte, 6 compétences) pour 321 points', (hero) => {
+  test.each(HEROES_LIST)('%s : répartition des nœuds et coûts du catalogue', (hero) => {
     const nodes = TALENTS[hero]
     const count = (kind: string) => nodes.filter((n) => n.kind === kind).length
-    expect([nodes.length, count('small'), count('notable'), count('key'), count('skill')]).toEqual([117, 57, 33, 21, 6])
-    expect(nodes.reduce((sum, n) => sum + n.cost, 0)).toBe(321)
+    const impactNodes = hero === 'mage' ? 2 : 0
+    expect([nodes.length, count('small'), count('notable'), count('key'), count('skill')]).toEqual([117 + impactNodes, 57 + impactNodes, 33, 21, 6])
+    expect(nodes.reduce((sum, n) => sum + n.cost, 0)).toBe(321 + 2 * impactNodes)
   })
 
   test.each(HEROES_LIST)('%s : l’arbre coûte plus que les 200 points du niveau 50 : on choisit toujours', (hero) => {

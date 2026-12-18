@@ -39,6 +39,28 @@ const place = (state: RaidState, x: number, y: number) => {
 const lost = (state: RaidState, i: number) => GUARDIANS[state.guardians[i]!.kind].hp - state.guardians[i]!.hp
 const dist = (state: RaidState, i: number) => Math.hypot(state.guardians[i]!.x - state.hero.x, state.guardians[i]!.y - state.hero.y)
 
+describe('rayon d’impact de l’attaque de base', () => {
+  test.each([
+    [[], 1000, false],
+    [['impactWide'], 1250, false],
+    [['impactWave'], 1500, true],
+  ] as const)('le build %j donne un rayon de %i unités', (goals, radius, hitsDiagonal) => {
+    const build = made([...goals])
+    expect(validateBuild('mage', build, 10).ok).toBe(true)
+    const raid = mage(['########', '#S.1...#', '#...1.T#', '########'], build)
+    expect(raid.state.def.attack.splash).toBe(radius)
+    expect(raid.state.def.attack.range).toBe(HEROES.mage.attack.range)
+    runTicks(raid.room, raid.state, { mx: 0, my: 0, attack: true }, 1)
+    expect(lost(raid.state, 0)).toBeGreaterThan(0)
+    expect(lost(raid.state, 1) > 0).toBe(hitsDiagonal)
+  })
+
+  test('les nœuds de portée conservent le rayon de base de l’archer', () => {
+    const build: HeroBuild = { slots: [0, 0, 0], talents: ['g2L0'] }
+    expect(applyBuild(HEROES.archer, build).attack.splash).toBe(0)
+  })
+})
+
 describe('le mage : catalogue et arbre', () => {
   test('chaque emplacement a trois compétences : la base, puis les deux à débloquer', () => {
     expect([0, 1, 2].map((slot) => skillOptions('mage', slot as 0 | 1 | 2).map((s) => s.id))).toEqual([

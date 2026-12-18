@@ -229,11 +229,20 @@ function breakCamouflage(state: RaidState): void {
   state.hero.camoFresh = 0
 }
 
+// Cible que toucherait une attaque à distance à cet instant, même pendant sa recharge.
+export function rangedAttackTarget(room: Room, state: RaidState) {
+  const { def, hero } = state
+  if (def.attack.targets !== 'nearest' || (hero.camoTicks > 0 && extraOf(def, 'noShootCamo') > 0)) return null
+  const range = hero.bindArrows > 0 ? Math.trunc((def.attack.range * (100 + extraOf(def, 'bindRange'))) / 100) : def.attack.range
+  const guardian = nearestGuardian(room, state, range)
+  if (guardian) return { guardian, barricade: null, point: { x: guardian.x, y: guardian.y } }
+  const barricade = nearestBarricade(state, range)
+  return barricade ? { guardian: null, barricade, point: center(barricade) } : null
+}
+
 function performAttack(room: Room, state: RaidState, def: HeroDef): void {
   const attack = def.attack
   const hero = state.hero
-  // « Chasseur invisible » : sous camouflage, le héros ne tire plus.
-  if (hero.camoTicks > 0 && extraOf(def, 'noShootCamo') > 0) return
   if (attack.targets === 'front') {
     const ahead = (x: number, y: number) => inFront(hero, x, y)
     const bonus = strikeBonus(state)
@@ -252,12 +261,9 @@ function performAttack(room: Room, state: RaidState, def: HeroDef): void {
     afterStrike(state, hit, killed, first)
     return
   }
-  // Un gardien en vue passe avant une barricade.
-  const range = hero.bindArrows > 0 ? Math.trunc((attack.range * (100 + extraOf(def, 'bindRange'))) / 100) : attack.range
-  const guardian = nearestGuardian(room, state, range)
-  const barricade = guardian ? null : nearestBarricade(state, range)
-  const c = guardian ? { x: guardian.x, y: guardian.y } : barricade ? center(barricade) : null
-  if (!c) return
+  const target = rangedAttackTarget(room, state)
+  if (!target) return
+  const { guardian, barricade, point: c } = target
   // Bonus de cette flèche : celle que la roulade prépare, et le premier tir sous un camouflage tout neuf.
   const fresh = hero.camoTicks > 0 && hero.camoFresh > 0
   const damage = attack.damage + hero.nextArrow + (fresh ? extraOf(def, 'camoFirstBonus') : 0)

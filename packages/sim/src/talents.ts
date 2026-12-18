@@ -42,7 +42,7 @@ export type TalentTag = 'cd' | 'dmg' | 'rad' | 'dur' | 'hp' | 'spd' | 'heal' | '
 
 // Caractéristiques du héros (en pourcentage) : vie maximale, vitesse, dégâts sur les gardiens, recharge de toutes ses compétences, dégâts reçus,
 // portée (de son attaque et de ses compétences à distance).
-export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range' | 'solo' | 'heal' | 'survive' | 'zone' | 'span' | 'status'
+export type HeroStat = 'maxHp' | 'speed' | 'damage' | 'cooldown' | 'damageTaken' | 'range' | 'attackSplash' | 'solo' | 'heal' | 'survive' | 'zone' | 'span' | 'status'
 // Ce qu'un nœud change dans la compétence équipée. Les distances et rayons sont en unités (1 000 = 1 case), les durées en ticks.
 export type SkillParam = 'cooldown' | 'damage' | 'radius' | 'range' | 'distance' | 'duration' | 'invuln' | 'root' | 'absorb' | 'count' | 'heal' | 'extra'
 
@@ -375,6 +375,7 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
   let damageTaken = base.damageTakenPercent ?? 0
   let cooldownPercent = 0
   let rangePercent = 0
+  let attackSplashPercent = 0
   let solo = 0
   let healPercent = 0
   let surviveOnce = false
@@ -395,7 +396,8 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
       else if (mod.stat === 'zone') zonePercent += mod.percent
       else if (mod.stat === 'span') spanPercent += mod.percent
       else if (mod.stat === 'status') statusPercent += mod.percent
-      else rangePercent += mod.percent
+      else if (mod.stat === 'attackSplash') attackSplashPercent += mod.percent
+      else if (mod.stat === 'range') rangePercent += mod.percent
     }
   }
 
@@ -418,7 +420,9 @@ export function applyBuild(base: HeroDef, build: HeroBuild): HeroDef {
     return skill
   }) as unknown as HeroDef['skills']
 
-  const attack = rangePercent !== 0 ? { ...base.attack, range: scaleSkill(base.attack.range, rangePercent) } : base.attack
+  const attack = rangePercent !== 0 || attackSplashPercent !== 0
+    ? { ...base.attack, range: scaleSkill(base.attack.range, rangePercent), splash: base.attack.splash === 0 ? 0 : scaleSkill(base.attack.splash, attackSplashPercent) }
+    : base.attack
   return { ...base, maxHp, speed, damagePercent, attack, skills, ...(damageTaken !== 0 ? { damageTakenPercent: damageTaken } : {}), ...(solo !== 0 ? { soloPercent: solo } : {}), ...(healPercent !== 0 ? { healPercent } : {}), ...(surviveOnce ? { surviveOnce } : {}), ...(spanPercent !== 0 ? { spanPercent } : {}), ...(statusPercent !== 0 ? { statusPercent } : {}) }
 }
 

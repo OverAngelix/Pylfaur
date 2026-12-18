@@ -54,8 +54,8 @@ describe('textes des héros', () => {
   })
 
   test('vitesse en cases par seconde, virgule française', () => {
-    expect(speedInTiles('sword')).toBe('3,5')
-    expect(speedInTiles('archer')).toBe('4,5')
-    expect(speedInTiles('mage')).toBe('3,9')
+    expect(speedInTiles(HEROES.sword.speed)).toBe('3,5')
+    expect(speedInTiles(HEROES.archer.speed)).toBe('4,5')
+    expect(speedInTiles(HEROES.mage.speed)).toBe('3,9')
   })
 })

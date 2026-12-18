@@ -55,6 +55,7 @@
 .hero-choose-mark { padding-left: 10px; color: var(--ink-soft); background: #0f0d10; box-shadow: inset 0 0 0 1px #5b5254; }
 .hero-select:hover:not(:disabled) .hero-choose-mark { color: #1a1206; background: var(--amber); }
 .hero-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.themed .hero-stats .chip-range .icon { color: var(--amber); }
 
 .hero-xp { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; padding-bottom: 12px; }
 .hero-level { font: 800 14px var(--font-display); letter-spacing: 0.05em; color: #fff; }

@@ -35,6 +35,38 @@ describe('HeroScreen', () => {
     expect(wrapper.get('[data-hero="sword"] .chip-hp').text()).toBe(`${HEROES.sword.maxHp} PV`)
   })
 
+  test('affiche la portée et la vitesse après talents et distingue le rayon d’impact du mage', async () => {
+    const wrapper = show({ hero: 'archer' })
+    const impact = () => wrapper.get('[data-hero="mage"] .hero-stats .chip-impact').text()
+    const range = (id: HeroId) => wrapper.get(`[data-hero="${id}"] .hero-stats .chip-range`).text()
+    const speed = () => wrapper.get('[data-hero="archer"] .hero-stats .chip-speed').text()
+    expect(speed()).toBe('4,5 cases/s')
+    expect(range('archer')).toBe('Portée 4 cases')
+    expect(range('mage')).toBe('Portée 3 cases')
+    expect(impact()).toBe('Rayon d’impact 1 case')
+    const archer = HERO_PROGRESS.archer
+    await wrapper.setProps({
+      progress: { ...HERO_PROGRESS, archer: { ...archer, build: { ...archer.build, talents: ['g2L0', 'g2L1', 'g2L2', 'g0L0'] } } },
+    })
+    expect(range('archer')).toBe('Portée 5,08 cases')
+    expect(speed()).toBe('4,7 cases/s')
+  })
+
+  test('le rayon d’impact du mage suit les achats et le remboursement', async () => {
+    const wrapper = show({ hero: 'mage' })
+    const mage = HERO_PROGRESS.mage
+    const impact = () => wrapper.get('.chip-impact').text()
+    const setTalents = (talents: string[]) => wrapper.setProps({
+      progress: { ...HERO_PROGRESS, mage: { ...mage, build: { ...mage.build, talents } } },
+    })
+    await setTalents(['g0R0', 'g0R1', 'g0R2', 'impactWide'])
+    expect(impact()).toBe('Rayon d’impact 1,25 case')
+    await setTalents(['g0R0', 'g0R1', 'g0R2', 'impactWide', 'impactWave'])
+    expect(impact()).toBe('Rayon d’impact 1,5 case')
+    await setTalents(['g0R0', 'g0R1', 'g0R2', 'impactWide'])
+    expect(impact()).toBe('Rayon d’impact 1,25 case')
+  })
+
   test('chaque compétence est précédée de son icône, la même que dans le raid, et décrite au survol', () => {
     const wrapper = show({ hero: 'sword' })
     for (const id of HERO_IDS) {

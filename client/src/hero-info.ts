@@ -33,7 +33,7 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
   archer: {
     name: 'Archer',
     role: 'Rapide et fragile',
-    attack: 'Tire de loin (4 cases) sur la barricade la plus proche.',
+    attack: 'Tire sur le gardien en vue le plus proche, ou sur une barricade.',
     skills: [
       { name: 'Roulade', icon: 'roll', description: 'Bond de 2 cases, invulnérable 0,5 s.' },
       { name: 'Salve', icon: 'volley', description: 'Charge 0,5 s une flèche, un genou à terre, puis 1 dégât à toutes les barricades à 5 cases.' },
@@ -44,7 +44,7 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
   mage: {
     name: 'Mage',
     role: 'Polyvalent, dégâts de zone',
-    attack: 'Lance un éclat (3 cases) qui touche aussi les barricades voisines.',
+    attack: 'Lance un éclat qui touche aussi autour de la cible.',
     skills: [
       { name: 'Boule de feu', icon: 'flame', description: '3 dégâts en zone sur la barricade la plus proche.' },
       { name: 'Flash', icon: 'bolt', description: 'Se téléporte jusqu’à 4 cases devant lui en traversant les gardiens.' },
@@ -88,8 +88,8 @@ export const skillSeconds = (cooldown: number): string => String(Math.round((coo
 const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
 
 // Vitesse en cases par seconde.
-export function speedInTiles(hero: HeroId): string {
-  return oneDecimal((HEROES[hero].speed * TICK_RATE) / UNIT)
+export function speedInTiles(speed: number): string {
+  return oneDecimal((speed * TICK_RATE) / UNIT)
 }
 
 // Recharge d'une compétence en secondes.

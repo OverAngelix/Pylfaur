@@ -14,6 +14,7 @@ import { createCamera, fitFollowCamera, followHero } from '../scene/camera.ts'
 import { RaidEffects, motionReduced } from '../scene/effects.ts'
 import { modelSet } from '../scene/game-models.ts'
 import { heroModel, loadHero } from '../scene/hero-models.ts'
+import { AttackMarker } from '../scene/attack-marker.ts'
 import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
@@ -74,6 +75,7 @@ export class RaidGame {
   private readonly fps: FpsCounter
   private readonly audio: RaidAudio
   private readonly effects: RaidEffects
+  private readonly attackMarker: AttackMarker
   private readonly silhouettes = new Silhouettes()
   // Arrêt sur image restant à l'impact, et interpolation gardée pendant ce temps.
   private freezeMs = 0
@@ -104,6 +106,7 @@ export class RaidGame {
 
     const hero = options.hero ?? DEFAULT_HERO
     this.refs = buildRoomScene(options.room, hero, modelSet(), heroModel(hero))
+    this.attackMarker = new AttackMarker(this.refs.scene)
     // Héros pas encore chargé : le cylindre joue en attendant, remplacé dès que le modèle arrive.
     if (!this.refs.heroView) {
       void loadHero(hero).then((model) => {
@@ -164,6 +167,7 @@ export class RaidGame {
     this.fps.dispose()
     this.effects.dispose()
     this.silhouettes.dispose()
+    this.attackMarker.dispose()
     this.fog.remove()
     disposeRoomScene(this.refs)
     this.renderer.dispose()
@@ -307,6 +311,7 @@ export class RaidGame {
 
     this.alpha = alpha
     updateRoomScene(this.refs, this.session.state, this.session.prevHero, alpha, seconds)
+    this.attackMarker.update(this.options.room, this.session.state)
     this.hud.update(this.session.state)
     this.skills.update(this.session.state)
     this.fps.frame(now, this.clock.slowFrames)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { HERO_IDS, HEROES, MAX_HERO_LEVEL, TALENTS, applyBuild, skillOptions } from '@pylfaur/sim'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { HERO_IDS, HEROES, MAX_HERO_LEVEL, TALENTS, UNIT, applyBuild, skillOptions } from '@pylfaur/sim'
 import type { HeroId, SlotIndex } from '@pylfaur/sim'
 import type { HeroState } from '../profile-api.ts'
 import { HERO_INFO, skillInfo, skillSeconds, speedInTiles } from '../hero-info.ts'
@@ -12,6 +12,17 @@ import type { IconName } from '../ui/icons.ts'
 // `hero` : héros actuellement choisi. Choisir un autre l'enregistre tout de suite (le parent s'en charge).
 const props = defineProps<{ hero: HeroId; progress: Record<HeroId, HeroState>; busy?: boolean; error?: string }>()
 const emit = defineEmits<{ select: [hero: HeroId]; talents: [hero: HeroId]; equip: [hero: HeroId, slots: [number, number, number]]; back: [] }>()
+
+const effectiveHeroes = computed(() => ({
+  sword: applyBuild(HEROES.sword, props.progress.sword.build),
+  archer: applyBuild(HEROES.archer, props.progress.archer.build),
+  mage: applyBuild(HEROES.mage, props.progress.mage.build),
+}))
+const rangeFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 })
+function cells(distance: number): string {
+  const count = distance / UNIT
+  return rangeFormat.format(count) + (count < 2 ? ' case' : ' cases')
+}
 
 const touch = isTouchPrimary()
 const SLOT_LIST: readonly SlotIndex[] = [0, 1, 2]
@@ -108,8 +119,10 @@ const free = (p: HeroState): number => p.points.total - p.points.spent
               <span class="hero-role">{{ HERO_INFO[id].role }}</span>
             </span>
             <span class="hero-stats">
-              <span class="chip chip-hp"><Icon name="heart" />{{ applyBuild(HEROES[id], progress[id].build).maxHp }} PV</span>
-              <span class="chip chip-speed"><Icon name="bolt" />{{ speedInTiles(id) }} cases/s</span>
+              <span class="chip chip-hp"><Icon name="heart" />{{ effectiveHeroes[id].maxHp }} PV</span>
+              <span class="chip chip-speed"><Icon name="bolt" />{{ speedInTiles(effectiveHeroes[id].speed) }} cases/s</span>
+              <span v-if="id !== 'sword'" class="chip chip-range"><Icon name="fit" />Portée {{ cells(effectiveHeroes[id].attack.range) }}</span>
+              <span v-if="effectiveHeroes[id].attack.splash" class="chip chip-range chip-impact"><Icon name="sparkle" />Rayon d’impact {{ cells(effectiveHeroes[id].attack.splash) }}</span>
             </span>
             <span class="hero-xp" :data-blocked="progress[id].blocked" data-test="xp">
               <span class="hero-level" data-test="level">Niveau {{ progress[id].level }}</span>
@@ -130,7 +143,10 @@ const free = (p: HeroState): number => p.points.total - p.points.spent
 
         <div class="hero-body">
           <p v-if="held(progress[id])" class="hero-xp-note" data-test="held">Niveau maximal du château ({{ progress[id].cap }}) : améliore-le à l’Atelier pour monter.</p>
-          <p class="hero-attack"><Icon name="swords" />{{ HERO_INFO[id].attack }}</p>
+          <p class="hero-attack">
+            <Icon name="swords" />
+            <span>{{ HERO_INFO[id].attack }}</span>
+          </p>
           <p class="hero-triangle">Fort contre : {{ HERO_INFO[HERO_INFO[id].strongAgainst].name }}</p>
         </div>
 

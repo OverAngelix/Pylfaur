@@ -82,3 +82,23 @@ describe('linkPath', () => {
     expect(linkPath(a, b, -0.14)).toBe('M0 0Q50 -14 100 0')
   })
 })
+
+test('les nœuds d’impact du mage sont à distance des liens existants', () => {
+  const { points } = talentLayout('mage')
+  for (const id of ['impactWide', 'impactWave']) {
+    const point = points.get(id)!
+    for (const link of talentLinks('mage')) {
+      if (link.a === id || link.b === id) continue
+      const [, , cx, cy] = link.d.match(/-?[\d.]+/g)!.map(Number)
+      const a = points.get(link.a)!
+      const b = points.get(link.b)!
+      for (let i = 0; i <= 32; i++) {
+        const t = i / 32
+        const u = 1 - t
+        const x = u * u * a.x + 2 * t * u * cx! + t * t * b.x
+        const y = u * u * a.y + 2 * t * u * cy! + t * t * b.y
+        expect(Math.hypot(point.x - x, point.y - y), `${id} / ${link.a}–${link.b}`).toBeGreaterThan(30)
+      }
+    }
+  }
+})
