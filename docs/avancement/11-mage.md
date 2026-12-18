@@ -3,7 +3,7 @@
 Catalogue : Boule de feu · Nova de givre · Chaîne d'éclair ; **Flash** (ex-Éclair) · Faille · Emprise ; Barrière · Sanctuaire · Brise-temps.
 Même méthode que l'archer et l'épéiste ([09-archer.md](09-archer.md), [10-epeiste.md](10-epeiste.md)).
 
-> Travail fait pendant que l'utilisateur dormait, avec son accord. Aucune validation intermédiaire : tout est à relire. Rien n'est poussé.
+> Travail fait pendant que l'utilisateur dormait, avec son accord. L’utilisateur a ensuite confirmé sa validation.
 
 ## Les six compétences
 
@@ -65,8 +65,8 @@ Même banc que l'épéiste (robots qui jouent les compétences équipées, trois
 - Le build « Contrôle » plafonne à 0 % : le robot n'utilise l'Emprise et le Sanctuaire que dans des cas étroits ; ça dit surtout que **le robot joue mal le contrôle**, pas que le contrôle est faible.
 - Rien n'a été retouché ; c'est à régler à la main à l'étape 7. Bornes verrouillées dans `tests/sim/class-balance.test.ts`.
 
-## À valider par l'utilisateur
+## Points de validation de la classe
 
-- [ ] Les six compétences à la main (surtout l'Emprise et la Faille, les plus neuves)
-- [ ] Les six gestes et leurs durées
-- [ ] Le Flash : le nom, et « frôle » à la place de « traverse »
+- Les six compétences à la main (surtout l'Emprise et la Faille, les plus neuves)
+- Les six gestes et leurs durées
+- Le Flash : le nom, et « frôle » à la place de « traverse »

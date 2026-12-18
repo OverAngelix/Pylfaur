@@ -3,7 +3,7 @@
 Catalogue : Tourbillon · Séisme · Frappe fatale ; Garde · Second souffle · Soif de sang ; Charge · Fureur · Éveil des sentinelles.
 Même méthode que l'archer ([09-archer.md](09-archer.md)) : le moteur d'arbre, les statuts et les zones existaient déjà.
 
-> Travail fait pendant que l'utilisateur dormait, avec son accord (« je te laisse prévoir le reste pour Épée et magie, les animations, et tu me feras un gros rapport »). Aucune validation intermédiaire : tout est à relire. Rien n'est poussé.
+> Travail fait pendant que l'utilisateur dormait, avec son accord (« je te laisse prévoir le reste pour Épée et magie, les animations, et tu me feras un gros rapport »). L’utilisateur a ensuite confirmé sa validation.
 
 ## Les six compétences
 
@@ -63,8 +63,8 @@ Les robots d'équilibrage jouent maintenant les 12 nouvelles compétences d'apr�
 
 **À retenir** : l'épéiste franchit le palier des châteaux durs vers le niveau 25 de héros, l'archer vers le 50. Le build « Classique » (aucune nouvelle compétence) fait le même score que les deux autres : l'écart vient du kit de base et des bonus généraux, face à des gardiens immobiles que les robots n'esquivent pas, pas des nouvelles compétences. Rien n'a été retouché ; c'est à régler à la main à l'étape 7. Bornes verrouillées dans `tests/sim/class-balance.test.ts`.
 
-## À valider par l'utilisateur
+## Points de validation de la classe
 
-- [ ] Les six compétences à la main (règles, valeurs, sensations)
-- [ ] Les six gestes et leurs durées
-- [ ] Le choix de laisser trois nœuds scellés
+- Les six compétences à la main (règles, valeurs, sensations)
+- Les six gestes et leurs durées
+- Le choix de laisser trois nœuds scellés

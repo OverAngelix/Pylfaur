@@ -22,8 +22,8 @@ Chantier ajouté à la demande de l'utilisateur, hors feuille de route du GDD. P
 | 2 | Expérience : ennemis tués comptés par la simulation, expérience donnée par le serveur, niveau avec plafond selon le château, trois barres sur « Mon héros », expérience dans le verdict | Terminé (validé) |
 | 3 | Arbre de talents (écran en sphérier) avec bonus et améliorations des 3 compétences de base, points, achat, remise à zéro payante | En cours (3a et 3b faites, 3c finitions) |
 | 4 | Archer : moteur d'arbre commun puis 6 compétences (données, son, effet, icône, animation) et leurs nœuds, voir [09-archer.md](09-archer.md) | Terminé (4a à 4e validées, 4f faite, à valider) |
-| 5 | Épéiste, comme l'étape 4, voir [10-epeiste.md](10-epeiste.md) | Faite en l'absence de l'utilisateur, à valider |
-| 6 | Mage, comme l'étape 4, voir [11-mage.md](11-mage.md) | Faite en l'absence de l'utilisateur, à valider |
+| 5 | Épéiste, comme l'étape 4, voir [10-epeiste.md](10-epeiste.md) | Terminée et validée |
+| 6 | Mage, comme l'étape 4, voir [11-mage.md](11-mage.md) | Terminée et validée |
 | 7 | Équilibrage global (`npm run balance` avec des builds typiques au niveau 5 × niveau du château) et tutoriel | À faire |
 
 ## Étape 1 · Socle
