@@ -11,7 +11,8 @@ import type { RaidInput, RaidState, RaidStatus, Room } from './types.ts'
 
 // Version 3 : le build du héros (compétences choisies, talents) est annoncé s'il n'est pas celui de base. La version 2 annonce le héros et
 // peut porter une compétence par entrée ; la version 1 (héros par défaut, sans compétence) reste lue. Les deux jouent le build de base.
-export const REPLAY_VERSION = 3
+// Version 4 : le Flash de base traverse les gardiens.
+export const REPLAY_VERSION = 4
 
 // Une entrée s'applique à partir de son tick, jusqu'au changement suivant.
 // Au tick 0, sans changement enregistré, le héros est au repos. `skill` n'est écrit que s'il n'est pas nul.
@@ -24,7 +25,7 @@ export interface Replay {
   seed: number
   // Obligatoire à partir de la version 2 ; absent en version 1 (héros par défaut).
   hero?: HeroId
-  // Version 3 seulement ; absent = build de base.
+  // Depuis la version 3 ; absent = build de base.
   build?: HeroBuild
   inputs: InputChange[]
 }
@@ -49,10 +50,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 // Le serveur reçoit des replays venus d'un client : on ne suppose rien, pas même la forme.
 export function assertValidReplay(value: unknown): asserts value is Replay {
   if (!isRecord(value)) return fail('replay absent ou invalide')
-  if (value.version !== 1 && value.version !== 2 && value.version !== REPLAY_VERSION) fail(`version ${String(value.version)} non gérée`)
+  if (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== REPLAY_VERSION) fail(`version ${String(value.version)} non gérée`)
   if (value.version !== 1 && !isHeroId(value.hero)) fail(`héros ${String(value.hero)} inconnu`)
   if (value.build !== undefined) {
-    if (value.version !== REPLAY_VERSION) fail('build annoncé dans une version qui ne le connaît pas')
+    if (value.version === 1 || value.version === 2) fail('build annoncé dans une version qui ne le connaît pas')
     const check = checkBuildShape(value.hero as HeroId, value.build)
     if (!check.ok) fail(check.error)
   }
@@ -92,6 +93,7 @@ export interface ReplayPlayer {
 export function createReplayPlayer(room: Room, replay: Replay): ReplayPlayer {
   assertValidReplay(replay)
   const state = createRaid(room, replay.seed, replay.hero ?? DEFAULT_HERO, replay.build ?? DEFAULT_BUILD)
+  if (replay.version < 4) state.legacyFlash = true
   let next = 0
   let current: RaidInput = IDLE_INPUT
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  GUARDIANS, HEROES, HERO_SKILLS, REPLAY_VERSION, TALENTS, TALENT_ROOTS, TICK_RATE, UNIT, applyBuild, createInputRecorder, createRaid, hashState, isSealed, parseRoom,
+  GUARDIANS, HEROES, HERO_SKILLS, REPLAY_VERSION, TALENTS, TALENT_ROOTS, TICK_RATE, UNIT, applyBuild, createInputRecorder, createRaid, createReplayPlayer, hashState, isSealed, parseRoom,
   pathTo, rootGuardian, runRaid, skillOptions, step, stunGuardian, talentNeighbors, talentNode, validateBuild,
 } from '@pylfaur/sim'
 import type { HeroBuild, RaidInput, RaidState } from '@pylfaur/sim'
@@ -288,6 +288,40 @@ describe('Boule de feu et Flash enrichis', () => {
     expect(raid.state.guardians[0]!.hp).toBe(0)
     runTicks(raid.room, raid.state, IDLE, 2)
     expect(lost(raid.state, 1)).toBeGreaterThan(0)
+  })
+
+  test('le Flash de base traverse un gardien-bouclier sans le blesser', () => {
+    const raid = newRaid(['#########', '#S.4...T#', '#########'], 1, 'mage')
+    stunGuardian(raid.state.guardians[0]!, 100)
+    raid.state.hero.faceX = 127
+    raid.state.hero.faceY = 0
+    runTicks(raid.room, raid.state, skill(2), 1)
+    expect(raid.state.hero.x).toBe(tiles(5))
+    expect(lost(raid.state, 0)).toBe(0)
+  })
+
+  test('le Flash s’arrête sur la dernière position libre si un gardien occupe l’arrivée', () => {
+    const raid = newRaid(['#########', '#S...4.T#', '#########'], 1, 'mage')
+    stunGuardian(raid.state.guardians[0]!, 100)
+    raid.state.hero.faceX = 127
+    raid.state.hero.faceY = 0
+    runTicks(raid.room, raid.state, skill(2), 1)
+    expect(raid.state.hero.x).toBe(tiles(4))
+  })
+
+  test('les replays v3 avec talents gardent le Flash arrêté par un bouclier', () => {
+    const { room } = newRaid(['#########', '#S.4...T#', '#########'], 1, 'mage')
+    const replay = {
+      version: 3, seed: 1, hero: 'mage' as const, build: made(['blink.nC']),
+      inputs: [{ tick: 0, mx: 127, my: 0, attack: false, skill: 2 }],
+    }
+    const legacy = createReplayPlayer(room, replay)
+    const current = createReplayPlayer(room, { ...replay, version: REPLAY_VERSION })
+    legacy.step()
+    current.step()
+    expect(legacy.state.hero.x).toBeLessThan(tiles(3))
+    expect(current.state.hero.x).toBeGreaterThan(tiles(3))
+    expect(lost(current.state, 0)).toBeGreaterThan(0)
   })
 
   test('le Flash traverse les murs avec « Passe-muraille »', () => {

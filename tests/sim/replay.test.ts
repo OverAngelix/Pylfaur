@@ -132,8 +132,8 @@ describe('replay version 2 : héros et compétence', () => {
     }
   })
 
-  test('la version courante est 3', () => {
-    expect(REPLAY_VERSION).toBe(3)
+  test('la version courante est 4', () => {
+    expect(REPLAY_VERSION).toBe(4)
   })
 
   test.each([[0], [1], [2], [3]])('compétence %i acceptée', (skill) => {

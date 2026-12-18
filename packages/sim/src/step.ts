@@ -4,7 +4,7 @@ import { DEFAULT_BUILD, applyBuild } from './talents.ts'
 import type { HeroBuild } from './talents.ts'
 import type { HeroDef, HeroId, SkillDef, SkillEffect } from './content.ts'
 import { isqrt, UNIT } from './fixed.ts'
-import { boxBlocked, ejectFromGates, hasSight, isSolid, isTrapActive, isWall, moveBody, overlapsTile } from './collision.ts'
+import { boxBlocked, boxesOverlap, ejectFromGates, hasSight, isSolid, isTrapActive, isWall, moveBody, overlapsTile } from './collision.ts'
 import {
   anyGuardianAround, blockedBySolidGuardian, createGuardians, damageGuardian, damageGuardiansAround, hurtHero, nearestGuardian, updateGuardians,
 } from './guardians.ts'
@@ -294,6 +294,10 @@ function performAttack(room: Room, state: RaidState, def: HeroDef): void {
   hero.shotToY = c.y
 }
 
+function flashLandingBlocked(state: RaidState, x: number, y: number): boolean {
+  return state.guardians.some((g) => g.hp > 0 && boxesOverlap(x, y, state.def.half, g.x, g.y, GUARDIANS[g.kind].half))
+}
+
 // Déplacement le long de la direction du regard, par pas de 500 unités (jamais plus d'une demi-case : pas de saut par-dessus un mur).
 function blink(room: Room, state: RaidState, distance: number): boolean {
   const hero = state.hero
@@ -302,14 +306,27 @@ function blink(room: Room, state: RaidState, distance: number): boolean {
   const stepY = Math.trunc((hero.faceY * 500) / len)
   const startX = hero.x
   const startY = hero.y
+  let freeX = startX
+  let freeY = startY
   for (let moved = 0; moved < distance; moved += 500) {
     const x = hero.x
     const y = hero.y
-    moveAxis(room, state, 'x', stepX)
-    moveAxis(room, state, 'y', stepY)
+    if (state.legacyFlash) {
+      moveAxis(room, state, 'x', stepX)
+      moveAxis(room, state, 'y', stepY)
+    } else {
+      moveBody(room, state, hero, state.def.half, 'x', stepX)
+      moveBody(room, state, hero, state.def.half, 'y', stepY)
+    }
     if (hero.x === x && hero.y === y) break
+    if (state.legacyFlash || !flashLandingBlocked(state, hero.x, hero.y)) {
+      freeX = hero.x
+      freeY = hero.y
+    }
   }
-  return hero.x !== startX || hero.y !== startY
+  hero.x = freeX
+  hero.y = freeY
+  return freeX !== startX || freeY !== startY
 }
 
 // Flash à travers les murs : on s'arrête sur la dernière case libre de la ligne, murs ou pas.
@@ -320,7 +337,8 @@ function blinkThroughWalls(room: Room, state: RaidState, distance: number): bool
   for (let moved = 500; moved <= distance; moved += 500) {
     const x = hero.x + Math.trunc((hero.faceX * moved) / len)
     const y = hero.y + Math.trunc((hero.faceY * moved) / len)
-    if (!boxBlocked(room, state, x, y, state.def.half)) best = { x, y }
+    const half = state.def.half
+    if (!boxBlocked(room, state, x, y, half) && (state.legacyFlash || !flashLandingBlocked(state, x, y))) best = { x, y }
   }
   if (!best) return false
   hero.x = best.x
@@ -552,7 +570,7 @@ function applySkill(room: Room, state: RaidState, skill: SkillDef): { x: number;
       const from = { x: hero.x, y: hero.y }
       const moved = skillExtra(skill, 'blinkWalls') > 0 ? blinkThroughWalls(room, state, effect.distance) : blink(room, state, effect.distance)
       if (!moved) return null
-      // Les gardiens que le Flash frôle (à une case du trajet) prennent un dégât.
+      // Trace électrique touche les gardiens traversés et ceux à proximité du trajet.
       if (skillExtra(skill, 'blinkDamage') > 0) {
         for (const g of state.guardians) {
           if (g.hp > 0 && g.dominateTicks === 0 && segmentDistanceSquared(g.x, g.y, from.x, from.y, hero.x, hero.y) <= 1100 * 1100) damageGuardian(state, g, 1, skill.damagePercent)

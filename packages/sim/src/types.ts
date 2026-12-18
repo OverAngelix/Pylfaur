@@ -228,6 +228,8 @@ export interface Projectile {
 }
 
 export interface RaidState {
+  // Replays v1 à v3 : Flash suivait les collisions de marche.
+  legacyFlash?: boolean
   report?: { damaged: boolean; cast: boolean; traps: Set<string> }
   // Classe jouée ; ses valeurs viennent de HEROES. Absent de l'empreinte : le replay l'annonce.
   heroId: HeroId

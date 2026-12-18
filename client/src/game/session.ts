@@ -31,7 +31,7 @@ export class RaidSession {
   }
 
   replay(): Replay {
-    // Le build n'est annoncé que s'il n'est pas celui de base : un raid de base garde un replay identique à celui d'avant.
+    // Le build n'est annoncé que s'il n'est pas celui de base : un raid de base se rejoue avec les compétences et talents par défaut.
     return {
       version: REPLAY_VERSION,
       hero: this.hero,

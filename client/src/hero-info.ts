@@ -47,7 +47,7 @@ export const HERO_INFO: Record<HeroId, HeroInfo> = {
     attack: 'Lance un éclat (3 cases) qui touche aussi les barricades voisines.',
     skills: [
       { name: 'Boule de feu', icon: 'flame', description: '3 dégâts en zone sur la barricade la plus proche.' },
-      { name: 'Flash', icon: 'bolt', description: 'Se téléporte de 4 cases devant lui.' },
+      { name: 'Flash', icon: 'bolt', description: 'Se téléporte jusqu’à 4 cases devant lui en traversant les gardiens.' },
       { name: 'Barrière', icon: 'barrier', description: 'Absorbe 30 dégâts pendant 5 s.' },
     ],
     strongAgainst: 'archer',
