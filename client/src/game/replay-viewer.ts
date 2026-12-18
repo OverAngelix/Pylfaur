@@ -10,6 +10,7 @@ import { RaidEffects, motionReduced } from '../scene/effects.ts'
 import { modelSet } from '../scene/game-models.ts'
 import { heroModel, loadHero } from '../scene/hero-models.ts'
 import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import { Silhouettes } from '../scene/silhouette.ts'
 import { getSettings } from '../settings.ts'
 import { Hud } from '../ui/hud.ts'
 import { ReplayControls } from '../ui/replay-controls.ts'
@@ -49,6 +50,7 @@ export class ReplayViewer {
   private readonly playback: ReplayPlayback
   private readonly audio: RaidAudio
   private readonly effects: RaidEffects
+  private readonly silhouettes = new Silhouettes()
   private drawnTick = 0
   private overview = false
   private frameId = 0
@@ -65,7 +67,7 @@ export class ReplayViewer {
     // Sans vibration : on regarde, on ne joue pas.
     this.audio = new RaidAudio({ sounds: options.sounds ?? getSoundPlayer(), settings: getSettings() })
     // Lève une erreur si WebGL est indisponible : l'écran appelant l'affiche.
-    this.renderer = new WebGLRenderer({ antialias: true })
+    this.renderer = new WebGLRenderer({ antialias: true, stencil: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     stage.append(this.renderer.domElement)
 
@@ -110,6 +112,7 @@ export class ReplayViewer {
     this.controls.dispose()
     this.hud.dispose()
     this.effects.dispose()
+    this.silhouettes.dispose()
     this.fog.remove()
     disposeRoomScene(this.refs)
     this.renderer.dispose()
@@ -151,7 +154,10 @@ export class ReplayViewer {
     if (!this.overview) followHero(this.camera, this.cameraOffset, this.refs.hero.position.x, this.refs.hero.position.z)
     // En pause, les effets se figent aussi ; à la fin du raid, ils vont jusqu'au bout.
     this.effects.update(playing || finished ? delta * speed : 0, this.camera)
-    this.effects.shaken(this.camera, () => this.renderer.render(this.refs.scene, this.camera))
+    this.effects.shaken(this.camera, () => {
+      this.renderer.render(this.refs.scene, this.camera)
+      this.silhouettes.render(this.renderer, this.refs.scene, this.camera)
+    })
   }
 
   private reported = false

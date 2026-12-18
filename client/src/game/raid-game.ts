@@ -18,6 +18,7 @@ import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomScene } fr
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
 import { Hud, settlementText } from '../ui/hud.ts'
+import { Silhouettes } from '../scene/silhouette.ts'
 import { controlsHint } from '../ui/controls-hint.ts'
 import { SkillBar } from '../ui/skill-bar.ts'
 import { FixedStepClock } from './loop.ts'
@@ -68,6 +69,7 @@ export class RaidGame {
   private readonly fps: FpsCounter
   private readonly audio: RaidAudio
   private readonly effects: RaidEffects
+  private readonly silhouettes = new Silhouettes()
   // Arrêt sur image restant à l'impact, et interpolation gardée pendant ce temps.
   private freezeMs = 0
   private alpha = 1
@@ -89,7 +91,7 @@ export class RaidGame {
     private readonly options: RaidGameOptions,
   ) {
     // Lève une erreur si WebGL est indisponible : l'écran appelant l'affiche.
-    this.renderer = new WebGLRenderer({ antialias: true })
+    this.renderer = new WebGLRenderer({ antialias: true, stencil: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     container.append(this.renderer.domElement)
 
@@ -152,6 +154,7 @@ export class RaidGame {
     this.hud.dispose()
     this.fps.dispose()
     this.effects.dispose()
+    this.silhouettes.dispose()
     this.fog.remove()
     disposeRoomScene(this.refs)
     this.renderer.dispose()
@@ -294,7 +297,10 @@ export class RaidGame {
     this.fps.frame(now, this.clock.slowFrames)
     followHero(this.camera, this.cameraOffset, this.refs.hero.position.x, this.refs.hero.position.z)
     this.effects.update(delta, this.camera)
-    this.effects.shaken(this.camera, () => this.renderer.render(this.refs.scene, this.camera))
+    this.effects.shaken(this.camera, () => {
+      this.renderer.render(this.refs.scene, this.camera)
+      this.silhouettes.render(this.renderer, this.refs.scene, this.camera)
+    })
     this.countLoot(delta)
 
     if (this.session.finished && !this.verdictShown) {

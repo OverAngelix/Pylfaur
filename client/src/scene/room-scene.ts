@@ -17,6 +17,7 @@ import type { ModelRoom } from './room-models.ts'
 import { TRAP_STYLE } from './trap-style.ts'
 import { createProjectile, disposeProjectile, styleProjectile } from './projectiles.ts'
 import type { Projectile, ProjectileShape } from './projectiles.ts'
+import { GUARDIAN_LAYER, GUARDIAN_NEAR, HERO_LAYER, setLayer } from './silhouette.ts'
 import { poseTrap } from './trap-views.ts'
 import type { TrapLook } from './trap-views.ts'
 
@@ -103,6 +104,8 @@ export function trapColor(trap: Trap, tick: number): number {
 
 export interface GuardianView {
   kind: GuardianKind
+  // Montré en silhouette à travers les murs (il est près du héros).
+  xray?: boolean
   // Forme simple ; cachée quand le gardien a son modèle animé (`figure`).
   body: Mesh<BufferGeometry, MeshLambertMaterial>
   figure: GuardianFigure | null
@@ -320,6 +323,8 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
     refs.heroBody.material.color.setHex(color)
   }
   refs.heroView?.update(state, prev, seconds, alpha)
+  // Le héros (et son modèle, qui peut arriver en cours de partie) est dessiné en silhouette quand un mur le cache.
+  setLayer(refs.hero, HERO_LAYER, true)
 
   // Barrière d'énergie : un anneau autour du héros tant qu'elle tient.
   refs.barrier.visible = hero.barrier > 0
@@ -501,6 +506,12 @@ function updateGuardians(refs: SceneRefs, state: RaidState, alpha: number, secon
       view.figure.update(g, state.tick, alpha, state.hero, seconds, everyone || near)
     }
     if (!view) return
+    // Seul un gardien vivant et près du héros est montré à travers les murs : les autres restent à découvrir.
+    const showThrough = g.hp > 0 && Math.hypot(g.x - state.hero.x, g.y - state.hero.y) <= GUARDIAN_NEAR * UNIT
+    if (view.xray !== showThrough) {
+      setLayer(view.figure ? view.figure.anchor : view.body, GUARDIAN_LAYER, showThrough)
+      view.xray = showThrough
+    }
     const def = GUARDIANS[g.kind]
     const style = GUARDIAN_STYLE[g.kind]
     const alive = g.hp > 0
