@@ -13,7 +13,7 @@ Chantier transverse. Première revue de l'interface faite **pour l'ordinateur** 
 
 Priorité 1 (casse l'expérience) :
 
-- [ ] **Les murs cachent le héros et les gardiens** en raid, surtout dans un couloir (rendre le mur de devant transparent ou baissé, ou afficher la silhouette à travers).
+- [x] **Les murs cachaient le héros et les gardiens** en raid, surtout dans un couloir (rendre le mur de devant transparent ou baissé, ou afficher la silhouette à travers).
 - [x] **Quitter un raid coûtait 10 trophées sans prévenir** : « Retour à la liste » sort en un clic, la pénalité tombe plus tard (« Raid abandonné −10 » dans le journal). Demander confirmation.
 - [x] **Menu : la barre du joueur recouvrait le titre** en 1280×720 et 1440×780 (fenêtre de portable avec la barre du navigateur) ; en 720 de haut, l'état du château est coupé.
 - [x] **« Mon héros » cassait en hauteur** : « Arbre de talents » et « Changer » hors écran même en 1440×900, titre par-dessus les portraits en défilant, noms coupés (« Tourbillo-n »), compétences listées deux fois. Refait en écran de sélection de héros sans défilement (voir plus bas).
@@ -43,8 +43,12 @@ Finitions :
 |---|---|---|
 | A | Écran héros, FPS, textes pour ordinateur, menu et éditeur en petite hauteur | Fait (à essayer en jeu) |
 | B | Confirmation d'abandon, commandes en raid, Échap et raccourcis ; l'écran de fin est gardé à part | Fait (à essayer en jeu), écran de fin à faire |
-| C | Murs qui masquent l'action | À faire (à essayer visuellement) |
+| C | Murs qui masquent l'action | Fait (à essayer en jeu) |
 | D | Liste des châteaux avec difficulté | À faire |
+
+## Lot C · ce qui a été fait
+
+- **Murs percés autour du héros** (`scene/see-through.ts`, `scene/room-models.ts`, `scene/room-scene.ts`) : les murs qui se trouvent entre la caméra et le héros s'effacent dans un cylindre de 1,2 case autour de sa ligne de vue, avec un bord qui se dissout. Le héros et les gardiens qui le combattent restent visibles dans un couloir. Le trou est calculé dans le shader des murs seulement (copie du matériau, le sol, les pièges et les gardiens ne sont pas touchés) et ne montre que ce qui est près du héros : le reste du château derrière les murs reste caché, il se découvre toujours en avançant. Le trou est coupé dans la vue d'ensemble du replay du défenseur.
 
 ## Lot B · ce qui a été fait
 
