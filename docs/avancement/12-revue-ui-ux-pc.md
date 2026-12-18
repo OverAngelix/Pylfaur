@@ -25,7 +25,7 @@ Priorité 2 :
 - [x] **Le clavier manquait hors raid** (Échap et Ctrl/Cmd+Z / Y faits ; les raccourcis d'outils de l'éditeur restent à décider) : Échap ne fait pas « retour », l'éditeur n'a ni Ctrl/Cmd+Z ni raccourcis d'outils.
 - [x] **Textes tactiles sur ordinateur** : « Touche une salle », « un doigt peint », « pince », vibrations du téléphone.
 - [x] **Le compteur FPS était affiché par défaut** (« min 3 · retard ×1 » ressemble à du débogage) : désactivé par défaut.
-- [ ] **L'écran de défaite n'aide pas à progresser** : pas de cause de la mort, pas de « Revoir » ; « Le serveur a rejoué le raid : résultat identique » est technique (à n'afficher qu'en cas d'écart).
+- [x] **L'écran de défaite n'aidait pas à progresser** : pas de cause de la mort, pas de « Revoir » ; « Le serveur a rejoué le raid : résultat identique » était technique.
 - [ ] **Liste des châteaux** : une colonne étroite même en 1920, « 224 pts » ne parle pas à un débutant. Grille sur 2 ou 3 colonnes avec un niveau de difficulté.
 
 Finitions :
@@ -42,13 +42,14 @@ Finitions :
 | Lot | Contenu | Statut |
 |---|---|---|
 | A | Écran héros, FPS, textes pour ordinateur, menu et éditeur en petite hauteur | Fait (à essayer en jeu) |
-| B | Confirmation d'abandon, commandes en raid, Échap et raccourcis ; l'écran de fin est gardé à part | Fait (à essayer en jeu), écran de fin à faire |
+| B | Confirmation d'abandon, commandes en raid, Échap et raccourcis, écran de fin | Fait (à essayer en jeu) |
 | C | Murs qui masquent l'action | Fait (à essayer en jeu) |
 | D | Liste des châteaux avec difficulté | À faire |
 
 ## Lot C · ce qui a été fait
 
-- **Murs percés autour du héros** (`scene/see-through.ts`, `scene/room-models.ts`, `scene/room-scene.ts`) : les murs qui se trouvent entre la caméra et le héros s'effacent dans un cylindre de 1,2 case autour de sa ligne de vue, avec un bord qui se dissout. Le héros et les gardiens qui le combattent restent visibles dans un couloir. Le trou est calculé dans le shader des murs seulement (copie du matériau, le sol, les pièges et les gardiens ne sont pas touchés) et ne montre que ce qui est près du héros : le reste du château derrière les murs reste caché, il se découvre toujours en avançant. Le trou est coupé dans la vue d'ensemble du replay du défenseur.
+- **Les murs restent pleins** : un premier essai perçait les murs autour du héros ; il a été retiré (l'utilisateur veut voir les murs, `8dfd5d9`).
+- **Silhouettes à travers les murs** (`scene/silhouette.ts`, `scene/room-scene.ts`, `game/raid-game.ts`, `game/replay-viewer.ts`) : quand un mur cache le héros, sa silhouette claire est peinte par-dessus le mur ; les gardiens vivants à 3,5 cases ou moins de lui sont montrés de la même façon, en rouge. Les gardiens plus loin ne sont jamais montrés à travers les murs : le château se découvre toujours en avançant. Deux passes avec un tampon de pochoir (le rendu demande `stencil: true`), pour que les membres cachés derrière le torse du héros ne soient pas peints sur lui.
 
 ## Lot B · ce qui a été fait
 
@@ -56,6 +57,12 @@ Finitions :
 - **Échap** (`input/escape.ts`, `navigation.ts`, `App.vue`) : revient au menu depuis la liste, le journal, « Mon héros », les réglages, l'Atelier, les succès et l'administration ; de l'arbre vers « Mon héros » ; du replay vers le journal. Il ferme d'abord la fenêtre ouverte (choix de compétence, remise à zéro de l'arbre, avis, tutoriel). Dans l'éditeur : défait un déplacement de salle, puis quitte l'outil (retour à la main), puis revient au menu.
 - **Éditeur** (`screens/EditorScreen.vue`) : Ctrl/Cmd+Z annule, Ctrl/Cmd+Y ou Ctrl/Cmd+Maj+Z refait.
 - **Rappel des commandes** (`ui/controls-hint.ts`, `ui/hud.ts`) : avant le premier geste, le raid affiche déplacement, attaque et compétences avec les touches réglées par le joueur (rien sur la position du trésor). Au tactile, on garde la seule consigne.
+
+## Écran de fin · ce qui a été fait
+
+- **Cause de la défaite** (`game/death-cause.ts`) : l'écran dit ce qui a arrêté le héros (« Vaincu par un gardien : Soldat », « Tombé dans un piège : Pointes », « Le temps est écoulé… »), avec un conseil quand le héros est faible contre le gardien. La cause est estimée côté client d'après l'état de la simulation (elle ne retient pas l'auteur des dégâts) : c'est une indication, jamais utilisée pour le résultat.
+- **Texte du serveur** : « Le serveur a rejoué le raid : résultat identique » n'est plus affiché ; seul un écart ou une erreur de vérification apparaît.
+- **Suites** (`ui/hud.ts`, `App.vue`) : une fois le raid réglé par le serveur, « Revoir » ouvre le replay (retour à la liste ensuite) et, après un échec, « Retenter » lance un nouveau raid sur le même château (compté dans le quota ; s'il est refusé, la liste explique pourquoi). Pas de suites pour le test de son château, qui a déjà « Rejouer ».
 
 ## Lot A · ce qui a été fait
 
