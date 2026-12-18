@@ -20,6 +20,8 @@ import { FpsCounter } from '../ui/fps.ts'
 import { Hud, settlementText } from '../ui/hud.ts'
 import { Silhouettes } from '../scene/silhouette.ts'
 import { controlsHint } from '../ui/controls-hint.ts'
+import { hurtCause, verdictCause } from './death-cause.ts'
+import type { HurtCause } from './death-cause.ts'
 import { SkillBar } from '../ui/skill-bar.ts'
 import { FixedStepClock } from './loop.ts'
 import { raidEvents, snapshotRaid } from './raid-events.ts'
@@ -51,6 +53,9 @@ export interface RaidGameOptions {
   action?: RaidAction
   onExit: () => void
   onFinished?: (session: RaidSession) => void
+  // Raid réglé par le serveur : revoir ce raid, ou retenter le même château (proposé après un échec). Absents : pas de bouton.
+  onWatch?: () => void
+  onRetry?: () => void
 }
 
 // Le butin se compte sous les yeux du joueur, une fois le verdict apparu (voir le délai dans raid.css).
@@ -82,6 +87,8 @@ export class RaidGame {
   private started = false
   private verdictShown = false
   private paused = false
+  // D'où est venu le dernier coup reçu (estimé), pour dire à la fin ce qui a arrêté le héros.
+  private lastHurt: HurtCause | null = null
   private frameId = 0
   private last = performance.now()
   private disposed = false
@@ -126,6 +133,8 @@ export class RaidGame {
     this.hud.onReplay(() => this.startNewRaid())
     this.hud.onExit(() => options.onExit())
     this.hud.onAction(() => this.runAction())
+    this.hud.onWatch(() => options.onWatch?.())
+    this.hud.onRetry(() => options.onRetry?.())
     window.addEventListener('resize', this.resize)
     this.resize()
     this.startNewRaid()
@@ -176,6 +185,7 @@ export class RaidGame {
     this.session = new RaidSession(this.options.room, this.options.seed(), this.options.hero, this.options.build)
     this.started = false
     this.verdictShown = false
+    this.lastHurt = null
     this.freezeMs = 0
     this.alpha = 1
     this.counting = null
@@ -189,7 +199,7 @@ export class RaidGame {
   private onFinished(finished: RaidSession): void {
     const claimed = finished.claimedResult()
     if (!claimed || finished.state.status === 'running') return
-    this.hud.showVerdict(finished.state.status, finished.state)
+    this.hud.showVerdict(finished.state.status, finished.state, verdictCause(finished.state.status, finished.state.heroId, this.lastHurt))
     if (this.options.action && finished.state.status === 'won') this.hud.setAction(this.options.action.label)
     this.options.onFinished?.(finished)
     const verify = this.options.verify
@@ -200,7 +210,11 @@ export class RaidGame {
       .then((answer) => {
         if (this.session !== finished || this.disposed) return
         this.hud.setVerification({ kind: answer.match ? 'match' : 'mismatch' })
-        if (answer.settlement) this.showSettlement(answer.settlement)
+        if (answer.settlement) {
+          this.showSettlement(answer.settlement)
+          // Le serveur a gardé ce raid : on peut le revoir, et retenter le château si on a échoué.
+          this.hud.setFollowUps({ watch: !!this.options.onWatch, retry: !!this.options.onRetry && finished.state.status !== 'won' })
+        }
       })
       .catch((error: unknown) => {
         if (this.session !== finished || this.disposed) return
@@ -249,6 +263,7 @@ export class RaidGame {
     const before = snapshotRaid(this.session.state)
     this.session.tick(input)
     const events = raidEvents(before, this.session.state)
+    if (events.some((e) => e.kind === 'hurt')) this.lastHurt = hurtCause(this.session.state) ?? this.lastHurt
     this.audio.handle(events, this.session.state.hero)
     this.freezeMs = Math.max(this.freezeMs, this.effects.handle(events, this.session.state))
   }

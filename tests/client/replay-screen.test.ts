@@ -55,6 +55,11 @@ describe('ReplayScreen', () => {
     expect(wrapper.emitted('exit')).toHaveLength(1)
   })
 
+  test('venu de l’écran de fin d’un raid, le bouton dit « Retour à la liste »', () => {
+    const wrapper = mount(ReplayScreen, { props: { ...props, exitLabel: 'Retour à la liste' } })
+    expect(wrapper.get('.quit-button').text()).toBe('Retour à la liste')
+  })
+
   test('libère le lecteur au démontage', () => {
     const wrapper = mount(ReplayScreen, { props })
     wrapper.unmount()

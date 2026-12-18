@@ -21,12 +21,14 @@ const props = withDefaults(defineProps<{
   exitLabel: string
   // Ce que coûte de quitter avant la fin (raid sur le château d'un autre : le serveur compte une défaite). Absent : rien à perdre.
   abandonNote?: string
+  // Raid réglé par le serveur : le verdict propose de le revoir et de retenter le château.
+  followUps?: boolean
   replayable?: boolean
   action?: RaidAction
   verify?: (replay: Replay, claimed: RaidResult) => Promise<VerifyResponse>
   onFinished?: (session: RaidSession) => void
 }>(), { replayable: true })
-const emit = defineEmits<{ exit: [] }>()
+const emit = defineEmits<{ exit: []; watch: []; retry: [] }>()
 
 const container = ref<HTMLElement | null>(null)
 const error = ref<string | null>(null)
@@ -70,6 +72,8 @@ onMounted(() => {
       action: props.action,
       onExit: () => emit('exit'),
       onFinished: props.onFinished,
+      onWatch: props.followUps ? () => emit('watch') : undefined,
+      onRetry: props.followUps ? () => emit('retry') : undefined,
     })
   } catch {
     error.value = 'WebGL est indisponible sur cet appareil.'

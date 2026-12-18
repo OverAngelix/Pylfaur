@@ -3,6 +3,7 @@ import type { RaidState, RaidStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import type { Settlement } from '../api.ts'
 import { signed } from '../format.ts'
+import type { VerdictCause } from '../game/death-cause.ts'
 import type { HintRow } from './controls-hint.ts'
 import { iconSvg } from './icon-dom.ts'
 import type { IconName } from './icons.ts'
@@ -84,6 +85,9 @@ export class Hud {
   private readonly emblem = el('div', 'verdict-emblem')
   private readonly title = el('h1', 'verdict-title')
   private readonly stats = el('div', 'verdict-stats')
+  private readonly causeBox = labelled('p', 'verdict-cause', 'skull')
+  private readonly cause = this.causeBox.root
+  private readonly causeTip = el('p', 'verdict-cause-tip')
   private readonly verificationBox = labelled('p', 'verdict-verification', 'hourglass')
   private readonly verification = this.verificationBox.root
   private readonly settlementBox = labelled('p', 'verdict-settlement', 'coin')
@@ -91,6 +95,8 @@ export class Hud {
   private readonly actionButton = el('button', 'action-button btn btn-primary')
   private readonly actionResult = el('p', 'verdict-action-result')
   private readonly replayButton = el('button', 'replay-button btn btn-primary', 'Rejouer')
+  private readonly watchButton = el('button', 'watch-button btn', 'Revoir')
+  private readonly retryButton = el('button', 'retry-button btn btn-primary', 'Retenter')
   private readonly exitButton = el('button', 'exit-button btn btn-ghost')
   private readonly top = el('div', 'hud')
 
@@ -103,14 +109,20 @@ export class Hud {
     this.hp.append(heart, track)
     this.top.append(this.hp, this.time)
     this.replayButton.type = 'button'
+    this.watchButton.type = 'button'
+    this.retryButton.type = 'button'
+    this.watchButton.hidden = true
+    this.retryButton.hidden = true
+    this.cause.hidden = true
+    this.causeTip.hidden = true
     this.exitButton.type = 'button'
     this.exitButton.textContent = exitLabel
     this.actionButton.type = 'button'
     this.actionButton.hidden = true
     this.settlement.hidden = true
     const buttons = el('div', 'verdict-buttons')
-    buttons.append(this.replayButton, this.exitButton)
-    this.card.append(this.emblem, this.title, this.stats, this.verification, this.settlement, this.actionButton, this.actionResult, buttons)
+    buttons.append(this.retryButton, this.replayButton, this.watchButton, this.exitButton)
+    this.card.append(this.emblem, this.title, this.stats, this.cause, this.causeTip, this.verification, this.settlement, this.actionButton, this.actionResult, buttons)
     this.verdict.append(this.card)
     this.verdict.hidden = true
     this.hint.hidden = true
@@ -163,12 +175,19 @@ export class Hud {
     return chip
   }
 
-  showVerdict(status: Exclude<RaidStatus, 'running'>, state: RaidState): void {
+  showVerdict(status: Exclude<RaidStatus, 'running'>, state: RaidState, cause: VerdictCause | null = null): void {
     this.title.textContent = TITLES[status]
     for (const node of [this.card, this.title, this.emblem]) node.dataset.status = status
     this.emblem.replaceChildren(iconSvg(VERDICT_ICON[status]))
     const seconds = (state.tick / TICK_RATE).toFixed(1).replace('.', ',')
     this.stats.replaceChildren(this.stat('hourglass', `Durée : ${seconds} s`), this.stat('heart', `${state.hero.hp} / ${state.def.maxHp} PV`))
+    this.causeBox.icon.replaceChildren(iconSvg(status === 'timeout' ? 'hourglass' : 'skull'))
+    this.causeBox.text.textContent = cause?.text ?? ''
+    this.cause.hidden = !cause
+    this.causeTip.textContent = cause?.tip ?? ''
+    this.causeTip.hidden = !cause?.tip
+    this.watchButton.hidden = true
+    this.retryButton.hidden = true
     // Pas de message de vérification tant qu'on n'en a pas : celui d'un raid précédent ne doit pas rester.
     this.verificationBox.text.textContent = ''
     delete this.verification.dataset.kind
@@ -192,6 +211,20 @@ export class Hud {
   // Un raid lancé par le serveur ne se rejoue pas (sa graine est à usage unique) : il faut en lancer un nouveau.
   setReplayVisible(visible: boolean): void {
     this.replayButton.hidden = !visible
+  }
+
+  // Suites proposées une fois le raid réglé par le serveur : le revoir, ou retenter le même château (après un échec).
+  setFollowUps(options: { watch: boolean; retry: boolean }): void {
+    this.watchButton.hidden = !options.watch
+    this.retryButton.hidden = !options.retry
+  }
+
+  onWatch(callback: () => void): void {
+    this.watchButton.addEventListener('click', callback)
+  }
+
+  onRetry(callback: () => void): void {
+    this.retryButton.addEventListener('click', callback)
   }
 
   hideVerdict(): void {

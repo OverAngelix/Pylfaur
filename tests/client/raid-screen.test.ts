@@ -53,6 +53,22 @@ describe('RaidScreen', () => {
 
 })
 
+describe('RaidScreen : suites du verdict', () => {
+  test('sans followUps, aucune suite n’est transmise au jeu', () => {
+    mount(RaidScreen, { props })
+    expect(created[0]?.options.onWatch).toBeUndefined()
+    expect(created[0]?.options.onRetry).toBeUndefined()
+  })
+
+  test('avec followUps, « Revoir » et « Retenter » remontent à l’écran parent', () => {
+    const wrapper = mount(RaidScreen, { props: { ...props, followUps: true } })
+    ;(created[0]!.options.onWatch as () => void)()
+    ;(created[0]!.options.onRetry as () => void)()
+    expect(wrapper.emitted('watch')).toHaveLength(1)
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+})
+
 describe('RaidScreen : quitter un raid en cours', () => {
   const dialog = (w: ReturnType<typeof mount>) => w.find('[data-test="confirm"]')
 

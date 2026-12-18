@@ -9,6 +9,8 @@ vi.mock('three', async (importOriginal) => {
     domElement = document.createElement('canvas')
     setPixelRatio() {}
     setSize() {}
+    autoClear = true
+    clear() {}
     render() {}
     dispose() {}
     forceContextLoss() {}

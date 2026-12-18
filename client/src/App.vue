@@ -53,8 +53,10 @@ import AchievementNotice from './components/AchievementNotice.vue'
 const screen = ref<Screen>('menu')
 // Échap revient à l'écran précédent ; le raid et l'éditeur gèrent la touche eux-mêmes.
 function onEscape(event: KeyboardEvent): void {
-  const target = BACK_TARGET[screen.value]
-  if (session.value && target && shouldHandleEscape(event)) screen.value = target
+  if (!session.value || !shouldHandleEscape(event)) return
+  if (screen.value === 'replay') return exitReplay()
+  const back = BACK_TARGET[screen.value]
+  if (back) screen.value = back
 }
 window.addEventListener('keydown', onEscape)
 onBeforeUnmount(() => window.removeEventListener('keydown', onEscape))
@@ -104,7 +106,9 @@ const journalTab = ref<'received' | 'sent'>('received')
 const replayBusy = ref(false)
 // Raid terminé qu'on regarde depuis le journal.
 const watching = ref<{ raid: RaidReplay; room: Room } | null>(null)
-const target = ref<{ raidId: string; seed: number; hero: HeroId; build: HeroBuild; room: Room } | null>(null)
+// D'où on est venu voir un raid : du journal, ou de l'écran de fin d'un raid (on revient alors à la liste).
+const replayOrigin = ref<'journal' | 'raid'>('journal')
+const target = ref<{ raidId: string; castleId: string; seed: number; hero: HeroId; build: HeroBuild; room: Room } | null>(null)
 
 // Le château en cours d'édition vit ici, au-dessus des écrans : on le retrouve en revenant d'un test.
 const editor = new CastleEditor()
@@ -556,12 +560,46 @@ async function openReplay(id: string): Promise<void> {
     // Le joueur a pu quitter le journal pendant le chargement.
     if (screen.value !== 'journal') return
     watching.value = { raid, room: validation.room }
+    replayOrigin.value = 'journal'
     screen.value = 'replay'
   } catch (error) {
     journalError.value = errorText(error)
   } finally {
     replayBusy.value = false
   }
+}
+
+// Depuis l'écran de fin d'un raid : revoir ce raid, puis revenir à la liste des châteaux.
+async function watchLastRaid(): Promise<void> {
+  const current = target.value
+  if (!current || replayBusy.value) return
+  replayBusy.value = true
+  try {
+    const raid = await withToken((token) => fetchReplay(token, current.raidId))
+    const validation = validateCastle(raid.plan, PLAYABLE_LIMITS)
+    if (!validation.ok) throw new Error('Ce château est illisible.')
+    watching.value = { raid, room: validation.room }
+    replayOrigin.value = 'raid'
+    screen.value = 'replay'
+  } catch (error) {
+    listError.value = errorText(error)
+    screen.value = 'list'
+  } finally {
+    replayBusy.value = false
+  }
+}
+
+function exitReplay(): void {
+  if (replayOrigin.value === 'raid') void openList()
+  else screen.value = 'journal'
+}
+
+// Retenter le même château : un nouveau raid (compté dans le quota) ; s'il est refusé, la liste explique pourquoi.
+async function retryCastle(): Promise<void> {
+  const current = target.value
+  if (!current) return
+  await raidCastle(current.castleId)
+  if (listError.value) screen.value = 'list'
 }
 
 async function raidCastle(id: string): Promise<void> {
@@ -574,7 +612,7 @@ async function raidCastle(id: string): Promise<void> {
       listError.value = 'Ce château est illisible.'
       return
     }
-    target.value = { raidId: raid.raidId, seed: raid.seed, hero: raid.hero, build: raid.build, room: validation.room }
+    target.value = { raidId: raid.raidId, castleId: id, seed: raid.seed, hero: raid.hero, build: raid.build, room: validation.room }
     screen.value = 'raid-other'
   } catch (error) {
     listError.value = errorText(error)
@@ -673,7 +711,8 @@ async function raidCastle(id: string): Promise<void> {
     :room="watching.room"
     :raid="watching.raid"
     @watched="updateAchievement('watched', watching.raid.raidId)"
-    @exit="screen = 'journal'"
+    :exit-label="replayOrigin === 'raid' ? 'Retour à la liste' : 'Retour au journal'"
+    @exit="exitReplay"
   />
   <RaidListScreen
     v-else-if="screen === 'list'"
@@ -694,8 +733,11 @@ async function raidCastle(id: string): Promise<void> {
     :replayable="false"
     exit-label="Retour à la liste"
     :abandon-note="abandonNote(profile?.trophies ?? 0)"
+    follow-ups
     :verify="(replay, claimed) => withToken((token) => finishRaid(token, target!.raidId, replay, claimed)).then(result => { void refreshProfile(); return result })"
     @exit="openList"
+    @watch="watchLastRaid"
+    @retry="retryCastle"
   />
   <RaidScreen
     v-else-if="testRoom"
