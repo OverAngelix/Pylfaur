@@ -14,15 +14,15 @@ Chantier transverse. Première revue de l'interface faite **pour l'ordinateur** 
 Priorité 1 (casse l'expérience) :
 
 - [ ] **Les murs cachent le héros et les gardiens** en raid, surtout dans un couloir (rendre le mur de devant transparent ou baissé, ou afficher la silhouette à travers).
-- [ ] **Quitter un raid coûte 10 trophées sans prévenir** : « Retour à la liste » sort en un clic, la pénalité tombe plus tard (« Raid abandonné −10 » dans le journal). Demander confirmation.
+- [x] **Quitter un raid coûtait 10 trophées sans prévenir** : « Retour à la liste » sort en un clic, la pénalité tombe plus tard (« Raid abandonné −10 » dans le journal). Demander confirmation.
 - [x] **Menu : la barre du joueur recouvrait le titre** en 1280×720 et 1440×780 (fenêtre de portable avec la barre du navigateur) ; en 720 de haut, l'état du château est coupé.
 - [x] **« Mon héros » cassait en hauteur** : « Arbre de talents » et « Changer » hors écran même en 1440×900, titre par-dessus les portraits en défilant, noms coupés (« Tourbillo-n »), compétences listées deux fois. Refait en écran de sélection de héros sans défilement (voir plus bas).
 - [x] **Éditeur : « Tester mon château » recouvrait Annuler / Refaire** quand le tiroir des pièges est ouvert ; en 720 de haut, la dernière trappe est cachée.
 
 Priorité 2 :
 
-- [ ] **Le raid n'explique pas ses commandes** : seules les touches 1, 2, 3 sont visibles ; ZQSD et Espace ne sont qu'en petit, page 2 du tutoriel.
-- [ ] **Le clavier manque hors raid** : Échap ne fait pas « retour », l'éditeur n'a ni Ctrl/Cmd+Z ni raccourcis d'outils.
+- [x] **Le raid n'expliquait pas ses commandes** : seules les touches 1, 2, 3 sont visibles ; ZQSD et Espace ne sont qu'en petit, page 2 du tutoriel.
+- [x] **Le clavier manquait hors raid** (Échap et Ctrl/Cmd+Z / Y faits ; les raccourcis d'outils de l'éditeur restent à décider) : Échap ne fait pas « retour », l'éditeur n'a ni Ctrl/Cmd+Z ni raccourcis d'outils.
 - [x] **Textes tactiles sur ordinateur** : « Touche une salle », « un doigt peint », « pince », vibrations du téléphone.
 - [x] **Le compteur FPS était affiché par défaut** (« min 3 · retard ×1 » ressemble à du débogage) : désactivé par défaut.
 - [ ] **L'écran de défaite n'aide pas à progresser** : pas de cause de la mort, pas de « Revoir » ; « Le serveur a rejoué le raid : résultat identique » est technique (à n'afficher qu'en cas d'écart).
@@ -42,9 +42,16 @@ Finitions :
 | Lot | Contenu | Statut |
 |---|---|---|
 | A | Écran héros, FPS, textes pour ordinateur, menu et éditeur en petite hauteur | Fait (à essayer en jeu) |
-| B | Confirmation d'abandon, commandes en raid, écran de fin, Échap et raccourcis | À faire |
+| B | Confirmation d'abandon, commandes en raid, Échap et raccourcis ; l'écran de fin est gardé à part | Fait (à essayer en jeu), écran de fin à faire |
 | C | Murs qui masquent l'action | À faire (à essayer visuellement) |
 | D | Liste des châteaux avec difficulté | À faire |
+
+## Lot B · ce qui a été fait
+
+- **Abandon d'un raid** (`components/ConfirmDialog.vue`, `screens/RaidScreen.vue`, `ui/abandon-note.ts`) : « Retour à la liste » et Échap ouvrent une fenêtre qui met la partie en pause. Sur le château d'un autre, elle dit ce que coûte l'abandon (défaite, trophées perdus, raid décompté du quota) ; pour le test de son château, elle demande seulement de confirmer. « Reprendre » est le choix par défaut. Une fois le verdict affiché, on sort sans rien demander.
+- **Échap** (`input/escape.ts`, `navigation.ts`, `App.vue`) : revient au menu depuis la liste, le journal, « Mon héros », les réglages, l'Atelier, les succès et l'administration ; de l'arbre vers « Mon héros » ; du replay vers le journal. Il ferme d'abord la fenêtre ouverte (choix de compétence, remise à zéro de l'arbre, avis, tutoriel). Dans l'éditeur : défait un déplacement de salle, puis quitte l'outil (retour à la main), puis revient au menu.
+- **Éditeur** (`screens/EditorScreen.vue`) : Ctrl/Cmd+Z annule, Ctrl/Cmd+Y ou Ctrl/Cmd+Maj+Z refait.
+- **Rappel des commandes** (`ui/controls-hint.ts`, `ui/hud.ts`) : avant le premier geste, le raid affiche déplacement, attaque et compétences avec les touches réglées par le joueur (rien sur la position du trésor). Au tactile, on garde la seule consigne.
 
 ## Lot A · ce qui a été fait
 
