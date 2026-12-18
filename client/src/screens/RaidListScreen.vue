@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { MAX_RAIDS_PER_CASTLE_PER_WINDOW, QUOTA_WINDOW_HOURS } from '@pylfaur/sim'
 import type { CastleSummary } from '../castles-api.ts'
 import { formatDuration, timeAgo } from '../format.ts'
@@ -7,8 +8,12 @@ import ListSkeleton from '../components/ListSkeleton.vue'
 import Icon from '../ui/Icon.vue'
 
 // `castles` vaut null tant que la liste se charge.
-defineProps<{ castles: CastleSummary[] | null; error?: string; busy?: boolean; now?: Date }>()
+const props = defineProps<{ castles: CastleSummary[] | null; error?: string; busy?: boolean; now?: Date }>()
 defineEmits<{ select: [id: string]; refresh: []; back: [] }>()
+
+// Les châteaux attaquables d'abord, les fermés regroupés en bas (l'ordre du serveur est gardé dans chaque groupe).
+const open = computed(() => (props.castles ?? []).filter((c) => c.available))
+const locked = computed(() => (props.castles ?? []).filter((c) => !c.available))
 
 // Pourquoi un château n'est pas attaquable pour l'instant.
 function lockedText(castle: CastleSummary): string {
@@ -26,7 +31,7 @@ function lockedText(castle: CastleSummary): string {
 </script>
 
 <template>
-  <main class="screen list-screen themed">
+  <main class="screen list-screen castle-list-screen themed">
     <header class="list-header">
       <button type="button" class="panel-back" data-action="back" @click="$emit('back')"><Icon name="back" />Menu</button>
       <h2 class="panel-title">Piller un château</h2>
@@ -37,32 +42,46 @@ function lockedText(castle: CastleSummary): string {
     <ListSkeleton v-if="castles === null && !error" />
 
     <template v-else-if="castles && castles.length > 0">
-      <ul class="list-items">
-        <li v-for="castle in castles" :key="castle.id">
+      <ul v-if="open.length > 0" class="list-items castle-grid" data-group="open">
+        <li v-for="castle in open" :key="castle.id">
           <button
             type="button"
-            class="list-item"
-            :class="castle.available ? 'list-item-open' : 'list-item-locked'"
+            class="list-item list-item-open"
             :data-castle="castle.id"
-            :data-state="castle.available ? 'open' : 'locked'"
-            :disabled="busy || !castle.available"
+            data-state="open"
+            :title="`Défense : ${castle.cost} pts`"
+            :disabled="busy"
             @click="$emit('select', castle.id)"
           >
-            <span class="list-item-icon" aria-hidden="true"><Icon :name="castle.available ? 'swords' : 'shield'" /></span>
+            <span class="list-item-icon" aria-hidden="true"><Icon name="swords" /></span>
             <span class="list-item-username">{{ castle.owner.username }}</span>
             <span class="list-item-stats">
               <span class="list-item-trophies chip chip-trophy"><Icon name="trophy" />{{ castle.owner.trophies }}</span>
               <span class="list-item-level chip" title="Niveau de son château"><Icon name="castle" />Niv. {{ castle.owner.level }}</span>
             </span>
-            <span v-if="castle.available" class="list-item-info list-item-figures">
+            <span class="list-item-info list-item-figures">
               <span class="list-item-loot" title="Butin estimé"><Icon name="coin" /><span class="figure-label">Butin :</span> ~{{ castle.loot }} or</span>
-              <span class="list-item-cost" title="Points de défense"><Icon name="shield" /><span class="figure-label">Défense :</span> {{ castle.cost }} pts</span>
               <span class="list-item-age"><Icon name="hourglass" />{{ timeAgo(castle.updatedAt, now) }}</span>
             </span>
-            <span v-else class="list-item-info list-item-reason"><Icon name="shield" />{{ lockedText(castle) }}</span>
           </button>
         </li>
       </ul>
+      <template v-if="locked.length > 0">
+        <h3 v-if="open.length > 0" class="list-group-title">Indisponibles pour l’instant</h3>
+        <ul class="list-items castle-grid" data-group="locked">
+          <li v-for="castle in locked" :key="castle.id">
+            <button type="button" class="list-item list-item-locked" :data-castle="castle.id" data-state="locked" disabled>
+              <span class="list-item-icon" aria-hidden="true"><Icon name="shield" /></span>
+              <span class="list-item-username">{{ castle.owner.username }}</span>
+              <span class="list-item-stats">
+                <span class="list-item-trophies chip chip-trophy"><Icon name="trophy" />{{ castle.owner.trophies }}</span>
+                <span class="list-item-level chip" title="Niveau de son château"><Icon name="castle" />Niv. {{ castle.owner.level }}</span>
+              </span>
+              <span class="list-item-info list-item-reason"><Icon name="shield" />{{ lockedText(castle) }}</span>
+            </button>
+          </li>
+        </ul>
+      </template>
       <p v-if="castles.every((c) => !c.available)" class="list-note">Aucun château n’est attaquable pour l’instant : reviens dans quelques minutes.</p>
     </template>
 

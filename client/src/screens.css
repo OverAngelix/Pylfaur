@@ -31,29 +31,36 @@
 
 /* --- Liste des châteaux --- */
 .list-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+/* Châteaux : une grille de cartes, 3 colonnes au plus (la colonne vaut au moins 300 px dans 1 200 px). */
+.list-screen.castle-list-screen > * { width: min(1200px, 100%); }
+.list-items.castle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.castle-grid > li { display: flex; }
+.list-group-title { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font: 700 12px var(--font-display); letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-soft); }
+.list-group-title::after { content: ''; flex: 1; height: 1px; background: var(--plate-line); }
 .list-item {
-  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 8px 10px; width: 100%; min-height: 72px;
-  padding: 12px 16px; box-sizing: border-box; font-family: var(--font-display); color: var(--ink); text-align: left; cursor: pointer; touch-action: manipulation;
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; align-content: start; gap: 8px 12px; width: 100%; min-height: 112px;
+  padding: 16px 18px; box-sizing: border-box; font-family: var(--font-display); color: var(--ink); text-align: left; cursor: pointer; touch-action: manipulation;
   background: linear-gradient(rgba(255, 255, 255, 0.07), transparent 2px), linear-gradient(var(--plate-1), var(--plate-2)); border: 0; border-radius: 0; clip-path: var(--chamfer);
   box-shadow: inset 0 0 0 1px var(--plate-line), inset 0 -3px 0 rgba(0, 0, 0, 0.4); transition: transform 0.12s, filter 0.15s;
 }
 .list-item:hover:not(:disabled) { filter: brightness(1.15); }
 .list-item:active:not(:disabled) { transform: translateY(2px); }
-.list-item-username { font: 800 18px var(--font-title); color: #fff; overflow-wrap: anywhere; }
-.list-item-stats { display: flex; gap: 8px; }
+.list-item-username { font: 800 20px var(--font-title); color: #fff; overflow-wrap: anywhere; align-self: center; }
+.list-item-stats { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; }
 .list-item-icon {
-  display: grid; place-items: center; grid-row: span 2; width: 40px; height: 40px; color: var(--ink-faint); font-size: 22px;
+  display: grid; place-items: center; grid-row: span 3; width: 40px; height: 40px; color: var(--ink-faint); font-size: 22px;
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); background: linear-gradient(#0e0c0f, #1f1b1e);
 }
-.list-item-info { grid-column: 2 / -1; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.list-item-info { grid-column: 2; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
 .list-item-figures { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .list-item-figures > span { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; color: #fff; font-weight: 700; }
+.list-item-figures .list-item-loot { font-size: 15px; }
 .list-item-figures .icon { width: 16px; height: 16px; color: var(--amber); }
 .list-item-figures .list-item-age { color: var(--ink-soft); font-weight: 500; }
 .list-item-figures .list-item-age .icon { color: var(--ink-faint); }
 .figure-label { font-weight: 500; color: var(--ink-soft); }
-.list-item-reason { display: inline-flex; align-items: center; gap: 6px; }
-.list-item-reason .icon { width: 16px; height: 16px; color: var(--cyan); }
+.list-item-reason { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.list-item-reason .icon { flex: none; width: 18px; height: 18px; color: var(--cyan); }
 /* Disponible : accent rouge ; indisponible (bouclier, quota) : grisé. */
 .list-item-open { background: linear-gradient(var(--red), var(--red)) 0 0 / 3px 100% no-repeat, linear-gradient(90deg, rgba(255, 59, 42, 0.12), transparent 60%), linear-gradient(var(--plate-1), var(--plate-2)); }
 .list-item-open .list-item-icon { color: var(--red); }
@@ -61,10 +68,13 @@
 .list-item-locked { background: linear-gradient(var(--cyan), var(--cyan)) 0 0 / 3px 100% no-repeat, linear-gradient(var(--plate-1), var(--plate-2)); opacity: 0.78; cursor: default; }
 .list-item-locked .list-item-icon { color: var(--cyan); }
 .list-item-reason { color: #bfeaf5; }
-/* Téléphone : pseudo, pastilles et détail sont empilés à côté de l'icône avec le même écart, et « Actualiser » se réduit à son icône. */
+/* Fenêtre peu haute (portable) : cartes plus serrées pour voir plus de rangées sans défiler. */
+@media (max-height: 800px) {
+  .list-item { min-height: 0; padding: 12px 16px; gap: 6px 12px; }
+  .list-items.castle-grid { gap: 10px; }
+}
+/* Téléphone : « Actualiser » se réduit à son icône. */
 @media (max-width: 520px) {
-  .list-item-icon { grid-row: span 3; align-self: start; }
-  .list-item-stats { grid-column: 2 / -1; }
   .list-refresh-text { display: none; }
 }
 

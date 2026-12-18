@@ -24,14 +24,15 @@ describe('RaidListScreen', () => {
     expect(wrapper.find('.list-items').exists()).toBe(false)
   })
 
-  test('liste : un bouton par château avec pseudo, trophées, butin, défense et âge', () => {
+  test('liste : un bouton par château avec pseudo, trophées, butin et âge ; la défense est en infobulle', () => {
     const wrapper = show({ castles })
     const items = wrapper.findAll('.list-item')
     expect(items).toHaveLength(2)
     expect(items[0]?.text()).toContain('Alice')
     expect(items[0]?.text()).toContain('110')
     expect(items[0]?.text()).toContain('Butin : ~200 or')
-    expect(items[0]?.text()).toContain('Défense : 40 pts')
+    expect(items[0]?.text()).not.toContain('Défense')
+    expect(items[0]?.attributes('title')).toBe('Défense : 40 pts')
     expect(items[0]?.text()).toContain('il y a 5 min')
     expect(items[1]?.text()).toContain('il y a 2 j')
     expect(wrapper.get('[data-action="refresh"]').attributes('disabled')).toBeUndefined()
@@ -71,6 +72,33 @@ describe('RaidListScreen', () => {
   ] as const)('indisponible pour quota (%s) : motif affiché', (reason, text) => {
     const wrapper = show({ castles: [locked({ reason })] })
     expect(wrapper.get('.list-item').text()).toContain(text)
+  })
+
+  test('les châteaux fermés sont regroupés sous les ouverts, même si le serveur les a mélangés', () => {
+    const wrapper = show({ castles: [locked({ id: 'Lock0001', reason: 'shielded', retryAfterMs: 60_000 }), ...castles] })
+    const ids = wrapper.findAll('.list-item').map((item) => item.attributes('data-castle'))
+    expect(ids).toEqual(['AbCdEfGh', 'ZyXwVuTs', 'Lock0001'])
+    expect(wrapper.findAll('[data-group="open"] .list-item')).toHaveLength(2)
+    expect(wrapper.findAll('[data-group="locked"] .list-item')).toHaveLength(1)
+    expect(wrapper.get('.list-group-title').text()).toBe('Indisponibles pour l’instant')
+  })
+
+  test('sans château fermé : pas de groupe ni de titre « Indisponibles »', () => {
+    const wrapper = show({ castles })
+    expect(wrapper.find('[data-group="locked"]').exists()).toBe(false)
+    expect(wrapper.find('.list-group-title').exists()).toBe(false)
+  })
+
+  test('que des châteaux fermés : la liste est là, sans titre de groupe', () => {
+    const wrapper = show({ castles: [locked({ reason: 'castle-quota' })] })
+    expect(wrapper.find('[data-group="open"]').exists()).toBe(false)
+    expect(wrapper.find('.list-group-title').exists()).toBe(false)
+  })
+
+  test('la liste est une grille de cartes sur un écran qui prend toute la largeur', () => {
+    const wrapper = show({ castles })
+    expect(wrapper.classes()).toContain('castle-list-screen')
+    expect(wrapper.get('[data-group="open"]').classes()).toContain('castle-grid')
   })
 
   test('aucun château attaquable : la liste reste visible avec une explication', () => {
@@ -146,12 +174,11 @@ describe('RaidListScreen : écrans étroits', () => {
 })
 
 describe('RaidListScreen : chiffres en colonnes', () => {
-  test('butin, défense et âge ont chacun leur icône', () => {
+  test('butin et âge ont chacun leur icône', () => {
     const item = show({ castles }).get('.list-item')
     expect(item.get('.list-item-loot').text()).toBe('Butin : ~200 or')
-    expect(item.get('.list-item-cost').text()).toBe('Défense : 40 pts')
     expect(item.get('.list-item-age').text()).toBe('il y a 5 min')
-    for (const part of ['loot', 'cost', 'age']) expect(item.find(`.list-item-${part} svg.icon`).exists()).toBe(true)
+    for (const part of ['loot', 'age']) expect(item.find(`.list-item-${part} svg.icon`).exists()).toBe(true)
   })
 
   test('château protégé : la raison remplace les chiffres, avec l’icône de bouclier', () => {
