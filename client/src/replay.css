@@ -58,6 +58,9 @@
   .replay-buttons button { height: 40px; min-width: 44px; }
 }
 
-/* Retenter le château après avoir revu son raid : en haut au milieu, entre la vie et le chrono. */
-.replay-retry { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--font-display); }
-.replay-retry .icon { width: 18px; height: 18px; }
+/* Actions en haut à droite, sous le chrono : « Retenter » (après avoir revu son propre raid raté) au-dessus de « Retour ». Le volume descend d'un cran. */
+.replay-actions { position: absolute; z-index: 5; right: max(12px, env(safe-area-inset-right)); top: max(56px, calc(env(safe-area-inset-top) + 46px)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.replay-actions .quit-button { position: static; }
+.replay-retry { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); }
+.replay-retry .icon { width: 16px; height: 16px; }
+.replay-screen.has-retry .volume-on-game { top: max(152px, calc(env(safe-area-inset-top) + 142px)); }

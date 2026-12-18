@@ -65,6 +65,11 @@ describe('ReplayScreen', () => {
     const wrapper = mount(ReplayScreen, { props: { ...props, canRetry: true } })
     await wrapper.get('[data-action="retry"]').trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
+    // « Retenter » est juste avant « Retour » dans le même bloc (au-dessus, en colonne), et l'écran le signale pour décaler le volume.
+    const actions = wrapper.get('.replay-actions').findAll('button').map((b) => b.classes())
+    expect(actions[0]).toContain('replay-retry')
+    expect(actions[1]).toContain('quit-button')
+    expect(wrapper.get('.screen').classes()).toContain('has-retry')
   })
 
   test('libère le lecteur au démontage', () => {

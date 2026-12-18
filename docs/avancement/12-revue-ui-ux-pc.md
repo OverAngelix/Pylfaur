@@ -92,7 +92,7 @@ Finitions :
 
 - **Cause de la défaite** (`game/death-cause.ts`) : l'écran dit ce qui a arrêté le héros (« Vaincu par un gardien : Soldat », « Tombé dans un piège : Pointes », « Le temps est écoulé… »), avec un conseil quand le héros est faible contre le gardien. La cause est estimée côté client d'après l'état de la simulation (elle ne retient pas l'auteur des dégâts) : c'est une indication, jamais utilisée pour le résultat.
 - **Texte du serveur** : « Le serveur a rejoué le raid : résultat identique » n'est plus affiché ; seul un écart ou une erreur de vérification apparaît.
-- **Suites** (`ui/hud.ts`, `App.vue`) : une fois le raid réglé par le serveur, « Revoir » ouvre le replay (retour à la liste ensuite) et, après un échec, « Retenter » lance un nouveau raid sur le même château (compté dans le quota ; s'il est refusé, la liste explique pourquoi). Le replay ouvert depuis cet écran propose lui aussi « Retenter » (en haut au milieu) après un échec. Pas de suites pour le test de son château, qui a déjà « Rejouer ».
+- **Suites** (`ui/hud.ts`, `App.vue`) : une fois le raid réglé par le serveur, « Revoir » ouvre le replay (retour à la liste ensuite) et, après un échec, « Retenter » lance un nouveau raid sur le même château (compté dans le quota ; s'il est refusé, la liste explique pourquoi). Le replay ouvert depuis cet écran propose lui aussi « Retenter » (en haut à droite, au-dessus de « Retour à la liste ») après un échec. Pas de suites pour le test de son château, qui a déjà « Rejouer ».
 
 ## Lot A · ce qui a été fait
 

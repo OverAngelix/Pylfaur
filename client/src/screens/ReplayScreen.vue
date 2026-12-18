@@ -29,12 +29,14 @@ onBeforeUnmount(() => viewer?.dispose())
 </script>
 
 <template>
-  <div class="screen replay-screen themed">
+  <div class="screen replay-screen themed" :class="{ 'has-retry': canRetry }">
     <div ref="stage" class="replay-stage"></div>
     <div ref="bar" class="replay-bar"></div>
     <div v-if="error" class="screen-error"><Banner kind="error" inline>{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
-    <button v-if="canRetry" type="button" class="replay-retry btn btn-primary" data-action="retry" @click="emit('retry')"><Icon name="swords" />Retenter</button>
-    <button type="button" class="quit-button btn btn-ghost btn-small" @click="emit('exit')"><Icon name="back" />{{ exitLabel }}</button>
+    <div class="replay-actions">
+      <button v-if="canRetry" type="button" class="replay-retry btn btn-primary btn-small" data-action="retry" @click="emit('retry')"><Icon name="swords" />Retenter</button>
+      <button type="button" class="quit-button btn btn-ghost btn-small" @click="emit('exit')"><Icon name="back" />{{ exitLabel }}</button>
+    </div>
     <VolumeButton class="volume-on-game" />
   </div>
 </template>
