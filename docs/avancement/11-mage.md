@@ -69,4 +69,10 @@ Même banc que l'épéiste (robots qui jouent les compétences équipées, trois
 
 - Les six compétences à la main (surtout l'Emprise et la Faille, les plus neuves)
 - Les six gestes et leurs durées
-- Le Flash : le nom, et « frôle » à la place de « traverse »
+- Le Flash : le nom et les dégâts de Trace électrique.
+
+## Flash à travers les gardiens
+
+- [x] Dès le build de base, Flash traverse les gardiens et s’arrête sur une position libre. Flash spectral permet aussi de traverser les murs.
+- [x] Trace électrique blesse les gardiens traversés ou frôlés. Les replays versions 1 à 3 gardent l’ancien déplacement.
+- [ ] Revoir l’équilibrage après ce changement. Sur le banc d’essai, le mage gagne 91 % des raids sur les châteaux gardés et remporte les 10 essais de « Mur de boucliers » en mode combat.
