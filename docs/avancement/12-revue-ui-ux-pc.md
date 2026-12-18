@@ -46,6 +46,36 @@ Finitions :
 | C | Murs qui masquent l'action | Fait (à essayer en jeu) |
 | D | Liste des châteaux avec difficulté | À faire |
 
+## Prochaine étape · lot D, la liste « Piller un château »
+
+À reprendre dans une nouvelle conversation : ce qui suit suffit pour repartir. Rien n'est codé pour ce lot.
+
+**État actuel**
+- Écran : `client/src/screens/RaidListScreen.vue`, styles `list-item*` dans `client/src/screens.css`, largeur de colonne `.list-screen > *` (640 px) dans `client/src/theme.css`. Tests : `tests/client/raid-list-screen.test.ts`.
+- Données : `GET /api/castles` via `client/src/castles-api.ts` (`CastleSummary` : `id`, `cost` = points de défense, `updatedAt`, `owner { username, trophies, level }`, `loot` = butin estimé, `available`, `reason`, `retryAfterMs`). Tri côté serveur dans `listTargets` (`server/src/raid-store.ts`) : les châteaux attaquables d'abord, puis niveau de château proche du sien, puis trophées proches ; 15 au plus (`MATCH_LIST_SIZE`, `packages/sim/src/config.ts`).
+- Une ligne montre : pseudo, trophées, niveau, « Butin : ~600 or », « Défense : 224 pts », ancienneté de publication ; un château fermé (bouclier, quota) est grisé avec sa raison.
+
+**Problèmes constatés**
+- Une seule colonne de 640 px, même en 1920 : il faut défiler pour comparer 15 châteaux, ce qui va contre l'idée d'un écran de jeu.
+- « 224 pts » ne dit rien à un débutant : rien n'indique si un château est faisable pour lui.
+- La raison d'un château grisé est discrète.
+
+**Proposition**
+- Une grille de 2 ou 3 colonnes selon la largeur de la fenêtre, cartes plus grandes (pseudo, niveau, trophées, butin, état).
+- Un niveau de difficulté en couleur sur chaque carte : « Facile », « Moyen », « Difficile », « Très difficile ». La défense en points passe en infobulle.
+- Les châteaux fermés regroupés en bas, grisés, avec leur raison bien lisible.
+
+**Questions à trancher avec l'utilisateur**
+1. Comment calculer la difficulté ? Suggestion : comparer la défense du château (`cost`) au budget de défense que le niveau du joueur permet (`limitsForLevel(niveau).budget`, déjà dans `packages/sim/src/levels.ts`), par exemple moins de 50 % = facile, jusqu'à 80 % = moyen, jusqu'à 110 % = difficile, au-delà = très difficile (seuils à ajuster en jouant). Alternative : comparer le niveau du château à celui du joueur.
+2. 15 cartes sans défilement ne tiennent que sur grand écran. Pagination, ou léger défilement toléré sur petit écran ? (Les listes longues peuvent défiler, voir les principes.)
+3. Filtre ou tri (par butin, par difficulté) en plus ?
+
+**À faire à la fin du lot** : tests du composant (grille, difficulté, châteaux fermés), vérification à 1280×720, 1440×900 et 1920×1080 sans défilement inutile, mise à jour de ce fichier et du `README.md`.
+
+**Reste de la revue après le lot D** : les « finitions » listées plus haut (PV écrits sur la barre de vie, icônes bois et pierre du menu, noms des nœuds de talents trop petits, en-tête collant des listes sans fond) et la décision sur les raccourcis d'outils de l'éditeur.
+
+**Pour essayer l'application avec une base jetable** : `DB_PATH=/tmp/revue.db npm run seed:reset`, puis `DB_PATH=/tmp/revue.db ADMIN_USERNAMES=OverAngelix npm run dev`. Comptes de test : `OverAngelix` (niveau 10, mot de passe `castle-test-1234`) et les faux joueurs de `npm run seed`, même mot de passe. Pour voir le parcours d'un débutant, créer un nouveau compte.
+
 ## Lot C · ce qui a été fait
 
 - **Les murs restent pleins** : un premier essai perçait les murs autour du héros ; il a été retiré (l'utilisateur veut voir les murs, `8dfd5d9`).
