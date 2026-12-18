@@ -3,6 +3,8 @@ import type { Object3D, Scene } from 'three'
 import type { Room } from '@pylfaur/sim'
 import { bakeParts } from './game-models.ts'
 import type { BakedPart, ModelSet } from './game-models.ts'
+import { createSeeThrough } from './see-through.ts'
+import type { SeeThrough } from './see-through.ts'
 import { createTrapView } from './trap-views.ts'
 import type { TrapView } from './trap-views.ts'
 
@@ -22,6 +24,8 @@ export interface ModelRoom {
   chest: { open(ms: number): void }
   // Le raid est gagné : les effets ouvrent le coffre.
   won: boolean
+  // Trou dans les murs autour de la ligne de vue du héros.
+  seeThrough: SeeThrough
 }
 
 function repeat(scene: Scene, parts: readonly BakedPart[], places: readonly Matrix4[], tints?: readonly Color[]): InstancedMesh[] {
@@ -55,7 +59,10 @@ export function buildModelRoom(scene: Scene, room: Room, models: ModelSet): Mode
       }
     }
   }
-  const wallMeshes = repeat(scene, bakeParts(models.wall.root), walls)
+  // Copie des matériaux de mur : ils sont partagés avec le sol, les pièges et les gardiens, qui ne doivent pas être percés.
+  const seeThrough = createSeeThrough()
+  const wallParts = bakeParts(models.wall.root).map((part) => ({ geometry: part.geometry, material: seeThrough.patch(part.material.clone()) }))
+  const wallMeshes = repeat(scene, wallParts, walls)
   const floorMeshes = repeat(scene, bakeParts(models.floor.root), floor, tints)
   if (fill.length > 0) repeat(scene, [{ geometry: new BoxGeometry(1, 0.98, 1), material: new MeshLambertMaterial({ color: FILL_COLOR }) }], fill)
 
@@ -89,5 +96,5 @@ export function buildModelRoom(scene: Scene, room: Room, models: ModelSet): Mode
     return view
   })
 
-  return { walls: wallMeshes[0]!, floor: floorMeshes[0]!, treasure: chest, barricades, traps, chest: { open }, won: false }
+  return { walls: wallMeshes[0]!, floor: floorMeshes[0]!, treasure: chest, barricades, traps, chest: { open }, won: false, seeThrough }
 }
