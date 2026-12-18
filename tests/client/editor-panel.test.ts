@@ -271,6 +271,15 @@ describe('EditorPanel : sous-menus des pièges et des gardiens', () => {
     expect(head(wrapper, 'trap').text()).toContain('Choisis un piège')
   })
 
+  test('la main active : les lignes repliées n’affichent plus le dernier outil choisi', () => {
+    const editor = new CastleEditor()
+    editor.setTool('fire')
+    const wrapper = mount(EditorPanel, { props: { state: readEditorState(editor), handMode: true } })
+    expect(head(wrapper, 'trap').text()).toContain('Choisis un piège')
+    expect(head(wrapper, 'trap').text()).not.toContain('Brasier')
+    expect(wrapper.get('.panel-traps').classes()).not.toContain('category-active')
+  })
+
   test('un outil de base choisi n’allume aucune catégorie', () => {
     const editor = new CastleEditor()
     editor.setTool('wall')

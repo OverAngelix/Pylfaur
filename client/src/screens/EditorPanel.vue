@@ -48,9 +48,9 @@ const toggle = (group: Group): void => {
   open.value = open.value === group ? null : group
 }
 
-// Outil actuellement choisi dans une catégorie, pour l'afficher sur sa ligne repliée.
+// Outil actuellement actif dans une catégorie, pour l'afficher sur sa ligne repliée (rien tant que la main est active).
 const current = computed(() => {
-  const active = TOOL_LIST.find((t) => t.tool === props.state.tool)
+  const active = TOOL_LIST.find((t) => t.tool === activeTool.value)
   return (group: Group): ToolInfo | null => (active?.group === group ? active : null)
 })
 const highlighted = computed(() => {
