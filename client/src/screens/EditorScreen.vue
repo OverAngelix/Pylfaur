@@ -7,6 +7,7 @@ import type { CastleEditor, Tool } from '../editor/castle-editor.ts'
 import type { HeroId } from '@pylfaur/sim'
 import { EditorCanvas } from '../editor/editor-canvas.ts'
 import { readEditorState } from '../editor/editor-ui-state.ts'
+import { shouldHandleEscape } from '../input/escape.ts'
 import Banner from '../components/Banner.vue'
 import VolumeButton from '../components/VolumeButton.vue'
 import EditorPanel from './EditorPanel.vue'
@@ -23,7 +24,26 @@ const state = shallowRef(readEditorState(props.editor))
 let canvas: EditorCanvas | null = null
 let unsubscribe: (() => void) | null = null
 
+// Clavier : Ctrl/Cmd+Z annule, Ctrl/Cmd+Maj+Z ou Ctrl/Cmd+Y refait ; Échap défait d'abord un déplacement de salle en cours, puis quitte l'outil
+// (retour à la main), puis revient au menu.
+function onKey(event: KeyboardEvent): void {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+    const key = event.key.toLowerCase()
+    if (key === 'z' || key === 'y') {
+      event.preventDefault()
+      if (key === 'y' || event.shiftKey) props.editor.redo()
+      else props.editor.undo()
+    }
+    return
+  }
+  if (!shouldHandleEscape(event)) return
+  if (state.value.movingSlot !== null) props.editor.cancelMove()
+  else if (!handMode.value) handMode.value = true
+  else emit('back')
+}
+
 onMounted(() => {
+  window.addEventListener('keydown', onKey)
   unsubscribe = props.editor.subscribe(() => {
     const next = readEditorState(props.editor)
     const sound = editorSound(state.value, next)
@@ -40,6 +60,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
   unsubscribe?.()
   canvas?.dispose()
 })

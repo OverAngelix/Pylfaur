@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { HERO_IDS, HEROES, MAX_HERO_LEVEL, TALENTS, applyBuild, skillOptions } from '@pylfaur/sim'
 import type { HeroId, SlotIndex } from '@pylfaur/sim'
 import type { HeroState } from '../profile-api.ts'
@@ -27,6 +27,15 @@ function equippedList(id: HeroId) {
 
 // Le choix d'une compétence pour un emplacement : la fenêtre liste les trois, équipée, prête à équiper, à débloquer dans l'arbre, ou pas encore là.
 const picker = ref<{ hero: HeroId; slot: SlotIndex } | null>(null)
+// Échap ferme la fenêtre de choix.
+function onKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && picker.value) {
+    event.preventDefault()
+    picker.value = null
+  }
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 type ChoiceState = 'equipped' | 'ready' | 'locked' | 'soon'
 interface Choice {
   option: number

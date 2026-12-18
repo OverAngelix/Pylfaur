@@ -212,12 +212,22 @@ function wheel(e: WheelEvent): void {
 }
 const zoomButton = (factor: number) => (view.value = zoomAt(view.value, factor, size.width / 2, size.height / 2))
 
+// Échap ferme la confirmation de remise à zéro (sinon, il revient à « Mon héros », voir App.vue).
+function onKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && confirming.value) {
+    event.preventDefault()
+    confirming.value = false
+  }
+}
+
 onMounted(() => {
   recenter()
   stage.value?.addEventListener('wheel', wheel, { passive: false })
   window.addEventListener('resize', onResize)
+  window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
   stage.value?.removeEventListener('wheel', wheel)
   window.removeEventListener('resize', onResize)
 })

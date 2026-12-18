@@ -56,6 +56,14 @@
 }
 @keyframes hint-bob { 50% { transform: translateX(-50%) translateY(-4px); } }
 .hint[hidden], .verdict[hidden], .verdict [hidden] { display: none; }
+/* Rappel des touches avant le premier geste : une ligne par commande, les touches en petites plaques. */
+.hint-title { display: block; }
+.hint-keys { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px 0 0; list-style: none; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 14px; font-weight: 600; text-align: left; }
+.hint-row { display: grid; grid-template-columns: 7.5em 1fr; align-items: center; gap: 12px; }
+.hint-label { color: var(--ink-soft); }
+.hint-key-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hint-key { min-width: 1.6em; padding: 2px 8px; text-align: center; font: 700 13px var(--font-display); color: #fff; background: #0f0d10; box-shadow: inset 0 0 0 1px #5b5254, inset 0 -2px 0 rgba(0, 0, 0, 0.5); }
+.hint-or { font-size: 12px; font-weight: 500; color: var(--ink-faint); }
 
 /* --- Effets : flash coloré sur les bords, chiffres de dégâts, couleurs éteintes à la mort --- */
 .fx-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

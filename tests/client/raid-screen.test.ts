@@ -3,10 +3,16 @@ import { mount } from '@vue/test-utils'
 import { demoRoom } from '@pylfaur/sim'
 
 // Le rendu WebGL n'existe pas en jsdom : on remplace RaidGame pour lire les options que l'écran lui donne.
-const created: { options: Record<string, unknown>; disposed: boolean }[] = []
+const created: { options: Record<string, unknown>; disposed: boolean; finished: boolean; paused: boolean }[] = []
 vi.mock('../../client/src/game/raid-game.ts', () => ({
   RaidGame: class {
-    readonly record = { options: {} as Record<string, unknown>, disposed: false }
+    readonly record = { options: {} as Record<string, unknown>, disposed: false, finished: false, paused: false }
+    get finished() {
+      return this.record.finished
+    }
+    setPaused(paused: boolean) {
+      this.record.paused = paused
+    }
     constructor(_container: HTMLElement, options: Record<string, unknown>) {
       this.record.options = options
       created.push(this.record)
@@ -45,10 +51,74 @@ describe('RaidScreen', () => {
     expect(created[0]?.disposed).toBe(true)
   })
 
-  test('le bouton de sortie envoie l’événement', async () => {
+})
+
+describe('RaidScreen : quitter un raid en cours', () => {
+  const dialog = (w: ReturnType<typeof mount>) => w.find('[data-test="confirm"]')
+
+  test('le bouton de sortie demande confirmation et met la partie en pause', async () => {
     const wrapper = mount(RaidScreen, { props })
-    await wrapper.find('.quit-button').trigger('click')
+    await wrapper.get('.quit-button').trigger('click')
+    expect(dialog(wrapper).exists()).toBe(true)
+    expect(created[0]?.paused).toBe(true)
+    expect(wrapper.emitted('exit')).toBeUndefined()
+  })
+
+  test('« Reprendre » referme la fenêtre et relance la partie', async () => {
+    const wrapper = mount(RaidScreen, { props })
+    await wrapper.get('.quit-button').trigger('click')
+    await wrapper.get('[data-action="cancel"]').trigger('click')
+    expect(dialog(wrapper).exists()).toBe(false)
+    expect(created[0]?.paused).toBe(false)
+    expect(wrapper.emitted('exit')).toBeUndefined()
+  })
+
+  test('« Quitter » envoie l’événement de sortie', async () => {
+    const wrapper = mount(RaidScreen, { props })
+    await wrapper.get('.quit-button').trigger('click')
+    await wrapper.get('[data-action="confirm"]').trigger('click')
     expect(wrapper.emitted('exit')).toHaveLength(1)
+  })
+
+  test('sur le château d’un autre, la fenêtre dit ce que coûte l’abandon', async () => {
+    const wrapper = mount(RaidScreen, { props: { ...props, abandonNote: 'Abandonner compte comme une défaite (−10 trophées).' } })
+    await wrapper.get('.quit-button').trigger('click')
+    expect(wrapper.get('#confirm-title').text()).toBe('Abandonner ce raid ?')
+    expect(wrapper.get('[data-test="confirm-note"]').text()).toContain('−10 trophées')
+  })
+
+  test('sans enjeu (test de son château), la fenêtre ne parle pas de pénalité', async () => {
+    const wrapper = mount(RaidScreen, { props })
+    await wrapper.get('.quit-button').trigger('click')
+    expect(wrapper.get('#confirm-title').text()).toBe('Quitter ce raid ?')
+    expect(wrapper.find('[data-test="confirm-note"]').exists()).toBe(false)
+  })
+
+  test('raid terminé : on sort tout de suite, sans rien demander', async () => {
+    const wrapper = mount(RaidScreen, { props })
+    created[0]!.finished = true
+    await wrapper.get('.quit-button').trigger('click')
+    expect(dialog(wrapper).exists()).toBe(false)
+    expect(wrapper.emitted('exit')).toHaveLength(1)
+  })
+
+  test('Échap ouvre la même fenêtre, puis la referme', async () => {
+    const wrapper = mount(RaidScreen, { props, attachTo: document.body })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
+    expect(dialog(wrapper).exists()).toBe(true)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
+    expect(dialog(wrapper).exists()).toBe(false)
+    expect(created[0]?.paused).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('une fois l’écran retiré, Échap ne fait plus rien', async () => {
+    const wrapper = mount(RaidScreen, { props })
+    wrapper.unmount()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(wrapper.emitted('exit')).toBeUndefined()
   })
 })
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CASTLE_VERSION, DEFAULT_BUILD, DEFAULT_HERO, MODULAR_CASTLE_VERSION, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
 import type { CastlePlan, HeroBuild, HeroId, Room } from '@pylfaur/sim'
 import { ApiError } from './api.ts'
@@ -44,10 +44,20 @@ import RaidScreen from './screens/RaidScreen.vue'
 import ReplayScreen from './screens/ReplayScreen.vue'
 
 import AchievementScreen from './screens/AchievementScreen.vue'
+import { shouldHandleEscape } from './input/escape.ts'
+import { abandonNote } from './ui/abandon-note.ts'
+import { BACK_TARGET } from './navigation.ts'
+import type { Screen } from './navigation.ts'
 import AchievementNotice from './components/AchievementNotice.vue'
 
-type Screen = 'achievements' | 'menu' | 'editor' | 'test' | 'list' | 'raid-other' | 'journal' | 'replay' | 'hero' | 'settings' | 'workshop' | 'admin' | 'talents'
 const screen = ref<Screen>('menu')
+// Échap revient à l'écran précédent ; le raid et l'éditeur gèrent la touche eux-mêmes.
+function onEscape(event: KeyboardEvent): void {
+  const target = BACK_TARGET[screen.value]
+  if (session.value && target && shouldHandleEscape(event)) screen.value = target
+}
+window.addEventListener('keydown', onEscape)
+onBeforeUnmount(() => window.removeEventListener('keydown', onEscape))
 // Compte obligatoire : sans session valable, seul l'écran de connexion s'affiche.
 const session = ref<Session | null>(loadSession())
 const authNotice = ref<string | undefined>(undefined)
@@ -683,6 +693,7 @@ async function raidCastle(id: string): Promise<void> {
     :seed="() => target!.seed"
     :replayable="false"
     exit-label="Retour à la liste"
+    :abandon-note="abandonNote(profile?.trophies ?? 0)"
     :verify="(replay, claimed) => withToken((token) => finishRaid(token, target!.raidId, replay, claimed)).then(result => { void refreshProfile(); return result })"
     @exit="openList"
   />

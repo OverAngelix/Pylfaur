@@ -3,6 +3,7 @@ import type { RaidState, RaidStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import type { Settlement } from '../api.ts'
 import { signed } from '../format.ts'
+import type { HintRow } from './controls-hint.ts'
 import { iconSvg } from './icon-dom.ts'
 import type { IconName } from './icons.ts'
 
@@ -132,9 +133,28 @@ export class Hud {
     this.time.dataset.urgent = String(secondsLeft(state.tick) <= URGENT_SECONDS)
   }
 
-  setHint(text: string | null): void {
+  // Consigne de départ : un titre et, sur ordinateur, le rappel des touches (une ligne par commande).
+  setHint(text: string | null, rows: readonly HintRow[] = []): void {
     this.hint.hidden = text === null
-    this.hint.textContent = text ?? ''
+    if (text === null) {
+      this.hint.textContent = ''
+      return
+    }
+    const title = el('span', 'hint-title', text)
+    if (rows.length === 0) {
+      this.hint.replaceChildren(title)
+      return
+    }
+    const list = el('ul', 'hint-keys')
+    for (const row of rows) {
+      const line = el('li', 'hint-row')
+      line.append(el('span', 'hint-label', row.label))
+      const keys = el('span', 'hint-key-list')
+      for (const key of row.keys) keys.append(key === '/' ? el('span', 'hint-or', 'ou') : el('kbd', 'hint-key', key))
+      line.append(keys)
+      list.append(line)
+    }
+    this.hint.replaceChildren(title, list)
   }
 
   private stat(icon: IconName, text: string): HTMLElement {

@@ -77,16 +77,21 @@ describe('RaidGame : héros', () => {
 })
 
 describe('RaidGame : aide au départ', () => {
-  test('indique Espace sur PC avec les réglages par défaut', () => {
+  test('rappelle les commandes sur PC avec les réglages par défaut', () => {
     start()
-    expect(text('.hint')).toContain('Espace pour attaquer')
+    const rows = [...container.querySelectorAll('.hint-row')].map((row) => row.textContent)
+    expect(text('.hint-title')).toBe('Déplace-toi pour commencer')
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toContain('Se déplacer')
+    expect(rows[1]).toContain('AttaquerEspace')
+    expect(rows[2]).toContain('Compétences123')
   })
 
   test('indique la touche personnalisée et masque l’aide au premier geste', () => {
     const settings = new SettingsStore(null)
     settings.set({ bindings: { attack: { code: 'KeyF', label: 'F' } } })
     const g = start(undefined, settings)
-    expect(text('.hint')).toContain('F pour attaquer')
+    expect(text('.hint')).toContain('AttaquerF')
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }))
     inner(g).frame(inner(g).last + 16)
     expect(container.querySelector('.hint')?.hasAttribute('hidden')).toBe(true)

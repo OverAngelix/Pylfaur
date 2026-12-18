@@ -7,7 +7,6 @@ import { RaidAudio, browserVibrate } from '../audio/raid-audio.ts'
 import { getSoundPlayer } from '../audio/sound-player.ts'
 import type { SoundOutput } from '../audio/sound-player.ts'
 import type { VerifyResponse } from '../api.ts'
-import { keyLabel } from '../input/bindings.ts'
 import { isTouchPrimary } from '../input/pointer.ts'
 import { combineInputs, TouchControls } from '../input/joystick.ts'
 import { KeyboardInput } from '../input/keyboard.ts'
@@ -19,6 +18,7 @@ import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomScene } fr
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
 import { Hud, settlementText } from '../ui/hud.ts'
+import { controlsHint } from '../ui/controls-hint.ts'
 import { SkillBar } from '../ui/skill-bar.ts'
 import { FixedStepClock } from './loop.ts'
 import { raidEvents, snapshotRaid } from './raid-events.ts'
@@ -79,6 +79,7 @@ export class RaidGame {
   private session: RaidSession
   private started = false
   private verdictShown = false
+  private paused = false
   private frameId = 0
   private last = performance.now()
   private disposed = false
@@ -129,6 +130,16 @@ export class RaidGame {
     this.frameId = requestAnimationFrame(this.frame)
   }
 
+  // Le raid est-il terminé (verdict affiché) ? Quitter ne coûte alors plus rien.
+  get finished(): boolean {
+    return this.session.finished
+  }
+
+  // Met la simulation en pause (fenêtre de confirmation ouverte) : rien n'avance, le premier geste ne lance pas le raid.
+  setPaused(paused: boolean): void {
+    this.paused = paused
+  }
+
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
@@ -169,8 +180,7 @@ export class RaidGame {
     this.clock.reset()
     this.hud.hideVerdict()
     const touch = isTouchPrimary() || document.body.classList.contains('force-touch')
-    const attackKey = keyLabel(this.options.settings.get().bindings, 'attack')
-    this.hud.setHint(touch ? 'Déplace-toi pour commencer' : `Déplace-toi pour commencer · ${attackKey} pour attaquer`)
+    this.hud.setHint('Déplace-toi pour commencer', controlsHint(this.options.settings.get().bindings, touch))
   }
 
   private onFinished(finished: RaidSession): void {
@@ -248,7 +258,7 @@ export class RaidGame {
     const input = combineInputs(this.keyboard.read(), { ...touch, attack: touch.attack || this.skills.readAttack(), skill: this.skills.read() })
 
     // Le raid ne démarre qu'au premier geste : la simulation compte en ticks, pas en temps réel.
-    if (!this.started && (input.mx !== 0 || input.my !== 0 || input.attack || input.skill)) {
+    if (!this.paused && !this.started && (input.mx !== 0 || input.my !== 0 || input.attack || input.skill)) {
       this.started = true
       this.clock.reset()
       this.hud.setHint(null)
@@ -257,7 +267,11 @@ export class RaidGame {
     let alpha = 1
     // Temps des animations : figé pendant un arrêt sur image, comme le reste.
     let seconds = delta / 1000
-    if (this.started && !this.session.finished && this.freezeMs > 0) {
+    if (this.paused) {
+      // En pause : les animations s'arrêtent aussi.
+      seconds = 0
+      alpha = this.alpha
+    } else if (this.started && !this.session.finished && this.freezeMs > 0) {
       // La simulation compte en ticks : un arrêt sur image ne coûte rien au chronomètre du raid.
       this.freezeMs -= delta
       alpha = this.alpha
