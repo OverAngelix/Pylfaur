@@ -60,6 +60,13 @@ describe('ReplayScreen', () => {
     expect(wrapper.get('.quit-button').text()).toBe('Retour à la liste')
   })
 
+  test('« Retenter » n’existe que si on revoit son propre raid, et remonte à l’écran parent', async () => {
+    expect(mount(ReplayScreen, { props }).find('[data-action="retry"]').exists()).toBe(false)
+    const wrapper = mount(ReplayScreen, { props: { ...props, canRetry: true } })
+    await wrapper.get('[data-action="retry"]').trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+
   test('libère le lecteur au démontage', () => {
     const wrapper = mount(ReplayScreen, { props })
     wrapper.unmount()

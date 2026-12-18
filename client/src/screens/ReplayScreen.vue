@@ -7,8 +7,9 @@ import Banner from '../components/Banner.vue'
 import VolumeButton from '../components/VolumeButton.vue'
 import Icon from '../ui/Icon.vue'
 
-const props = withDefaults(defineProps<{ room: Room; raid: RaidReplay; exitLabel?: string }>(), { exitLabel: 'Retour au journal' })
-const emit = defineEmits<{ exit: []; watched: [] }>()
+// `canRetry` : le raid vient d'être joué par le spectateur (écran de fin), il peut retenter le château après l'avoir revu.
+const props = withDefaults(defineProps<{ room: Room; raid: RaidReplay; exitLabel?: string; canRetry?: boolean }>(), { exitLabel: 'Retour au journal', canRetry: false })
+const emit = defineEmits<{ exit: []; watched: []; retry: [] }>()
 
 const stage = ref<HTMLElement | null>(null)
 const bar = ref<HTMLElement | null>(null)
@@ -32,6 +33,7 @@ onBeforeUnmount(() => viewer?.dispose())
     <div ref="stage" class="replay-stage"></div>
     <div ref="bar" class="replay-bar"></div>
     <div v-if="error" class="screen-error"><Banner kind="error" inline>{{ error }} Essaie un autre navigateur, ou mets le tien à jour.</Banner></div>
+    <button v-if="canRetry" type="button" class="replay-retry btn btn-primary" data-action="retry" @click="emit('retry')"><Icon name="swords" />Retenter</button>
     <button type="button" class="quit-button btn btn-ghost btn-small" @click="emit('exit')"><Icon name="back" />{{ exitLabel }}</button>
     <VolumeButton class="volume-on-game" />
   </div>

@@ -712,6 +712,8 @@ async function raidCastle(id: string): Promise<void> {
     :raid="watching.raid"
     @watched="updateAchievement('watched', watching.raid.raidId)"
     :exit-label="replayOrigin === 'raid' ? 'Retour à la liste' : 'Retour au journal'"
+    :can-retry="replayOrigin === 'raid' && target !== null && watching.raid.result.status !== 'won'"
+    @retry="retryCastle"
     @exit="exitReplay"
   />
   <RaidListScreen

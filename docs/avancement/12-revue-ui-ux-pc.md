@@ -49,7 +49,7 @@ Finitions :
 ## Lot C · ce qui a été fait
 
 - **Les murs restent pleins** : un premier essai perçait les murs autour du héros ; il a été retiré (l'utilisateur veut voir les murs, `8dfd5d9`).
-- **Silhouettes à travers les murs** (`scene/silhouette.ts`, `scene/room-scene.ts`, `game/raid-game.ts`, `game/replay-viewer.ts`) : quand un mur cache le héros, sa silhouette claire est peinte par-dessus le mur ; les gardiens vivants à 3,5 cases ou moins de lui sont montrés de la même façon, en rouge. Les gardiens plus loin ne sont jamais montrés à travers les murs : le château se découvre toujours en avançant. Deux passes avec un tampon de pochoir (le rendu demande `stencil: true`), pour que les membres cachés derrière le torse du héros ne soient pas peints sur lui.
+- **Silhouettes à travers les murs** (`scene/silhouette.ts`, `scene/room-scene.ts`, `game/raid-game.ts`, `game/replay-viewer.ts`) : quand un mur cache le héros, sa silhouette claire est peinte par-dessus le mur ; les gardiens vivants à 3,5 cases ou moins de lui sont montrés de la même façon, en rouge. Les gardiens plus loin ne sont jamais montrés à travers les murs : le château se découvre toujours en avançant. Le cercle d'ombre sous les pieds du héros n'est pas dessiné en silhouette. Deux passes avec un tampon de pochoir (le rendu demande `stencil: true`), pour que les membres cachés derrière le torse du héros ne soient pas peints sur lui.
 
 ## Lot B · ce qui a été fait
 
@@ -62,7 +62,7 @@ Finitions :
 
 - **Cause de la défaite** (`game/death-cause.ts`) : l'écran dit ce qui a arrêté le héros (« Vaincu par un gardien : Soldat », « Tombé dans un piège : Pointes », « Le temps est écoulé… »), avec un conseil quand le héros est faible contre le gardien. La cause est estimée côté client d'après l'état de la simulation (elle ne retient pas l'auteur des dégâts) : c'est une indication, jamais utilisée pour le résultat.
 - **Texte du serveur** : « Le serveur a rejoué le raid : résultat identique » n'est plus affiché ; seul un écart ou une erreur de vérification apparaît.
-- **Suites** (`ui/hud.ts`, `App.vue`) : une fois le raid réglé par le serveur, « Revoir » ouvre le replay (retour à la liste ensuite) et, après un échec, « Retenter » lance un nouveau raid sur le même château (compté dans le quota ; s'il est refusé, la liste explique pourquoi). Pas de suites pour le test de son château, qui a déjà « Rejouer ».
+- **Suites** (`ui/hud.ts`, `App.vue`) : une fois le raid réglé par le serveur, « Revoir » ouvre le replay (retour à la liste ensuite) et, après un échec, « Retenter » lance un nouveau raid sur le même château (compté dans le quota ; s'il est refusé, la liste explique pourquoi). Le replay ouvert depuis cet écran propose lui aussi « Retenter » (en haut au milieu) après un échec. Pas de suites pour le test de son château, qui a déjà « Rejouer ».
 
 ## Lot A · ce qui a été fait
 

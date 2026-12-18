@@ -57,3 +57,7 @@
   .replay-controls { gap: 4px; padding-top: 8px; }
   .replay-buttons button { height: 40px; min-width: 44px; }
 }
+
+/* Retenter le château après avoir revu son raid : en haut au milieu, entre la vie et le chrono. */
+.replay-retry { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--font-display); }
+.replay-retry .icon { width: 18px; height: 18px; }
