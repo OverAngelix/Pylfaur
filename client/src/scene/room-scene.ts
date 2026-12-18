@@ -320,7 +320,6 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
     refs.heroBody.material.color.setHex(color)
   }
   refs.heroView?.update(state, prev, seconds, alpha)
-  refs.models?.seeThrough.place(refs.hero.position.x, refs.hero.position.z)
 
   // Barrière d'énergie : un anneau autour du héros tant qu'elle tient.
   refs.barrier.visible = hero.barrier > 0

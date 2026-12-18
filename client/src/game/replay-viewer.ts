@@ -124,8 +124,6 @@ export class ReplayViewer {
   private setOverview(overview: boolean): void {
     this.overview = overview
     this.fog.hidden = overview
-    // Vue d'ensemble : la caméra ne suit plus le héros, les murs restent pleins.
-    this.refs.models?.seeThrough.setEnabled(!overview)
     this.fitView()
   }
 
