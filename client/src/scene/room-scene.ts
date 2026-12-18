@@ -323,8 +323,10 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
     refs.heroBody.material.color.setHex(color)
   }
   refs.heroView?.update(state, prev, seconds, alpha)
-  // Le héros (et son modèle, qui peut arriver en cours de partie) est dessiné en silhouette quand un mur le cache.
-  setLayer(refs.hero, HERO_LAYER, true)
+  // Le personnage (son modèle, qui peut arriver en cours de partie, sinon le cylindre) est dessiné en silhouette quand un mur le cache ;
+  // pas le cercle d'ombre à ses pieds, qui est dans le même groupe.
+  const figure = refs.heroView?.body ?? refs.heroBody
+  if (figure) setLayer(figure, HERO_LAYER, true)
 
   // Barrière d'énergie : un anneau autour du héros tant qu'elle tient.
   refs.barrier.visible = hero.barrier > 0

@@ -98,8 +98,15 @@ describe('scène du raid', () => {
     near!.y = state.hero.y
     far!.x = state.hero.x + (GUARDIAN_NEAR + 3) * UNIT
     far!.y = state.hero.y
+    // Le cercle d'ombre du héros animé est un enfant du même groupe que lui.
+    const shadow = new Mesh(new BoxGeometry(), new MeshBasicMaterial())
+    shadow.name = 'hero-shadow'
+    refs.hero.add(shadow)
     updateRoomScene(refs, state, state.hero, 1)
-    expect(refs.hero.layers.isEnabled(HERO_LAYER)).toBe(true)
+    const figure = (refs.heroView?.body ?? refs.heroBody)!
+    expect(figure.layers.isEnabled(HERO_LAYER)).toBe(true)
+    // le cercle d'ombre sous les pieds n'est pas dessiné en silhouette
+    expect(shadow.layers.isEnabled(HERO_LAYER)).toBe(false)
     const marked = (i: number) => (refs.guardians[i]!.figure?.anchor ?? refs.guardians[i]!.body).layers.isEnabled(GUARDIAN_LAYER)
     expect(marked(0)).toBe(true)
     expect(marked(1)).toBe(false)
