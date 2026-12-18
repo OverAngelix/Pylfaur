@@ -100,3 +100,8 @@ Prises le 17 décembre 2026 sur une base de test jetable, non gardées dans le d
 ## Navigation des réglages
 
 - [x] Une colonne d’icônes à gauche ouvre une catégorie à la fois. Sur téléphone, les mêmes boutons restent accessibles dans une colonne compacte.
+
+## Portée de l’archer et du mage
+
+- [x] « Mon héros » regroupe les PV, la vitesse et la portée d’attaque calculés avec les talents. Le rayon d’impact du mage figure aussi parmi ces statistiques.
+- [x] En raid, le repère au sol suit la cible de l’attaque de base. Il disparaît si aucune cible ne peut être atteinte.

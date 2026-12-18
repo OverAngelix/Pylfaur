@@ -76,3 +76,8 @@ Même banc que l'épéiste (robots qui jouent les compétences équipées, trois
 - [x] Dès le build de base, Flash traverse les gardiens et s’arrête sur une position libre. Flash spectral permet aussi de traverser les murs.
 - [x] Trace électrique blesse les gardiens traversés ou frôlés. Les replays versions 1 à 3 gardent l’ancien déplacement.
 - [ ] Revoir l’équilibrage après ce changement. Sur le banc d’essai, le mage gagne 91 % des raids sur les châteaux gardés et remporte les 10 essais de « Mur de boucliers » en mode combat.
+
+## Rayon d’impact du tir de base
+
+- [x] Deux petits nœuds à 2 points chacun, sur une branche latérale qui part de Grand mage. Éclat élargi porte le rayon à 1,25 case, puis Onde arcanique à 1,5 case.
+- [x] La fiche du mage affiche la valeur effective avec ses autres stats.
