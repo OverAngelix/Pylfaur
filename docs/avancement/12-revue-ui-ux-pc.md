@@ -105,3 +105,8 @@ Prises le 17 décembre 2026 sur une base de test jetable, non gardées dans le d
 
 - [x] « Mon héros » regroupe les PV, la vitesse et la portée d’attaque calculés avec les talents. Le rayon d’impact du mage figure aussi parmi ces statistiques.
 - [x] En raid, le repère au sol suit la cible de l’attaque de base. Il disparaît si aucune cible ne peut être atteinte.
+
+## Connexion sur téléphone
+
+- [x] Le formulaire de connexion et d’inscription s’adapte à la zone visible, y compris quand le clavier est ouvert. Sur les fenêtres basses, seul le panneau défile.
+- [x] En paysage sur téléphone, le titre est à gauche et le formulaire à droite. Le panneau ne défile que si la hauteur disponible est insuffisante. En inscription, le pseudo occupe sa propre ligne au-dessus des deux champs de mot de passe.

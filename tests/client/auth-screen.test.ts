@@ -17,6 +17,21 @@ async function fill(wrapper: ReturnType<typeof mount>, values: Record<string, st
 afterEach(() => vi.unstubAllGlobals())
 
 describe('AuthScreen', () => {
+  test('le panneau mobile suit la zone visible quand le clavier réduit sa hauteur', () => {
+    const viewport = Object.assign(new EventTarget(), { height: 640, offsetTop: 0 })
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    vi.stubGlobal('visualViewport', viewport)
+    const wrapper = mount(AuthScreen)
+    const style = (wrapper.element as HTMLElement).style
+    expect(style.getPropertyValue('--auth-visible-height')).toBe('640px')
+    viewport.height = 340
+    viewport.offsetTop = 16
+    viewport.dispatchEvent(new Event('resize'))
+    expect(style.getPropertyValue('--auth-visible-height')).toBe('340px')
+    expect(style.getPropertyValue('--auth-visible-top')).toBe('16px')
+    wrapper.unmount()
+  })
+
   test('ouvre sur la connexion : pseudo et mot de passe seulement', () => {
     const wrapper = mount(AuthScreen)
     expect(wrapper.find('input[name="username"]').exists()).toBe(true)
