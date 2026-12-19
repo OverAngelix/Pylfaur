@@ -688,6 +688,7 @@ async function raidCastle(hero: HeroId): Promise<void> {
 <template>
   <BackdropLayer
     v-if="backdrop"
+    :class="{ 'backdrop-session': session }"
     :blurred="backdrop.blurred"
     :enabled="settings.backdrop3d"
     :reduced-motion="settings.reduceMotion"

@@ -74,7 +74,7 @@
 
 .hero-screen, .raid-hero-screen { overflow-y: auto; }
 .hero-screen > *, .raid-hero-screen > * { width: min(1120px, 100%); }
-.hero-screen .list-header, .raid-hero-screen .list-header { position: static; }
+
 
 .hero-library { display: grid; grid-template-columns: minmax(160px, 210px) minmax(0, 1fr); align-items: start; gap: 16px; }
 .hero-roster { display: grid; gap: 6px; min-width: 0; }

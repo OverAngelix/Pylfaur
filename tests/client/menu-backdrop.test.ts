@@ -175,6 +175,27 @@ describe('MenuBackdrop', () => {
     backdrop.dispose()
   })
 
+  test('le temps passé dans un sous-menu ne décale pas la prochaine image', () => {
+    let now = 0
+    const backdrop = make({ now: () => now })
+    const advance = () => {
+      now += 1 / 16
+      vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](now * 1000)
+    }
+    advance()
+    context.calls.length = 0
+    backdrop.setPaused(true)
+    now += 60
+    backdrop.setPaused(false)
+    expect(context.calls).toHaveLength(0)
+    advance()
+
+    const expected = fakeContext()
+    drawEffects(expected.ctx, BACKDROP_ART[backdrop.variant], window.innerWidth, window.innerHeight, 1, 2 / 16)
+    expect(context.calls).toEqual(expected.calls)
+    backdrop.dispose()
+  })
+
   test('dispose arrête tout et peut être appelé deux fois', () => {
     const backdrop = make()
     backdrop.dispose()

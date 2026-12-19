@@ -6,7 +6,7 @@
 .talent-screen[data-hero='archer'] { --hero: var(--green); }
 .talent-screen[data-hero='mage'] { --hero: var(--violet); }
 
-.talent-bar { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 8px 4px 10px; }
+.talent-bar { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 0 0 10px; }
 .talent-title { margin: 0; font: 800 clamp(18px, 3.6vw, 24px) var(--font-title); letter-spacing: 0.04em; color: #fff; }
 .talent-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 0 auto; }
 .talent-chips .chip b { color: var(--hero); font-size: 1.15em; }

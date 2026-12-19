@@ -155,7 +155,9 @@ La page **`/model/effets`** montre chaque effet en situation, avec son bruitage 
 
 ## Décor des menus
 
-La citadelle de nuit derrière le menu et la connexion n'est pas un modèle du jeu : c'est une image rendue par Blender, avec ses repères.
+La connexion et le menu utilisent une scène Three.js. `client/src/scene/citadel.ts` assemble le pont, les rochers, les tours et les bannières en une géométrie. `citadel-view.ts` dessine la lune, anime les drapeaux et les braises et déplace légèrement la caméra. Le ciel et les montagnes lointaines sont une illustration générée avec ImageGen, enregistrée dans `client/public/backdrop/sky.webp`. En portrait, la porte et la flèche centrale restent au milieu de l’écran. En paysage, le décalage de la projection réserve la gauche aux boutons.
+
+`menu-backdrop.ts` limite le rendu à 30 images par seconde et suspend la boucle dans les sous-menus et en mouvement réduit. Le réglage « Décor animé » désactivé conserve seulement le rendu Blender. Si WebGL 2 manque, les effets 2D s’ajoutent à ce rendu. Les commandes suivantes ne reconstruisent que les images de secours.
 
 ```bash
 npm run backdrop                # crée les images si elles manquent

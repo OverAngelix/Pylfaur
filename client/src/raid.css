@@ -12,7 +12,7 @@
 /* --- HUD du haut --- */
 .hud {
   position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px; pointer-events: none;
-  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px calc(var(--safe-left) + 198px);
 }
 .hp { display: flex; align-items: center; flex: 1; max-width: 340px; padding: 4px 12px 4px 4px; }
 .hp-icon {
@@ -46,7 +46,14 @@
   clip-path: polygon(5px 0, 100% 0, 100% 100%, 0 100%, 0 5px); background: #0f0d10; box-shadow: inset 0 0 0 1px #4a4345; color: var(--ink-soft);
   font: 500 12px 'Chakra Petch', ui-monospace, monospace; letter-spacing: 0.04em; pointer-events: none;
 }
-.quit-button { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(56px, calc(env(safe-area-inset-top) + 46px)); }
+.quit-button { position: absolute; left: var(--safe-left); top: var(--safe-top); }
+@media (max-width: 640px) {
+  .hud { padding-left: calc(var(--safe-left) + 48px); gap: 5px; }
+  .themed .quit-button { width: 42px; padding: 0; gap: 0; font-size: 0; }
+  .hp { padding-right: 5px; }
+  .hp-icon { margin-right: 4px; width: 23px; }
+  .time { font-size: 18px; padding-inline: 6px; }
+}
 
 .hint {
   position: absolute; left: 50%; bottom: 28%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); box-sizing: border-box;

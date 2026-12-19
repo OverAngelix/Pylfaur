@@ -16,6 +16,7 @@
   background: linear-gradient(rgba(255, 255, 255, 0.06), transparent 2px), linear-gradient(var(--plate-1), var(--plate-2));
   box-shadow: inset 0 0 0 1px var(--plate-line), inset 0 -3px 0 rgba(0, 0, 0, 0.35);
 }
+.panel-header .panel-back { position: fixed; z-index: 5; left: var(--safe-left); top: var(--safe-top); }
 .panel-header { display: flex; align-items: center; gap: 10px; }
 .panel-title { margin: 0; font: 800 20px var(--font-title); letter-spacing: 0.03em; color: #fff; }
 .panel-notice {

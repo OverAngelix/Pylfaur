@@ -1,26 +1,28 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 import { HERO_IDS, TALENTS, canUpgrade, talentStatus } from '@pylfaur/sim'
 import { formatDuration } from '../format.ts'
 import { HERO_INFO } from '../hero-info.ts'
 import type { Profile } from '../profile-api.ts'
 import Icon from '../ui/Icon.vue'
-import type { IconName } from '../ui/icons.ts'
 
 const props = defineProps<{ canEdit: boolean; canRaidOthers: boolean; username?: string; profile?: Profile | null; now?: Date }>()
-defineEmits<{ achievements: []; edit: []; raidOthers: []; workshop: []; journal: []; hero: []; settings: []; help: []; feedback: []; admin: []; logout: [] }>()
+const emit = defineEmits(['achievements', 'edit', 'raidOthers', 'workshop', 'journal', 'hero', 'settings', 'help', 'feedback', 'admin', 'logout'])
 
-const HERO_ICON = { sword: 'sword', archer: 'bow', mage: 'staff' } as const satisfies Record<string, IconName>
+const clock = ref(new Date())
+const timer = window.setInterval(() => { clock.value = new Date() }, 10000)
+onScopeDispose(() => window.clearInterval(timer))
+const formatNumber = (value: number) => value.toLocaleString('fr-FR')
 
 // État de mon château : pas publié, protégé (avec le temps restant) ou exposé.
 const castleStatus = computed(() => {
   const castle = props.profile?.castle
   if (props.profile === undefined || props.profile === null) return null
   if (!castle) return { kind: 'none', icon: 'castle', tag: 'Aucun', text: 'Tu n’as pas encore publié de château.', fill: 0 } as const
-  const left = castle.shieldUntil === null ? 0 : Date.parse(castle.shieldUntil) - (props.now ?? new Date()).getTime()
+  const left = castle.shieldUntil === null ? 0 : Date.parse(castle.shieldUntil) - (props.now ?? clock.value).getTime()
   const fill = castle.treasureCap > 0 ? Math.min(1, castle.treasure / castle.treasureCap) : 0
   const treasure = `trésor du château : ${castle.treasure} / ${castle.treasureCap} or`
-  if (left > 0) return { kind: 'shielded', icon: 'shield', tag: 'Protégé', text: `Ton château est protégé encore ${formatDuration(left)} · ${treasure}`, fill } as const
+  if (left > 0) return { kind: 'shielded', icon: 'shield', tag: 'Protégé', remaining: formatDuration(left), text: `Ton château est protégé encore ${formatDuration(left)} · ${treasure}`, fill } as const
   return { kind: 'exposed', icon: 'swords', tag: 'Exposé', text: `Ton château est exposé · ${treasure}`, fill } as const
 })
 
@@ -41,120 +43,95 @@ const canSpend = computed(() => {
   if (!heroes) return false
   return HERO_IDS.some((id) => TALENTS[id].some((node) => talentStatus(id, heroes[id].build, heroes[id].level, node.id) === 'available'))
 })
+const adminHint = computed(() => pending.value ? (pending.value === 1 ? 'Un retour à traiter.' : `${pending.value} retours à traiter.`) : 'Rien à traiter.')
+
+const actions = computed(() => [
+  { id: 'edit', label: 'Éditer mon château', icon: 'castle', hint: 'Pose murs et pièges.', disabled: !props.canEdit },
+  { id: 'workshop', label: 'Atelier', icon: 'anvil', hint: workshopText.value, disabled: !props.profile },
+  { id: 'hero', label: 'Mes héros', icon: 'hero', hint: hero.value ? (canSpend.value ? `${hero.value.name} · des points à dépenser` : hero.value.name) : 'Statistiques et compétences.', disabled: !props.profile },
+  { id: 'journal', label: 'Journal des raids', icon: 'scroll', hint: newRaids.value ? newRaidsText.value : 'Raids subis et lancés.', disabled: false },
+  { id: 'achievements', label: 'Succès', icon: 'trophy', hint: 'Progression et récompenses en or.', disabled: false },
+] as const)
 </script>
 
 <template>
   <main class="screen menu themed">
     <header class="menu-bar">
-      <section v-if="username || profile" class="menu-player plate">
+      <button v-if="username || profile" type="button" class="menu-player" :disabled="!profile" title="Mes héros" @click="emit('hero')">
         <span class="menu-avatar" :data-hero="profile?.hero" aria-hidden="true">
-          <Icon :name="profile ? HERO_ICON[profile.hero] : 'user'" />
+          <img v-if="profile" :src="`/tokens/hero-${profile.hero}.webp`" alt="" />
+          <Icon v-else name="user" />
         </span>
-        <div v-if="username" class="menu-account">
+        <span v-if="username" class="menu-account">
           <strong class="menu-username">{{ username }}</strong>
-          <span v-if="hero" class="menu-hero-name">{{ hero.name }} · {{ hero.role }}</span>
-        </div>
-        <p v-if="profile" class="menu-stats menu-profile">
-          <span class="menu-trophies chip chip-trophy" title="Tes trophées"><Icon name="trophy" />{{ profile.trophies }}</span>
-          <span class="menu-level chip" title="Le niveau de ton château : plus de salles, plus de défense, plus de trésor"><Icon name="castle" />Niv. {{ profile.level }}</span>
-          <span class="menu-gold chip chip-gold" title="Ta bourse : l’or volé aux autres châteaux, à toi seul"><Icon name="coin" />{{ profile.gold }} or</span>
-          <span class="menu-wood chip chip-wood" title="Bois : tes bûcherons en coupent, les raids gagnés en rapportent un peu"><Icon name="wood" />{{ profile.wood }}</span>
-          <span class="menu-stone chip chip-stone" title="Pierre : tes mineurs en creusent, les raids gagnés en rapportent un peu"><Icon name="stone" />{{ profile.stone }}</span>
-        </p>
-      </section>
+          <small v-if="hero && profile" :title="hero.role">{{ hero.name }} · Niv. {{ profile.heroes[profile.hero].level }}</small>
+        </span>
+      </button>
+      <div v-if="profile" class="menu-profile">
+        <span class="menu-trophies" title="Tes trophées"><Icon name="trophy" />{{ formatNumber(profile.trophies) }}</span>
+        <span class="menu-gold" title="Or en bourse"><Icon name="coin" />{{ formatNumber(profile.gold) }}<span class="visually-hidden"> or</span></span>
+        <span class="menu-wood" title="Bois"><Icon name="wood" />{{ formatNumber(profile.wood) }}</span>
+        <span class="menu-stone" title="Pierre"><Icon name="stone" />{{ formatNumber(profile.stone) }}</span>
+      </div>
       <div class="menu-tools">
-        <button type="button" class="menu-help btn btn-small btn-ghost" data-action="help" title="Comment jouer" aria-label="Comment jouer" @click="$emit('help')">
-          <Icon name="help" />
+        <button v-if="profile?.isAdmin" type="button" data-action="admin" :title="'Retours des joueurs · ' + adminHint" @click="emit('admin')">
+          <Icon name="scroll" /><span class="visually-hidden">Retours des joueurs · {{ adminHint }}</span>
+          <span v-if="pending" class="menu-badge" data-test="admin-badge" aria-hidden="true">{{ pending > 9 ? '9+' : pending }}</span>
         </button>
-        <button v-if="username" type="button" class="menu-feedback btn btn-small btn-ghost" data-action="feedback" title="Donner mon avis" aria-label="Donner mon avis" @click="$emit('feedback')">
-          <Icon name="chat" />
-        </button>
-        <button type="button" class="menu-settings btn btn-small btn-ghost" data-action="settings" title="Réglages" aria-label="Réglages" @click="$emit('settings')">
-          <Icon name="gear" />
-        </button>
-        <button v-if="username" type="button" class="menu-logout btn btn-small btn-ghost" title="Se déconnecter" aria-label="Se déconnecter" @click="$emit('logout')">
-          <Icon name="logout" />
-        </button>
+        <button type="button" data-action="help" aria-label="Comment jouer" title="Comment jouer" @click="emit('help')"><Icon name="help" /></button>
+        <button v-if="username" type="button" data-action="feedback" aria-label="Donner mon avis" title="Donner mon avis" @click="emit('feedback')"><Icon name="chat" /></button>
+        <button type="button" data-action="settings" aria-label="Réglages" title="Réglages" @click="emit('settings')"><Icon name="gear" /></button>
+        <button v-if="username" type="button" class="menu-logout" aria-label="Se déconnecter" title="Se déconnecter" @click="emit('logout')"><Icon name="logout" /></button>
       </div>
     </header>
 
-    <div class="menu-column">
-      <div class="menu-header">
-        <h1 class="menu-title">Pylfaur</h1>
-        <p class="menu-subtitle">Bâtis · Piège · Pille</p>
+    <div class="menu-body">
+      <div class="menu-column">
+        <div class="menu-brand">
+          <svg class="menu-ornament" viewBox="0 0 220 50" aria-hidden="true">
+            <path fill="var(--gold)" d="M0 13L85 17L100 32L78 25L86 24ZM220 13L135 17L120 32L142 25L134 24ZM58 25L92 32L104 41ZM162 25L128 32L116 41Z"/>
+            <path fill-rule="evenodd" d="M110 0L129 20L110 48L91 20ZM110 7L97 20L110 38L123 20Z"/>
+            <path d="M110 13L116 20L110 30L104 20Z"/>
+          </svg>
+          <h1 class="menu-title">Pylfaur</h1>
+          <div class="menu-subtitle">Bâtis · Piège · Pille</div>
+        </div>
+        <nav class="menu-buttons" aria-label="Menu principal">
+          <button type="button" class="menu-button menu-button-main" data-action="raid" :disabled="!canRaidOthers" @click="emit('raidOthers')">
+            <Icon name="swords" /><span class="menu-button-label">Piller un château</span>
+          </button>
+          <button v-for="action in actions" :key="action.id" type="button" class="menu-button menu-row" :data-action="action.id"
+            :disabled="action.disabled" :title="action.hint" @click="emit(action.id)">
+            <Icon :name="action.icon" /><span class="menu-button-label">{{ action.label }}</span>
+            <span class="visually-hidden menu-button-desc">{{ action.hint }}</span>
+            <span v-if="action.id === 'workshop' && upgradable" class="menu-badge menu-star" aria-hidden="true"><Icon name="arrowUp" /></span>
+            <span v-if="action.id === 'hero' && canSpend" class="menu-badge menu-star" data-test="talent-badge" aria-hidden="true"><Icon name="sparkle" /></span>
+            <span v-if="action.id === 'journal' && newRaids" class="menu-badge" aria-hidden="true">{{ newRaids > 9 ? '9+' : newRaids }}</span>
+          </button>
+        </nav>
       </div>
 
-      <nav class="menu-buttons" aria-label="Menu principal">
-        <button type="button" class="menu-button menu-button-main" data-action="raid" :disabled="!canRaidOthers" @click="$emit('raidOthers')">
-          <span class="menu-button-icon"><Icon name="swords" /></span>
-          <span class="menu-button-text">
-            <span class="menu-button-label">Piller un château</span>
-            <span class="menu-button-desc">Attaque le château d’un autre joueur et rapporte son or.</span>
-          </span>
-          <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
-        </button>
-        <button type="button" class="menu-button" data-action="edit" data-tone="acid" :disabled="!canEdit" @click="$emit('edit')">
-          <span class="menu-button-icon"><Icon name="castle" /></span>
-          <span class="menu-button-text">
-            <span class="menu-button-label">Éditer mon château</span>
-            <span class="menu-button-desc">Pose murs et pièges.</span>
-          </span>
-          <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
-        </button>
-        <button type="button" class="menu-button" data-action="workshop" data-tone="amber" :disabled="!profile" @click="$emit('workshop')">
-          <span class="menu-button-icon"><Icon name="anvil" /></span>
-          <span class="menu-button-text">
-            <span class="menu-button-label">Atelier</span>
-            <span class="menu-button-desc">{{ workshopText }}</span>
-          </span>
-          <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
-          <span v-if="upgradable" class="menu-badge menu-badge-upgrade" aria-hidden="true"><Icon name="arrowUp" /></span>
-        </button>
-        <button type="button" class="menu-button" data-action="hero" data-tone="cyan" :disabled="!profile" @click="$emit('hero')">
-          <span class="menu-button-icon"><Icon name="hero" /></span>
-          <span class="menu-button-text">
-            <span class="menu-button-label">Mes héros</span>
-            <span class="menu-button-desc">{{ hero ? (canSpend ? `${hero.name} · des points à dépenser` : hero.name) : 'Statistiques et compétences.' }}</span>
-          </span>
-          <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
-          <span v-if="canSpend" class="menu-badge menu-badge-talent" data-test="talent-badge" aria-hidden="true"><Icon name="sparkle" /></span>
-        </button>
-        <button type="button" class="menu-button" data-action="journal" data-tone="violet" @click="$emit('journal')">
-          <span class="menu-button-icon"><Icon name="scroll" /></span>
-          <span class="menu-button-text">
-            <span class="menu-button-label">Journal des raids</span>
-            <span class="menu-button-desc">{{ newRaids > 0 ? newRaidsText : 'Raids subis et lancés.' }}</span>
-          </span>
-          <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
-          <span v-if="newRaids > 0" class="menu-badge" aria-hidden="true">{{ newRaids > 9 ? '9+' : newRaids }}</span>
-        </button>
-        <button type="button" class="menu-button" data-action="achievements" @click="$emit('achievements')">
-          <span class="menu-button-icon"><Icon name="trophy" /></span>
-          <span class="menu-button-text"><span class="menu-button-label">Succès</span><span class="menu-button-desc">Progression et récompenses en or.</span></span>
-          <span class="menu-button-go"><Icon name="chevron" /></span>
-        </button>
-        <button v-if="profile?.isAdmin" type="button" class="menu-button" data-action="admin" data-tone="red" @click="$emit('admin')">
-          <span class="menu-button-icon"><Icon name="chat" /></span>
-          <span class="menu-button-text">
-            <span class="menu-button-label">Retours des joueurs</span>
-            <span class="menu-button-desc">{{ pending > 0 ? (pending === 1 ? 'Un retour à traiter.' : `${pending} retours à traiter.`) : 'Rien à traiter.' }}</span>
-          </span>
-          <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
-          <span v-if="pending > 0" class="menu-badge" data-test="admin-badge" aria-hidden="true">{{ pending > 9 ? '9+' : pending }}</span>
-        </button>
-      </nav>
-
-      <p
-        v-if="castleStatus"
-        class="menu-castle plate"
-        :data-kind="castleStatus.kind"
-        title="Le trésor du château est l’or que les autres peuvent te voler : il se reconstitue chaque heure"
-      >
-        <Icon :name="castleStatus.icon" />
-        <span class="menu-castle-tag" aria-hidden="true">{{ castleStatus.tag }}</span>
-        <span class="menu-castle-text">{{ castleStatus.text }}</span>
-        <span class="menu-castle-meter" aria-hidden="true"><i :style="{ width: `${Math.round(castleStatus.fill * 100)}%` }"></i></span>
-      </p>
+      <button v-if="castleStatus && profile" type="button" class="menu-castle" :data-kind="castleStatus.kind" :disabled="!canEdit"
+        :title="castleStatus.text + ' · Éditer mon château'" @click="emit('edit')">
+        <svg viewBox="0 0 60 74" class="menu-shield" aria-hidden="true">
+          <path fill="currentColor" d="M30 0L58 10V39L52 54L30 73L8 54L2 39V10Z"/>
+          <path fill="#16151e" d="M30 5L54 13V38L48 52L30 67L12 52L6 38V13Z"/>
+          <path fill="#802527" d="M30 9L51 15V37L46 49L30 63L14 49L9 37V15Z"/>
+          <path fill="#481619" d="M30 9L51 15V37L46 49L30 63Z"/>
+          <path fill="currentColor" d="M16 45V20H21V25H25V20H28V31H32V20H35V25H39V20H44V45H34V39L30 35L26 39V45Z"/>
+        </svg>
+        <strong>Mon château</strong><span class="menu-level">Niv. {{ profile.level }}</span>
+        <span class="menu-state" aria-hidden="true">
+          <Icon :name="castleStatus.icon" /><span class="menu-castle-tag">{{ castleStatus.tag }}</span>
+          <span v-if="castleStatus.kind === 'shielded'">· {{ castleStatus.remaining }}</span>
+        </span>
+        <span class="visually-hidden">{{ castleStatus.text }}</span>
+        <span v-if="profile.castle" class="menu-treasure" aria-hidden="true">
+          Trésor <b><Icon name="coin" />{{ formatNumber(profile.castle.treasure) }} / {{ formatNumber(profile.castle.treasureCap) }}</b>
+        </span>
+        <span v-else class="menu-treasure">Construis ton premier château</span>
+        <span class="menu-castle-meter" aria-hidden="true"><i :style="{ width: Math.round(castleStatus.fill * 100) + '%' }"></i></span>
+      </button>
     </div>
   </main>
 </template>

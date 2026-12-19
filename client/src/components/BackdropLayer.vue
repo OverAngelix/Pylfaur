@@ -3,8 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BACKDROP_ART, MenuBackdrop, pickVariant } from '../scene/menu-backdrop.ts'
 import type { BackdropVariant } from '../scene/menu-backdrop.ts'
 
-// Décor derrière les écrans de menu : la citadelle (image) et ses effets animés (canevas). `blurred` : écrans secondaires (flou,
-// animation figée). `enabled` faux : l'image reste, sans animation. `reducedMotion` : une image fixe des effets.
+// Les écrans secondaires figent la scène. Sans WebGL, le rendu Blender prend le relais.
 const props = withDefaults(defineProps<{ blurred?: boolean; enabled?: boolean; reducedMotion?: boolean }>(), {
   blurred: false,
   enabled: true,
@@ -21,6 +20,8 @@ const image = computed(() => BACKDROP_ART[variant.value])
 const position = computed(() => `${image.value.focus[0] * 100}% ${image.value.focus[1] * 100}%`)
 
 // L'animation vit hors de la réactivité de Vue.
+const in3D = ref(false)
+let observer: ResizeObserver | undefined
 let effects: MenuBackdrop | null = null
 let announced = false
 let readyTimer: ReturnType<typeof setTimeout> | undefined
@@ -37,16 +38,23 @@ function announce(): void {
 function start(): void {
   if (!canvas.value || effects) return
   effects = new MenuBackdrop(canvas.value, { reducedMotion: props.reducedMotion || systemReducedMotion(), paused: props.blurred })
+  in3D.value = effects.is3D
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(() => effects?.resize())
+    observer.observe(canvas.value)
+  }
 }
 
 function stop(): void {
+  observer?.disconnect()
   effects?.dispose()
+  in3D.value = false
   effects = null
 }
 
 function onResize(): void {
   variant.value = pickVariant(window.innerWidth, window.innerHeight)
-  effects?.resize()
+  if (!observer) effects?.resize()
 }
 
 onMounted(() => {
@@ -68,9 +76,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="backdrop" :data-blurred="blurred" :data-variant="variant" aria-hidden="true">
-    <img class="backdrop-art" :src="image.src" alt="" decoding="async" :style="{ objectPosition: position }" @load="announce" @error="announce" />
-    <canvas v-if="enabled" ref="canvas" class="backdrop-fx"></canvas>
+  <div class="backdrop" :class="{ 'backdrop-3d': in3D }" :data-blurred="blurred" :data-variant="variant" aria-hidden="true">
+    <img class="backdrop-art" :src="in3D ? '/backdrop/sky.webp' : image.src" alt="" decoding="async" :style="{ objectPosition: position }" @load="announce" @error="announce" />
+    <canvas v-if="enabled" ref="canvas" class="backdrop-fx" @webglcontextlost="stop"></canvas>
     <div class="backdrop-veil"></div>
   </div>
 </template>

@@ -33,7 +33,7 @@ Finitions :
 - [x] Points de vie « 120 / 120 » écrits par-dessus les segments de la barre : laissé tel quel (décision du 19 décembre).
 - [x] Menu : icônes du bois et de la pierre peu reconnaissables sans survol (lot E). Barre du joueur sans alignement avec la colonne : essayé (barre dans la colonne de gauche), refusé et annulé le 19 décembre.
 - [x] Arbre de talents : noms des nœuds très petits ; déplacement trop limité une fois zoomé (lot E).
-- [ ] En-tête collant des écrans en liste (journal, châteaux) sans fond : le contenu passe dessous en défilant.
+- [x] En-tête collant des écrans en liste (journal, châteaux) sans fond : le contenu passe dessous en défilant.
 
 À garder : le bouton « Piller un château » domine le menu ; l'Atelier sur deux colonnes avec « Il te manque… » ; le replay ; l'éditeur vu de dessus ; l'arbre de talents.
 
@@ -46,11 +46,16 @@ Finitions :
 | C | Murs qui masquent l'action | Fait (silhouette derrière un mur pas encore vue en jeu) |
 | D | Liste des châteaux en grille (sans niveau de difficulté) | Validé (19 décembre, 1280×720 à 1920×1080 et téléphone) |
 | E | Icônes bois et pierre, noms et déplacement de l'arbre de talents | Fait (arbre commité ; icônes à essayer en jeu) |
-| F | En-têtes fixes des écrans en liste, bouton « Menu » en haut à gauche partout | À faire |
+| F | En-têtes fixes des écrans en liste, retour en haut à gauche | Fait |
 
-## Prochaine étape
+## Lot F et refonte du menu
 
-**Lot F** (demandé le 19 décembre) : comme dans un jeu, le titre et le bouton de retour restent fixes et seul le contenu défile, sur les écrans en liste (châteaux, journal, succès, réglages, atelier, administration) ; le bouton « Menu » est en haut à gauche de chaque écran (à vérifier : éditeur, raid, replay). Cela règle aussi l'en-tête collant sans fond. Reste ensuite la décision sur les raccourcis d'outils de l'éditeur, puis la revue du mobile.
+- [x] Le menu reprend la [maquette](../maquettes/menu.html) et la [citadelle Three.js](../modeles.md#décor-des-menus). La porte est centrée au-dessus du titre en portrait. En paysage, les six actions sont à gauche et le trésor en bas à droite.
+- [x] La citadelle garde le même cadrage pendant la transition vers les sous-menus. Le décor se floute et l’animation reprend au retour à partir de la dernière image affichée.
+- [x] Les ressources sont réunies dans la barre du joueur. Le portrait ouvre « Mes héros », le blason ouvre l’éditeur et les retours des joueurs sont dans la barre des administrateurs.
+- [x] L’en-tête opaque reste visible lorsque les listes défilent. Le retour est en haut à gauche, avec la destination de l’écran précédent pour les talents, le choix avant raid, le raid et le replay. La confirmation d’abandon reste active.
+- [x] Vérification dans Chromium aux formats téléphone et ordinateur, y compris après rotation et défilement. Les tests de cadrage sont dans `tests/client/citadel.test.ts`.
+- [ ] Essai sur téléphone physique et décision sur les raccourcis d’outils de l’éditeur.
 
 **Pour essayer l'application avec une base jetable** : `DB_PATH=/tmp/revue.db npm run seed:reset`, puis `DB_PATH=/tmp/revue.db ADMIN_USERNAMES=OverAngelix npm run dev`. Comptes de test : `OverAngelix` (niveau 10, mot de passe `castle-test-1234`) et les faux joueurs de `npm run seed`, même mot de passe. Pour voir le parcours d'un débutant, créer un nouveau compte.
 

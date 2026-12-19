@@ -58,9 +58,10 @@
   .replay-buttons button { height: 40px; min-width: 44px; }
 }
 
-/* Actions en haut à droite, sous le chrono : « Retenter » (après avoir revu son propre raid raté) au-dessus de « Retour ». Le volume descend d'un cran. */
-.replay-actions { position: absolute; z-index: 5; right: max(12px, env(safe-area-inset-right)); top: max(56px, calc(env(safe-area-inset-top) + 46px)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+/* Retour en haut à gauche. Retenter et volume sous le chronomètre. */
+.replay-actions { position: absolute; z-index: 5; top: var(--safe-top); left: var(--safe-left); right: var(--safe-right); pointer-events: none; }
+.replay-actions button { pointer-events: auto; }
 .replay-actions .quit-button { position: static; }
-.replay-retry { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); }
+.replay-retry { position: absolute; right: 0; top: 50px; display: inline-flex; gap: 6px; font-family: var(--font-display); }
 .replay-retry .icon { width: 16px; height: 16px; }
-.replay-screen.has-retry .volume-on-game { top: max(152px, calc(env(safe-area-inset-top) + 142px)); }
+.replay-screen.has-retry .volume-on-game { top: calc(var(--safe-top) + 98px); }

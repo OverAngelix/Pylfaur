@@ -322,3 +322,19 @@ describe('MenuScreen : retours des joueurs', () => {
     expect(menu(profile({ isAdmin: true, pendingFeedback: 42 })).get('[data-test="admin-badge"]').text()).toBe('9+')
   })
 })
+
+describe('MenuScreen · raccourcis', () => {
+  test('le portrait et le blason ouvrent les mêmes écrans que les entrées du menu', async () => {
+    const profile: Profile = { username: 'Alice', hero: 'mage', gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, heroes: HERO_PROGRESS, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null }
+    const wrapper = buttons({ profile, canEdit: true, canRaidOthers: true })
+    expect(wrapper.find('[data-action="raid"] [data-icon="chevron"]').exists()).toBe(false)
+    expect(wrapper.get('.menu-avatar img').attributes('src')).toBe('/tokens/hero-mage.webp')
+    await wrapper.get('.menu-player').trigger('click')
+    await wrapper.get('.menu-castle').trigger('click')
+    expect(wrapper.emitted('hero')).toHaveLength(1)
+    expect(wrapper.emitted('edit')).toHaveLength(1)
+    await wrapper.setProps({ canEdit: false })
+    expect(wrapper.get('.menu-castle').attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+})

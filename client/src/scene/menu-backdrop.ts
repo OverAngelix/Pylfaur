@@ -1,10 +1,7 @@
+import { CitadelView } from './citadel-view.ts'
 import anchors from './citadel-anchors.json'
 
-// Décor des menus : la citadelle de nuit est une image rendue par Blender (npm run backdrop), en paysage ou en portrait selon l'écran.
-// Par-dessus, un canevas 2D anime ce que l'image ne peut pas : braises qui montent, balises qui clignotent, projecteurs qui balaient
-// le ciel et porte qui pulse. Les repères (positions dans l'image, de 0 à 1) viennent du même script Blender.
-// Purement décoratif : tout dépend seulement du temps, une même date donne la même image.
-
+// Décor de secours si WebGL 2 est indisponible : rendu Blender et effets 2D.
 export type BackdropVariant = 'wide' | 'tall'
 export type Point = readonly [number, number]
 
@@ -166,27 +163,34 @@ export interface MenuBackdropOptions {
 
 const FRAME_SECONDS = 1 / 30
 
-// Anime le canevas des effets. Sans contexte 2D (vieux navigateur, tests), il ne dessine rien : l'image suffit.
+// La même horloge pilote le décor 3D ou son secours 2D.
 export class MenuBackdrop {
+  private readonly scene: CitadelView | null
   private readonly ctx: CanvasRenderingContext2D | null
   private readonly now: () => number
   private reducedMotion: boolean
   private paused: boolean
   private frameId = 0
-  private lastDraw = -Infinity
+  private lastDraw = 0
+  private elapsed = 0
   private disposed = false
   private width = 0
   private height = 0
   private ratio = 1
 
   constructor(private readonly canvas: HTMLCanvasElement, options: MenuBackdropOptions = {}) {
-    this.ctx = canvas.getContext('2d')
+    const gl = typeof WebGL2RenderingContext === 'undefined' ? null : canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
+    this.scene = gl ? new CitadelView(canvas, gl) : null
+    this.ctx = gl ? null : canvas.getContext('2d')
     this.reducedMotion = options.reducedMotion ?? false
     this.paused = options.paused ?? false
     this.now = options.now ?? (() => performance.now() / 1000)
     this.resize()
-    this.draw()
-    this.schedule()
+    this.updateLoop()
+  }
+
+  get is3D(): boolean {
+    return this.scene !== null
   }
 
   get variant(): BackdropVariant {
@@ -194,46 +198,50 @@ export class MenuBackdrop {
   }
 
   resize(): void {
+    if (this.disposed) return
     this.width = this.canvas.clientWidth || window.innerWidth
     this.height = this.canvas.clientHeight || window.innerHeight
-    // Écran flou : image plus légère, la netteté ne se voit pas.
-    this.ratio = this.paused ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
-    this.canvas.width = Math.round(this.width * this.ratio)
-    this.canvas.height = Math.round(this.height * this.ratio)
-    if (this.frameId === 0) this.draw()
+    this.ratio = Math.min(window.devicePixelRatio || 1, 1.5)
+    if (this.scene) this.scene.resize(this.width, this.height, this.ratio)
+    else {
+      this.canvas.width = Math.round(this.width * this.ratio)
+      this.canvas.height = Math.round(this.height * this.ratio)
+    }
+    this.draw()
   }
 
   // Écrans flous (secondaires) : une image fixe suffit, la boucle s'arrête.
   setPaused(paused: boolean): void {
-    if (paused === this.paused) return
+    if (this.disposed || paused === this.paused) return
     this.paused = paused
-    this.resize()
-    this.stop()
-    this.draw()
-    this.schedule()
+    this.updateLoop()
   }
 
   setReducedMotion(reduced: boolean): void {
     if (reduced === this.reducedMotion || this.disposed) return
     this.reducedMotion = reduced
-    this.stop()
-    this.draw()
-    this.schedule()
+    this.updateLoop()
   }
 
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
     this.stop()
+    this.scene?.dispose()
   }
 
   private draw(): void {
-    if (!this.ctx || this.disposed) return
-    drawEffects(this.ctx, BACKDROP_ART[this.variant], this.width, this.height, this.ratio, this.reducedMotion ? 12 : this.now())
+    if (this.disposed) return
+    if (this.scene) return this.scene.draw(this.elapsed)
+    if (!this.ctx) return
+    drawEffects(this.ctx, BACKDROP_ART[this.variant], this.width, this.height, this.ratio, this.elapsed)
   }
 
-  private schedule(): void {
-    if (this.disposed || this.reducedMotion || this.paused || !this.ctx) return
+  private updateLoop(): void {
+    this.stop()
+    if (this.disposed || this.reducedMotion || this.paused || (!this.ctx && !this.scene)) return
+    // Repartir de la dernière image sans rattraper le temps passé dans un sous-menu.
+    this.lastDraw = this.now()
     this.frameId = requestAnimationFrame(this.frame)
   }
 
@@ -243,12 +251,13 @@ export class MenuBackdrop {
   }
 
   private readonly frame = (): void => {
-    this.frameId = 0
     const time = this.now()
-    if (time - this.lastDraw >= FRAME_SECONDS) {
+    const delta = time - this.lastDraw
+    if (delta >= FRAME_SECONDS) {
+      this.elapsed += delta
       this.lastDraw = time
       this.draw()
     }
-    this.schedule()
+    this.frameId = requestAnimationFrame(this.frame)
   }
 }
