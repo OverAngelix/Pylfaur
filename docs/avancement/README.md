@@ -18,6 +18,7 @@ Statuts : À faire · Plan à valider · En cours · À valider (fait, attend la
 | transverse | Héros : compétences à emplacements, expérience, arbre de talents | Les 3 héros progressent ; l'arbre débloque compétences et bonus | En cours (étapes 1 à 3 faites, 3c finitions ; archer terminé ; épéiste et mage validés : [10-epeiste.md](10-epeiste.md), [11-mage.md](11-mage.md)) | [08-heros-competences.md](08-heros-competences.md) |
 | transverse | Revue UI/UX n° 1 (ordinateur) | Interface pensée comme un jeu : peu de défilement, textes adaptés à la souris et au clavier | Lots A à F faits, menu 3D à essayer sur téléphone | [12-revue-ui-ux-pc.md](12-revue-ui-ux-pc.md) |
 | transverse | [Succès et récompenses](13-succes.md) | Récupération manuelle de l’or | À essayer en jeu | [13-succes.md](13-succes.md) |
+| transverse | Portes cassables et brouillard par salle | Le château se découvre salle après salle | En cours (étape 1, brouillard : faite, à essayer ; étape 2, portes : plan à écrire) | [14-portes-brouillard.md](14-portes-brouillard.md) |
 | bonus | Déploiement sur le VPS | Le jeu répond en HTTPS sur son domaine | À valider (en ligne, à essayer) | [bonus-deploiement.md](bonus-deploiement.md) |
 | bonus | Renommage en Pylfaur | Comptes et châteaux retrouvés sur la nouvelle adresse | Terminé | [bonus-renommage.md](bonus-renommage.md) |
 

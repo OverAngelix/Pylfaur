@@ -9,7 +9,7 @@ import { createCamera, fitFollowCamera, fitOverviewCamera, followHero } from '..
 import { RaidEffects, motionReduced } from '../scene/effects.ts'
 import { modelSet } from '../scene/game-models.ts'
 import { heroModel, loadHero } from '../scene/hero-models.ts'
-import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomFog, updateRoomScene } from '../scene/room-scene.ts'
 import { Silhouettes } from '../scene/silhouette.ts'
 import { getSettings } from '../settings.ts'
 import { Hud } from '../ui/hud.ts'
@@ -73,6 +73,7 @@ export class ReplayViewer {
 
     const hero = raid.replay.hero ?? DEFAULT_HERO
     this.refs = buildRoomScene(room, hero, modelSet(), heroModel(hero))
+    this.playback.fog = this.refs.fog
     // Un replay peut montrer une autre classe que la mienne : son modèle se charge ici, le cylindre joue en attendant.
     if (!this.refs.heroView) {
       void loadHero(hero).then((model) => {
@@ -127,6 +128,8 @@ export class ReplayViewer {
   private setOverview(overview: boolean): void {
     this.overview = overview
     this.fog.hidden = overview
+    // La vue d'ensemble du défenseur montre tout le château : pas de bloc noir.
+    if (this.refs.fog) this.refs.fog.showAll = overview
     this.fitView()
   }
 
@@ -147,7 +150,9 @@ export class ReplayViewer {
     if (state.tick < this.drawnTick) this.effects.reset()
     this.drawnTick = state.tick
     // En pause, les animations se figent ; elles suivent la vitesse de lecture.
-    updateRoomScene(this.refs, state, prevHero, alpha, playing || finished ? (delta * speed) / 1000 : 0)
+    const seconds = playing || finished ? (delta * speed) / 1000 : 0
+    updateRoomScene(this.refs, state, prevHero, alpha, seconds)
+    updateRoomFog(this.refs, state.tick, seconds, motionReduced(getSettings()))
     this.hud.update(state)
     this.controls.update({ tick: state.tick, playing, speed, overview: this.overview })
     this.showOutcome(finished)

@@ -3,6 +3,7 @@ import type { Replay, ReplayPlayer, RaidState, Room } from '@pylfaur/sim'
 import { FixedStepClock } from './loop.ts'
 import { raidEvents, snapshotRaid } from './raid-events.ts'
 import type { RaidEvent } from './raid-events.ts'
+import type { RoomFog } from '../scene/room-fog.ts'
 
 export const SPEEDS = [1, 2, 4] as const
 export type Speed = (typeof SPEEDS)[number]
@@ -14,6 +15,8 @@ export class ReplayPlayback {
   prevHero: { x: number; y: number }
   // Fraction du tick suivant déjà écoulée, pour l'interpolation du rendu.
   alpha = 1
+  // Brouillard de la scène : il note à chaque tick où passe le héros, même sur les ticks que `seek` saute.
+  fog: RoomFog | null = null
   private player: ReplayPlayer
   // Plus de ticks par image qu'en jeu : à ×4 sur un appareil lent, on ne veut pas perdre la cadence.
   private readonly clock = new FixedStepClock(1000 / TICK_RATE, 20)
@@ -59,7 +62,7 @@ export class ReplayPlayback {
   seek(tick: number): void {
     const target = Math.max(0, Math.min(this.duration, Math.round(tick)))
     if (target < this.state.tick) this.player = createReplayPlayer(this.room, this.replay)
-    while (this.state.tick < target && !this.finished) this.player.step()
+    while (this.state.tick < target && !this.finished) this.stepOnce()
     this.prevHero = this.heroPosition()
     this.alpha = 1
     this.clock.reset()
@@ -72,11 +75,16 @@ export class ReplayPlayback {
     for (let i = 0; i < steps && !this.finished; i++) {
       this.prevHero = this.heroPosition()
       const before = observe ? snapshotRaid(this.state) : null
-      this.player.step()
+      this.stepOnce()
       if (before) observe?.(raidEvents(before, this.state))
     }
     this.alpha = this.finished ? 1 : alpha
     if (this.finished) this.playing = false
+  }
+
+  private stepOnce(): void {
+    this.player.step()
+    this.fog?.visitAt(this.state.hero.x, this.state.hero.y, this.state.tick)
   }
 
   private heroPosition(): { x: number; y: number } {

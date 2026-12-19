@@ -12,6 +12,10 @@ import { GuardianFigure, guardianHeight } from './guardian-view.ts'
 import { instantiateHero } from './hero-models.ts'
 import type { HeroModel } from './hero-models.ts'
 import { HeroView, blinkOrigin } from './hero-view.ts'
+import { createRoomFog } from './room-fog.ts'
+import type { RoomFog } from './room-fog.ts'
+import { createFogView, updateFogView } from './room-fog-view.ts'
+import type { FogView } from './room-fog-view.ts'
 import { buildModelRoom } from './room-models.ts'
 import type { ModelRoom } from './room-models.ts'
 import { TRAP_STYLE } from './trap-style.ts'
@@ -141,6 +145,9 @@ export interface SceneRefs {
   flash: Mesh<RingGeometry, MeshBasicMaterial>
   walls: InstancedMesh
   floor: InstancedMesh
+  // Brouillard par salle : null quand le château n'a pas de salles (anciens plans).
+  fog: RoomFog | null
+  fogView: FogView | null
   // Tir dans le vide (aucune cible à portée) : rien dans la simulation, on le dessine quand même. Retenu au premier
   // passage pour que la flèche garde son départ.
   missedShot: { start: number; fromX: number; fromY: number; toX: number; toY: number } | null
@@ -287,8 +294,10 @@ export function buildRoomScene(room: Room, heroId: HeroId = 'sword', modelSet: M
 
   const refs: SceneRefs = {
     scene, guardians, projectiles: [], shot, fireball, hero, heroBody, heroView: null, treasure, barricades, models, traps, trapZones, room,
-    barrier, flash, walls, floor, missedShot: null,
+    barrier, flash, walls, floor, fog: null, fogView: null, missedShot: null,
   }
+  refs.fog = createRoomFog(room)
+  if (refs.fog) refs.fogView = createFogView(scene, refs.fog)
   if (heroModel) attachHeroModel(refs, heroModel)
   return refs
 }
@@ -309,6 +318,7 @@ export function attachHeroModel(refs: SceneRefs, model: HeroModel): void {
 // `seconds` est le temps de jeu écoulé depuis l'image précédente (0 en pause), pour les animations.
 export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: number; y: number }, alpha: number, seconds = 0): void {
   const { hero } = state
+  refs.fog?.visitAt(hero.x, hero.y, state.tick)
   // Éclair du héros animé : il disparaît d'abord là où il était, la simulation l'a déjà déplacé.
   const origin = refs.heroView ? blinkOrigin(state, alpha) : null
   refs.hero.position.x = toWorld(origin ? origin.x : prev.x + (hero.x - prev.x) * alpha)
@@ -352,6 +362,7 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
 
   if (refs.models) updateModelDecor(refs, refs.models, state)
   else updatePlainDecor(refs, state)
+  refs.treasure.visible = !hiddenCell(refs, state.tick, refs.room.treasure)
 
   updateShots(refs, state, alpha)
   updateGuardians(refs, state, alpha, seconds)
@@ -362,11 +373,22 @@ export function updateRoomScene(refs: SceneRefs, state: RaidState, prev: { x: nu
 const ANIMATED_RADIUS = 12
 const ALWAYS_ANIMATED = 12
 
+// La case est-elle dans une salle que le héros n'a pas encore découverte ? Le brouillard la recouvre : gardiens, pièges et barricades se
+// devinent à travers, mais le trésor, les barres de vie, les alertes, les silhouettes et le voile du brasier ne sont pas dessinés.
+function hiddenCell(refs: SceneRefs, tick: number, cell: { x: number; y: number } | undefined): boolean {
+  return !!cell && !!refs.fog && refs.fog.isHiddenCell(cell.x, cell.y, tick)
+}
+
+// Le brouillard des salles cachées (fondu et mouvement) : à appeler après updateRoomScene. `seconds` est le temps écoulé (0 en pause), `instant` supprime le fondu et le mouvement.
+export function updateRoomFog(refs: SceneRefs, tick: number, seconds: number, instant: boolean): void {
+  if (refs.fog && refs.fogView) updateFogView(refs.fogView, refs.fog, tick, seconds, instant)
+}
+
 // Le voile du brasier annonce sa zone avant de s'allumer, puis la remplit.
-function updateTrapZone(refs: SceneRefs, index: number, look: TrapLook): void {
+function updateTrapZone(refs: SceneRefs, index: number, look: TrapLook, hidden: boolean): void {
   const zone = refs.trapZones[index]
   if (!zone) return
-  zone.visible = look === 'warning' || look === 'active'
+  zone.visible = !hidden && (look === 'warning' || look === 'active')
   zone.material.opacity = look === 'active' ? (refs.models ? 0.28 : 0.4) : 0.15
 }
 
@@ -383,6 +405,7 @@ function updatePlainDecor(refs: SceneRefs, state: RaidState): void {
     const mesh = refs.traps[i]
     if (!mesh) return
     const look = trapLook(t, state.tick)
+    const hidden = hiddenCell(refs, state.tick, refs.room.traps[i])
     mesh.material.color.setHex(trapColor(t, state.tick))
     // La herse se dresse en se fermant et s'abaisse en s'ouvrant ; la lame suit sa course ; la mine explosée disparaît.
     if (t.kind === 'gate') {
@@ -393,7 +416,7 @@ function updatePlainDecor(refs: SceneRefs, state: RaidState): void {
       mesh.position.x = toWorld(c.x)
       mesh.position.z = toWorld(c.y)
     } else if (t.kind === 'mine') mesh.visible = !t.spent
-    updateTrapZone(refs, i, look)
+    updateTrapZone(refs, i, look, hidden)
   })
 }
 
@@ -417,7 +440,8 @@ function updateModelDecor(refs: SceneRefs, models: ModelRoom, state: RaidState):
       offset = { x: toWorld(c.x) - (t.x + 0.5), z: toWorld(c.y) - (t.y + 0.5) }
     }
     poseTrap(view, { look, tick: state.tick, offset, spent: t.spent })
-    updateTrapZone(refs, i, look)
+    const hidden = hiddenCell(refs, state.tick, refs.room.traps[i])
+    updateTrapZone(refs, i, look, hidden)
   })
 }
 
@@ -508,8 +532,9 @@ function updateGuardians(refs: SceneRefs, state: RaidState, alpha: number, secon
       view.figure.update(g, state.tick, alpha, state.hero, seconds, everyone || near)
     }
     if (!view) return
+    const hidden = !!refs.fog && refs.fog.isHiddenAt(g.x, g.y, state.tick)
     // Seul un gardien vivant et près du héros est montré à travers les murs : les autres restent à découvrir.
-    const showThrough = g.hp > 0 && Math.hypot(g.x - state.hero.x, g.y - state.hero.y) <= GUARDIAN_NEAR * UNIT
+    const showThrough = g.hp > 0 && !hidden && Math.hypot(g.x - state.hero.x, g.y - state.hero.y) <= GUARDIAN_NEAR * UNIT
     if (view.xray !== showThrough) {
       setLayer(view.figure ? view.figure.anchor : view.body, GUARDIAN_LAYER, showThrough)
       view.xray = showThrough
@@ -518,9 +543,9 @@ function updateGuardians(refs: SceneRefs, state: RaidState, alpha: number, secon
     const style = GUARDIAN_STYLE[g.kind]
     const alive = g.hp > 0
     view.body.visible = alive && !view.figure
-    view.barBack.visible = alive
-    view.barFill.visible = alive
-    view.alert.visible = alive && g.alerted
+    view.barBack.visible = alive && !hidden
+    view.barFill.visible = alive && !hidden
+    view.alert.visible = alive && !hidden && g.alerted
     if (!alive) return
     // Avec son modèle, la barre suit la position interpolée du gardien et se pose au-dessus de sa tête.
     const x = view.figure ? view.figure.anchor.position.x : toWorld(g.x)

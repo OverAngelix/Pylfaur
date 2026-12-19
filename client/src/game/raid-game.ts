@@ -15,7 +15,7 @@ import { RaidEffects, motionReduced } from '../scene/effects.ts'
 import { modelSet } from '../scene/game-models.ts'
 import { heroModel, loadHero } from '../scene/hero-models.ts'
 import { AttackMarker } from '../scene/attack-marker.ts'
-import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomScene } from '../scene/room-scene.ts'
+import { attachHeroModel, buildRoomScene, disposeRoomScene, updateRoomFog, updateRoomScene } from '../scene/room-scene.ts'
 import type { SettingsStore } from '../settings.ts'
 import { FpsCounter } from '../ui/fps.ts'
 import { Hud, settlementText } from '../ui/hud.ts'
@@ -194,6 +194,7 @@ export class RaidGame {
     this.alpha = 1
     this.counting = null
     this.effects.reset()
+    this.refs.fog?.reset()
     this.clock.reset()
     this.hud.hideVerdict()
     const touch = isTouchPrimary() || document.body.classList.contains('force-touch')
@@ -313,6 +314,7 @@ export class RaidGame {
 
     this.alpha = alpha
     updateRoomScene(this.refs, this.session.state, this.session.prevHero, alpha, seconds)
+    updateRoomFog(this.refs, this.session.state.tick, seconds, motionReduced(this.options.settings))
     this.attackMarker.update(this.options.room, this.session.state)
     this.hud.update(this.session.state)
     this.skills.update(this.session.state)
