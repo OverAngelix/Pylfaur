@@ -8,6 +8,7 @@ import {
   InvalidReplayError,
   assertValidReplay,
   demoRoom,
+  isHeroId,
   runRaid,
 } from '@pylfaur/sim'
 import type { RaidResult } from '@pylfaur/sim'
@@ -84,14 +85,22 @@ export function registerRaidRoutes(app: FastifyInstance, raids: RaidStore, accou
     }
   })
 
+  app.get<{ Params: { castleId: string } }>('/api/raids/availability/:castleId', async (request, reply) => {
+    const account = requireAccount(request, reply, accounts)
+    if (!account) return reply
+    return { available: raids.canStart(account.id, request.params.castleId) }
+  })
+
   // Lancement d'un raid sur un château : le serveur tire la graine et la verrouille.
   app.post('/api/raids/start', async (request, reply) => {
     const account = requireAccount(request, reply, accounts)
     if (!account) return reply
-    const castleId = (request.body as { castleId?: unknown } | null)?.castleId
+    const { castleId, hero } = (request.body ?? {}) as { castleId?: unknown; hero?: unknown }
     if (typeof castleId !== 'string') return reply.code(400).send({ error: 'castleId manquant.' })
 
-    const outcome = raids.start(account.id, castleId)
+    if (hero !== undefined && !isHeroId(hero)) return reply.code(400).send({ error: 'Héros inconnu.' })
+
+    const outcome = raids.start(account.id, castleId, hero)
     if (outcome.ok) {
       const { id, seed, hero, build, plan, expiresAt } = outcome.raid
       return reply.code(201).send({ raidId: id, seed, hero, build, castleId, plan, expiresAt })
@@ -132,7 +141,7 @@ export function registerRaidRoutes(app: FastifyInstance, raids: RaidStore, accou
       assertValidReplay(replay)
 
       const outcome = raids.finish(account.id, request.params.id, replay, claimed)
-      if (outcome.ok) return { result: outcome.result, match: outcome.match, settlement: outcome.settlement }
+      if (outcome.ok) return { result: outcome.result, match: outcome.match, settlement: outcome.settlement, canRetry: outcome.canRetry }
       switch (outcome.reason) {
         case 'not-found':
           return reply.code(404).send({ error: 'Raid introuvable.' })

@@ -113,8 +113,8 @@ const canSpend = computed(() => {
         <button type="button" class="menu-button" data-action="hero" data-tone="cyan" :disabled="!profile" @click="$emit('hero')">
           <span class="menu-button-icon"><Icon name="hero" /></span>
           <span class="menu-button-text">
-            <span class="menu-button-label">Mon héros</span>
-            <span class="menu-button-desc">{{ hero ? (canSpend ? `${hero.name} · des points à dépenser` : hero.name) : 'Choisis ta classe.' }}</span>
+            <span class="menu-button-label">Mes héros</span>
+            <span class="menu-button-desc">{{ hero ? (canSpend ? `${hero.name} · des points à dépenser` : hero.name) : 'Statistiques et compétences.' }}</span>
           </span>
           <span class="menu-button-go" aria-hidden="true"><Icon name="chevron" /></span>
           <span v-if="canSpend" class="menu-badge menu-badge-talent" data-test="talent-badge" aria-hidden="true"><Icon name="sparkle" /></span>

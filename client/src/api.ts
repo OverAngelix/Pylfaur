@@ -18,6 +18,7 @@ export interface VerifyResponse {
   result: RaidResult
   match: boolean | null
   settlement?: Settlement
+  canRetry?: boolean
 }
 
 export class ApiError extends Error {

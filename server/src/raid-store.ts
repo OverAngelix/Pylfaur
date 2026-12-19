@@ -123,7 +123,7 @@ export interface Settlement {
 }
 
 export type FinishOutcome =
-  | { ok: true; result: RaidResult; match: boolean | null; settlement: Settlement }
+  | { ok: true; result: RaidResult; match: boolean | null; settlement: Settlement; canRetry: boolean }
   | { ok: false; reason: 'not-found' | 'already-finished' | 'expired' | 'seed-mismatch' | 'hero-mismatch' | 'build-mismatch' }
 
 interface RaidRow {
@@ -177,7 +177,29 @@ export class RaidStore {
     this.heroes = new HeroStore(db)
   }
 
-  start(attackerId: string, castleId: string): StartOutcome {
+  private raidPermission(attackerId: string, castleId: string, nowMs: number) {
+    const windowStart = new Date(nowMs - QUOTA_WINDOW_HOURS * HOUR).toISOString()
+    const total = this.db.prepare('SELECT COUNT(*) AS n FROM raids WHERE attacker_id = ? AND started_at > ?').get(attackerId, windowStart) as { n: number }
+    const onCastle = this.db
+      .prepare('SELECT COUNT(*) AS n FROM raids WHERE attacker_id = ? AND castle_id = ? AND started_at > ?')
+      .get(attackerId, castleId, windowStart) as { n: number }
+    const shield = this.castles.economyOf(castleId)?.shieldUntil ?? null
+    return checkRaidAllowed({
+      nowMs,
+      shieldUntilMs: shield === null ? null : Date.parse(shield),
+      raidsOnCastle: onCastle.n,
+      raidsTotal: total.n,
+    })
+  }
+
+  canStart(attackerId: string, castleId: string): boolean {
+    const castle = this.castles.get(castleId)
+    return !!castle && castle.ownerId !== attackerId &&
+      validateCastle(castle.plan, PLAYABLE_LIMITS).ok &&
+      this.raidPermission(attackerId, castleId, this.now().getTime()).ok
+  }
+
+  start(attackerId: string, castleId: string, raidHero?: HeroId): StartOutcome {
     const castle = this.castles.get(castleId)
     if (!castle) return { ok: false, reason: 'castle-not-found' }
     if (castle.ownerId === attackerId) return { ok: false, reason: 'own-castle' }
@@ -187,27 +209,16 @@ export class RaidStore {
       this.sweepExpired()
       this.purgeOldReplays()
       const nowMs = this.now().getTime()
-      const windowStart = new Date(nowMs - QUOTA_WINDOW_HOURS * HOUR).toISOString()
-      const total = this.db.prepare('SELECT COUNT(*) AS n FROM raids WHERE attacker_id = ? AND started_at > ?').get(attackerId, windowStart) as { n: number }
-      const onCastle = this.db
-        .prepare('SELECT COUNT(*) AS n FROM raids WHERE attacker_id = ? AND castle_id = ? AND started_at > ?')
-        .get(attackerId, castleId, windowStart) as { n: number }
-      const shield = this.castles.economyOf(castleId)?.shieldUntil ?? null
-      const permission = checkRaidAllowed({
-        nowMs,
-        shieldUntilMs: shield === null ? null : Date.parse(shield),
-        raidsOnCastle: onCastle.n,
-        raidsTotal: total.n,
-      })
+      const permission = this.raidPermission(attackerId, castleId, nowMs)
       if (!permission.ok) return { ok: false, reason: permission.reason, retryAfterMs: permission.retryAfterMs }
 
       // Un seul raid ouvert à la fois : en lancer un autre abandonne le précédent. Sans cela, on pourrait
       // regarder plusieurs graines et ne terminer que la meilleure.
       this.abandonOpenRaids(attackerId)
 
-      // Le héros du raid est celui que le joueur a choisi dans son menu, fixé ici pour toute la durée du raid.
+      // Le héros et son build sont figés pour ce raid. Le profil fournit le choix par défaut.
       const chosen = this.db.prepare('SELECT hero FROM accounts WHERE id = ?').get(attackerId) as { hero: string } | undefined
-      const hero: HeroId = chosen && isHeroId(chosen.hero) ? chosen.hero : DEFAULT_HERO
+      const hero = raidHero ?? (chosen && isHeroId(chosen.hero) ? chosen.hero : DEFAULT_HERO)
       const build = this.heroes.get(attackerId, hero)
       const id = randomBytes(9).toString('base64url')
       const seed = randomBytes(4).readUInt32BE()
@@ -335,6 +346,7 @@ export class RaidStore {
         ok: true,
         result,
         match: claimed ? sameResult(result, claimed) : null,
+        canRetry: !won && this.raidPermission(attackerId, row.castle_id, nowMs).ok,
         settlement: {
           loot: settled.loot,
           attackerDelta: settled.attackerDelta,

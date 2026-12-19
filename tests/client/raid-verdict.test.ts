@@ -98,7 +98,7 @@ describe('RaidGame : écran de fin', () => {
   test('une fois le serveur passé, « Revoir » et « Retenter ce château » apparaissent après un échec', async () => {
     const onWatch = vi.fn()
     const onRetry = vi.fn()
-    const g = start({ verify: async () => ({ match: true, settlement: settled }), onWatch, onRetry })
+    const g = start({ verify: async () => ({ match: true, settlement: settled, canRetry: true }), onWatch, onRetry })
     lose(g, { kind: 'trap', trap: 'spikes' })
     expect(visible('.watch-button')).toBe(false)
     await vi.waitFor(() => expect(visible('.watch-button')).toBe(true))
@@ -107,6 +107,13 @@ describe('RaidGame : écran de fin', () => {
     container.querySelector<HTMLButtonElement>('.retry-button')!.click()
     expect(onWatch).toHaveBeenCalledTimes(1)
     expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  test('quand le château est indisponible après un échec, seul le replay est proposé', async () => {
+    const g = start({ verify: async () => ({ match: true, settlement: settled, canRetry: false }), onWatch: () => {}, onRetry: () => {} })
+    lose(g, null)
+    await vi.waitFor(() => expect(visible('.watch-button')).toBe(true))
+    expect(visible('.retry-button')).toBe(false)
   })
 
   test('après une victoire, on peut revoir mais pas retenter', async () => {

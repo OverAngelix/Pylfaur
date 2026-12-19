@@ -45,7 +45,7 @@ describe('shouldHandleEscape', () => {
 })
 
 describe('Échap : écran précédent', () => {
-  test('chaque écran secondaire revient au menu, l’arbre à « Mon héros », le replay au journal', () => {
+  test('chaque écran secondaire revient au menu, l’arbre à « Mes héros », le replay au journal', () => {
     for (const screen of ['list', 'journal', 'hero', 'settings', 'workshop', 'admin', 'achievements'] as const) expect(BACK_TARGET[screen]).toBe('menu')
     expect(BACK_TARGET.talents).toBe('hero')
     expect(BACK_TARGET.replay).toBe('journal')

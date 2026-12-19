@@ -11,7 +11,7 @@ const labels = (wrapper: ReturnType<typeof buttons>) => wrapper.findAll('.menu-b
 describe('MenuScreen', () => {
   test('propose les six entrées, sans démo', () => {
     const wrapper = buttons({ canEdit: true, canRaidOthers: true })
-    expect(labels(wrapper)).toEqual(['Piller un château', 'Éditer mon château', 'Atelier', 'Mon héros', 'Journal des raids', 'Succès'])
+    expect(labels(wrapper)).toEqual(['Piller un château', 'Éditer mon château', 'Atelier', 'Mes héros', 'Journal des raids', 'Succès'])
   })
 
   test('piller est la case principale, chaque case a une icône SVG', () => {
@@ -139,13 +139,13 @@ describe('MenuScreen', () => {
     })
   })
 
-  describe('Mon héros', () => {
+  describe('Mes héros', () => {
     const profile = (hero: 'sword' | 'archer' | 'mage'): Profile => ({ username: 'Alice', hero, gold: 0, wood: 0, stone: 0, workshop: WORKSHOP, heroes: HERO_PROGRESS, level: 1, trophies: 100, newRaids: 0, tutorialSeen: true, castle: null })
 
-    test('la case affiche le héros choisi et ouvre l’écran de choix', async () => {
+    test('la case affiche le héros par défaut et ouvre la bibliothèque', async () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: profile('mage') })
       const button = wrapper.get('[data-action="hero"]')
-      expect(button.get('.menu-button-label').text()).toBe('Mon héros')
+      expect(button.get('.menu-button-label').text()).toBe('Mes héros')
       expect(button.get('.menu-button-desc').text()).toContain('Mage')
       await button.trigger('click')
       expect(wrapper.emitted('hero')).toHaveLength(1)
@@ -180,7 +180,7 @@ describe('MenuScreen', () => {
     test('tant que le profil n’est pas chargé, le bouton est grisé et n’envoie rien', async () => {
       const wrapper = buttons({ canEdit: true, canRaidOthers: true, profile: null })
       const button = wrapper.get('[data-action="hero"]')
-      expect(button.get('.menu-button-label').text()).toBe('Mon héros')
+      expect(button.get('.menu-button-label').text()).toBe('Mes héros')
       expect(button.attributes('disabled')).toBeDefined()
       await button.trigger('click')
       expect(wrapper.emitted('hero')).toBeUndefined()

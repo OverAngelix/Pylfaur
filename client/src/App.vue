@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CASTLE_VERSION, DEFAULT_BUILD, DEFAULT_HERO, MODULAR_CASTLE_VERSION, PLAYABLE_LIMITS, emptyModularCastle, limitsForLevel, validateCastle } from '@pylfaur/sim'
-import type { CastlePlan, HeroBuild, HeroId, Room } from '@pylfaur/sim'
+import type { CastlePlan, HeroBuild, HeroId, RaidResult, Replay, Room } from '@pylfaur/sim'
 import { ApiError } from './api.ts'
+import type { VerifyResponse } from './api.ts'
 import { getSoundPlayer } from './audio/sound-player.ts'
 import { checkSession, logout } from './auth-api.ts'
 import { fetchMyCastle, listOtherCastles, publishCastle } from './castles-api.ts'
@@ -14,7 +15,7 @@ import type { FeedbackCategory, FeedbackItem, FeedbackStatus } from './feedback-
 import type { FeedbackContext } from './feedback-context.ts'
 import { achievementAction, buyHeroTalent, descendMine, equipHeroSkills, fetchProfile, hireWorker, markTutorialSeen, refundHeroTalent, resetHeroTalents, setHero, upgradeCastle, upgradeWarehouse } from './profile-api.ts'
 import type { Profile } from './profile-api.ts'
-import { finishRaid, startRaid } from './raids-api.ts'
+import { canStartRaid, finishRaid, startRaid } from './raids-api.ts'
 import { fetchReplay } from './replay-api.ts'
 import type { RaidReplay } from './replay-api.ts'
 import { CastleEditor } from './editor/castle-editor.ts'
@@ -39,6 +40,7 @@ import TalentScreen from './screens/TalentScreen.vue'
 import WorkshopScreen from './screens/WorkshopScreen.vue'
 import EditorScreen from './screens/EditorScreen.vue'
 import MenuScreen from './screens/MenuScreen.vue'
+import RaidHeroScreen from './screens/RaidHeroScreen.vue'
 import RaidListScreen from './screens/RaidListScreen.vue'
 import RaidScreen from './screens/RaidScreen.vue'
 import ReplayScreen from './screens/ReplayScreen.vue'
@@ -55,6 +57,7 @@ const screen = ref<Screen>('menu')
 function onEscape(event: KeyboardEvent): void {
   if (!session.value || !shouldHandleEscape(event)) return
   if (screen.value === 'replay') return exitReplay()
+  if (screen.value === 'raid-hero') return closeRaidChoice()
   const back = BACK_TARGET[screen.value]
   if (back) screen.value = back
 }
@@ -97,7 +100,9 @@ const notice = ref<string | undefined>(undefined)
 const loading = ref(false)
 const list = ref<CastleSummary[] | null>(null)
 const listError = ref<string | undefined>(undefined)
-const listBusy = ref(false)
+const raidBusy = ref(false)
+const raidChoice = ref<{ id: string; owner?: string; origin: 'list' | 'raid-other' | 'replay' } | null>(null)
+const raidError = ref<string>()
 // Raid en cours sur le château d'un autre : la graine vient du serveur.
 const received = ref<ReceivedRaid[] | null>(null)
 const sent = ref<SentRaid[] | null>(null)
@@ -108,7 +113,7 @@ const replayBusy = ref(false)
 const watching = ref<{ raid: RaidReplay; room: Room } | null>(null)
 // D'où on est venu voir un raid : du journal, ou de l'écran de fin d'un raid (on revient alors à la liste).
 const replayOrigin = ref<'journal' | 'raid'>('journal')
-const target = ref<{ raidId: string; castleId: string; seed: number; hero: HeroId; build: HeroBuild; room: Room } | null>(null)
+const target = ref<{ raidId: string; castleId: string; owner?: string; seed: number; hero: HeroId; build: HeroBuild; room: Room; canRetry: boolean } | null>(null)
 
 // Le château en cours d'édition vit ici, au-dessus des écrans : on le retrouve en revenant d'un test.
 const editor = new CastleEditor()
@@ -225,6 +230,8 @@ function resetPlayerState(): void {
   journalTab.value = 'received'
   watching.value = null
   target.value = null
+  raidChoice.value = null
+  raidError.value = undefined
   testRoom.value = null
   testPlan = null
   screen.value = 'menu'
@@ -324,12 +331,14 @@ async function openList(): Promise<void> {
 const chosenHero = computed<HeroId>(() => profile.value?.hero ?? DEFAULT_HERO)
 // Le test du château se joue avec le héros et le build du joueur : c'est la preuve qu'il envoie pour publier.
 const chosenBuild = computed<HeroBuild>(() => profile.value?.heroes[chosenHero.value]?.build ?? DEFAULT_BUILD)
+const viewedHero = ref<HeroId>(DEFAULT_HERO)
 const heroBusy = ref(false)
 const heroError = ref<string | undefined>(undefined)
 
 async function openHero(): Promise<void> {
   if (!profile.value) return
   heroError.value = undefined
+  viewedHero.value = chosenHero.value
   screen.value = 'hero'
   await refreshProfile()
 }
@@ -367,7 +376,7 @@ const refundTalent = (id: string) => talentAction((token, hero) => refundHeroTal
 const equipSkills = (slots: [number, number, number]) => talentAction((token, hero) => equipHeroSkills(token, hero, slots), 'select')
 const resetTalents = () => talentAction((token, hero) => resetHeroTalents(token, hero), 'erase')
 
-// Équipe une compétence depuis « Mon héros » : pour n'importe quel héros, sans passer par l'arbre.
+// Équipe une compétence depuis « Mes héros » : pour n'importe quel héros, sans passer par l'arbre.
 async function equipFor(hero: HeroId, slots: [number, number, number]): Promise<void> {
   if (heroBusy.value) return
   heroBusy.value = true
@@ -383,14 +392,15 @@ async function equipFor(hero: HeroId, slots: [number, number, number]): Promise<
   }
 }
 
-async function chooseHero(hero: HeroId): Promise<void> {
+async function setDefaultHero(hero: HeroId): Promise<void> {
   const current = profile.value
   if (!current || hero === current.hero || heroBusy.value) return
+  const currentSession = session.value
   heroBusy.value = true
   heroError.value = undefined
   try {
     const saved = await withToken((token) => setHero(token, hero))
-    profile.value = { ...current, hero: saved }
+    if (profile.value && session.value === currentSession) profile.value = { ...profile.value, hero: saved }
   } catch (error) {
     heroError.value = errorText(error)
   } finally {
@@ -578,6 +588,9 @@ async function watchLastRaid(): Promise<void> {
     const raid = await withToken((token) => fetchReplay(token, current.raidId))
     const validation = validateCastle(raid.plan, PLAYABLE_LIMITS)
     if (!validation.ok) throw new Error('Ce château est illisible.')
+    const canRetry = current.canRetry && await withToken(token => canStartRaid(token, current.castleId)).catch(() => false)
+    if (screen.value !== 'raid-other' || target.value !== current) return
+    current.canRetry = canRetry
     watching.value = { raid, room: validation.room }
     replayOrigin.value = 'raid'
     screen.value = 'replay'
@@ -594,32 +607,80 @@ function exitReplay(): void {
   else screen.value = 'journal'
 }
 
-// Retenter le même château : un nouveau raid (compté dans le quota) ; s'il est refusé, la liste explique pourquoi.
-async function retryCastle(): Promise<void> {
-  const current = target.value
-  if (!current) return
-  await raidCastle(current.castleId)
-  if (listError.value) screen.value = 'list'
+function openRaidChoice(id: string): void {
+  if (!profile.value) return
+  showRaidChoice(id, list.value?.find(castle => castle.id === id)?.owner.username, 'list')
 }
 
-async function raidCastle(id: string): Promise<void> {
-  listBusy.value = true
-  listError.value = undefined
+function showRaidChoice(id: string, owner: string | undefined, origin: NonNullable<typeof raidChoice.value>['origin']): void {
+  raidError.value = undefined
+  raidChoice.value = { id, owner, origin }
+  screen.value = 'raid-hero'
+}
+
+function closeRaidChoice(): void {
+  if (raidBusy.value || !raidChoice.value) return
+  // Le raid terminé a été démonté. En quittant son choix, on revient à la liste actualisée.
+  if (raidChoice.value.origin === 'raid-other') void openList()
+  else screen.value = raidChoice.value.origin
+  raidChoice.value = null
+}
+
+async function retryCastle(): Promise<void> {
+  const current = target.value
+  const origin = screen.value
+  if (!current?.canRetry || !profile.value || raidBusy.value || (origin !== 'replay' && origin !== 'raid-other')) return
+  raidBusy.value = true
   try {
-    const raid = await withToken((token) => startRaid(token, id))
+    const available = await withToken(token => canStartRaid(token, current.castleId))
+    if (screen.value !== origin || target.value !== current) return
+    current.canRetry = available
+    if (available) showRaidChoice(current.castleId, current.owner, origin)
+    else void openList()
+  } catch {
+    if (screen.value === origin && target.value === current) void openList()
+  } finally {
+    raidBusy.value = false
+  }
+}
+
+async function settleCurrentRaid(replay: Replay, claimed: RaidResult): Promise<VerifyResponse> {
+  const current = target.value!
+  const answer = await withToken(token => finishRaid(token, current.raidId, replay, claimed))
+  current.canRetry = answer.canRetry === true
+  void refreshProfile()
+  return answer
+}
+
+async function raidCastle(hero: HeroId): Promise<void> {
+  const choice = raidChoice.value
+  const currentSession = session.value
+  if (!choice || raidBusy.value) return
+  raidBusy.value = true
+  raidError.value = undefined
+  try {
+    const raid = await withToken((token) => startRaid(token, choice.id, undefined, hero))
+    if (session.value !== currentSession || screen.value !== 'raid-hero') return
     const validation = validateCastle(raid.plan, PLAYABLE_LIMITS)
-    if (!validation.ok) {
-      listError.value = 'Ce château est illisible.'
-      return
-    }
-    target.value = { raidId: raid.raidId, castleId: id, seed: raid.seed, hero: raid.hero, build: raid.build, room: validation.room }
+    if (!validation.ok) throw new Error('Ce château est illisible.')
+    target.value = { raidId: raid.raidId, castleId: raid.castleId, owner: choice.owner, seed: raid.seed, hero: raid.hero, build: raid.build, room: validation.room, canRetry: false }
+    raidChoice.value = null
     screen.value = 'raid-other'
   } catch (error) {
-    listError.value = errorText(error)
-    // Château disparu : la liste est périmée.
-    if (error instanceof ApiError && error.status === 404) list.value = await withToken((token) => listOtherCastles(token)).catch(() => list.value)
+    if (session.value !== currentSession) return
+    if (choice.origin !== 'list' && error instanceof ApiError && (error.status === 409 || error.status === 429)) {
+      if (target.value) target.value.canRetry = false
+      raidChoice.value = null
+      await openList()
+    } else if (error instanceof ApiError && error.status === 404) {
+      raidChoice.value = null
+      await openList()
+      listError.value = errorText(error)
+    } else {
+      raidError.value = errorText(error)
+    }
   } finally {
-    listBusy.value = false
+    raidBusy.value = false
   }
 }
 </script>
@@ -653,7 +714,7 @@ async function raidCastle(id: string): Promise<void> {
     @logout="signOut"
   />
   <EditorScreen v-else-if="screen === 'editor'" :editor="editor" :notice="notice" :hero="chosenHero" @test="startTest" @back="screen = 'menu'" />
-  <HeroScreen v-else-if="screen === 'hero' && profile" :hero="profile.hero" :progress="profile.heroes" :busy="heroBusy" :error="heroError" @select="chooseHero" @talents="openTalents" @equip="equipFor" @back="screen = 'menu'" />
+  <HeroScreen v-else-if="screen === 'hero' && profile" v-model:viewed="viewedHero" :hero="profile.hero" :progress="profile.heroes" :busy="heroBusy" :error="heroError" @default="setDefaultHero" @talents="openTalents" @equip="equipFor" @back="screen = 'menu'" />
   <TalentScreen
     v-else-if="screen === 'talents' && profile"
     :hero="talentHero"
@@ -712,7 +773,7 @@ async function raidCastle(id: string): Promise<void> {
     :raid="watching.raid"
     @watched="updateAchievement('watched', watching.raid.raidId)"
     :exit-label="replayOrigin === 'raid' ? 'Retour à la liste' : 'Retour au journal'"
-    :can-retry="replayOrigin === 'raid' && target !== null && watching.raid.result.status !== 'won'"
+    :can-retry="replayOrigin === 'raid' && target?.canRetry"
     @retry="retryCastle"
     @exit="exitReplay"
   />
@@ -720,10 +781,19 @@ async function raidCastle(id: string): Promise<void> {
     v-else-if="screen === 'list'"
     :castles="list"
     :error="listError"
-    :busy="listBusy"
-    @select="raidCastle"
+    @select="openRaidChoice"
     @refresh="openList"
     @back="screen = 'menu'"
+  />
+  <RaidHeroScreen
+    v-else-if="screen === 'raid-hero' && raidChoice && profile"
+    :default-hero="chosenHero"
+    :progress="profile.heroes"
+    :owner="raidChoice.owner"
+    :busy="raidBusy"
+    :error="raidError"
+    @launch="raidCastle"
+    @back="closeRaidChoice"
   />
   <RaidScreen
     v-else-if="screen === 'raid-other' && target"
@@ -736,7 +806,7 @@ async function raidCastle(id: string): Promise<void> {
     exit-label="Retour à la liste"
     :abandon-note="abandonNote(profile?.trophies ?? 0)"
     follow-ups
-    :verify="(replay, claimed) => withToken((token) => finishRaid(token, target!.raidId, replay, claimed)).then(result => { void refreshProfile(); return result })"
+    :verify="settleCurrentRaid"
     @exit="openList"
     @watch="watchLastRaid"
     @retry="retryCastle"

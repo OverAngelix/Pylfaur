@@ -78,6 +78,23 @@ describe('le héros choisi pilote les raids', () => {
     expect(db.prepare('SELECT hero FROM raids WHERE id = ?').get(started.raidId)).toEqual({ hero })
   })
 
+  test('le choix ponctuel utilise le build de ce héros et conserve le défaut', async () => {
+    const castle = await publishAlice()
+    await setHero(BOB, 'archer')
+    expect((await call(BOB, 'POST', '/api/heroes/mage/talents', { id: 'g0R0' })).statusCode).toBe(200)
+    const started = await call(BOB, 'POST', '/api/raids/start', { castleId: castle, hero: 'mage' })
+    expect(started.statusCode).toBe(201)
+    expect(json(started)).toMatchObject({ hero: 'mage', build: { talents: ['g0R0'] } })
+    expect(json(await call(BOB, 'GET', '/api/profile')).hero).toBe('archer')
+    expect(json(await call(BOB, 'POST', '/api/raids/start', { castleId: castle })).hero).toBe('archer')
+  })
+
+  test('un héros invalide ne crée pas de raid', async () => {
+    const castle = await publishAlice()
+    expect((await call(BOB, 'POST', '/api/raids/start', { castleId: castle, hero: 'dragon' })).statusCode).toBe(400)
+    expect(db.prepare('SELECT COUNT(*) AS n FROM raids').get()).toEqual({ n: 0 })
+  })
+
   test('changer de héros en plein raid ne change pas le raid commencé', async () => {
     const castle = await publishAlice()
     await setHero(BOB, 'archer')

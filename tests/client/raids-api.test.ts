@@ -25,6 +25,12 @@ describe('startRaid', () => {
     expect(JSON.parse(String(capture.init?.body))).toEqual({ castleId: 'CastleId' })
   })
 
+  test('transmet le héros temporaire avec le château', async () => {
+    const capture: { init?: RequestInit } = {}
+    await startRaid('tok', 'CastleId', fakeFetch(201, { ...started, hero: 'mage' }, capture), 'mage')
+    expect(JSON.parse(String(capture.init?.body))).toEqual({ castleId: 'CastleId', hero: 'mage' })
+  })
+
   test.each([
     [409, 'Ce château est protégé encore 6 min.'],
     [429, 'Tu as déjà pillé ce château 3 fois ces dernières 24 h.'],

@@ -98,7 +98,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
           <p class="tutorial-note">
             <template v-if="touch">Joystick pour bouger, bouton rouge pour frapper, trois boutons pour les pouvoirs.</template>
             <template v-else>ZQSD ou les flèches pour bouger, {{ keyLabel(settings.bindings, 'attack') }} pour frapper, {{ SKILLS.map(action => keyLabel(settings.bindings, action)).join(' / ') }} pour les pouvoirs.</template>
-            Tu choisis ton héros dans « Mon héros ».
+            Tu choisis ton héros avant de lancer un raid. Dans « Mes héros », tu peux équiper ses compétences et définir ton héros par défaut.
           </p>
         </template>
 

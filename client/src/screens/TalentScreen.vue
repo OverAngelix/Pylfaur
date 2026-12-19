@@ -213,7 +213,7 @@ function wheel(e: WheelEvent): void {
 }
 const zoomButton = (factor: number) => (view.value = keepInside(zoomAt(view.value, factor, size.width / 2, size.height / 2), size.width, size.height))
 
-// Échap ferme la confirmation de remise à zéro (sinon, il revient à « Mon héros », voir App.vue).
+// Échap ferme la confirmation de remise à zéro (sinon, il revient à « Mes héros », voir App.vue).
 function onKey(event: KeyboardEvent): void {
   if (event.key === 'Escape' && confirming.value) {
     event.preventDefault()

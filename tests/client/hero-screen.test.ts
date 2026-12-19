@@ -10,17 +10,21 @@ import { HERO_INFO } from '../../client/src/hero-info.ts'
 const show = (props: { hero: 'sword' | 'archer' | 'mage'; busy?: boolean; error?: string; progress?: typeof HERO_PROGRESS }) =>
   mount(HeroScreen, { props: { progress: HERO_PROGRESS, ...props } })
 
+const inspect = (wrapper: ReturnType<typeof show>, id: HeroId) =>
+  wrapper.get(`.hero-thumbnail[data-hero="${id}"]`).trigger('click')
+
 describe('HeroScreen', () => {
-  test('une carte par classe avec nom, rôle, points de vie, vitesse et compétences', () => {
+  test('affiche les trois miniatures et une seule fiche détaillée', async () => {
     const wrapper = show({ hero: 'sword' })
-    const cards = wrapper.findAll('.hero-card')
-    expect(cards).toHaveLength(3)
+    expect(wrapper.findAll('.hero-thumbnail')).toHaveLength(3)
     for (const id of HERO_IDS) {
-      const card = wrapper.get(`[data-hero="${id}"].hero-card`)
-      expect(card.text()).toContain(HERO_INFO[id].name)
-      expect(card.text()).toContain(HERO_INFO[id].role)
-      expect(card.text()).toContain(`${HEROES[id].maxHp} PV`)
-      for (const skill of HERO_INFO[id].skills) expect(card.text()).toContain(skill.name)
+      await inspect(wrapper, id)
+      const fiche = wrapper.get('.hero-dossier')
+      expect(fiche.text()).toContain(HERO_INFO[id].role)
+      expect(fiche.text()).toContain(`${HEROES[id].maxHp} PV`)
+      expect(fiche.text()).toContain(HERO_INFO[id].attack)
+      expect(fiche.text()).toContain(`Fort contre ${HERO_INFO[HERO_INFO[id].strongAgainst].name}`)
+      expect(fiche.findAll('.hero-slot')).toHaveLength(3)
     }
   })
 
@@ -42,8 +46,10 @@ describe('HeroScreen', () => {
     const speed = () => wrapper.get('[data-hero="archer"] .hero-stats .chip-speed').text()
     expect(speed()).toBe('4,5 cases/s')
     expect(range('archer')).toBe('Portée 4 cases')
+    await inspect(wrapper, 'mage')
     expect(range('mage')).toBe('Portée 3 cases')
     expect(impact()).toBe('Rayon d’impact 1 case')
+    await inspect(wrapper, 'archer')
     const archer = HERO_PROGRESS.archer
     await wrapper.setProps({
       progress: { ...HERO_PROGRESS, archer: { ...archer, build: { ...archer.build, talents: ['g2L0', 'g2L1', 'g2L2', 'g0L0'] } } },
@@ -67,59 +73,38 @@ describe('HeroScreen', () => {
     expect(impact()).toBe('Rayon d’impact 1,25 case')
   })
 
-  test('chaque compétence est précédée de son icône, la même que dans le raid, et décrite au survol', () => {
+  test('les compétences montrent leur icône, leur effet et leur recharge', async () => {
     const wrapper = show({ hero: 'sword' })
     for (const id of HERO_IDS) {
-      const lines = wrapper.get(`[data-hero="${id}"].hero-card`).findAll('.hero-slot')
-      expect(lines).toHaveLength(3)
+      await inspect(wrapper, id)
+      const lines = wrapper.findAll('.hero-slot')
       lines.forEach((line, i) => {
-        expect(line.find('.hero-skill-icon svg').attributes('data-icon')).toBe(HERO_INFO[id].skills[i]!.icon)
-        expect(line.text()).toContain(HERO_INFO[id].skills[i]!.name)
-        expect(line.attributes('title')).toBe(HERO_INFO[id].skills[i]!.description)
+        const skill = HERO_INFO[id].skills[i]!
+        expect(line.find('.hero-skill-icon svg').attributes('data-icon')).toBe(skill.icon)
+        expect(line.text()).toContain(skill.name)
+        expect(line.text()).toContain(skill.description)
       })
     }
+    await inspect(wrapper, 'archer')
+    expect(wrapper.get('[data-slot="1"] .hero-slot-cooldown').text()).toContain('6 s')
+    expect(wrapper.get('[data-slot="3"] .hero-slot-cooldown').text()).toContain('14 s')
   })
 
-  test('les temps de recharge sont affichés en secondes', () => {
-    const text = show({ hero: 'archer' }).get('[data-hero="archer"].hero-card').text()
-    expect(text).toContain('Roulade')
-    expect(text).toContain('6 s')
-    expect(text).toContain('14 s')
-    expect(text).not.toMatch(/\d · \d+ s/)
-  })
-
-  test('la carte dit que les compétences se changent', () => {
-    const card = show({ hero: 'sword' }).get('[data-hero="mage"].hero-card')
-    expect(card.get('.hero-section').text()).toBe('Compétences Clique pour changer')
-  })
-
-  test('tout ce qui sert à jouer tient sur la carte : arbre, trois compétences, expérience et attaque', () => {
-    const card = show({ hero: 'sword' }).get('[data-hero="mage"].hero-card')
-    expect(card.find('[data-action="talents"]').exists()).toBe(true)
-    expect(card.findAll('.hero-slot')).toHaveLength(3)
-    expect(card.find('[data-test="xp"]').exists()).toBe(true)
-    expect(card.get('.hero-attack').text()).toContain(HERO_INFO.mage.attack)
-  })
-
-  test('le héros choisi est marqué, pas les autres', () => {
-    const wrapper = show({ hero: 'mage' })
-    expect(wrapper.get('[data-hero="mage"].hero-card').attributes('data-chosen')).toBe('true')
-    expect(wrapper.get('[data-hero="mage"].hero-card').text()).toContain('choisi')
-    expect(wrapper.get('[data-hero="sword"].hero-card').attributes('data-chosen')).toBe('false')
-    expect(wrapper.findAll('.hero-chosen-mark')).toHaveLength(1)
-  })
-
-  test('cliquer sur le portrait d’une carte envoie le héros', async () => {
+  test('consulter une autre fiche conserve le favori jusqu’au clic explicite', async () => {
     const wrapper = show({ hero: 'sword' })
-    await wrapper.get('[data-hero="archer"].hero-card .hero-select').trigger('click')
-    expect(wrapper.emitted('select')).toEqual([['archer']])
+    await inspect(wrapper, 'mage')
+    expect(wrapper.get('.hero-thumbnail[data-hero="mage"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('.hero-thumbnail[data-hero="sword"]').text()).toContain('Par défaut')
+    expect(wrapper.emitted('default')).toBeUndefined()
+    await wrapper.get('[data-action="default"]').trigger('click')
+    expect(wrapper.emitted('default')).toEqual([['mage']])
   })
 
-  test('occupé : les cartes sont grisées et n’envoient rien', async () => {
+  test('pendant un enregistrement, la consultation reste disponible', async () => {
     const wrapper = show({ hero: 'sword', busy: true })
-    expect(wrapper.get('.hero-select').attributes('disabled')).toBeDefined()
-    await wrapper.get('[data-hero="mage"].hero-card .hero-select').trigger('click')
-    expect(wrapper.emitted('select')).toBeUndefined()
+    await inspect(wrapper, 'mage')
+    expect(wrapper.get('.hero-dossier').attributes('data-hero')).toBe('mage')
+    expect(wrapper.get('[data-action="default"]').attributes('disabled')).toBeDefined()
   })
 
   test('affiche l’erreur et le retour au menu', async () => {
@@ -129,30 +114,13 @@ describe('HeroScreen', () => {
     expect(wrapper.emitted('back')).toHaveLength(1)
   })
 
-  test('rappelle le triangle des classes', () => {
-    const wrapper = show({ hero: 'sword' })
-    expect(wrapper.get('[data-hero="archer"].hero-card').text()).toContain('Fort contre : Épéiste')
-    expect(wrapper.get('[data-hero="sword"].hero-card').text()).toContain('Fort contre : Mage')
-    expect(wrapper.get('[data-hero="mage"].hero-card').text()).toContain('Fort contre : Archer')
-  })
-})
-
-describe('HeroScreen : portraits', () => {
-  test('chaque carte montre le portrait de son héros, décoratif et chargé à la demande', () => {
+  test('les miniatures réutilisent les jetons des héros', () => {
     const wrapper = show({ hero: 'sword' })
     for (const id of HERO_IDS) {
-      const img = wrapper.get(`[data-hero="${id}"].hero-card .hero-portrait`)
-      expect(img.attributes('src')).toBe(`/portraits/${id}.webp`)
+      const img = wrapper.get(`.hero-thumbnail[data-hero="${id}"] img`)
+      expect(img.attributes('src')).toBe(`/tokens/hero-${id}.webp`)
       expect(img.attributes('alt')).toBe('')
-      expect(img.attributes('loading')).toBe('lazy')
-      expect(wrapper.get(`[data-hero="${id}"].hero-card .hero-figure`).attributes('aria-hidden')).toBe('true')
     }
-  })
-
-  test('le nom reste lisible par un lecteur d’écran malgré l’image décorative', () => {
-    const card = show({ hero: 'mage' }).get('[data-hero="mage"].hero-card')
-    expect(card.get('.hero-name').text()).toBe('Mage')
-    expect(card.get('.hero-role').text()).toBe('Polyvalent, dégâts de zone')
   })
 })
 
@@ -162,7 +130,7 @@ describe('HeroScreen : expérience', () => {
     archer: { ...HERO_PROGRESS.archer, xp: 500, level: 5, cap: 5, xpInLevel: 100, xpForNext: 100, blocked: true },
     mage: { ...HERO_PROGRESS.mage, xp: 20000, level: 50, cap: 50, xpInLevel: 0, xpForNext: 0, blocked: false },
   }
-  const card = (id: 'sword' | 'archer' | 'mage') => show({ hero: 'sword', progress }).get(`[data-hero="${id}"].hero-card`)
+  const card = (id: 'sword' | 'archer' | 'mage') => show({ hero: id, progress }).get('.hero-dossier')
 
   test('chaque héros a sa barre : niveau, avancée dans le niveau, expérience restante', () => {
     expect(card('sword').get('[data-test="level"]').text()).toBe('Niveau 2')
@@ -173,9 +141,8 @@ describe('HeroScreen : expérience', () => {
   })
 
   test('un compte neuf : niveau 1, barre vide', () => {
-    const wrapper = show({ hero: 'sword' })
     for (const id of HERO_IDS) {
-      const c = wrapper.get(`[data-hero="${id}"].hero-card`)
+      const c = show({ hero: id }).get('.hero-dossier')
       expect(c.get('[data-test="level"]').text()).toBe('Niveau 1')
       expect(c.get('.hero-xp-bar i').attributes('style')).toContain('width: 0%')
     }
@@ -196,30 +163,33 @@ describe('HeroScreen : expérience', () => {
   test('au plafond sans expérience en trop : le message est là aussi', () => {
     const atCap = { ...progress, sword: { ...progress.sword, xp: 290, level: 5, cap: 5, xpInLevel: 10, xpForNext: 100, blocked: false } }
     const wrapper = show({ hero: 'sword', progress: atCap })
-    expect(wrapper.find('[data-hero="sword"].hero-card [data-test="held"]').exists()).toBe(true)
+    expect(wrapper.find('.hero-dossier[data-hero="sword"] [data-test="held"]').exists()).toBe(true)
   })
 })
 
 describe('HeroScreen : arbre de talents', () => {
   test('chaque carte a son bouton, qui ouvre l’arbre de ce héros', async () => {
     const wrapper = show({ hero: 'sword' })
-    expect(wrapper.findAll('[data-action="talents"]')).toHaveLength(3)
+    await inspect(wrapper, 'mage')
+    expect(wrapper.findAll('[data-action="talents"]')).toHaveLength(1)
     await wrapper.get('[data-action="talents"][data-hero="mage"]').trigger('click')
     expect(wrapper.emitted('talents')).toEqual([['mage']])
-    expect(wrapper.emitted('select')).toBeUndefined()
+    expect(wrapper.emitted('default')).toBeUndefined()
   })
 
-  test('une pastille compte les points à dépenser, au pluriel seulement s’il y en a plusieurs', () => {
+  test('la pastille du bouton affiche les points disponibles', async () => {
     const progress: Record<HeroId, HeroState> = {
       sword: { ...HERO_PROGRESS.sword, points: { total: 4, spent: 0 } },
       archer: { ...HERO_PROGRESS.archer, points: { total: 5, spent: 4 } },
       mage: { ...HERO_PROGRESS.mage, points: { total: 6, spent: 6 } },
     }
     const wrapper = show({ hero: 'sword', progress })
-    const badge = (id: HeroId) => wrapper.find(`[data-action="talents"][data-hero="${id}"] [data-test="free-points"]`)
-    expect(badge('sword').text()).toBe('4 points à dépenser')
-    expect(badge('archer').text()).toBe('1 point à dépenser')
-    expect(badge('mage').exists()).toBe(false)
+    const badge = () => wrapper.find('[data-action="talents"] [data-test="free-points"]')
+    expect(badge().text()).toBe('4 points à dépenser')
+    await inspect(wrapper, 'archer')
+    expect(badge().text()).toBe('1 point à dépenser')
+    await inspect(wrapper, 'mage')
+    expect(badge().exists()).toBe(false)
   })
 })
 
@@ -231,13 +201,15 @@ describe('HeroScreen : le choix des compétences', () => {
   })
   const slot = (w: ReturnType<typeof show>, hero: HeroId, n: number) => w.get(`[data-hero="${hero}"][data-slot="${n}"].hero-slot`)
   const open = async (w: ReturnType<typeof show>, hero: HeroId, n: number) => {
+    await inspect(w, hero)
     await slot(w, hero, n).trigger('click')
     return w
   }
 
-  test('chaque carte a ses trois emplacements, avec la compétence équipée', () => {
+  test('chaque fiche a ses trois emplacements, avec la compétence équipée', async () => {
     const w = show({ hero: 'archer' })
     for (const id of HERO_IDS) {
+      await inspect(w, id)
       expect(w.findAll(`[data-hero="${id}"].hero-slot`)).toHaveLength(3)
       expect(slot(w, id, 1).text()).toContain(HERO_INFO[id].skills[0].name)
     }
@@ -247,15 +219,15 @@ describe('HeroScreen : le choix des compétences', () => {
   test('la carte et l’emplacement montrent la compétence équipée, pas celle de base', () => {
     const w = show({ hero: 'archer', progress: withArcher({ slots: [1, 0, 0], talents: OWNED }) })
     expect(slot(w, 'archer', 1).text()).toContain('Repli')
-    expect(w.get('[data-hero="archer"].hero-card').text()).toContain('Repli')
-    expect(w.get('[data-hero="archer"].hero-card').text()).not.toContain('Roulade')
+    expect(w.get('.hero-dossier[data-hero="archer"]').text()).toContain('Repli')
+    expect(w.get('.hero-dossier[data-hero="archer"]').text()).not.toContain('Roulade')
   })
 
   test('toucher un emplacement ouvre le choix des trois compétences, avec l’état de chacune', async () => {
     const w = await open(show({ hero: 'archer', progress: withArcher({ slots: [0, 0, 0], talents: OWNED }) }), 'archer', 1)
     const picker = w.get('[data-test="picker"]')
-    expect(picker.attributes('role')).toBe('dialog')
-    expect(picker.text()).toContain('Archer · compétence 1')
+    expect(picker.text()).toContain('Compétence 1')
+    expect(w.find('.hero-stats').exists()).toBe(true)
     const choices = picker.findAll('.hero-choice')
     expect(choices.map((c) => c.attributes('data-state'))).toEqual(['equipped', 'ready', 'locked'])
     expect(choices.map((c) => c.get('strong').text())).toEqual(['Roulade', 'Repli', 'Camouflage'])
@@ -291,13 +263,11 @@ describe('HeroScreen : le choix des compétences', () => {
     }
   })
 
-  test('la fenêtre se ferme par « Fermer » ou en touchant à côté', async () => {
+  test('le retour réaffiche les compétences de la fiche consultée', async () => {
     const w = await open(show({ hero: 'archer' }), 'archer', 3)
     await w.get('[data-action="close"]').trigger('click')
     expect(w.find('[data-test="picker"]').exists()).toBe(false)
-    await open(w, 'archer', 3)
-    await w.get('[data-test="picker"]').trigger('click')
-    expect(w.find('[data-test="picker"]').exists()).toBe(false)
+    expect(slot(w, 'archer', 3).text()).toContain('Désamorçage')
   })
 
   test('pendant une demande, les emplacements sont bloqués', () => {
@@ -308,6 +278,6 @@ describe('HeroScreen : le choix des compétences', () => {
   test('choisir une compétence ne choisit pas le héros', async () => {
     const w = await open(show({ hero: 'sword', progress: withArcher({ slots: [0, 0, 0], talents: OWNED }) }), 'archer', 1)
     await w.get('[data-option="1"] [data-action="equip"]').trigger('click')
-    expect(w.emitted('select')).toBeUndefined()
+    expect(w.emitted('default')).toBeUndefined()
   })
 })

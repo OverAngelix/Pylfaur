@@ -46,7 +46,7 @@ export interface HeroState extends HeroProgress {
 export interface Profile {
   achievements?: import('@pylfaur/sim').AchievementBook
   username: string
-  // Héros choisi pour les prochains raids.
+  // Héros par défaut, présélectionné avant un raid.
   hero: HeroId
   // Raids subis pas encore vus dans le journal.
   newRaids: number

@@ -23,11 +23,11 @@ export interface StartedRaid {
 const unexpected = (status?: number) => new ApiError('Réponse inattendue du serveur', status)
 
 // Lance un raid sur un château. Refus possibles (message du serveur) : château protégé, quota atteint, son propre château.
-export async function startRaid(token: string, castleId: string, fetchImpl: FetchFn = defaultFetch): Promise<StartedRaid> {
+export async function startRaid(token: string, castleId: string, fetchImpl: FetchFn = defaultFetch, hero?: HeroId): Promise<StartedRaid> {
   const { status, body } = await callApi(fetchImpl, '/api/raids/start', {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...bearer(token) },
-    body: JSON.stringify({ castleId }),
+    body: JSON.stringify({ castleId, hero }),
   })
   const raid = (body ?? {}) as Partial<StartedRaid>
   if (
@@ -44,6 +44,13 @@ export async function startRaid(token: string, castleId: string, fetchImpl: Fetc
   const build = raid.build === undefined ? DEFAULT_BUILD : raid.build
   if (!checkBuildShape(raid.hero, build).ok) throw unexpected(status)
   return { raidId: raid.raidId, seed: raid.seed, hero: raid.hero, build, castleId: raid.castleId, plan: raid.plan, expiresAt: raid.expiresAt }
+}
+
+export async function canStartRaid(token: string, castleId: string, fetchImpl: FetchFn = defaultFetch): Promise<boolean> {
+  const { status, body } = await callApi(fetchImpl, `/api/raids/availability/${encodeURIComponent(castleId)}`, { headers: bearer(token) })
+  const available = (body as { available?: unknown } | null)?.available
+  if (typeof available !== 'boolean') throw unexpected(status)
+  return available
 }
 
 // Termine le raid : le serveur le rejoue avec sa graine, puis règle butin et trophées.

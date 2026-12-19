@@ -15,6 +15,7 @@ afterEach(() => {
 describe('Échap ferme les fenêtres', () => {
   test('le choix de compétence de l’écran héros', async () => {
     const wrapper = mount(HeroScreen, { props: { hero: 'sword', progress: HERO_PROGRESS }, attachTo: document.body })
+    await wrapper.get('.hero-thumbnail[data-hero="archer"]').trigger('click')
     await wrapper.get('[data-hero="archer"][data-slot="1"].hero-slot').trigger('click')
     expect(wrapper.find('[data-test="picker"]').exists()).toBe(true)
     escape()

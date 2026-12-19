@@ -216,8 +216,10 @@ export class RaidGame {
         this.hud.setVerification({ kind: answer.match ? 'match' : 'mismatch' })
         if (answer.settlement) {
           this.showSettlement(answer.settlement)
-          // Le serveur a gardé ce raid : on peut le revoir, et retenter le château si on a échoué.
-          this.hud.setFollowUps({ watch: !!this.options.onWatch, retry: !!this.options.onRetry && finished.state.status !== 'won' })
+          this.hud.setFollowUps({
+            watch: !!this.options.onWatch,
+            retry: !!this.options.onRetry && finished.state.status !== 'won' && answer.canRetry === true,
+          })
         }
       })
       .catch((error: unknown) => {

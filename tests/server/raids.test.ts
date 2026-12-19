@@ -98,6 +98,27 @@ describe('POST /api/raids/start', () => {
 })
 
 describe('POST /api/raids/:id/finish', () => {
+  test('après trois échecs, le verdict et la vérification de disponibilité bloquent une quatrième tentative', async () => {
+    const id = await publish(ALICE)
+    const availability = () => app.inject({
+      method: 'GET',
+      url: `/api/raids/availability/${id}`,
+      headers: bearer(tokens[BOB] as string),
+    })
+    for (const canRetry of [true, true, false]) {
+      const played = await startAndPlay(BOB, id, idleInput)
+      const res = await finish(BOB, played.raidId, { replay: played.replay, claimed: played.claimed })
+      expect(res.statusCode).toBe(200)
+      expect(json(res)).toMatchObject({ result: { status: 'timeout' }, canRetry })
+      expect(json(await availability())).toEqual({ available: canRetry })
+    }
+    const blocked = await start(BOB, id)
+    expect(blocked.statusCode).toBe(429)
+    expect(json(blocked).reason).toBe('castle-quota')
+    clock += 24 * HOUR
+    expect(json(await availability())).toEqual({ available: true })
+  })
+
   test('victoire : butin de 20 % du trésor, trophées, bouclier, replay enregistré', async () => {
     const id = await publish(ALICE)
     const played = await startAndPlay(BOB, id)
@@ -107,6 +128,7 @@ describe('POST /api/raids/:id/finish', () => {
     expect(json(res)).toMatchObject({
       result: played.claimed,
       match: true,
+      canRetry: false,
       settlement: { loot: 200, attackerDelta: 25, attackerTrophies: 125, gold: 200, shielded: true },
     })
     expect(accountOf(BOB)).toEqual({ gold: 200, trophies: 125 })

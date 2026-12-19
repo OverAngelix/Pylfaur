@@ -40,9 +40,8 @@ describe('Banner : message flottant', () => {
     expect(wrapper.find('.banner').exists()).toBe(true)
   })
 
-  test('les feuilles de style : il flotte, et le voile des compétences n’est pas limité en largeur', () => {
+  test('la feuille de style positionne le message au-dessus de la page', () => {
     const css = readFileSync('client/src/theme.css', 'utf8')
     expect(css).toMatch(/div\.banner\.banner-toast \{ position: fixed;/)
-    expect(css).toMatch(/\.list-screen\.list-screen > \.hero-picker[^{]*\{ width: auto; \}/)
   })
 })
