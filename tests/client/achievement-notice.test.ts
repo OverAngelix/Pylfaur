@@ -10,9 +10,11 @@ test('annonce les succès l’un après l’autre et mémorise les annonces coup
   const wrapper = mount(AchievementNotice, { props: { book, username: 'alice', enabled: true, ready: true } })
   try {
     expect(wrapper.text()).toBe('Fortin')
+    expect(wrapper.get('.achievement-emblem.lit img').attributes('src')).toBe('/achievements/barricade.webp')
     vi.advanceTimersByTime(2600)
     await nextTick()
     expect(wrapper.text()).toBe('Bastion')
+    expect(wrapper.get('.achievement-emblem.lit img').attributes('src')).toBe('/achievements/wall.webp')
     await wrapper.setProps({ enabled: false, book: { ...book, 'castle-7': { value: 7, claimed: false } } })
     expect(wrapper.text()).toBe('')
     expect(JSON.parse(localStorage.getItem(key)!)).toContain('castle-7')
