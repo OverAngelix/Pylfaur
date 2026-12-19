@@ -130,8 +130,8 @@ div.banner.banner-toast { position: fixed; top: calc(var(--safe-top) + 58px); le
   background: linear-gradient(#141114, #221e20); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 .themed .chip .icon { color: var(--amber); filter: drop-shadow(0 0 4px rgba(245, 176, 65, 0.6)); }
-.themed .chip-wood .icon { color: var(--amber); filter: drop-shadow(0 0 4px rgba(245, 176, 65, 0.5)); }
-.themed .chip-stone .icon { color: var(--acid); filter: drop-shadow(0 0 4px rgba(201, 216, 60, 0.5)); }
+.themed .chip-wood .icon { color: #d4954f; filter: drop-shadow(0 0 4px rgba(212, 149, 79, 0.45)); }
+.themed .chip-stone .icon { color: #b4bdca; filter: drop-shadow(0 0 4px rgba(180, 189, 202, 0.4)); }
 .themed .chip-hp .icon { color: var(--red); }
 .themed .chip-speed .icon { color: var(--cyan); }
 

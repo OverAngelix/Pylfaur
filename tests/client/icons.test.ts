@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import Icon from '../../client/src/ui/Icon.vue'
-import { ICONS, ICON_STROKE } from '../../client/src/ui/icons.ts'
+import { ICONS, ICON_SOFT_OPACITY, ICON_STROKE } from '../../client/src/ui/icons.ts'
 import type { IconName, IconShape } from '../../client/src/ui/icons.ts'
 import { iconSvg } from '../../client/src/ui/icon-dom.ts'
 import { iconUrl } from '../../client/src/scene/tokens.ts'
@@ -35,18 +35,18 @@ function points(d: string): [number, number][] {
 describe('icônes SVG', () => {
   test.each(names)('« %s » dessine au moins une forme', (name) => {
     const shape: IconShape = ICONS[name]
-    expect((shape.fill?.length ?? 0) + (shape.stroke?.length ?? 0)).toBeGreaterThan(0)
+    expect((shape.fill?.length ?? 0) + (shape.stroke?.length ?? 0) + (shape.soft?.length ?? 0)).toBeGreaterThan(0)
   })
 
   test.each(names)('« %s » : que des segments droits (ni courbe ni arc)', (name) => {
     const shape: IconShape = ICONS[name]
-    for (const d of [...(shape.fill ?? []), ...(shape.stroke ?? [])]) expect(d).toMatch(/^[MLHVZmlhvz0-9 .-]+$/)
+    for (const d of [...(shape.fill ?? []), ...(shape.soft ?? []), ...(shape.stroke ?? [])]) expect(d).toMatch(/^[MLHVZmlhvz0-9 .-]+$/)
   })
 
   test.each(names)('« %s » tient dans la grille de 24, épaisseur du trait comprise', (name) => {
     const shape: IconShape = ICONS[name]
     const margin = ICON_STROKE.width / 2
-    for (const [paths, min] of [[shape.fill ?? [], 0], [shape.stroke ?? [], margin]] as const) {
+    for (const [paths, min] of [[shape.fill ?? [], 0], [shape.soft ?? [], 0], [shape.stroke ?? [], margin]] as const) {
       for (const [x, y] of paths.flatMap(points)) {
         for (const v of [x, y]) {
           expect(v).toBeGreaterThanOrEqual(min)
@@ -70,6 +70,27 @@ describe('icônes SVG', () => {
     const wrapper = mount(Icon, { props: { name: 'trophy' } })
     expect(wrapper.findAll('path[fill="currentColor"]')).toHaveLength(ICONS.trophy.fill.length)
     expect(wrapper.findAll('path[stroke="currentColor"]')).toHaveLength(ICONS.trophy.stroke.length)
+  })
+})
+
+describe('demi-tons', () => {
+  test('le bois et la pierre ont du relief : des formes pleines et des formes à demi-ton', () => {
+    for (const name of ['wood', 'stone'] as const) {
+      expect(ICONS[name].fill.length, name).toBeGreaterThan(0)
+      expect(ICONS[name].soft.length, name).toBeGreaterThan(0)
+    }
+  })
+
+  test('les trois rendus atténuent les formes à demi-ton de la même façon', () => {
+    const count = ICONS.wood.soft.length
+    const vue = mount(Icon, { props: { name: 'wood' } }).findAll(`path[opacity="${ICON_SOFT_OPACITY}"]`)
+    const dom = iconSvg('wood').querySelectorAll(`path[opacity="${ICON_SOFT_OPACITY}"]`)
+    const token = new DOMParser().parseFromString(decodeURIComponent(iconUrl('wood').split(',')[1]!), 'image/svg+xml').querySelectorAll(`path[opacity="${ICON_SOFT_OPACITY}"]`)
+    expect([vue.length, dom.length, token.length]).toEqual([count, count, count])
+  })
+
+  test('les formes pleines d’une icône sans demi-ton restent à pleine opacité', () => {
+    expect(mount(Icon, { props: { name: 'trophy' } }).find('path[opacity]').exists()).toBe(false)
   })
 })
 

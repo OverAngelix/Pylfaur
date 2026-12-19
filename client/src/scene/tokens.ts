@@ -1,6 +1,6 @@
 import { CircleGeometry, PlaneGeometry, RingGeometry, SRGBColorSpace, TextureLoader } from 'three'
 import type { BufferGeometry, Texture } from 'three'
-import { ICONS, ICON_STROKE } from '../ui/icons.ts'
+import { ICONS, ICON_SOFT_OPACITY, ICON_STROKE } from '../ui/icons.ts'
 import type { IconName, IconShape } from '../ui/icons.ts'
 
 // Jetons de l'éditeur, sur un disque posé au sol : l'icône d'un piège (rouge) ou d'un gardien (violet), comme dans le panneau, et la
@@ -22,6 +22,7 @@ export function iconUrl(name: IconName, color = '#f4efe6'): string {
   const shape: IconShape = ICONS[name]
   const parts = [
     ...(shape.fill ?? []).map((d) => `<path d="${d}" fill="${color}" fill-rule="evenodd"/>`),
+    ...(shape.soft ?? []).map((d) => `<path d="${d}" fill="${color}" fill-rule="evenodd" opacity="${ICON_SOFT_OPACITY}"/>`),
     ...(shape.stroke ?? []).map((d) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ICON_STROKE.width}" stroke-linecap="${ICON_STROKE.linecap}" stroke-linejoin="${ICON_STROKE.linejoin}"/>`),
   ]
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-1.500 -1.500 27 27">${parts.join('')}</svg>`

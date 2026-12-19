@@ -13,7 +13,8 @@ describe('iconSvg (DOM natif)', () => {
     expect(svg.getAttribute('viewBox')).toBe('0 0 24 24')
     expect(svg.getAttribute('aria-hidden')).toBe('true')
     expect(svg.getAttribute('data-icon')).toBe(name)
-    expect(svg.querySelectorAll('path[fill="currentColor"]')).toHaveLength(shape.fill?.length ?? 0)
+    expect(svg.querySelectorAll('path[fill="currentColor"]:not([opacity])')).toHaveLength(shape.fill?.length ?? 0)
+    expect(svg.querySelectorAll('path[opacity]')).toHaveLength(shape.soft?.length ?? 0)
     expect(svg.querySelectorAll('path[stroke="currentColor"]')).toHaveLength(shape.stroke?.length ?? 0)
   })
 

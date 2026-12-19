@@ -1,9 +1,12 @@
 // Icônes SVG « citadelle » dessinées à la main (viewBox 24×24), sans asset externe : que des segments droits, angles vifs et coins
-// coupés à 45°, comme les plaques de l'interface. `fill` = formes pleines (couleur du texte, trous en « evenodd »), `stroke` = traits.
+// coupés à 45°, comme les plaques de l'interface. `fill` = formes pleines (couleur du texte, trous en « evenodd »), `stroke` = traits, `soft` = formes pleines atténuées.
 export interface IconShape {
   fill?: readonly string[]
   stroke?: readonly string[]
+  // Formes pleines à demi-ton (même couleur, atténuée) : du relief pour les icônes qui doivent se reconnaître en petit (bois, pierre).
+  soft?: readonly string[]
 }
+export const ICON_SOFT_OPACITY = 0.5
 
 // Style du trait, commun aux trois rendus : `Icon.vue`, `icon-dom.ts` et les jetons de l'éditeur (`scene/tokens.ts`).
 export const ICON_STROKE = { width: 2.2, linecap: 'butt', linejoin: 'miter' } as const
@@ -34,8 +37,19 @@ export const ICONS = {
   trophy: { fill: ['M7 3h10v7l-3.500 4h-3L7 10z', 'M10.500 13h3v5h-3z', 'M8 18h8l1.500 3.500h-11z'], stroke: ['M7 5H3.500v4L7 11.500', 'M17 5h3.500v4L17 11.500'] },
   coin: { fill: [`${oct(12, 12, 10)}${oct(12, 12, 6.8)}`, dia(12, 12, 4)] },
   anvil: { fill: ['M2.500 6h19L18 10.500h-3.500L16 14h1.500v3.500h-11V14H8l1.500-3.500H8z', 'M5 19h14v2.500H5z'] },
-  wood: { fill: ['M4.500 2h15L21 3.500v2L19.500 7h-15L3 5.500v-2z', 'M4.500 9.500h15L21 11v2l-1.500 1.500h-15L3 13v-2z', 'M4.500 17h15L21 18.500v2L19.500 22h-15L3 20.500v-2z'] },
-  stone: { fill: ['M2.500 18.500L5 10l5-6.500h5.500l5 5.500 1 9-3 3H5.500z'], stroke: ['M10 3.500L9 12l-4 6.500', 'M9 12l8 1.500 3.500 5'] },
+  // Une bûche couchée, vue de côté comme le rocher : dessus plein, flanc à demi-ton, bout cerné (le centre est à demi-ton).
+  wood: {
+    fill: [
+      'M3.400 5.700H13.800L10.100 9.100V10.700H1V8.800L1.800 6.700z',
+      'M14.400 5.700H19.600L23.300 9.400V14.600L19.600 18.300H14.400L10.700 14.600V9.400zM15.300 8H18.700L21 10.300V13.700L18.700 16H15.300L13 13.700V10.300z',
+    ],
+    soft: ['M1 11.700H10.100V14.900L13.800 18.300H3.400L1.800 17.300L1 15.200z', 'M15.800 9.100H18.200L19.900 10.800V13.200L18.200 14.900H15.800L14.100 13.200V10.800z'],
+  },
+  // Un rocher à trois faces : le dessus est plein, les flancs à demi-ton.
+  stone: {
+    fill: ['M9.800 5.200L16 5.700 20.800 11 12.600 12.200z'],
+    soft: ['M2.300 19.500L4.200 11.300 9.200 5.700 11.700 12.200 9.800 19.500z', 'M12.800 13L21 11.800 21.700 19.500H10.700z'],
+  },
   arrowUp: { fill: ['M12 3l8.500 8.500H15V21H9v-9.500H3.500z'] },
   sound: { fill: ['M3 9h4l6-5v16l-6-5H3z'], stroke: ['M16 9l2 3-2 3', 'M18.500 5.500l3 6.500-3 6.500'] },
   mute: { fill: ['M3 9h4l6-5v16l-6-5H3z'], stroke: ['M15.500 9l6 6', 'M21.500 9l-6 6'] },

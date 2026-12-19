@@ -30,9 +30,9 @@ Priorité 2 :
 
 Finitions :
 
-- [ ] Points de vie « 120 / 120 » écrits par-dessus les segments de la barre.
-- [ ] Menu : icônes du bois et de la pierre peu reconnaissables sans survol ; barre du joueur sans alignement avec la colonne.
-- [ ] Arbre de talents : noms des nœuds très petits.
+- [x] Points de vie « 120 / 120 » écrits par-dessus les segments de la barre : laissé tel quel (décision du 19 décembre).
+- [x] Menu : icônes du bois et de la pierre peu reconnaissables sans survol (lot E). Barre du joueur sans alignement avec la colonne : essayé (barre dans la colonne de gauche), refusé et annulé le 19 décembre.
+- [x] Arbre de talents : noms des nœuds très petits ; déplacement trop limité une fois zoomé (lot E).
 - [ ] En-tête collant des écrans en liste (journal, châteaux) sans fond : le contenu passe dessous en défilant.
 
 À garder : le bouton « Piller un château » domine le menu ; l'Atelier sur deux colonnes avec « Il te manque… » ; le replay ; l'éditeur vu de dessus ; l'arbre de talents.
@@ -41,17 +41,26 @@ Finitions :
 
 | Lot | Contenu | Statut |
 |---|---|---|
-| A | Écran héros, FPS, textes pour ordinateur, menu et éditeur en petite hauteur | Fait (à essayer en jeu) |
-| B | Confirmation d'abandon, commandes en raid, Échap et raccourcis, écran de fin | Fait (à essayer en jeu) |
-| C | Murs qui masquent l'action | Fait (à essayer en jeu) |
-| D | Liste des châteaux en grille (sans niveau de difficulté) | Fait (à essayer en jeu) |
+| A | Écran héros, FPS, textes pour ordinateur, menu et éditeur en petite hauteur | Validé (19 décembre, à 1280×720 et 1440×780) |
+| B | Confirmation d'abandon, commandes en raid, Échap et raccourcis, écran de fin | Validé (19 décembre : rappel des commandes et abandon vus en raid ; écran de fin non rejoué) |
+| C | Murs qui masquent l'action | Fait (silhouette derrière un mur pas encore vue en jeu) |
+| D | Liste des châteaux en grille (sans niveau de difficulté) | Validé (19 décembre, 1280×720 à 1920×1080 et téléphone) |
+| E | Icônes bois et pierre, noms et déplacement de l'arbre de talents | Fait (arbre commité ; icônes à essayer en jeu) |
+| F | En-têtes fixes des écrans en liste, bouton « Menu » en haut à gauche partout | À faire |
 
 ## Prochaine étape
 
-**Reste de la revue** : les « finitions » listées plus haut (PV écrits sur la barre de vie, icônes bois et pierre du menu, noms des nœuds de talents trop petits, en-tête collant des listes sans fond) et la décision sur les raccourcis d'outils de l'éditeur.
+**Lot F** (demandé le 19 décembre) : comme dans un jeu, le titre et le bouton de retour restent fixes et seul le contenu défile, sur les écrans en liste (châteaux, journal, succès, réglages, atelier, administration) ; le bouton « Menu » est en haut à gauche de chaque écran (à vérifier : éditeur, raid, replay). Cela règle aussi l'en-tête collant sans fond. Reste ensuite la décision sur les raccourcis d'outils de l'éditeur, puis la revue du mobile.
 
 **Pour essayer l'application avec une base jetable** : `DB_PATH=/tmp/revue.db npm run seed:reset`, puis `DB_PATH=/tmp/revue.db ADMIN_USERNAMES=OverAngelix npm run dev`. Comptes de test : `OverAngelix` (niveau 10, mot de passe `castle-test-1234`) et les faux joueurs de `npm run seed`, même mot de passe. Pour voir le parcours d'un débutant, créer un nouveau compte.
 
+
+## Lot E · ce qui a été fait
+
+- **Icônes** (`ui/icons.ts`, `Icon.vue`, `icon-dom.ts`, `scene/tokens.ts`) : le bois est une bûche couchée vue de côté (dessus plein, flanc à demi-ton, bout cerné), la pierre un rocher à trois faces. Une icône peut maintenant avoir des formes à demi-ton (`soft`, même couleur à moitié d'opacité) pour le relief, et les pastilles prennent un brun (bois) et un gris (pierre) au lieu de l'ambre et du vert acide (`theme.css`). Essayés puis écartés : sapin et cube (illisibles), bûches en bout (pile de trois : plus lisible en grand qu'en petit, et proche de la pièce d'or).
+- **Noms des nœuds** (`talent-view.ts`, `TalentScreen.vue`) : écrits à taille constante à l'écran (11 à 15 px, plus petits qu'avant à l'échelle de départ mais jamais en dessous de 11 px au zoom) et par niveaux : compétences toujours, clés de voûte dès 0,4 de zoom, notables dès 0,8, petits bonus dès 1,4 ; un nœud choisi montre toujours son nom.
+- **Déplacement de l'arbre** (`keepInside`, `treeBounds`) : la limite suit les bords réels de l'arbre (marge de 60 px) au lieu de garder son centre dans l'écran ; zoomé, on atteint chaque bord, dézoomé, l'arbre reste entier.
+- Les points de vie du raid restent comme avant (décision du 19 décembre).
 
 ## Lot D · ce qui a été fait
 
