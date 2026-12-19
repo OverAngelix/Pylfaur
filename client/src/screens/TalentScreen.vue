@@ -5,10 +5,10 @@ import type { HeroId, TalentStatus } from '@pylfaur/sim'
 import { HERO_INFO } from '../hero-info.ts'
 import { isTouchPrimary } from '../input/pointer.ts'
 import type { HeroState } from '../profile-api.ts'
-import { talentLayout, talentLinks } from '../talent-layout.ts'
+import { talentLayout, talentLinks, treeBounds } from '../talent-layout.ts'
 import type { Point } from '../talent-layout.ts'
 import { describe, HERO_EMBLEM, isDormant, skillName, STATUS_LABEL } from '../talent-text.ts'
-import { DRAG_THRESHOLD, fitView, keepInside, panBy, pinch, zoomAt } from '../talent-view.ts'
+import { DRAG_THRESHOLD, LABEL_PX, fitView, keepInside as keepInsideView, labelVisible, panBy, pinch, zoomAt } from '../talent-view.ts'
 import type { View } from '../talent-view.ts'
 import Banner from '../components/Banner.vue'
 import Icon from '../ui/Icon.vue'
@@ -170,6 +170,7 @@ function recenter(all = false): void {
   view.value = fitView(size.width, size.height, all ? layout.value.radius : Math.min(FOCUS_RADIUS, layout.value.radius))
 }
 const onResize = (): void => recenter()
+const keepInside = (v: View, width: number, height: number): View => keepInsideView(v, width, height, treeBounds(layout.value))
 const local = (e: PointerEvent | WheelEvent): Point => {
   const rect = stage.value?.getBoundingClientRect()
   return { x: e.clientX - (rect?.left ?? 0), y: e.clientY - (rect?.top ?? 0) }
@@ -210,7 +211,7 @@ function wheel(e: WheelEvent): void {
   const at = local(e)
   view.value = keepInside(zoomAt(view.value, e.deltaY < 0 ? 1.12 : 1 / 1.12, at.x, at.y), size.width, size.height)
 }
-const zoomButton = (factor: number) => (view.value = zoomAt(view.value, factor, size.width / 2, size.height / 2))
+const zoomButton = (factor: number) => (view.value = keepInside(zoomAt(view.value, factor, size.width / 2, size.height / 2), size.width, size.height))
 
 // Échap ferme la confirmation de remise à zéro (sinon, il revient à « Mon héros », voir App.vue).
 function onKey(event: KeyboardEvent): void {
@@ -315,7 +316,9 @@ watch(() => props.hero, () => {
               <g v-else-if="describe(hero, n.id)" :transform="`translate(${-RADIUS[n.kind] * 0.55} ${-RADIUS[n.kind] * 0.55})`">
                 <Icon :name="describe(hero, n.id)!.icon" class="talent-icon" :width="RADIUS[n.kind] * 1.1" :height="RADIUS[n.kind] * 1.1" />
               </g>
-              <text v-if="n.kind !== 'small' && n.kind !== 'hub'" class="talent-label" :y="RADIUS[n.kind] + (n.kind === 'base' || n.kind === 'skill' ? 22 : 16)">{{ describe(hero, n.id)?.title }}</text>
+              <g v-if="labelVisible(n.kind, view.k, n.id === selected)" :transform="`translate(0 ${RADIUS[n.kind]})`">
+                <text class="talent-label" :transform="`scale(${1 / view.k})`" :y="LABEL_PX[n.kind] + 6" :style="{ fontSize: `${LABEL_PX[n.kind]}px` }">{{ describe(hero, n.id)?.title }}</text>
+              </g>
             </g>
           </g>
         </svg>

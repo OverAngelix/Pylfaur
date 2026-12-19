@@ -1,10 +1,22 @@
 import { describe, expect, test } from 'vitest'
 import { HERO_IDS, TALENTS, TALENT_EDGES, TALENT_HUB, TALENT_ROOTS } from '@pylfaur/sim'
-import { ARM_RANGE, linkPath, talentLayout, talentLinks } from '../../client/src/talent-layout.ts'
+import { ARM_RANGE, linkPath, talentLayout, talentLinks, treeBounds } from '../../client/src/talent-layout.ts'
 
 describe.each(HERO_IDS)('disposition de l’arbre : %s', (hero) => {
   const { points, depth, radius } = talentLayout(hero)
   const ids = [...points.keys()]
+
+  test('les limites de l’arbre contiennent tous les nœuds, avec une marge', () => {
+    const bounds = treeBounds(talentLayout(hero), 70)
+    for (const p of points.values()) {
+      expect(p.x).toBeGreaterThanOrEqual(bounds.minX + 70 - 0.01)
+      expect(p.x).toBeLessThanOrEqual(bounds.maxX - 70 + 0.01)
+      expect(p.y).toBeGreaterThanOrEqual(bounds.minY + 70 - 0.01)
+      expect(p.y).toBeLessThanOrEqual(bounds.maxY - 70 + 0.01)
+    }
+    expect(bounds.minX).toBeLessThan(0)
+    expect(bounds.maxX).toBeGreaterThan(0)
+  })
 
   test('chaque nœud et chaque racine a une position', () => {
     for (const id of [...TALENT_ROOTS, ...TALENTS[hero].map((n) => n.id)]) expect(points.has(id), id).toBe(true)

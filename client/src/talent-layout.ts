@@ -32,6 +32,20 @@ export interface TreeLayout {
   radius: number
 }
 
+export interface Bounds {
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+}
+
+// Le plus petit rectangle qui contient tous les nœuds, avec de quoi loger un nœud et son nom : les limites du déplacement de la vue.
+export function treeBounds(layout: TreeLayout, pad = 70): Bounds {
+  const xs = [...layout.points.values()].map((p) => p.x)
+  const ys = [...layout.points.values()].map((p) => p.y)
+  return { minX: Math.min(...xs) - pad, maxX: Math.max(...xs) + pad, minY: Math.min(...ys) - pad, maxY: Math.max(...ys) + pad }
+}
+
 const cache = new Map<HeroId, TreeLayout>()
 
 function computeLayout(hero: HeroId): TreeLayout {

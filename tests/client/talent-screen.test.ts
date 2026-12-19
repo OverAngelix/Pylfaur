@@ -81,12 +81,28 @@ describe('TalentScreen : le dessin', () => {
     expect(bbox('s1')).toBeGreaterThan(bbox('retreat'))
   })
 
-  test('les noms des notables, clés de voûte et compétences sont écrits sur l’arbre, pas ceux des petits bonus', () => {
+  test('à l’ouverture : les noms des compétences et des clés de voûte, pas ceux des notables ni des petits bonus', () => {
     const w = show()
-    expect(node(w, 'roll.nB').find('.talent-label').text()).toBe('Esquive parfaite')
     expect(node(w, 'retreat').find('.talent-label').text()).toBe('Repli')
     expect(node(w, 's1').find('.talent-label').text()).toBe('Roulade')
+    expect(node(w, 'roll.nB').find('.talent-label').exists()).toBe(false)
     expect(node(w, 'roll.cd').find('.talent-label').exists()).toBe(false)
+  })
+
+  test('en zoomant, les notables puis les petits bonus prennent leur nom', async () => {
+    const w = show()
+    for (let i = 0; i < 4; i++) await w.get('[data-action="zoom-in"]').trigger('click')
+    expect(node(w, 'roll.nB').find('.talent-label').text()).toBe('Esquive parfaite')
+    for (let i = 0; i < 3; i++) await w.get('[data-action="zoom-in"]').trigger('click')
+    expect(node(w, 'roll.cd').find('.talent-label').exists()).toBe(true)
+  })
+
+  test('un petit bonus choisi montre son nom même sans zoom, taille constante à l’écran', async () => {
+    const w = show()
+    await node(w, 'roll.cd').trigger('click')
+    const label = node(w, 'roll.cd').get('.talent-label')
+    expect(label.text().length).toBeGreaterThan(0)
+    expect(label.attributes('transform')).toMatch(/^scale\(/)
   })
 
   test('les chemins entre nœuds acquis sont allumés, ceux qui mènent à un achat sont en pointillé', () => {
